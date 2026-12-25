@@ -4,7 +4,7 @@ export type IconName =
   | "home" | "library" | "book" | "chevron-down" | "chevron-right" | "chevron-left"
   | "search" | "file" | "cursor" | "pen" | "highlighter" | "eraser" | "type"
   | "shapes" | "image" | "undo" | "sparkles" | "arrow-up-right" | "arrow-left"
-  | "upload" | "more" | "check" | "trash" | "download" | "plus" | "x";
+  | "upload" | "minus" | "brand" | "more" | "check" | "trash" | "download" | "plus" | "x";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -51,6 +51,8 @@ export function Icon({ name, size = 18, strokeWidth = 1.8, ...props }: IconProps
       {name === "arrow-up-right" && <><path {...common} d="M7 17 17 7M8 7h9v9" /></>}
       {name === "arrow-left" && <><path {...common} d="M19 12H5M12 19l-7-7 7-7" /></>}
       {name === "upload" && <><path {...common} d="M12 16V3m-5 5 5-5 5 5" /><path {...common} d="M4 15v5h16v-5" /></>}
+      {name === "minus" && <path {...common} d="M5 12h14" />}
+      {name === "brand" && <path {...common} d="M18.5 4.5c-1.8 3.6-5.1 6.3-10 8.1 4.1-.2 7.1.7 8.6 2.6 1.4 1.8.6 4.4-2.2 5.9" strokeWidth="2.6" /> }
       {name === "more" && <><circle cx="5" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="19" cy="12" r="1" fill="currentColor" /></>}
       {name === "check" && <path {...common} d="m5 12 4.5 4.5L19 7" />}
       {name === "trash" && <><path {...common} d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" /></>}
