@@ -26,8 +26,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
     subtitle: "اللغة الإنجليزية / الصف الثالث المتوسط / الوحدة الأولى",
     heading: "Present Simple",
     body: "نستخدم زمن المضارع البسيط للتحدث عن العادات والأفعال التي تتكرر بانتظام، وكذلك الحقائق العامة.",
-    example: "I go to school every day.
-She reads a book in the evening.",
+    example: "I go to school every day.\\nShe reads a book in the evening.",
     note: "مع he / she / it نضيف غالباً s إلى الفعل في الجملة المثبتة.",
   },
   math: {
@@ -35,9 +34,7 @@ She reads a book in the evening.",
     subtitle: "الرياضيات / الصف الثالث المتوسط / الفصل الأول",
     heading: "حل المعادلة",
     body: "هدفنا إيجاد قيمة المجهول التي تجعل طرفي المعادلة متساويين. نحافظ على التوازن بإجراء العملية نفسها على الطرفين.",
-    example: "س + ٥ = ١٢
-س = ١٢ − ٥
-س = ٧",
+    example: "س + ٥ = ١٢\\nس = ١٢ − ٥\\nس = ٧",
     note: "تحقق من الحل بالتعويض: ٧ + ٥ = ١٢.",
   },
   arabic: {
@@ -45,8 +42,7 @@ She reads a book in the evening.",
     subtitle: "اللغة العربية / الصف الثاني المتوسط / القواعد",
     heading: "الجملة الاسمية",
     body: "الجملة الاسمية هي الجملة التي تبدأ باسم، وتتكون في صورتها الأساسية من مبتدأ وخبر، وكلاهما مرفوع.",
-    example: "العلمُ نورٌ.
-الطالبُ مجتهدٌ.",
+    example: "العلمُ نورٌ.\\nالطالبُ مجتهدٌ.",
     note: "اسأل: عمّن نتحدث؟ هذا هو المبتدأ. ماذا نقول عنه؟ هذا هو الخبر.",
   },
 };
