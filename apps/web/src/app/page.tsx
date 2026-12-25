@@ -95,6 +95,20 @@ export default function HomePage() {
       setSelected(saved.activeNotebookId);
       setPage(saved.currentPage);
       setSaveStatus("تم تحميل مساحة الطالب من هذا الجهاز");
+      try {
+        const rawToolSettings = window.localStorage.getItem("rander.drawing-tools.v1");
+        if (rawToolSettings) {
+          const settings = JSON.parse(rawToolSettings) as {
+            penColor?: unknown; penWidth?: unknown; highlighterColor?: unknown; highlighterWidth?: unknown;
+          };
+          if (typeof settings.penColor === "string") setPenColor(settings.penColor);
+          if (typeof settings.penWidth === "number" && settings.penWidth >= 1 && settings.penWidth <= 8) setPenWidth(settings.penWidth);
+          if (typeof settings.highlighterColor === "string") setHighlighterColor(settings.highlighterColor);
+          if (typeof settings.highlighterWidth === "number" && settings.highlighterWidth >= 6 && settings.highlighterWidth <= 32) setHighlighterWidth(settings.highlighterWidth);
+        }
+      } catch {
+        // Ignore invalid local tool preferences and keep safe defaults.
+      }
     } catch {
       setSaveStatus("تعذّر تحميل مساحة الطالب المحلية");
     } finally {
@@ -103,6 +117,17 @@ export default function HomePage() {
   // Load the local learner workspace once when the workspace starts.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem("rander.drawing-tools.v1", JSON.stringify({
+        penColor, penWidth, highlighterColor, highlighterWidth,
+      }));
+    } catch {
+      // Tool preferences are optional; drawing and notebook data remain unaffected.
+    }
+  }, [penColor, penWidth, highlighterColor, highlighterWidth, hydrated]);
 
   useEffect(() => {
     if (!hydrated || !learnerId) return;
