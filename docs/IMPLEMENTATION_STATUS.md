@@ -213,3 +213,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Page-specific work continues to save through the existing local learner workspace. The PDF itself and its link remain in IndexedDB on the current browser/device.
 - This is the first visual integration slice: PDF page rendering and notebook overlays share one study surface, but PDF-reader ink/annotations are still stored in the reader's separate page-ink records rather than automatically migrated or merged into notebook annotations. Unlinking or deleting a PDF and storage lifecycle handling need additional safeguards before production.
 - No Google OAuth, database, server upload, or cloud synchronization has been introduced.
+
+## PDF full-text search and deletion cleanup
+
+- Added an in-reader search field that extracts text page-by-page with PDF.js and finds case-insensitive phrase matches in the imported PDF's text layer.
+- Results show the matching page number and a short surrounding excerpt; selecting a result navigates directly to that page.
+- Search progress is reported during long scans. Search works only where the PDF contains an extractable text layer; scanned image-only pages still require OCR and will not be found by this search.
+- Deleting a PDF now also deletes its page ink and annotation records from the local IndexedDB store. If the deleted PDF was open, the reader clears its active page, overlays, and search results.
+- All search and deletion behavior is local to the browser. No document is uploaded and no cloud service is used.
