@@ -303,3 +303,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Degree labels are calculated from the editable vertices, so they update when a student drags a vertex or changes the shape.
 - Right angles display a square-corner marker; matching angles within a small tolerance receive matching double-arc marks. Other angles receive a single arc.
 - Measurement overlays are SVG and are saved as display preferences on the annotation. The underlying source drawing remains unchanged.
+
+
+## Interactive geometry instruments
+- Added a shared SVG geometry-instrument panel to both the notebook study page and PDF reader.
+- Ruler: draggable and rotatable visual scale guide; the action creates a straight editable vector line on the page.
+- Protractor: draggable and rotatable semicircular degree scale for visual angle reading.
+- Compass: adjustable radius control and circle creation. The resulting circle is a regular editable annotation, so it can be selected, moved, resized, recolored, and retained with the page.
+- Instrument overlays are transient UI guides; created line/circle annotations are stored with the existing local notebook/PDF annotation data.
+- All instrument artwork is inline SVG; no emoji or raster icons are used.
