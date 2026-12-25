@@ -22,7 +22,7 @@ export type LocalTextAnnotation = {
   text: string; fontSize: number; color: string;
 };
 export type LocalShapeAnnotation = {
-  id: string; type: "shape"; shape: "rectangle" | "square" | "ellipse" | "circle" | "line" | "arrow" | "angle" | "arc | "curve" | "triangle" | "diamond" | "pentagon" | "hexagon";
+  id: string; type: "shape"; shape: "rectangle" | "square" | "ellipse" | "circle" | "line" | "arrow" | "angle" | "arc" | "curve" | "triangle" | "diamond" | "pentagon" | "hexagon";
   x: number; y: number; width: number; height: number;
   color: string; strokeWidth: number; rotation?: number; controlPoints?: Array<{ x: number; y: number }>;
   showAngleMeasures?: boolean; showAngleMarks?: boolean;
