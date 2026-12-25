@@ -88,3 +88,8 @@ The product includes three complementary areas:
 A medium-quality scan may be deskewed, denoised, contrast-corrected, upscaled, and sharpened, but enhancement must preserve the original and must not claim to recover missing detail. Student-imported PDFs and annotations remain private and separate from official curriculum sources.
 
 See [Book Library and Study Workspace](docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md) for requirements and delivery sequence.
+
+
+## Textbook intake prototype
+
+The development branch includes a local PDF text-extraction/review prototype at `/admin/ingest`. It extracts embedded/native PDF text page by page in the browser and can export a JSON draft for downstream review. It does not upload or persist the source PDF, does not OCR scanned-image pages, and does not yet generate lessons. See [implementation status](docs/IMPLEMENTATION_STATUS.md).
