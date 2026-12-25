@@ -352,7 +352,7 @@ export default function HomePage() {
     <main className="workspace" dir="rtl">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="brand-symbol">ر</div>
+          <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
         <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
