@@ -54,6 +54,10 @@ export default function HomePage() {
   const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
   const [selected, setSelected] = useState("english");
   const [activeTool, setActiveTool] = useState("pen");
+  const [penColor, setPenColor] = useState("#315de8");
+  const [penWidth, setPenWidth] = useState(2.6);
+  const [highlighterColor, setHighlighterColor] = useState("rgba(255, 220, 74, 0.38)");
+  const [highlighterWidth, setHighlighterWidth] = useState(18);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
   const [page, setPage] = useState(1);
@@ -312,10 +316,14 @@ export default function HomePage() {
   const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawing || !hydrated) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    const color = activeTool === "yellow-highlight" || activeTool === "highlighter"
-      ? "rgba(255, 220, 74, 0.38)"
-      : activeTool === "blue-ink" ? "#315de8" : activeTool === "black-ink" ? "#242832" : "#315de8";
-    const width = activeTool === "eraser" ? 22 : activeTool === "highlighter" || activeTool === "yellow-highlight" ? 18 : 2.6;
+    const color = activeTool === "highlighter" || activeTool === "yellow-highlight"
+      ? highlighterColor
+      : activeTool === "black-ink" ? "#242832"
+      : activeTool === "blue-ink" ? "#315de8"
+      : penColor;
+    const width = activeTool === "eraser" ? 22
+      : activeTool === "highlighter" || activeTool === "yellow-highlight" ? highlighterWidth
+      : penWidth;
     setCurrentStroke({ points: [pointFromEvent(event)], color, width, erase: activeTool === "eraser" });
   };
 
@@ -406,7 +414,32 @@ export default function HomePage() {
             <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={addImageFromFile} />
           </div>
           <span className="ribbon-divider" />
-          <div className="tool-group color-tools"><button className="color-dot blue-dot" onClick={() => setActiveTool("blue-ink")} aria-label="حبر أزرق" /><button className="color-dot black-dot" onClick={() => setActiveTool("black-ink")} aria-label="حبر أسود" /><button className="color-dot yellow-dot" onClick={() => setActiveTool("yellow-highlight")} aria-label="تمييز أصفر" /></div>
+          {(activeTool === "pen" || activeTool === "highlighter") && <>
+            <span className="ribbon-divider" />
+            <div className="stroke-settings" role="group" aria-label={activeTool === "pen" ? "إعدادات القلم" : "إعدادات التمييز"}>
+              <div className="stroke-colors" role="group" aria-label="لون الخط">
+                {(activeTool === "pen"
+                  ? [{ value: "#315de8", label: "أزرق" }, { value: "#242832", label: "أسود" }, { value: "#d64b55", label: "أحمر" }, { value: "#21866b", label: "أخضر" }]
+                  : [{ value: "rgba(255, 220, 74, 0.38)", label: "أصفر" }, { value: "rgba(111, 220, 167, 0.42)", label: "أخضر" }, { value: "rgba(255, 151, 190, 0.4)", label: "وردي" }]
+                ).map((option) => {
+                  const selectedColor = activeTool === "pen" ? penColor : highlighterColor;
+                  const chooseColor = () => activeTool === "pen" ? setPenColor(option.value) : setHighlighterColor(option.value);
+                  return <button key={option.label} type="button" className={selectedColor === option.value ? "stroke-color-option selected" : "stroke-color-option"} onClick={chooseColor} aria-label={`لون ${option.label}`} aria-pressed={selectedColor === option.value}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill={option.value} stroke="currentColor" strokeOpacity=".22" strokeWidth="1.2" /></svg>
+                  </button>;
+                })}
+              </div>
+              <div className="stroke-widths" role="group" aria-label="سماكة الخط">
+                {(activeTool === "pen" ? [1.6, 2.6, 4.2, 6] : [10, 18, 26]).map((width) => {
+                  const selectedWidth = activeTool === "pen" ? penWidth : highlighterWidth;
+                  const chooseWidth = () => activeTool === "pen" ? setPenWidth(width) : setHighlighterWidth(width);
+                  return <button key={width} type="button" className={selectedWidth === width ? "stroke-width-option selected" : "stroke-width-option"} onClick={chooseWidth} aria-label={`سماكة ${width}`} aria-pressed={selectedWidth === width}>
+                    <svg viewBox="0 0 28 18" aria-hidden="true"><path d="M3 9H25" stroke="currentColor" strokeWidth={activeTool === "pen" ? width * 1.7 : Math.max(2, width / 3)} strokeLinecap="round" /></svg>
+                  </button>;
+                })}
+              </div>
+            </div>
+          </>}
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
           <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
