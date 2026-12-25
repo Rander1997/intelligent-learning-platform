@@ -89,3 +89,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 4. Complete-book PDF reader and page-render pipeline.
 5. Scan enhancement with original/derivative comparison and review.
 6. Private student PDF import and persistent editable annotation workspace.
+
+
+## Curriculum catalogue vertical slice added
+
+- Added typed curriculum catalogue records in `apps/web/src/lib/curriculum.ts`.
+- Added a responsive selection screen at `/curriculum` for curriculum, grade, subject, book, unit, and lesson.
+- Added separate Student Book and Activity Book demo records with explicit companion-book links.
+- Added a navigation link from the existing study workspace to the catalogue.
+- The screen is explicitly marked as demo data. Its unit/lesson names are placeholders, not verified textbook content or a claim that official Iraqi books have been loaded.
+- No database, admin ingestion, actual PDF files, source page mappings, or AI lesson generation are connected yet.
