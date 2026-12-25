@@ -43,7 +43,7 @@ export async function updateLocalPdfNotebookLink(id: string, linkedNotebookId: s
       const document = request.result as StoredPdf | undefined;
       if (!document) return;
       if (linkedNotebookId) store.put({ ...document, linkedNotebookId, updatedAt: new Date().toISOString() });
-      else { const { linkedNotebookId: _link, ...rest } = document; store.put({ ...rest, updatedAt: new Date().toISOString() }); }
+      else { const next = { ...document, updatedAt: new Date().toISOString() }; delete next.linkedNotebookId; store.put(next); }
     };
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error); };
