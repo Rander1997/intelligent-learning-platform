@@ -22,9 +22,9 @@ export type LocalTextAnnotation = {
   text: string; fontSize: number; color: string;
 };
 export type LocalShapeAnnotation = {
-  id: string; type: "shape"; shape: "rectangle" | "ellipse" | "line";
+  id: string; type: "shape"; shape: "rectangle" | "square" | "ellipse" | "line" | "arrow" | "triangle" | "diamond" | "pentagon" | "hexagon";
   x: number; y: number; width: number; height: number;
-  color: string; strokeWidth: number;
+  color: string; strokeWidth: number; rotation?: number;
 };
 export type LocalImageAnnotation = {
   id: string; type: "image"; x: number; y: number; width: number; height: number;
