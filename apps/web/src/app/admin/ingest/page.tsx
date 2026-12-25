@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import "./ingest.css";
@@ -210,8 +211,8 @@ export default function TextbookIngestionPage() {
   return (
     <main className="ingest-page" dir="rtl">
       <header className="ingest-header">
-        <a href="/" className="ingest-brand">راندَر <span>إدارة المحتوى التعليمي</span></a>
-        <a href="/curriculum" className="ingest-back">العودة إلى مكتبة المناهج ←</a>
+        <Link href="/" className="ingest-brand">راندَر <span>إدارة المحتوى التعليمي</span></Link>
+        <Link href="/curriculum" className="ingest-back">العودة إلى مكتبة المناهج ←</Link>
       </header>
       <section className="ingest-intro">
         <span className="ingest-eyebrow">مصنع الدروس الذكي · المرحلة الأولى</span>
