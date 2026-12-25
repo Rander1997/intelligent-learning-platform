@@ -34,8 +34,7 @@ export default function TextbookIngestionPage() {
     const result: CandidateHeading[] = [];
     const pattern = /^(?:(?:unit|lesson|chapter|exercise|review)\b|(?:الوحدة|الدرس|الفصل|تمارين|مراجعة)(?:\s|$)|(?:\d+(?:\.\d+)?\s*[-.:：]))/i;
     for (const page of pages) {
-      for (const rawLine of page.text.split("
-")) {
+      for (const rawLine of page.text.split("\n")) {
         const line = rawLine.trim().replace(/\s+/g, " ");
         if (line.length >= 3 && line.length <= 100 && pattern.test(line)) {
           result.push({ pageNumber: page.pageNumber, text: line });
@@ -116,17 +115,11 @@ export default function TextbookIngestionPage() {
         const lines: string[] = [];
         let previousY: number | null = null;
         for (const item of items) {
-          if (previousY !== null && Math.abs(previousY - item.y) > 3) lines.push("
-");
+          if (previousY !== null && Math.abs(previousY - item.y) > 3) lines.push("\n");
           lines.push(item.text);
           previousY = item.y;
         }
-        const text = lines.join("").replace(/[ \t]+
-/g, "
-").replace(/
-{3,}/g, "
-
-").trim();
+        const text = lines.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
         extracted.push({ pageNumber, text, characterCount: text.length, extractionMethod: text ? "native" : "empty" });
         setPages([...extracted]);
         setProgress(Math.round((pageNumber / pdf.numPages) * 100));
