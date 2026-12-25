@@ -63,3 +63,22 @@ Every source-derived or AI-generated content item should carry provenance and ve
 4. Track learner evidence by objective, not only by course completion.
 5. Make curriculum labels localizable; do not hardcode country-specific grade assumptions.
 6. Store large files in object storage, not as database blobs.
+
+
+## Book roles, relationships, and study files
+
+A subject can have multiple distinct books for the same grade and edition context. Model each book separately:
+- **Textbook** has a role such as student book, activity book, workbook, or reference.
+- **RelatedBook** links companion books (for example, Student Book ↔ Activity Book) without merging their content.
+- **TextbookEdition** identifies the exact edition and academic year; unit and lesson ordering belongs to that edition.
+- **BookUnit / BookLesson** preserve the source's hierarchy and order, with source-page references.
+- **BookDerivative** identifies an enhanced rendering or scan version and points back to its immutable original file.
+- **QualityReview** records enhancement method, reviewer, decision, and known limitations.
+
+Student-owned files are separate from official curriculum sources:
+- **StudentDocument** is a private imported PDF with owner, checksum, and storage metadata.
+- **Notebook / NotebookPage** organize a student's study work.
+- **AnnotationStroke / AnnotationObject** store editable overlays (coordinates, tool, color, width, points, text, shape, or media reference) against a document version and page coordinate space.
+- **DocumentExport** records exported/flattened output without replacing the original source.
+
+Never make a student upload a public textbook by default. Rights status controls platform display, enhancement, and download permissions.
