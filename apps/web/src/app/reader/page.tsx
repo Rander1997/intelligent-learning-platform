@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "../../components/icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink } from "../../lib/local-pdf-store";
@@ -306,17 +307,17 @@ export default function PdfReaderPage() {
         <p>استورد ملفات PDF واعرض صفحاتها مع التنقل والتكبير. تُحفظ الملفات في قاعدة بيانات المتصفح على هذا الجهاز فقط.</p>
       </section>
       <section className="pdf-library-panel">
-        <label className="pdf-import-button">＋ استيراد كتاب PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={(event) => { void importPdf(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+        <label className="pdf-import-button"><Icon name="plus" size={16} /> استيراد كتاب PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={(event) => { void importPdf(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
         <span className="pdf-local-note">حتى 100 ميغابايت · لا يتم رفع الملف إلى الخادم</span>
-        {documents.length > 0 ? <div className="pdf-document-list">{documents.map((item) => <div className={activeId === item.id ? "pdf-document active" : "pdf-document"} key={item.id}><button onClick={() => void openDocument(item.id)} disabled={busy}><strong>{item.name}</strong><small>{item.pageCount} صفحة · {(item.size / 1024 / 1024).toFixed(1)} MB</small></button><button className="pdf-delete" onClick={() => void removeDocument(item.id)} aria-label="حذف الكتاب">×</button></div>)}</div> : <p className="pdf-empty">لم تستورد أي كتاب بعد.</p>}
+        {documents.length > 0 ? <div className="pdf-document-list">{documents.map((item) => <div className={activeId === item.id ? "pdf-document active" : "pdf-document"} key={item.id}><button onClick={() => void openDocument(item.id)} disabled={busy}><strong>{item.name}</strong><small>{item.pageCount} صفحة · {(item.size / 1024 / 1024).toFixed(1)} MB</small></button><button className="pdf-delete" onClick={() => void removeDocument(item.id)} aria-label="حذف الكتاب"><Icon name="x" size={16} /></button></div>)}</div> : <p className="pdf-empty">لم تستورد أي كتاب بعد.</p>}
       </section>
       <section className="pdf-viewer">
         <div className="pdf-viewer-toolbar">
           <strong>{activeDocument?.name ?? "معاينة الكتاب"}</strong>
           <div className="pdf-viewer-controls">
-            <button onClick={() => setZoom((value) => Math.max(.6, +(value - .1).toFixed(1)))} disabled={!pdf}>−</button>
+            <button onClick={() => setZoom((value) => Math.max(.6, +(value - .1).toFixed(1)))} disabled={!pdf} aria-label="تصغير"><span aria-hidden="true">−</span></button>
             <span>{Math.round(zoom * 100)}%</span>
-            <button onClick={() => setZoom((value) => Math.min(2, +(value + .1).toFixed(1)))} disabled={!pdf}>＋</button>
+            <button onClick={() => setZoom((value) => Math.min(2, +(value + .1).toFixed(1)))} disabled={!pdf} aria-label="تكبير"><Icon name="plus" size={15} /></button>
             <button onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={!pdf || pageNumber <= 1}>السابق</button>
             <span>{pdf ? `صفحة ${pageNumber} / ${pageCount}` : "—"}</span>
             <button onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount}>التالي</button>
