@@ -69,7 +69,7 @@ export default function TextbookIngestionPage() {
         if (!context) throw new Error("تعذر عرض صورة الصفحة.");
         canvas.width = Math.ceil(viewport.width);
         canvas.height = Math.ceil(viewport.height);
-        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        await page.render({ canvasContext: context, viewport }).promise;
         if (!cancelled) setPreviewStatus("");
       } catch {
         if (!cancelled) setPreviewStatus("تعذر عرض صورة هذه الصفحة.");
@@ -166,7 +166,7 @@ export default function TextbookIngestionPage() {
         canvas.height = Math.ceil(viewport.height);
         const context = canvas.getContext("2d");
         if (!context) throw new Error("تعذر إنشاء مساحة معالجة الصفحة.");
-        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        await page.render({ canvasContext: context, viewport }).promise;
         const result = await worker.recognize(canvas);
         const recognized = result.data.text.trim();
         setPages((current) => current.map((item) =>
