@@ -176,6 +176,14 @@ export default function HomePage() {
     setSelectedAnnotationId(item.id);
   };
 
+  const editSelectedAnnotation = () => {
+    const selectedItem = pageAnnotations.find((item) => item.id === selectedAnnotationId);
+    if (!selectedItem || selectedItem.type !== "text") return;
+    const text = window.prompt("عدّل النص:", selectedItem.text);
+    if (text === null || !text.trim()) return;
+    setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).map((item) => item.id === selectedItem.id && item.type === "text" ? { ...item, text: text.trim() } : item) }));
+  };
+
   const deleteSelectedAnnotation = () => {
     if (!selectedAnnotationId) return;
     setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).filter((item) => item.id !== selectedAnnotationId) }));
@@ -260,7 +268,7 @@ export default function HomePage() {
           <div><div className="document-kicker">دفتر الدروس <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
           <div className="notebook-actions">
             <button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
-            <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
+            <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
           </div>
         </div>
 
@@ -281,6 +289,7 @@ export default function HomePage() {
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
           <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}>↶</button>
+          <button className="small-action" onClick={editSelectedAnnotation} disabled={!pageAnnotations.some((item) => item.id === selectedAnnotationId && item.type === "text")}>تعديل النص</button>
           <button className="small-action" onClick={deleteSelectedAnnotation} disabled={!selectedAnnotationId}>حذف العنصر</button>
         </nav>
 
