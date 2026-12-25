@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "../../../components/icon";
 import { useEffect, useState } from "react";
 import { buildLessonDraft, type GeneratedLessonDraft } from "@/lib/lesson-factory";
 import "./factory.css";
@@ -104,7 +105,7 @@ export default function LessonFactoryPage() {
   }
 
   return <main className="factory-page" dir="rtl">
-    <header><Link href="/">راندَر · منصة التعلّم الذكي</Link><Link href="/admin/ingest">العودة إلى إدخال الكتب ←</Link></header>
+    <header><Link href="/">راندَر · منصة التعلّم الذكي</Link><Link href="/admin/ingest"><Icon name="arrow-left" size={14} /> العودة إلى إدخال الكتب</Link></header>
     <section className="factory-intro"><span>مصنع الدروس · نموذج أولي عامل</span><h1>إنشاء مسودة درس من مصادر الكتاب</h1><p>أدخل ملف JSON الناتج من شاشة تحليل PDF. يحافظ المصنع على نصوص الصفحات ومراجعها، ويفصل كتاب الطالب عن كتاب النشاط.</p></section>
     <section className="factory-notice"><strong>مهم: هذه مرحلة تنظيم واستخراج، وليست مولداً لشرح مختلق.</strong><p>لن يضيف النظام قواعد أو أمثلة أو إجابات غير موجودة في صفحات المصدر. يجب أن تكون حالة مراجعة الملف reviewed حتى يقبلها المصنع.</p></section>
     <section className="factory-grid">
