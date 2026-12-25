@@ -29,3 +29,8 @@
 .pdf-object.shape.selected .pdf-recognized-shape{filter:drop-shadow(0 0 1px #4169e1)}
 .pdf-ink-toolbar .smart-pdf-shapes{border:1px solid #e4e8f0;background:#fff;color:#7b879c}
 .pdf-ink-toolbar .smart-pdf-shapes.active{border-color:#cbd9ff;background:#edf2ff;color:#315bd2}
+
+
+.pdf-shape-control-point{fill:#fff;stroke:#315de8;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:all;cursor:grab;touch-action:none}
+.pdf-shape-control-point:active{fill:#315de8;cursor:grabbing}
+.pdf-recognized-shape{overflow:visible}
