@@ -200,3 +200,5 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added `/reader` as a local PDF library and reader. PDF files are stored as binary data in IndexedDB, separate from the learner workspace's localStorage snapshot.
 - Supports importing PDF files up to 100 MB, listing and deleting imported files, page navigation, and zoom controls. PDF.js renders pages on demand in the browser.
 - Files remain on the current browser/device; there is no server upload, account sync, or cloud backup. The reader is currently a separate reading surface; annotation overlays and linking imported books directly to curriculum notebooks remain future work.
+
+- The PDF reader now supports per-page pen, highlighter, eraser, and undo overlays. Ink coordinates are normalized to the page and stored separately in IndexedDB, preserving the original PDF bytes. These annotations remain local to the browser/device.
