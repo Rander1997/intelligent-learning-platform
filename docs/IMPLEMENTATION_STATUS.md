@@ -269,3 +269,6 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Pen strokes on PDF pages can now snap to editable SVG geometry; highlighting and erasing remain freehand operations.
 - Recognized PDF shapes are saved with the page annotations in IndexedDB, and can be selected, moved, and resized like other PDF objects.
 - The smart conversion switch shares the notebook preference and can be disabled from the PDF toolbar.
+
+
+- Added a distinct circle classification in addition to ellipses. Resizing recognized circles and squares preserves their equal physical width and height, so they do not accidentally become ovals or rectangles.
