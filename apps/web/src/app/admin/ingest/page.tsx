@@ -21,10 +21,12 @@ export default function TextbookIngestionPage() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [selectedPage, setSelectedPage] = useState(1);
+  const [headingEdits, setHeadingEdits] = useState<Record<number, string>>({});
+  const [confirmedHeadings, setConfirmedHeadings] = useState<Record<number, boolean>>({});
 
   const headings = useMemo<CandidateHeading[]>(() => {
     const result: CandidateHeading[] = [];
-    const pattern = /^(?:(?:unit|lesson|chapter|exercise|review|الوحدة|الدرس|الفصل|تمارين|مراجعة)\b|(?:\d+(?:\.\d+)?\s*[-.:：]))/i;
+    const pattern = /^(?:(?:unit|lesson|chapter|exercise|review)\b|(?:الوحدة|الدرس|الفصل|تمارين|مراجعة)(?:\s|$)|(?:\d+(?:\.\d+)?\s*[-.:：]))/i;
     for (const page of pages) {
       for (const rawLine of page.text.split("\n")) {
         const line = rawLine.trim().replace(/\s+/g, " ");
@@ -93,7 +95,7 @@ export default function TextbookIngestionPage() {
       importedAt: new Date().toISOString(),
       source: { fileName, title: bookTitle || fileName, subject, grade, bookRole, pageCount },
       extraction: { method: "PDF.js native text layer", note: "Text extraction only; scanned image pages may have no text until OCR is implemented.", pages },
-      candidateHeadings: headings,
+      candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),
       reviewStatus: "draft-not-reviewed",
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
@@ -151,7 +153,7 @@ export default function TextbookIngestionPage() {
         </div>
         <div className="ingest-card">
           <div className="ingest-card-title"><div><strong>عناوين مرشحة للوحدات والدروس</strong><small>اقتراحات آلية أولية وليست فهرساً معتمداً</small></div><span>03</span></div>
-          {headings.length ? <ul className="ingest-heading-list">{headings.map((heading, index) => <li key={`${heading.pageNumber}-${index}`}><span>ص. {heading.pageNumber}</span><strong>{heading.text}</strong></li>)}</ul> : <p className="ingest-empty">لم تُكتشف عناوين واضحة تلقائياً. يجب مراجعة الفهرس يدوياً أو إضافة مرحلة OCR وتحليل بصري.</p>}
+          {headings.length ? <ul className="ingest-heading-list">{headings.map((heading, index) => <li key={`${heading.pageNumber}-${index}`}><span>ص. {heading.pageNumber}</span><div className="ingest-heading-edit"><input aria-label={`تعديل العنوان ${index + 1}`} value={headingEdits[index] ?? heading.text} onChange={(event) => setHeadingEdits((current) => ({ ...current, [index]: event.target.value }))} /><label><input type="checkbox" checked={confirmedHeadings[index] ?? false} onChange={(event) => setConfirmedHeadings((current) => ({ ...current, [index]: event.target.checked }))} /> تم التحقق من العنوان</label></div></li>)}</ul> : <p className="ingest-empty">لم تُكتشف عناوين واضحة تلقائياً. يجب مراجعة الفهرس يدوياً أو إضافة مرحلة OCR وتحليل بصري.</p>}
         </div>
         <div className="ingest-actions"><button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><span>التنزيل يحفظ النص والصفحات والعناوين المرشحة للمراجعة اللاحقة.</span></div>
       </section>}
