@@ -88,3 +88,12 @@ button{cursor:pointer}
 .image-annotation{overflow:visible;padding:0;border:1px solid transparent;background:transparent;border-radius:3px}
 .image-annotation img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;border-radius:2px}
 .image-annotation.selected{outline:1px dashed #536fe4;outline-offset:3px}
+
+
+/* Linked textbook pages are rendered as the notebook's paper surface. */
+.pdf-paper-page{min-height:0;padding:0;overflow:hidden;isolation:isolate}
+.linked-pdf-layer{position:absolute;inset:0;z-index:1;overflow:hidden;background:#fff;pointer-events:none}
+.linked-pdf-layer canvas{display:block;width:100%;height:100%}
+.pdf-paper-page .drawing-layer{top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:5}
+.pdf-paper-page .annotation-object{z-index:8}
+.linked-book-label{max-width:min(100%,720px);font-size:10px;color:#737b8a;background:#fff;border:1px solid #e7e9ee;border-radius:6px;padding:7px 11px}
