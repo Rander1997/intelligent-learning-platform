@@ -227,7 +227,7 @@ export default function HomePage() {
     }));
   };
 
-  const startAnnotationResize = (event: PointerEvent<HTMLSpanElement>, item: Extract<LocalAnnotation, { type: "shape" }>) => {
+  const startAnnotationResize = (event: PointerEvent<HTMLSpanElement>, item: Extract<LocalAnnotation, { type: "shape" | "image" }>) => {
     if (activeTool !== "cursor" || !paperRef.current) return;
     event.preventDefault();
     event.stopPropagation();
