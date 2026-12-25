@@ -86,3 +86,27 @@ Exit gate: evidence supports continuing, changing, or narrowing the product dire
 ## Release principles
 
 Do not expand the number of subjects or countries until the ingestion, review, and publishing workflow is reliable. Do not add expensive character animation before the core learning loop demonstrates value.
+
+
+## Expanded product roadmap: books and study workspace
+
+The learning product also includes a complete-book reader and an annotation workspace. These are separate from, and connected to, the AI lesson pipeline.
+
+### Book catalogue and lesson mapping
+- Model the Student Book and Activity Book as distinct linked books for each subject/grade/edition.
+- Preserve the exact unit and lesson order from the source.
+- Map generated explanations to Student Book pages and exercises to relevant Activity Book pages.
+
+### Complete-book reader and quality enhancement
+- Render the complete approved PDF with page navigation, thumbnails, zoom, and search when extracted text supports it.
+- Preserve the original PDF unchanged.
+- Generate optional enhanced page derivatives using deskew, crop/dewarp, denoise, contrast correction, upscaling, and sharpening.
+- Compare original and enhanced versions and require quality review before publishing enhanced pages as the default.
+
+### Student study workspace
+- Let students import private PDFs or open eligible platform books.
+- Add editable annotation overlays for pen, highlighter, eraser, text, shapes, and images.
+- Support notebooks, blank pages, autosave/recovery, and export.
+- Keep documents and annotations private; implement account sync only with clear consent and retention controls.
+
+These capabilities should be staged after the curriculum/book metadata and source-ingestion foundation. Do not block the first lesson-generation pilot on a full Notability-equivalent feature set; validate the core lesson loop first, then deliver the reader and annotation tools as distinct releases.
