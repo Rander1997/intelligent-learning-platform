@@ -12,7 +12,7 @@ The first vertical slice accepts the JSON export produced by `/admin/ingest` for
 - Output status is always `draft-needs-teacher-review`.
 
 ## Run
-Open `/admin/lesson-factory`, paste the JSON export(s), and generate/download the lesson draft. Processing is browser-local; no PDF or JSON is uploaded or persisted by this route.
+Open `/admin/lesson-factory`, paste the JSON export(s), and generate/download the lesson draft. Processing is browser-local; no PDF or pasted extraction JSON is uploaded. The generated review draft and teacher decisions are saved in this browser's localStorage on this device, and can also be downloaded as JSON.
 
 ## Known limitations
 This is a source-preserving extraction and organization stage, not an AI pedagogy engine. It does not yet align activity questions to student-book concepts, segment lessons semantically, generate explanations, or persist approved curriculum records. OCR output remains subject to human verification.
