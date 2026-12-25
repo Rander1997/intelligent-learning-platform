@@ -146,6 +146,7 @@ export function saveLocalLearnerWorkspace(
 ): void {
   const snapshot: LocalLearnerWorkspace = {
     ...workspace,
+    annotations: workspace.annotations ?? {},
     updatedAt: new Date().toISOString(),
   };
   window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(snapshot));
