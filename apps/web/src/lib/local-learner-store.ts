@@ -24,7 +24,7 @@ export type LocalTextAnnotation = {
 export type LocalShapeAnnotation = {
   id: string; type: "shape"; shape: "rectangle" | "square" | "ellipse" | "circle" | "line" | "arrow" | "triangle" | "diamond" | "pentagon" | "hexagon";
   x: number; y: number; width: number; height: number;
-  color: string; strokeWidth: number; rotation?: number;
+  color: string; strokeWidth: number; rotation?: number; controlPoints?: Array<{ x: number; y: number }>;
 };
 export type LocalImageAnnotation = {
   id: string; type: "image"; x: number; y: number; width: number; height: number;
