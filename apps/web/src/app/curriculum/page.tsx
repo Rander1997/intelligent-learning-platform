@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { curriculumCatalog, getLinkedBook, type TextbookRecord } from "@/lib/curriculum";
+import { curriculumCatalog, getLinkedBook } from "@/lib/curriculum";
+import "./catalog.css";
 
 export default function CurriculumPage() {
   const system = curriculumCatalog[0];
