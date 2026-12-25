@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
 import { Icon } from "../components/icon";
+import GeometryInstruments from "../components/GeometryInstruments";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
@@ -241,6 +242,22 @@ export default function HomePage() {
     const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape, x, y, width: shape === "line" ? 22 : 18, height: shape === "line" ? 0 : 10, color: "#536fe4", strokeWidth: 2 };
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
     setSelectedAnnotationId(item.id);
+  };
+
+
+  const addGeometryLine = () => {
+    const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "line", x: 50, y: 50, width: 38, height: 0, color: penColor, strokeWidth: penWidth };
+    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+    setSelectedAnnotationId(item.id);
+    setActiveTool("cursor");
+  };
+
+  const addCompassCircle = (radiusPercent: number) => {
+    const diameter = radiusPercent * 2;
+    const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "circle", x: 50, y: 50, width: diameter, height: diameter, color: penColor, strokeWidth: penWidth };
+    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+    setSelectedAnnotationId(item.id);
+    setActiveTool("cursor");
   };
 
   const addImageFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -580,6 +597,7 @@ export default function HomePage() {
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
+            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} />
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
