@@ -9,6 +9,8 @@ type GeometryInstrumentsProps = {
   onDrawCircle: (radiusPercent: number) => void;
   onDrawLine: () => void;
   onMeasureAngle: () => void;
+  onCancelPlacement: () => void;
+  placementMode: "line" | "circle" | null;
   measuringAngle?: boolean;
 };
 
@@ -99,7 +101,8 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine, onMeasur
         {instrument === "ruler" && <button type="button" className={`geometry-primary-action ${placementMode === "line" ? "active" : ""}`} onClick={placementMode === "line" ? onCancelPlacement : onDrawLine}>{placementMode === "line" ? "إلغاء رسم الخط" : "تحديد الخط بالسحب على الصفحة"}</button>}
         <button type="button" className="geometry-primary-action" onClick={onMeasureAngle}>{measuringAngle ? "إلغاء قياس الزاوية" : "قياس زاوية بثلاث نقاط"}</button>
         {measuringAngle && <p className="geometry-instrument-hint">انقر على طرف الضلع الأول، ثم رأس الزاوية، ثم طرف الضلع الثاني على الصفحة.</p>}
-        {placementMode && <p className="geometry-instrument-hint">{placementMode === "line" ? "المسطرة: اضغط على الصفحة واسحب لتحديد طول الخط واتجاهه." : "الفرجار: اضغط لتحديد المركز ثم اسحب لتحديد نصف القطر. الشريط يحدد نصف القطر الافتراضي عند النقر فقط."}</p>}\n        {instrument === "compass" && <div className="geometry-compass-controls">
+        {placementMode && <p className="geometry-instrument-hint">{placementMode === "line" ? "المسطرة: اضغط على الصفحة واسحب لتحديد طول الخط واتجاهه." : "الفرجار: اضغط لتحديد المركز ثم اسحب لتحديد نصف القطر. الشريط يحدد نصف القطر الافتراضي عند النقر فقط."}</p>}
+        {instrument === "compass" && <div className="geometry-compass-controls">
           <label htmlFor="compass-radius">نصف قطر الدائرة</label>
           <input id="compass-radius" type="range" min="5" max="24" value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
           <span>{radius}%</span>
