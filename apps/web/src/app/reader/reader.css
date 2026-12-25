@@ -20,3 +20,12 @@
 .pdf-object-layer{position:absolute;inset:0;pointer-events:none}.pdf-object{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;padding:0;min-width:0;min-height:0;pointer-events:auto;cursor:pointer;line-height:1.4;text-align:right;white-space:pre-wrap}.pdf-object.text{width:auto!important;height:auto!important;max-width:55%;background:#fffdf0e8;border:1px solid #eadb9c;border-radius:7px;padding:5px 8px;font-size:14px;box-shadow:0 3px 9px #00000012}.pdf-object.shape{border:2px solid #4169e1;background:#4169e10d}.pdf-object.ellipse{border-radius:50%}.pdf-object.image{background:#fff;border:1px solid #aab8d7;overflow:hidden}.pdf-object.image img{width:100%;height:100%;object-fit:contain}.pdf-object.selected{outline:2px solid #e3a83c;outline-offset:3px}.pdf-object{touch-action:none}.pdf-object-resize{position:absolute;left:-6px;bottom:-6px;width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:#4169e1;box-shadow:0 0 0 1px #4169e1;cursor:nwse-resize;touch-action:none}
 .pdf-status{text-align:center;font-size:11px;color:#8a7890;margin:13px 0 0}
 @media(max-width:760px){.pdf-reader{padding:0 12px 28px}.pdf-reader-header{height:58px}.pdf-reader-intro{padding:25px 0 16px}.pdf-reader-intro h1{font-size:23px}.pdf-library-panel,.pdf-viewer{padding:13px;border-radius:13px}.pdf-viewer-controls{width:100%;justify-content:space-between;flex-wrap:wrap}.pdf-notebook-link{width:100%;justify-content:space-between}.pdf-notebook-link select{flex:1;max-width:65%}.pdf-search-form{align-items:stretch;flex-direction:column}.pdf-search-form button{width:100%}.pdf-page-stage{padding:8px;min-height:300px}.pdf-ink-toolbar{gap:5px}.pdf-ink-toolbar button{padding:7px 9px;font-size:10px}}
+
+
+/* PDF vector geometry uses the same clean SVG shape language as the notebook. */
+.pdf-object.shape{display:grid;place-items:stretch;border:0;background:transparent;min-width:18px;min-height:14px}
+.pdf-object.shape.ellipse{border:0;border-radius:0}
+.pdf-recognized-shape{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.pdf-object.shape.selected .pdf-recognized-shape{filter:drop-shadow(0 0 1px #4169e1)}
+.pdf-ink-toolbar .smart-pdf-shapes{border:1px solid #e4e8f0;background:#fff;color:#7b879c}
+.pdf-ink-toolbar .smart-pdf-shapes.active{border-color:#cbd9ff;background:#edf2ff;color:#315bd2}
