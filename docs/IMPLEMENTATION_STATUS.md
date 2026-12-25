@@ -182,7 +182,7 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added typed, page-scoped annotation records for text and geometric shapes (rectangle, ellipse, and line), stored separately from freehand pen strokes.
 - The learner workspace snapshot now has a version-compatible `annotations` map; older snapshots without that field load with an empty map and remain readable.
 - Save calls that have not yet been updated to supply annotations safely persist an empty annotation map.
-- The study UI can add text by clicking a page, edit selected text, add a rectangle/ellipse/line at a clicked position, select annotation objects, drag text and shapes with the cursor tool (mouse or touch), and delete the selected object. Dragged positions are stored as page-relative percentages and autosaved with the learner workspace. The initial shape choice uses a simple prompt; resizing is not implemented yet.
+- The study UI can add text by clicking a page, edit selected text, add a rectangle/ellipse/line at a clicked position, select annotation objects, drag text and shapes with the cursor tool (mouse or touch), resize selected shapes using the corner handle, and delete the selected object. Dragged positions and resized dimensions are stored relative to the page and autosaved with the learner workspace. The initial shape choice uses a simple prompt; freehand shape drawing and multiple resize handles are not implemented yet.
 - Data remains browser-local under the device-local learner workspace. No cloud sync, database, or Google sign-in is added.
 
 ## Learner-scoped local workspace and notebook progress
