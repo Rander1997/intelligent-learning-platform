@@ -61,6 +61,7 @@ export default function HomePage() {
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const paperRef = useRef<HTMLElement>(null);
   const resizingAnnotationId = useRef<string | null>(null);
   const resizeStart = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -179,6 +180,33 @@ export default function HomePage() {
     setSelectedAnnotationId(item.id);
   };
 
+  const addImageFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+    if (file.size > 8 * 1024 * 1024) { window.alert("حجم الصورة كبير. اختر صورة لا تتجاوز 8 ميغابايت."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        const item: LocalAnnotation = { id: crypto.randomUUID(), type: "image", x: 50, y: 50, width: Math.min(42, (canvas.width / canvas.height) * 28), height: 28, dataUrl, alt: file.name };
+        setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+        setSelectedAnnotationId(item.id); setActiveTool("cursor");
+      };
+      image.onerror = () => window.alert("تعذّر قراءة الصورة.");
+      image.src = String(reader.result);
+    };
+    reader.onerror = () => window.alert("تعذّر تحميل الصورة.");
+    reader.readAsDataURL(file);
+  };
   const startAnnotationDrag = (event: PointerEvent<HTMLButtonElement>, annotationId: string) => {
     event.stopPropagation();
     setSelectedAnnotationId(annotationId);
@@ -220,11 +248,11 @@ export default function HomePage() {
     setAnnotations((items) => ({
       ...items,
       [activeKey]: (items[activeKey] ?? []).map((item) => {
-        if (item.id !== annotationId || item.type !== "shape") return item;
+        if (item.id !== annotationId || (item.type !== "shape" && item.type !== "image")) return item;
         return {
           ...item,
           width: Math.max(2, Math.min(100, start.width + deltaX)),
-          height: item.shape === "line" ? 0 : Math.max(2, Math.min(100, start.height + deltaY)),
+          height: item.type === "shape" && item.shape === "line" ? 0 : Math.max(2, Math.min(100, start.height + deltaY)),
         };
       }),
     }));
@@ -343,7 +371,8 @@ export default function HomePage() {
           <div className="tool-group">
             <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="إضافة نص" onClick={() => setActiveTool("text")}>T</button>
             <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="أشكال" onClick={() => setActiveTool("shape")}>◇</button>
-            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="صورة" onClick={() => setActiveTool("image")}>▧</button>
+            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="إدراج صورة" onClick={() => imageInputRef.current?.click()}>▧</button>
+            <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={addImageFromFile} />
           </div>
           <span className="ribbon-divider" />
           <div className="tool-group color-tools"><button className="color-dot blue-dot" onClick={() => setActiveTool("blue-ink")} aria-label="حبر أزرق" /><button className="color-dot black-dot" onClick={() => setActiveTool("black-ink")} aria-label="حبر أسود" /><button className="color-dot yellow-dot" onClick={() => setActiveTool("yellow-highlight")} aria-label="تمييز أصفر" /></div>
@@ -359,8 +388,10 @@ export default function HomePage() {
           <article ref={paperRef} className="paper-page" onClick={addAnnotationAt}>
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
-            ) : (
+            ) : item.type === "shape" ? (
               <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, borderColor: item.color, borderWidth: item.strokeWidth }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
+            ) : (
+              <button key={item.id} type="button" aria-label={`صورة: ${item.alt}`} className={selectedAnnotationId === item.id ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><img src={item.dataUrl} alt={item.alt} draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الصورة" /></button>
             ))}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
             <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
