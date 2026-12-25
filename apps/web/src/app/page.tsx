@@ -61,6 +61,7 @@ export default function HomePage() {
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const paperRef = useRef<HTMLElement>(null);
   const activeKey = drawingKey(selected, page);
   const strokes = drawings[activeKey] ?? [];
   const pageAnnotations = annotations[activeKey] ?? [];
@@ -174,6 +175,26 @@ export default function HomePage() {
     const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape, x, y, width: shape === "line" ? 22 : 18, height: shape === "line" ? 0 : 10, color: "#536fe4", strokeWidth: 2 };
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
     setSelectedAnnotationId(item.id);
+  };
+
+  const startAnnotationDrag = (event: PointerEvent<HTMLButtonElement>, annotationId: string) => {
+    event.stopPropagation();
+    setSelectedAnnotationId(annotationId);
+    if (activeTool !== "cursor" || !paperRef.current) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveAnnotation = (event: PointerEvent<HTMLButtonElement>, annotationId: string) => {
+    if (activeTool !== "cursor" || !event.currentTarget.hasPointerCapture(event.pointerId) || !paperRef.current) return;
+    event.preventDefault();
+    const bounds = paperRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+    setAnnotations((items) => ({
+      ...items,
+      [activeKey]: (items[activeKey] ?? []).map((item) => item.id === annotationId ? { ...item, x, y } : item),
+    }));
   };
 
   const editSelectedAnnotation = () => {
@@ -295,11 +316,11 @@ export default function HomePage() {
 
         <div className="canvas-wrap">
           <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))}>›</button><span>صفحة {page} من 3</span><button onClick={() => setPage(Math.min(3, page + 1))}>‹</button></div>
-          <article className="paper-page" onClick={addAnnotationAt}>
+          <article ref={paperRef} className="paper-page" onClick={addAnnotationAt}>
             {pageAnnotations.map((item) => item.type === "text" ? (
-              <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص">{item.text}</button>
+              <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : (
-              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, borderColor: item.color, borderWidth: item.strokeWidth }} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} />
+              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, borderColor: item.color, borderWidth: item.strokeWidth }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} />
             ))}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
             <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
