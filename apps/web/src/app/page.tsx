@@ -88,7 +88,7 @@ export default function HomePage() {
   const activeKey = drawingKey(selected, page);
   const strokes = useMemo(() => drawings[activeKey] ?? [], [drawings, activeKey]);
   const pageAnnotations = annotations[activeKey] ?? [];
-  const selectedShapeAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotationId && item.type === "shape");
+  const selectedShapeAnnotation = pageAnnotations.find((item): item is Extract<LocalAnnotation, { type: "shape" }> => item.id === selectedAnnotationId && item.type === "shape");
   const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
 
   useEffect(() => {
