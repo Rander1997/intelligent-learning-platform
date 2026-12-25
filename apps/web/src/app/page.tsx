@@ -50,6 +50,8 @@ type Stroke = { points: Point[]; color: string; width: number; erase?: boolean }
 type DrawingMap = Record<string, Stroke[]>;
 type Notebook = { id: string; title: string; subject: string; meta: string; date: string };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
+const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
+const shapeWidthOptions = [1.5, 2.5, 4, 6];
 
 export default function HomePage() {
   const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
@@ -82,9 +84,11 @@ export default function HomePage() {
   const resizingAnnotationId = useRef<string | null>(null);
   const resizeStart = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const shapePointDrag = useRef<{ annotationId: string; pointIndex: number; pointerId: number } | null>(null);
+  const shapeRotationDrag = useRef<{ annotationId: string; pointerId: number; centerX: number; centerY: number; startAngle: number; startRotation: number } | null>(null);
   const activeKey = drawingKey(selected, page);
   const strokes = useMemo(() => drawings[activeKey] ?? [], [drawings, activeKey]);
   const pageAnnotations = annotations[activeKey] ?? [];
+  const selectedShapeAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotationId && item.type === "shape");
   const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
 
   useEffect(() => {
@@ -370,6 +374,38 @@ export default function HomePage() {
     setSelectedAnnotationId(null);
   };
 
+  const updateSelectedShape = (patch: Partial<Extract<LocalAnnotation, { type: "shape" }>>) => {
+    if (!selectedAnnotationId) return;
+    setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).map((item) => item.id === selectedAnnotationId && item.type === "shape" ? { ...item, ...patch } : item) }));
+  };
+
+  const startShapeRotation = (event: PointerEvent<HTMLSpanElement>, item: Extract<LocalAnnotation, { type: "shape" }>) => {
+    if (activeTool !== "cursor" || !paperRef.current) return;
+    event.preventDefault(); event.stopPropagation();
+    const bounds = paperRef.current.getBoundingClientRect();
+    const centerX = bounds.left + (item.x / 100) * bounds.width;
+    const centerY = bounds.top + (item.y / 100) * bounds.height;
+    const startAngle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
+    shapeRotationDrag.current = { annotationId: item.id, pointerId: event.pointerId, centerX, centerY, startAngle, startRotation: item.rotation ?? 0 };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setSelectedAnnotationId(item.id);
+  };
+
+  const moveShapeRotation = (event: PointerEvent<HTMLSpanElement>) => {
+    const drag = shapeRotationDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    event.preventDefault(); event.stopPropagation();
+    const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX);
+    const delta = ((angle - drag.startAngle) * 180) / Math.PI;
+    updateSelectedShape({ rotation: drag.startRotation + delta });
+  };
+
+  const finishShapeRotation = (event: PointerEvent<HTMLSpanElement>) => {
+    if (shapeRotationDrag.current?.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    shapeRotationDrag.current = null;
+  };
+
   const pointFromEvent = (event: PointerEvent<HTMLCanvasElement>): Point => {
     const rect = event.currentTarget.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -525,6 +561,7 @@ export default function HomePage() {
             </div>
           </>}
           <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="تشغيل أو إيقاف تحويل الرسم الحر إلى شكل هندسي"><Icon name="shapes" size={16} /><span>تحويل ذكي</span></button>
+          {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={`سماكة ${width}`} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div></div>}
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
           <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
@@ -541,12 +578,12 @@ export default function HomePage() {
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
-              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ strokeWidth: item.strokeWidth ?? 2.8 }}>
                    {item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
                    item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
                    <path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />}
                    {selectedAnnotationId === item.id && (item.controlPoints ?? defaultShapeControlPoints(item.shape)).map((point, pointIndex) => <circle key={pointIndex} className="shape-control-point" cx={point.x} cy={point.y} r="3.5" onPointerDown={(event) => startShapePointEdit(event, item.id, pointIndex)} onPointerMove={moveShapePoint} onPointerUp={finishShapePointEdit} onPointerCancel={finishShapePointEdit} />)}
-                 </svg><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
+                 </svg><span className="shape-rotate-handle" onPointerDown={(event) => startShapeRotation(event, item)} onPointerMove={moveShapeRotation} onPointerUp={finishShapeRotation} onPointerCancel={finishShapeRotation} aria-label="تدوير الشكل"><Icon name="rotate-ccw" size={13} /></span><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
             ) : (
               <button key={item.id} type="button" aria-label={`صورة: ${item.alt}`} className={selectedAnnotationId === item.id ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><NextImage src={item.dataUrl} alt={item.alt} width={1200} height={900} unoptimized draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الصورة" /></button>
             ))}
