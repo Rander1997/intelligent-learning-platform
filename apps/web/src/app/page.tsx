@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
-import type { NotebookProgress } from "../lib/local-learner-store";
+import type { LocalAnnotation, LocalAnnotationMap, NotebookProgress } from "../lib/local-learner-store";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -54,6 +54,8 @@ export default function HomePage() {
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
   const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
+  const [annotations, setAnnotations] = useState<LocalAnnotationMap>({});
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [learnerId, setLearnerId] = useState<LearnerId | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -61,6 +63,7 @@ export default function HomePage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeKey = drawingKey(selected, page);
   const strokes = drawings[activeKey] ?? [];
+  const pageAnnotations = annotations[activeKey] ?? [];
   const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
 
   useEffect(() => {
@@ -70,6 +73,7 @@ export default function HomePage() {
       setNotebooks(saved.notebooks);
       setDrawings(saved.drawings);
       setProgress(saved.progress);
+      setAnnotations(saved.annotations ?? {});
       setSelected(saved.activeNotebookId);
       setPage(saved.currentPage);
       setSaveStatus("تم تحميل مساحة الطالب من هذا الجهاز");
@@ -91,6 +95,7 @@ export default function HomePage() {
           learnerId,
           notebooks,
           drawings,
+          annotations,
           progress,
           activeNotebookId: selected,
           currentPage: page,
@@ -101,7 +106,7 @@ export default function HomePage() {
       }
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [notebooks, drawings, progress, selected, page, learnerId, hydrated]);
+  }, [notebooks, drawings, annotations, progress, selected, page, learnerId, hydrated]);
 
   useEffect(() => {
     if (!hydrated || !selected) return;
@@ -149,6 +154,33 @@ export default function HomePage() {
     observer.observe(canvas);
     return () => observer.disconnect();
   }, [strokes, currentStroke]);
+
+  const addAnnotationAt = (event: React.MouseEvent<HTMLElement>) => {
+    if (!hydrated || (activeTool !== "text" && activeTool !== "shape")) return;
+    if ((event.target as HTMLElement).closest(".annotation-object")) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * 100;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+    if (activeTool === "text") {
+      const text = window.prompt("اكتب النص الذي تريد إضافته:");
+      if (!text?.trim()) return;
+      const item: LocalAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), fontSize: 16, color: "#26334d" };
+      setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+      setSelectedAnnotationId(item.id);
+      return;
+    }
+    const choice = window.prompt("اختر الشكل: rectangle للمستطيل، ellipse للدائرة، line للخط", "rectangle");
+    const shape = choice === "ellipse" || choice === "line" ? choice : "rectangle";
+    const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape, x, y, width: shape === "line" ? 22 : 18, height: shape === "line" ? 0 : 10, color: "#536fe4", strokeWidth: 2 };
+    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+    setSelectedAnnotationId(item.id);
+  };
+
+  const deleteSelectedAnnotation = () => {
+    if (!selectedAnnotationId) return;
+    setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).filter((item) => item.id !== selectedAnnotationId) }));
+    setSelectedAnnotationId(null);
+  };
 
   const pointFromEvent = (event: PointerEvent<HTMLCanvasElement>): Point => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -249,11 +281,17 @@ export default function HomePage() {
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
           <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}>↶</button>
+          <button className="small-action" onClick={deleteSelectedAnnotation} disabled={!selectedAnnotationId}>حذف العنصر</button>
         </nav>
 
         <div className="canvas-wrap">
           <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))}>›</button><span>صفحة {page} من 3</span><button onClick={() => setPage(Math.min(3, page + 1))}>‹</button></div>
-          <article className="paper-page">
+          <article className="paper-page" onClick={addAnnotationAt}>
+            {pageAnnotations.map((item) => item.type === "text" ? (
+              <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص">{item.text}</button>
+            ) : (
+              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, borderColor: item.color, borderWidth: item.strokeWidth }} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} />
+            ))}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
             <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
             <div className="lesson-tag">{lesson.subtitle}</div>
