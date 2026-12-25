@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { readLocalPdf } from "../../lib/local-pdf-store";
+import { readLocalPdf } from "../lib/local-pdf-store";
 
 type Props = {
   documentId: string;
@@ -16,6 +16,7 @@ export default function LinkedPdfPage({ documentId, pageNumber, onPageCount, onA
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+  const [pdfReady, setPdfReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +34,7 @@ export default function LinkedPdfPage({ documentId, pageNumber, onPageCount, onA
         }
         pdfRef.current = loaded;
         onPageCount(loaded.numPages);
+        setPdfReady(true);
       } catch {
         if (!cancelled) onPageCount(0);
       }
@@ -42,6 +44,7 @@ export default function LinkedPdfPage({ documentId, pageNumber, onPageCount, onA
       cancelled = true;
       renderTaskRef.current?.cancel();
       pdfRef.current = null;
+      setPdfReady(false);
       if (loaded) void loaded.destroy();
     };
   }, [documentId, onPageCount]);
@@ -77,7 +80,7 @@ export default function LinkedPdfPage({ documentId, pageNumber, onPageCount, onA
       cancelled = true;
       renderTaskRef.current?.cancel();
     };
-  }, [pageNumber, onAspectRatio, onPageCount]);
+  }, [pageNumber, onAspectRatio, onPageCount, pdfReady]);
 
   return <div className="linked-pdf-layer"><canvas ref={canvasRef} aria-label={`صفحة الكتاب رقم ${pageNumber}`} /></div>;
 }
