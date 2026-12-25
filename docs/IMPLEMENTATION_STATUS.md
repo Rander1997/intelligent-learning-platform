@@ -167,3 +167,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added `exerciseItems` to the lesson draft. It splits activity/workbook text only when multiple explicit question or numbering markers appear at line starts; otherwise it preserves the full page as one item.
 - Each item retains its parent page-block ID and original page citation. Lexical candidate matching now evaluates each item separately against Student Book page blocks.
 - Segmentation is heuristic and does not infer boundaries from layout, images, or meaning. It requires teacher verification; unnumbered and multi-column questions may remain grouped.
+
+
+## Provider-neutral account and sync foundation
+
+- Added `apps/web/src/lib/account-data.ts` with provider-neutral types for internal learner accounts, external identity links, learner-owned records, learning progress, sync operations, sync states, and a repository contract.
+- This is a domain-contract foundation only. It does not add Google OAuth, sign-in UI, a database, API endpoints, cloud storage, or cross-device synchronization.
+- Google account linking is intentionally deferred. When implemented later, the external identity will map to an internal learner ID; learner records will remain keyed to that internal ID rather than an email address.
+- Existing notebook and lesson-factory data remain browser-local until a later persistence migration. No current data is being represented as cloud-backed.
