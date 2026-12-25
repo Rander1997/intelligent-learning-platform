@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink } from "../../lib/local-pdf-store";
 import type { PdfInkStroke, PdfPageAnnotation } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
@@ -12,6 +12,7 @@ const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
 export default function PdfReaderPage() {
   const [documents, setDocuments] = useState<LocalPdfDocument[]>([]);
+  const [notebooks, setNotebooks] = useState<Array<{ id: string; title: string }>>([]);
   const [activeId, setActiveId] = useState("");
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
@@ -39,7 +40,14 @@ export default function PdfReaderPage() {
     catch { setStatus("تعذر قراءة مكتبة PDF المحلية في هذا المتصفح."); }
   }, []);
 
-  useEffect(() => { void refreshDocuments(); }, [refreshDocuments]);
+  useEffect(() => {
+    void refreshDocuments();
+    try {
+      const raw = localStorage.getItem("rander.learner-workspace.v1");
+      const parsed = raw ? JSON.parse(raw) as { notebooks?: Array<{ id: string; title: string }> } : null;
+      if (Array.isArray(parsed?.notebooks)) setNotebooks(parsed.notebooks.filter((item) => item && typeof item.id === "string" && typeof item.title === "string"));
+    } catch { setNotebooks([]); }
+  }, [refreshDocuments]);
 
   const openDocument = useCallback(async (id: string) => {
     setBusy(true); setStatus("جارٍ فتح الكتاب…");
@@ -97,6 +105,15 @@ export default function PdfReaderPage() {
     void renderPage();
     return () => { cancelled = true; renderTaskRef.current?.cancel(); };
   }, [pdf, pageNumber, zoom]);
+
+  async function linkDocumentToNotebook(notebookId: string) {
+    if (!activeId) return;
+    try {
+      await updateLocalPdfNotebookLink(activeId, notebookId || null);
+      await refreshDocuments();
+      setStatus(notebookId ? "تم ربط الكتاب بالدفتر الدراسي على هذا الجهاز." : "تم إلغاء ربط الكتاب بالدفتر.");
+    } catch { setStatus("تعذر حفظ ربط الكتاب بالدفتر."); }
+  }
 
   async function removeDocument(id: string) {
     if (!window.confirm("حذف نسخة PDF المحفوظة من هذا الجهاز؟")) return;
