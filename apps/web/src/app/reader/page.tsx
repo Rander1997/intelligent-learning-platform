@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, listLocalPdfs, readLocalPdf, saveLocalPdf } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, readLocalPdf, readPdfPageInk, saveLocalPdf, savePdfPageInk } from "../../lib/local-pdf-store";
+import type { PdfInkStroke } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
-import "./reader.css";
 import "./reader.css";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
@@ -19,6 +19,11 @@ export default function PdfReaderPage() {
   const [zoom, setZoom] = useState(1);
   const [status, setStatus] = useState("اختر كتاب PDF لبدء القراءة.");
   const [busy, setBusy] = useState(false);
+  const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
+  const [ink, setInk] = useState<PdfInkStroke[]>([]);
+  const [currentInk, setCurrentInk] = useState<PdfInkStroke | null>(null);
+  const inkCanvasRef = useRef<HTMLCanvasElement>(null);
+  const inkKey = activeId ? `${activeId}:${pageNumber}` : "";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
 
@@ -37,7 +42,7 @@ export default function PdfReaderPage() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const loaded = await pdfjs.getDocument({ data: new Uint8Array(stored.data), isEvalSupported: false }).promise;
-      setPdf(loaded); setActiveId(id); setPageCount(loaded.numPages); setPageNumber(1); setStatus("");
+      setPdf(loaded); setActiveId(id); setPageCount(loaded.numPages); setPageNumber(1); setInkTool("off"); setStatus("");
     } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر فتح الكتاب."); }
     finally { setBusy(false); }
   }, []);
@@ -93,6 +98,68 @@ export default function PdfReaderPage() {
     await refreshDocuments();
   }
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!inkKey) { setInk([]); return; }
+    void readPdfPageInk(inkKey).then((saved) => { if (!cancelled) setInk(saved); }).catch(() => { if (!cancelled) setStatus("تعذر تحميل ملاحظات الصفحة."); });
+    return () => { cancelled = true; };
+  }, [inkKey]);
+
+  useEffect(() => {
+    const canvas = inkCanvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * ratio));
+      canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, rect.width, rect.height);
+      [...ink, ...(currentInk ? [currentInk] : [])].forEach((stroke) => {
+        if (!stroke.points.length) return;
+        context.save();
+        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
+        context.strokeStyle = stroke.color; context.lineWidth = stroke.width;
+        context.lineCap = "round"; context.lineJoin = "round";
+        context.beginPath();
+        context.moveTo(stroke.points[0].x * rect.width, stroke.points[0].y * rect.height);
+        stroke.points.slice(1).forEach((point) => context.lineTo(point.x * rect.width, point.y * rect.height));
+        if (stroke.points.length === 1) context.lineTo(stroke.points[0].x * rect.width + .1, stroke.points[0].y * rect.height + .1);
+        context.stroke(); context.restore();
+      });
+    };
+    draw();
+    const observer = new ResizeObserver(draw); observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [ink, currentInk, pdf, pageNumber, zoom]);
+
+  useEffect(() => {
+    if (!inkKey || currentInk) return;
+    const timeout = window.setTimeout(() => { void savePdfPageInk(inkKey, ink).catch(() => setStatus("تعذر حفظ حبر الصفحة محلياً.")); }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [inkKey, ink, currentInk]);
+
+  function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (inkTool === "off") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const erase = inkTool === "eraser";
+    setCurrentInk({ points: [{ x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }], color: inkTool === "highlight" ? "rgba(255, 215, 55, .38)" : "#2457d6", width: inkTool === "highlight" ? 16 : erase ? 20 : 2.5, erase });
+  }
+  function moveInk(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!currentInk) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const point = { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+    setCurrentInk((stroke) => stroke ? { ...stroke, points: [...stroke.points, point] } : null);
+  }
+  function finishInk() {
+    if (currentInk) setInk((existing) => [...existing, currentInk]);
+    setCurrentInk(null);
+  }
+  function undoInk() { setInk((existing) => existing.slice(0, -1)); }
+
   const activeDocument = documents.find((item) => item.id === activeId);
   return (
     <main className="pdf-reader" dir="rtl">
@@ -122,7 +189,7 @@ export default function PdfReaderPage() {
             <button onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount}>التالي</button>
           </div>
         </div>
-        <div className="pdf-page-stage">{pdf ? <canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} /> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
+        <div className="pdf-ink-toolbar"><button className={inkTool === "off" ? "active" : ""} onClick={() => setInkTool("off")}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!ink.length}>تراجع</button></div>\n        <div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page"><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} /><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="طبقة الكتابة والتظليل" /></div> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
         {status && <p className="pdf-status">{status}</p>}
       </section>
     </main>
