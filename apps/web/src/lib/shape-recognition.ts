@@ -235,9 +235,10 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
 
 export type EditableControlPoint = { x: number; y: number };
 
-export function defaultShapeControlPoints(shape: RecognizedGeometry["shape"]): EditableControlPoint[] {
+export function defaultShapeControlPoints(shape: RecognizedGeometry["shape"] | "angle"): EditableControlPoint[] {
   switch (shape) {
     case "line": return [{ x: 5, y: 50 }, { x: 95, y: 50 }];
+    case "angle": return [{ x: 10, y: 80 }, { x: 50, y: 20 }, { x: 90, y: 80 }];
     case "arc": return [{ x: 5, y: 82 }, { x: 50, y: 5 }, { x: 95, y: 82 }];
     case "curve": return [{ x: 5, y: 80 }, { x: 30, y: 5 }, { x: 70, y: 95 }, { x: 95, y: 20 }];
     case "arrow": return [{ x: 5, y: 50 }, { x: 90, y: 50 }, { x: 67, y: 27 }, { x: 67, y: 73 }];
@@ -251,8 +252,9 @@ export function defaultShapeControlPoints(shape: RecognizedGeometry["shape"]): E
   }
 }
 
-export function editableShapePath(shape: RecognizedGeometry["shape"], points: EditableControlPoint[]): string {
+export function editableShapePath(shape: RecognizedGeometry["shape"] | "angle", points: EditableControlPoint[]): string {
   if (shape === "line" && points.length >= 2) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y}`;
+  if (shape === "angle" && points.length >= 3) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y} M ${points[1].x} ${points[1].y} L ${points[2].x} ${points[2].y}`;
   if (shape === "arrow" && points.length >= 4) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y} M ${points[2].x} ${points[2].y} L ${points[1].x} ${points[1].y} L ${points[3].x} ${points[3].y}`;
   if (shape === "arc" && points.length >= 3) return `M ${points[0].x} ${points[0].y} Q ${points[1].x} ${points[1].y} ${points[2].x} ${points[2].y}`;
   if (shape === "curve" && points.length >= 4) return `M ${points[0].x} ${points[0].y} C ${points[1].x} ${points[1].y} ${points[2].x} ${points[2].y} ${points[3].x} ${points[3].y}`;
