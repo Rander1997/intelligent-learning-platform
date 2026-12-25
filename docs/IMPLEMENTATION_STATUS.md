@@ -253,3 +253,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Settings are applied to new strokes while preserving the exact color and width on each saved stroke, so changing the active tool settings does not restyle previous writing.
 - Color and width previews are inline SVG artwork; no emoji or Unicode icon substitutes are used.
 - The four drawing preferences are saved under a versioned browser-local key and restored when the workspace opens. They remain device/browser-local and are not synchronized across devices.
+
+
+## Smart freehand geometry recognition
+- Added an offline, on-device geometry recognizer in `apps/web/src/lib/shape-recognition.ts`; it uses stroke simplification, closure detection, corner counting, straightness, and arrowhead geometry checks. It does not send handwriting to a cloud AI service.
+- With Smart Shapes enabled, a completed pen stroke can be converted immediately into an editable vector annotation: line, arrow, ellipse/circle, rectangle/square, triangle, diamond, pentagon, or hexagon.
+- Recognized geometry is stored as a normal page annotation, selected automatically, and can be moved and resized with the existing selection tool. SVG renders the final geometry cleanly.
+- Ambiguous or unsupported strokes remain untouched as freehand ink; recognition is heuristic and intentionally avoids forcing a shape when confidence is low.
+- Smart Shapes can be switched off from the toolbar; the preference is stored with the local drawing-tool settings.
+- This first pass is active in the notebook workspace. PDF-reader ink recognition and advanced per-vertex editing/rotation handles remain follow-up work.
