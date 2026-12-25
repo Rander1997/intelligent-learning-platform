@@ -1,6 +1,6 @@
 export type ShapePoint = { x: number; y: number };
 export type RecognizedGeometry = {
-  shape: "line" | "arrow" | "ellipse" | "rectangle" | "square" | "triangle" | "diamond" | "pentagon" | "hexagon";
+  shape: "line" | "arrow" | "ellipse" | "circle" | "rectangle" | "square" | "triangle" | "diamond" | "pentagon" | "hexagon";
   centerX: number;
   centerY: number;
   width: number;
@@ -174,8 +174,8 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
     shape = "hexagon";
     confidence = 0.82;
   } else if (corners >= 7) {
-    shape = ratio > 3.2 ? null : "ellipse";
-    confidence = 0.84;
+    shape = ratio > 3.2 ? null : ratio < 1.13 ? "circle" : "ellipse";
+    confidence = 0.86;
   }
   if (!shape) return null;
   return { shape, centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0, confidence };
