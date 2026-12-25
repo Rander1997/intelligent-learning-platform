@@ -1,0 +1,12 @@
+{
+  "name": "intelligent-learning-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --filter @ilp/web dev",
+    "build": "pnpm --filter @ilp/web build",
+    "lint": "pnpm --filter @ilp/web lint",
+    "typecheck": "pnpm --filter @ilp/web typecheck"
+  }
+}
