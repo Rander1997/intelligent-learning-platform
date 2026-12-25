@@ -118,3 +118,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Candidate headings can now be edited by an administrator in the browser and individually marked as reviewed.
 - JSON export preserves each candidate's page number, edited text, and a boolean `confirmed` review flag. Unreviewed suggestions remain explicitly unconfirmed; this does not create an authoritative curriculum index.
 - Review edits remain in page state only until export; there is still no server persistence, OCR, or automatic semantic classification.
+
+
+## Browser OCR prototype added
+
+- Added Tesseract.js 6.0.1 as a browser-side OCR dependency.
+- The intake screen now offers OCR for pages whose native PDF text layer is empty, using Arabic and English recognition models (`ara+eng`).
+- Each scanned page is rendered by PDF.js to an in-memory canvas and passed to Tesseract.js; recognized text is added to that page's extracted text and included in JSON export.
+- OCR runs only after the user explicitly starts it. The original PDF bytes remain in browser memory; the PDF is not uploaded to the platform server.
+- The browser may download OCR engine assets and language traineddata from the configured Tesseract.js distribution source when OCR is first used. This requires a network connection and should be reviewed before production deployment; OCR output is probabilistic and must be checked by a human.
+- This is a client-side prototype, not a scalable ingestion worker. Large books can consume substantial memory and processing time. There is no OCR confidence review UI, page-image retention, background queue, server persistence, or automated tests yet.
