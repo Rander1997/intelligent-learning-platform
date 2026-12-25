@@ -99,3 +99,14 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added a navigation link from the existing study workspace to the catalogue.
 - The screen is explicitly marked as demo data. Its unit/lesson names are placeholders, not verified textbook content or a claim that official Iraqi books have been loaded.
 - No database, admin ingestion, actual PDF files, source page mappings, or AI lesson generation are connected yet.
+
+
+## Local textbook PDF intake prototype added
+
+- Added `/admin/ingest` with book metadata fields (title, grade, subject, book role).
+- Added browser-side PDF text extraction using Mozilla PDF.js 4.10.38, retaining extracted text by page number and showing page-by-page review.
+- Added basic candidate heading detection and JSON export of the extraction draft, metadata, page text, and candidate headings.
+- Added navigation from the curriculum catalogue to the intake screen.
+- The selected PDF is processed in the browser only. It is not uploaded or persisted; closing/reloading the page loses the imported file and extracted draft unless the user downloads the JSON export.
+- Native PDF text only is extracted. Scanned image pages return empty text; OCR, visual page analysis, true table/math reconstruction, unit/lesson confirmation, database storage, and AI lesson generation are not implemented.
+- This is a prototype intake/review tool, not a secure production admin workflow. Authentication, role authorization, malware scanning, server-side storage, and copyright approval are still required before accepting official books into a shared platform catalogue.
