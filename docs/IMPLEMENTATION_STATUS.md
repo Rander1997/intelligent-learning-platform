@@ -287,3 +287,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Selected shapes expose an inline palette and four stroke-width presets. Changes update the SVG vector stroke without changing the geometry.
 - Notebook style and rotation settings persist in the learner workspace snapshot. PDF style and rotation settings persist in the IndexedDB page-annotation record.
 - Controls are SVG-based and support pointer/touch interaction; they do not introduce emoji or rasterized shape artwork.
+
+
+## Smooth curve and arc recognition
+- Smart shape recognition now detects smooth open strokes as either a quadratic arc or cubic Bézier curve, while leaving sharp or ambiguous strokes as freehand.
+- Arc editing exposes start, curvature-control, and end points. Cubic curves expose two endpoints and two tangent/control handles.
+- Bézier control handles are stored in local shape coordinates, including valid control positions outside the visible bounds where required by the curve geometry.
+- The same curve recognition and direct handle editing work in the notebook and PDF reader. The SVG construction guides are visible only while the curve is selected.
+- Recognition remains a fast offline heuristic; it does not claim machine-learning accuracy. Curves with strong corners or ambiguous geometry are intentionally not converted.
