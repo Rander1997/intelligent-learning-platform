@@ -23,6 +23,9 @@ export default function TextbookIngestionPage() {
   const [selectedPage, setSelectedPage] = useState(1);
   const [headingEdits, setHeadingEdits] = useState<Record<number, string>>({});
   const [confirmedHeadings, setConfirmedHeadings] = useState<Record<number, boolean>>({});
+  const [ocrStatus, setOcrStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [ocrProgress, setOcrProgress] = useState(0);
+  const [ocrMessage, setOcrMessage] = useState("");
 
   const headings = useMemo<CandidateHeading[]>(() => {
     const result: CandidateHeading[] = [];
@@ -89,7 +92,7 @@ export default function TextbookIngestionPage() {
     }
   }
 
-  function downloadExtraction() {
+  async function runOcr() {\n    if (status !== "done" || !pages.some((page) => !page.text.trim())) return;\n    setOcrStatus("loading"); setOcrProgress(0); setOcrMessage("تحميل محرك OCR وبيانات العربية والإنجليزية…");\n    let worker: import("tesseract.js").Worker | null = null;\n    try {\n      const [{ createWorker }, pdfjs] = await Promise.all([import("tesseract.js"), import("pdfjs-dist")]);\n      worker = await createWorker("ara+eng", 1, { logger: (message) => { if (message.status === "recognizing text") setOcrMessage(`التعرف على النص · ${Math.round((message.progress ?? 0) * 100)}%`); } });\n      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await (await fetch(URL.createObjectURL(new Blob([], { type: "application/pdf" })))).arrayBuffer()) });\n      void loadingTask;\n      setOcrMessage("تعذر الوصول إلى نسخة PDF الأصلية في هذه المرحلة. أعد اختيار الملف لتفعيل OCR.");\n      setOcrStatus("error");\n    } catch (cause) {\n      setOcrStatus("error"); setOcrMessage(cause instanceof Error ? cause.message : "تعذر تشغيل OCR.");\n    } finally { if (worker) await worker.terminate(); }\n  }\n\n  function downloadExtraction() {
     const payload = {
       schemaVersion: "1.0",
       importedAt: new Date().toISOString(),
