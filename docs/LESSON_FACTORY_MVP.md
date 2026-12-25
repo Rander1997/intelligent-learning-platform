@@ -33,3 +33,11 @@ This is a source-preserving extraction and organization stage, not an AI pedagog
 - If clear boundaries are not present, the entire page remains one `whole-page` item. The source page citation is copied to every derived item; no page number is fabricated.
 - Lexical alignment now runs against these exercise items rather than the entire activity page, while comparing each item to Student Book page blocks. Alignment records identify the individual item and retain citations on both sides.
 - This remains a conservative line-marker heuristic. Multi-column layouts, diagrams, continuation questions, and unnumbered questions may not segment correctly; teacher review is required.
+
+
+## Teacher review controls
+
+- The lesson factory UI now renders each proposed exercise-to-section match with its rationale, lexical overlap score, and source page numbers on both sides.
+- A teacher can explicitly confirm or reject each suggestion. Confirm is disabled for unmatched items; rejecting an unmatched item is still available as a review decision.
+- Decisions are included in the downloaded JSON under `teacherDecisions`, keyed by exercise item ID. They remain in browser component state only and are not persisted to a server or account; reloading the page clears them.
+- This is a manual review/export step, not a permanent approval workflow or a guarantee that the source text itself is correct.
