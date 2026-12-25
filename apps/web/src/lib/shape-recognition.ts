@@ -53,18 +53,13 @@ function turnAngle(a: ShapePoint, b: ShapePoint, c: ShapePoint): number {
   return Math.PI - delta;
 }
 
-function countCorners(points: ShapePoint[]): number {
-  if (points.length < 4) return points.length;
-  let corners = 0;
-  let lastCorner = -3;
-  for (let i = 1; i < points.length - 1; i += 1) {
-    if (i - lastCorner < 2) continue;
-    if (turnAngle(points[i - 1], points[i], points[i + 1]) > Math.PI / 5) {
-      corners += 1;
-      lastCorner = i;
-    }
-  }
-  return corners;
+function polygonCornerAngles(points: ShapePoint[]): number[] {
+  if (points.length < 3) return [];
+  return points.map((point, index) => turnAngle(
+    points[(index - 1 + points.length) % points.length],
+    point,
+    points[(index + 1) % points.length],
+  )).filter((angle) => angle > Math.PI / 5);
 }
 
 function detectArrow(points: ShapePoint[], diagonal: number): { tip: ShapePoint; start: ShapePoint; confidence: number } | null {
@@ -159,20 +154,26 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   }
 
   const openPoints = points.slice(0, -1);
-  const corners = countCorners(openPoints);
+  const angles = polygonCornerAngles(openPoints);
+  const corners = angles.length;
   let shape: RecognizedGeometry["shape"] | null = null;
   let confidence = 0.76;
-  if (corners <= 3 && openPoints.length <= 9) {
+  if (corners === 3) {
     shape = "triangle";
-    confidence = 0.86;
-  } else if (corners === 4 || corners === 5) {
-    if (ratio < 1.13) shape = "square";
+    confidence = 0.88;
+  } else if (corners === 4) {
+    const rightAngled = angles.every((angle) => Math.abs(angle - Math.PI / 2) < 0.28);
+    if (!rightAngled) shape = "diamond";
+    else if (ratio < 1.13) shape = "square";
     else shape = "rectangle";
     confidence = 0.89;
-  } else if (corners === 4 && ratio > 1.3) {
-    shape = "diamond";
-    confidence = 0.8;
-  } else if (corners >= 5) {
+  } else if (corners === 5) {
+    shape = "pentagon";
+    confidence = 0.82;
+  } else if (corners === 6) {
+    shape = "hexagon";
+    confidence = 0.82;
+  } else if (corners >= 7) {
     shape = ratio > 3.2 ? null : "ellipse";
     confidence = 0.84;
   }
