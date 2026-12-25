@@ -6,6 +6,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { deleteLocalPdf, listLocalPdfs, readLocalPdf, saveLocalPdf } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
+import "./reader.css";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
