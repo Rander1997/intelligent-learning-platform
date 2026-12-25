@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { PointerEvent } from "react";
 
 type Instrument = "ruler" | "protractor" | "compass";
 
@@ -17,7 +18,7 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine }: Geomet
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState<{ pointerId: number; x: number; y: number; originX: number; originY: number } | null>(null);
 
-  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const startDrag = (event: PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest("button,input")) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragStart({ pointerId: event.pointerId, x: event.clientX, y: event.clientY, originX: position.x, originY: position.y });
