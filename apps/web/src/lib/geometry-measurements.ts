@@ -134,3 +134,34 @@ export function createAngleShape(points: PolygonPoint[]): {
   if (!measurement) return null;
   return { x: minX + width / 2, y: minY + height / 2, width, height, controlPoints, degrees: measurement.degrees };
 }
+
+
+export type PolygonGeometryMeasurement = { sides: Array<{ index: number; length: number; labelX: number; labelY: number }>; perimeter: number; area: number; areaLabelX: number; areaLabelY: number };
+
+/** Measures a closed polygon in its rendered coordinate system. aspectRatio is rendered width / height. */
+export function measurePolygonGeometry(points: PolygonPoint[], aspectRatio = 1): PolygonGeometryMeasurement | null {
+  if (points.length < 3 || !Number.isFinite(aspectRatio) || aspectRatio <= 0) return null;
+  const transformed = points.map((point) => ({ x: point.x * aspectRatio, y: point.y }));
+  let twiceArea = 0;
+  let centroidX = 0;
+  let centroidY = 0;
+  transformed.forEach((point, index) => {
+    const next = transformed[(index + 1) % transformed.length];
+    const cross = point.x * next.y - next.x * point.y;
+    twiceArea += cross;
+    centroidX += (point.x + next.x) * cross;
+    centroidY += (point.y + next.y) * cross;
+  });
+  const sides = transformed.map((point, index) => {
+    const next = transformed[(index + 1) % transformed.length];
+    const dx = next.x - point.x;
+    const dy = next.y - point.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const sign = twiceArea >= 0 ? 1 : -1;
+    return { index, length, labelX: ((point.x + next.x) / 2 - dy / length * 6 * sign) / aspectRatio, labelY: (point.y + next.y) / 2 + dx / length * 6 * sign };
+  });
+  const area = Math.abs(twiceArea) / 2;
+  if (Math.abs(twiceArea) > 0.0001) { centroidX /= 3 * twiceArea; centroidY /= 3 * twiceArea; }
+  else { centroidX = transformed.reduce((sum, point) => sum + point.x, 0) / points.length; centroidY = transformed.reduce((sum, point) => sum + point.y, 0) / points.length; }
+  return { sides, perimeter: sides.reduce((sum, side) => sum + side.length, 0), area, areaLabelX: centroidX / aspectRatio, areaLabelY: centroidY };
+}
