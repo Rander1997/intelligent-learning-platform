@@ -137,3 +137,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Tesseract's page-level confidence value is retained in the extraction JSON and displayed as an approximate OCR confidence indicator. It is a machine estimate, not a guarantee of correctness.
 - The original PDF remains in browser memory only. The preview is rendered on demand for the selected page; there is still no server upload, persistent review database, or OCR background queue.
 - Build/typecheck and a real scanned-book OCR run have not yet been executed, so runtime compatibility and recognition quality remain unverified.
+
+
+## PDF preview lifecycle correction and CI setup
+
+- Corrected the page-preview effect so it waits until the extraction view is mounted; this avoids attempting to draw into a canvas before the review panel exists.
+- Reset the previous PDF/OCR state when a new file is selected and delayed revoking the JSON download object URL to improve browser download reliability.
+- Added GitHub Actions checks for typecheck, lint, and production build. The first runs exposed workflow configuration issues (duplicate pnpm version declaration, then pnpm cache requiring a lockfile that is not yet committed); both workflow configuration issues were corrected in the branch.
+- The workflow has not yet completed a successful run. Typecheck, lint, and build results remain unverified until a run executes with the latest workflow revision.
