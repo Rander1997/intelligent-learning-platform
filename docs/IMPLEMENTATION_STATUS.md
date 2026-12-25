@@ -160,3 +160,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The current matching baseline uses normalized token overlap (Jaccard) between each exercise page block and Student Book page blocks. It requires at least two shared terms and a minimum overlap threshold; weak matches remain explicitly unmatched.
 - Suggested matches retain both sides' page citations, overlap percentage, shared terms, and a teacher-review warning. This is a transparent lexical heuristic, not semantic AI, and must not be presented as verified lesson mapping.
 - Matching is page-level and browser-local. Per-question segmentation, multilingual semantic matching, teacher approval UI, database persistence, and real-textbook validation remain future work.
+
+
+## Numbered exercise segmentation added
+
+- Added `exerciseItems` to the lesson draft. It splits activity/workbook text only when multiple explicit question or numbering markers appear at line starts; otherwise it preserves the full page as one item.
+- Each item retains its parent page-block ID and original page citation. Lexical candidate matching now evaluates each item separately against Student Book page blocks.
+- Segmentation is heuristic and does not infer boundaries from layout, images, or meaning. It requires teacher verification; unnumbered and multi-column questions may remain grouped.
