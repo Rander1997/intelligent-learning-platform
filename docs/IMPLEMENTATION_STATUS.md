@@ -204,3 +204,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The PDF reader now supports per-page pen, highlighter, eraser, and undo overlays. Ink coordinates are normalized to the page and stored separately in IndexedDB, preserving the original PDF bytes.\n- PDF pages also support text notes (double-click to edit), rectangle/ellipse markers, image insertion (up to 8 MB source, resized and JPEG-compressed), selection, and deleting a selected object. These objects and freehand ink are stored together per page in IndexedDB and remain local to the browser/device. Selected PDF text, shape, and image objects can now be dragged with pointer/touch input; selected shapes and images expose a corner resize handle. Text objects can be moved but are not resizable. These interactions are stored in normalized page-relative coordinates.
 
 - PDF documents can be associated with an existing local learner notebook from the reader toolbar. The association is stored in the local PDF IndexedDB record and references the notebook ID from the learner workspace; it does not upload or duplicate the PDF and remains device/browser-local. This is an initial organizational link, not yet a unified PDF-backed notebook canvas.
+
+## Linked textbook pages inside the learner notebook
+
+- The study workspace now looks up locally imported PDF documents associated with the selected notebook.
+- When a linked document exists, its original PDF page is rendered directly as the notebook page surface; page navigation follows the PDF's actual page count.
+- Existing notebook drawing strokes and text/shape/image annotations remain separate overlays above the rendered PDF. The PDF source bytes are not modified.
+- Page-specific work continues to save through the existing local learner workspace. The PDF itself and its link remain in IndexedDB on the current browser/device.
+- This is the first visual integration slice: PDF page rendering and notebook overlays share one study surface, but PDF-reader ink/annotations are still stored in the reader's separate page-ink records rather than automatically migrated or merged into notebook annotations. Unlinking or deleting a PDF and storage lifecycle handling need additional safeguards before production.
+- No Google OAuth, database, server upload, or cloud synchronization has been introduced.
