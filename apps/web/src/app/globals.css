@@ -137,3 +137,18 @@ a{color:inherit}
 .stroke-color-option.selected,.stroke-width-option.selected{background:#edf2ff;border-color:#d4dfff;color:#315bd2}
 .stroke-color-option:focus-visible,.stroke-width-option:focus-visible{outline:2px solid #315bd2;outline-offset:2px}
 @media(max-width:760px){.stroke-settings{gap:5px}.stroke-color-option{width:25px;height:28px}.stroke-color-option svg{width:19px;height:19px}.stroke-width-option{width:26px}.stroke-width-option svg{width:23px}.stroke-colors,.stroke-widths{gap:1px}}
+
+
+/* Smart geometry recognition: clean editable vector shapes replace rough pen traces. */
+.smart-shape-toggle{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border:1px solid #e4e8f0;border-radius:9px;background:#fff;color:#7b879c;font-size:10px;white-space:nowrap;transition:all .15s}
+.smart-shape-toggle.active{border-color:#cbd9ff;background:#edf2ff;color:#315bd2}
+.smart-shape-toggle svg{display:block;flex:none}
+.shape-annotation{display:grid;place-items:stretch;overflow:visible;padding:0;border:0!important;border-radius:0;background:transparent;min-width:22px;min-height:16px}
+.shape-annotation.ellipse,.shape-annotation.line{border:0!important;border-radius:0}
+.recognized-shape-svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.shape-annotation.selected .recognized-shape-svg{filter:drop-shadow(0 0 1px #4169e1)}
+.shape-annotation .annotation-resize-handle{right:-7px;bottom:-7px}
+.shape-annotation.line .annotation-resize-handle,.shape-annotation.arrow .annotation-resize-handle{right:-7px;bottom:-7px}
+@keyframes shape-snap-in{0%{opacity:.45;scale:.94}65%{scale:1.035}100%{opacity:1;scale:1}}
+.shape-annotation{animation:shape-snap-in .16s ease-out}
+@media(max-width:760px){.smart-shape-toggle{height:30px;padding:0 7px;font-size:9px}.smart-shape-toggle span{display:none}}
