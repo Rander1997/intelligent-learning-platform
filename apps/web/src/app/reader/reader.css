@@ -49,3 +49,11 @@
 @media(max-width:760px){.pdf-shape-edit-controls{gap:4px;padding:2px 4px}.pdf-shape-edit-colors button{width:13px;height:13px}.pdf-shape-edit-widths button{width:22px}}
 
 .pdf-shape-control-guide{fill:none;stroke:#7b8db4;stroke-width:1.1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;pointer-events:none}
+
+.shape-angle-overlay{pointer-events:none;overflow:visible}
+.angle-arc-marker,.right-angle-marker{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.angle-degree-label{fill:currentColor;stroke:none;font-size:7px;font-weight:700;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:var(--paper,#fff);stroke-width:2px;stroke-linejoin:round}
+.shape-angle-actions,.pdf-angle-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.shape-angle-actions button,.pdf-angle-actions button{min-height:29px;padding:4px 8px;border:1px solid var(--border-subtle,#d9deea);border-radius:7px;background:var(--surface,#fff);color:var(--text-secondary,#586174);font:inherit;font-size:11px;white-space:nowrap}
+.shape-angle-actions button.active,.pdf-angle-actions button.active{background:var(--accent-soft,#e9efff);border-color:var(--accent,#315de8);color:var(--accent,#315de8)}
+.shape-angle-actions button:disabled,.pdf-angle-actions button:disabled{opacity:.4;cursor:not-allowed}
