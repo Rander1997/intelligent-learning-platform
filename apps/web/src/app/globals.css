@@ -152,3 +152,9 @@ a{color:inherit}
 @keyframes shape-snap-in{0%{opacity:.45;scale:.94}65%{scale:1.035}100%{opacity:1;scale:1}}
 .shape-annotation{animation:shape-snap-in .16s ease-out}
 @media(max-width:760px){.smart-shape-toggle{height:30px;padding:0 7px;font-size:9px}.smart-shape-toggle span{display:none}}
+
+
+/* Direct vector editing handles for selected polygons, lines and arrows. */
+.shape-control-point{fill:#fff;stroke:#315de8;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:all;cursor:grab;touch-action:none}
+.shape-control-point:active{fill:#315de8;cursor:grabbing}
+.shape-annotation.selected .recognized-shape-svg{overflow:visible}
