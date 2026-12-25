@@ -16,3 +16,12 @@ Open `/admin/lesson-factory`, paste the JSON export(s), and generate/download th
 
 ## Known limitations
 This is a source-preserving extraction and organization stage, not an AI pedagogy engine. It does not yet align activity questions to student-book concepts, segment lessons semantically, generate explanations, or persist approved curriculum records. OCR output remains subject to human verification.
+
+
+## Cautious exercise-to-section alignment
+
+- The draft now includes `exerciseAlignment`, one record per extracted Activity Book / Workbook page block.
+- A transparent lexical Jaccard overlap compares normalized Arabic/English terms in each exercise block with Student Book page blocks. This is a baseline heuristic, not semantic AI or proof that a question belongs to a lesson.
+- A suggestion is emitted only when overlap is at least 0.12 and at least two terms are shared. Otherwise the exercise remains `unmatched`; no forced mapping is made.
+- Each suggestion preserves the exercise citation and matched Student Book page citation, the shared terms, a numeric overlap percentage, and an explicit teacher-review warning.
+- Matching is currently page-block level, not individual question level. It does not understand diagrams, grammar equivalence, synonyms, or context beyond token overlap. Thresholds require validation on real, rights-cleared textbooks.
