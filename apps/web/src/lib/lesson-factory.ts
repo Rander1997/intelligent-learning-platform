@@ -118,9 +118,9 @@ function similarity(left: string, right: string): { score: number; shared: strin
   return { score: shared.length / (a.size + b.size - shared.length), shared };
 }
 
-function alignExercises(sections: LessonSourceBlock[], exercises: LessonSourceBlock[]): ExerciseAlignment[] {
+function alignExercises(sections: LessonSourceBlock[], exercises: ExerciseItem[]): ExerciseAlignment[] {
   return exercises.map((exercise) => {
-    const candidates = sections.map((section) => ({ section, ...similarity(exercise.sourceText, section.sourceText) })).sort((a, b) => b.score - a.score);
+    const candidates = sections.map((section) => ({ section, ...similarity(exercise.text, section.sourceText) })).sort((a, b) => b.score - a.score);
     const best = candidates[0];
     if (!best || best.score < 0.12 || best.shared.length < 2) return { exerciseId: exercise.id, status: "unmatched", confidence: best ? Math.round(best.score * 100) : 0, rationale: "لم تتوفر مفردات مشتركة كافية لاقتراح ربط موثوق؛ تُرك التمرين دون ربط تلقائي.", matchedSectionIds: [], exerciseCitations: exercise.citations, matchedCitations: [] };
     return { exerciseId: exercise.id, status: "suggested", confidence: Math.round(best.score * 100), rationale: "اقتراح أولي اعتماداً على تداخل المفردات: " + best.shared.slice(0, 8).join("، ") + ". يجب أن يراجعه المعلم؛ هذه مقارنة نصية وليست فهماً دلالياً كاملاً.", matchedSectionIds: [best.section.id], exerciseCitations: exercise.citations, matchedCitations: best.section.citations };
@@ -198,7 +198,7 @@ export function buildLessonDraft(studentInput: unknown, activityInput?: unknown)
     sections: studentSections,
     exercises,
     exerciseItems: segmentExerciseBlocks(exercises),
-    exerciseAlignment: alignExercises(studentSections, exercises),
+    exerciseAlignment: alignExercises(studentSections, segmentExerciseBlocks(exercises)),
     reviewChecklist: [
       "مطابقة النص مع صورة كل صفحة في النسخة الأصلية.",
       "تصحيح أخطاء OCR إن وجدت، خصوصاً الأسماء والقواعد والرموز.",
