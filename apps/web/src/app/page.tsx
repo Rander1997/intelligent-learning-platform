@@ -72,7 +72,7 @@ export default function HomePage() {
   const [annotations, setAnnotations] = useState<LocalAnnotationMap>({});
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [measuringAngle, setMeasuringAngle] = useState(false);
-  const [anglePoints, setAnglePoints] = useState<Array<{ x: number; y: number }>>([]);
+  const [anglePoints, setAnglePoints] = useState<Array<{ x: number; y: number }>>([]);\n  const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | null>(null);\n  const geometryPlacementStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const [learnerId, setLearnerId] = useState<LearnerId | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -280,18 +280,81 @@ export default function HomePage() {
 
 
   const addGeometryLine = () => {
-    const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "line", x: 50, y: 50, width: 38, height: 2.5, color: penColor, strokeWidth: penWidth };
-    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
-    setSelectedAnnotationId(item.id);
+    setMeasuringAngle(false);
+    setAnglePoints([]);
     setActiveTool("cursor");
+    setGeometryPlacement({ kind: "line" });
+    setSaveStatus("المسطرة جاهزة: اسحب على الصفحة من نقطة البداية إلى النهاية.");
   };
 
   const addCompassCircle = (radiusPercent: number) => {
-    const diameter = radiusPercent * 2;
-    const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "circle", x: 50, y: 50, width: diameter, height: diameter, color: penColor, strokeWidth: penWidth };
+    setMeasuringAngle(false);
+    setAnglePoints([]);
+    setActiveTool("cursor");
+    setGeometryPlacement({ kind: "circle", radiusPercent });
+    setSaveStatus("الفرجار جاهز: اسحب من مركز الدائرة إلى محيطها.");
+  };
+
+  const cancelGeometryPlacement = () => {
+    geometryPlacementStart.current = null;
+    setGeometryPlacement(null);
+    setSaveStatus("تم إلغاء أداة الرسم الهندسي.");
+  };
+
+  const startGeometryPlacement = (event: PointerEvent<HTMLElement>) => {
+    if (!geometryPlacement || (event.target as HTMLElement).closest(".geometry-instruments, .annotation-object")) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    geometryPlacementStart.current = {
+      pointerId: event.pointerId,
+      x: ((event.clientX - bounds.left) / bounds.width) * 100,
+      y: ((event.clientY - bounds.top) / bounds.height) * 100,
+    };
+  };
+
+  const finishGeometryPlacement = (event: PointerEvent<HTMLElement>) => {
+    const start = geometryPlacementStart.current;
+    const mode = geometryPlacement;
+    if (!start || !mode || start.pointerId !== event.pointerId) return;
+    geometryPlacementStart.current = null;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const end = {
+      x: Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100)),
+      y: Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100)),
+    };
+    let item: LocalAnnotation;
+    if (mode.kind === "line") {
+      const width = Math.max(2, Math.abs(end.x - start.x));
+      const height = Math.max(2, Math.abs(end.y - start.y));
+      const x = Math.max(width / 2, Math.min(100 - width / 2, (start.x + end.x) / 2));
+      const y = Math.max(height / 2, Math.min(100 - height / 2, (start.y + end.y) / 2));
+      const controlPoints = [start, end].map((point) => ({
+        x: Math.max(0, Math.min(100, ((point.x - (x - width / 2)) / width) * 100)),
+        y: Math.max(0, Math.min(100, ((point.y - (y - height / 2)) / height) * 100)),
+      }));
+      if (Math.hypot(end.x - start.x, end.y - start.y) < 1) {
+        setSaveStatus("اسحب لمسافة أطول لرسم الخط.");
+        return;
+      }
+      item = { id: crypto.randomUUID(), type: "shape", shape: "line", x, y, width, height, controlPoints, color: penColor, strokeWidth: penWidth };
+    } else {
+      const radiusPx = Math.hypot((end.x - start.x) * bounds.width / 100, (end.y - start.y) * bounds.height / 100);
+      const fallbackRadius = mode.radiusPercent * bounds.width / 100;
+      const radius = Math.min(radiusPx < 8 ? fallbackRadius : radiusPx,
+        start.x * bounds.width / 100, (100 - start.x) * bounds.width / 100,
+        start.y * bounds.height / 100, (100 - start.y) * bounds.height / 100);
+      if (radius < 4) {
+        setSaveStatus("اختر مركزاً بعيداً قليلاً عن حواف الصفحة لرسم الدائرة.");
+        return;
+      }
+      const diameter = radius * 2;
+      item = { id: crypto.randomUUID(), type: "shape", shape: "circle", x: start.x, y: start.y, width: diameter / bounds.width * 100, height: diameter / bounds.height * 100, color: penColor, strokeWidth: penWidth };
+    }
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
     setSelectedAnnotationId(item.id);
-    setActiveTool("cursor");
+    setGeometryPlacement(null);
+    setSaveStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : "تم رسم الدائرة من المركز الذي اخترته.");
   };
 
   const addImageFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -629,9 +692,9 @@ export default function HomePage() {
           <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="الصفحة السابقة"><Icon name="chevron-right" size={16} /></button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)} aria-label="الصفحة التالية"><Icon name="chevron-left" size={16} /></button></div>
           {linkedPdf && !isSplitView && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
-          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
+          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
-            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
+            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
