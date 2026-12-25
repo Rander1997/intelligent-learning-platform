@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "../../components/icon";
 import { useMemo, useState } from "react";
 import { curriculumCatalog, getLinkedBook } from "@/lib/curriculum";
 import "./catalog.css";
@@ -41,7 +42,7 @@ export default function CurriculumPage() {
     <main className="catalog-page" dir="rtl">
       <header className="catalog-header">
         <Link className="catalog-brand" href="/">راندَر <span>منصة التعلّم الذكي</span></Link>
-        <div className="catalog-header-links"><Link className="catalog-back" href="/admin/ingest">إدخال كتاب وتحليل محتواه</Link><Link className="catalog-back" href="/">العودة إلى مساحة الدراسة ←</Link></div>
+        <div className="catalog-header-links"><Link className="catalog-back" href="/admin/ingest">إدخال كتاب وتحليل محتواه</Link><Link className="catalog-back" href="/"><Icon name="arrow-left" size={14} /> العودة إلى مساحة الدراسة</Link></div>
       </header>
       <section className="catalog-intro">
         <span className="catalog-eyebrow">مكتبة المناهج والكتب</span>
@@ -66,7 +67,7 @@ export default function CurriculumPage() {
       </section>
 
       <section className="book-link-panel">
-        <div className="book-link-icon">▤</div>
+        <div className="book-link-icon"><Icon name="book" size={21} /></div>
         <div className="book-link-copy"><span>الكتاب المرتبط</span><strong>{linkedBook?.title ?? "لا يوجد كتاب مرتبط بعد"}</strong><small>{linkedBook ? "يُستخدم كمصدر تمارين وتطبيقات عند اعتماد محتواه وربطه بالدرس." : "يمكن ربط كتاب نشاط أو كتاب عمل من لوحة إدارة المناهج."}</small></div>
         <span className="link-state">{linkedBook ? "مرتبط تجريبياً" : "غير مرتبط"}</span>
       </section>
