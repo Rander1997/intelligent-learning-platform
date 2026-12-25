@@ -75,3 +75,16 @@ Implementation choices remain proposals until validated against the MVP requirem
 ## Contributing
 
 All product and technical changes should preserve curriculum traceability, accessibility, privacy, and reviewability. See the strategic documents before proposing implementation work.
+
+
+## Three connected student experiences
+
+The product includes three complementary areas:
+
+1. **Smart lessons:** choose a curriculum, subject, book, unit, and lesson; generate a source-grounded explanation, organized notes, summary, examples, and questions. The Student Book is the primary source for concepts; a linked Activity Book supplies related exercises.
+2. **Complete-book library:** read the entire textbook with high-quality page rendering, navigation, zoom, and search where text extraction permits. Original files remain preserved; improved scans are separate derivatives.
+3. **Study workspace:** import an eligible PDF or open a platform book and annotate it with pen, highlighter, eraser, text, shapes, images, blank pages, notebooks, autosave, and export—an experience inspired by digital note-taking apps.
+
+A medium-quality scan may be deskewed, denoised, contrast-corrected, upscaled, and sharpened, but enhancement must preserve the original and must not claim to recover missing detail. Student-imported PDFs and annotations remain private and separate from official curriculum sources.
+
+See [Book Library and Study Workspace](docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md) for requirements and delivery sequence.
