@@ -69,3 +69,11 @@ button{cursor:pointer}
 .catalog-shortcut{display:inline-flex;align-items:center;height:30px;padding:0 11px;border:1px solid #e6e8ed;border-radius:6px;background:#f8f9fd;color:#596dc4;text-decoration:none;font-size:9px;white-space:nowrap}
 .catalog-shortcut:hover{background:#edf0fc}
 @media(max-width:650px){.catalog-shortcut{height:27px;padding:0 7px;font-size:8px}.header-actions{gap:7px}}
+
+
+.annotation-object{position:absolute;z-index:8;transform:translate(-50%,-50%);cursor:pointer}
+.text-annotation{max-width:70%;padding:3px 6px;border:1px dashed transparent;background:transparent;font-family:inherit;white-space:pre-wrap;text-align:right}
+.text-annotation.selected,.shape-annotation.selected{outline:1px dashed #536fe4;outline-offset:3px}
+.shape-annotation{padding:0;background:transparent;border-style:solid;border-radius:2px;min-width:20px;min-height:2px}
+.shape-annotation.ellipse{border-radius:50%}
+.shape-annotation.line{height:0!important;border-width:0 0 2px!important;border-radius:0}
