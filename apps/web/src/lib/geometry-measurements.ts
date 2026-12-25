@@ -50,7 +50,7 @@ export function measurePolygonAngles(points: PolygonPoint[]): PolygonAngleMeasur
     const cornerX = point.x + (ux + vx) * markerSize;
     const cornerY = point.y + (uy + vy) * markerSize;
     const rightAnglePath = `M ${point.x + ux * markerSize} ${point.y + uy * markerSize} L ${cornerX} ${cornerY} L ${point.x + vx * markerSize} ${point.y + vy * markerSize}`;
-    return { index, degrees, labelX, labelY, arcPath, rightAnglePath };
+    return { index, degrees, labelX, labelY, arcPath, equalArcPath, rightAnglePath };
   });
   const groups: number[][] = [];
   angles.forEach((angle, index) => {
