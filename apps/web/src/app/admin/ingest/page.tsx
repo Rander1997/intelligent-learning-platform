@@ -26,6 +26,7 @@ export default function TextbookIngestionPage() {
   const [ocrStatus, setOcrStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrMessage, setOcrMessage] = useState("");
+  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
 
   const headings = useMemo<CandidateHeading[]>(() => {
     const result: CandidateHeading[] = [];
@@ -61,6 +62,7 @@ export default function TextbookIngestionPage() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const data = new Uint8Array(await file.arrayBuffer());
+      setPdfData(data.slice());
       const loadingTask = pdfjs.getDocument({ data, isEvalSupported: false });
       const pdf: PDFDocumentProxy = await loadingTask.promise;
       setPageCount(pdf.numPages);
@@ -92,12 +94,68 @@ export default function TextbookIngestionPage() {
     }
   }
 
-  async function runOcr() {\n    if (status !== "done" || !pages.some((page) => !page.text.trim())) return;\n    setOcrStatus("loading"); setOcrProgress(0); setOcrMessage("تحميل محرك OCR وبيانات العربية والإنجليزية…");\n    let worker: import("tesseract.js").Worker | null = null;\n    try {\n      const [{ createWorker }, pdfjs] = await Promise.all([import("tesseract.js"), import("pdfjs-dist")]);\n      worker = await createWorker("ara+eng", 1, { logger: (message) => { if (message.status === "recognizing text") setOcrMessage(`التعرف على النص · ${Math.round((message.progress ?? 0) * 100)}%`); } });\n      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await (await fetch(URL.createObjectURL(new Blob([], { type: "application/pdf" })))).arrayBuffer()) });\n      void loadingTask;\n      setOcrMessage("تعذر الوصول إلى نسخة PDF الأصلية في هذه المرحلة. أعد اختيار الملف لتفعيل OCR.");\n      setOcrStatus("error");\n    } catch (cause) {\n      setOcrStatus("error"); setOcrMessage(cause instanceof Error ? cause.message : "تعذر تشغيل OCR.");\n    } finally { if (worker) await worker.terminate(); }\n  }\n\n  function downloadExtraction() {
+  async function runOcr() {
+    if (!pdfData || status !== "done") return;
+    const emptyPages = pages.filter((page) => !page.text.trim());
+    if (!emptyPages.length) {
+      setOcrStatus("done");
+      setOcrMessage("لا توجد صفحات فارغة تحتاج إلى OCR.");
+      return;
+    }
+    setOcrStatus("loading");
+    setOcrProgress(0);
+    setOcrMessage("تحميل محرك OCR وبيانات العربية والإنجليزية…");
+    let worker: import("tesseract.js").Worker | null = null;
+    try {
+      const [{ createWorker }, pdfjs] = await Promise.all([
+        import("tesseract.js"),
+        import("pdfjs-dist"),
+      ]);
+      worker = await createWorker("ara+eng", 1, {
+        logger: (message) => {
+          if (message.status === "recognizing text") {
+            setOcrMessage(`التعرف على النص · ${Math.round((message.progress ?? 0) * 100)}%`);
+          }
+        },
+      });
+      const pdf = await pdfjs.getDocument({ data: pdfData.slice() }).promise;
+      let completed = 0;
+      for (const target of emptyPages) {
+        const page = await pdf.getPage(target.pageNumber);
+        const viewport = page.getViewport({ scale: 1.6 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر إنشاء مساحة معالجة الصفحة.");
+        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        const result = await worker.recognize(canvas);
+        const recognized = result.data.text.trim();
+        setPages((current) => current.map((item) =>
+          item.pageNumber === target.pageNumber && !item.text.trim()
+            ? { ...item, text: recognized, characterCount: recognized.length }
+            : item
+        ));
+        canvas.width = 0;
+        canvas.height = 0;
+        completed += 1;
+        setOcrProgress(Math.round((completed / emptyPages.length) * 100));
+      }
+      setOcrStatus("done");
+      setOcrMessage(`اكتمل OCR لـ ${completed} صفحة. راجع النصوص قبل اعتمادها.`);
+    } catch (cause) {
+      setOcrStatus("error");
+      setOcrMessage(cause instanceof Error ? cause.message : "تعذر تشغيل OCR.");
+    } finally {
+      if (worker) await worker.terminate();
+    }
+  }
+\n  function downloadExtraction() {
     const payload = {
       schemaVersion: "1.0",
       importedAt: new Date().toISOString(),
       source: { fileName, title: bookTitle || fileName, subject, grade, bookRole, pageCount },
-      extraction: { method: "PDF.js native text layer", note: "Text extraction only; scanned image pages may have no text until OCR is implemented.", pages },
+      extraction: { method: "PDF.js native text layer with optional Tesseract.js OCR", note: "OCR results are machine-generated and require human review; OCR language data is downloaded by the browser when first used.", pages },
       candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),
       reviewStatus: "draft-not-reviewed",
     };
@@ -158,10 +216,10 @@ export default function TextbookIngestionPage() {
           <div className="ingest-card-title"><div><strong>عناوين مرشحة للوحدات والدروس</strong><small>اقتراحات آلية أولية وليست فهرساً معتمداً</small></div><span>03</span></div>
           {headings.length ? <ul className="ingest-heading-list">{headings.map((heading, index) => <li key={`${heading.pageNumber}-${index}`}><span>ص. {heading.pageNumber}</span><div className="ingest-heading-edit"><input aria-label={`تعديل العنوان ${index + 1}`} value={headingEdits[index] ?? heading.text} onChange={(event) => setHeadingEdits((current) => ({ ...current, [index]: event.target.value }))} /><label><input type="checkbox" checked={confirmedHeadings[index] ?? false} onChange={(event) => setConfirmedHeadings((current) => ({ ...current, [index]: event.target.checked }))} /> تم التحقق من العنوان</label></div></li>)}</ul> : <p className="ingest-empty">لم تُكتشف عناوين واضحة تلقائياً. يجب مراجعة الفهرس يدوياً أو إضافة مرحلة OCR وتحليل بصري.</p>}
         </div>
-        <div className="ingest-actions"><button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><span>التنزيل يحفظ النص والصفحات والعناوين المرشحة للمراجعة اللاحقة.</span></div>
+        <div className="ingest-actions">{pages.some((page) => !page.text.trim()) && <button type="button" onClick={() => void runOcr()} disabled={ocrStatus === "loading"}>{ocrStatus === "loading" ? `جارٍ تشغيل OCR ${ocrProgress}%` : "تشغيل OCR للصفحات المصوّرة"}</button>}<button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><span>التنزيل يحفظ النص والصفحات والعناوين المرشحة للمراجعة اللاحقة.</span></div>{ocrMessage && <p className={ocrStatus === "error" ? "ingest-error" : "ingest-ocr-status"}>{ocrMessage}</p>}
       </section>}
 
-      <aside className="ingest-notice"><strong>حدود هذه النسخة التجريبية</strong><p>لا يُرفع الكتاب إلى خادم ولا يُحفظ بعد إغلاق الصفحة. استخراج النص يعمل مع النص الموجود فعلياً داخل PDF؛ الصفحات المصوّرة تحتاج OCR، والتعرّف على الوحدات والدروس ما زال اقتراحاً أولياً. لا يُنشر أي محتوى ولا يُنشأ درس تلقائياً قبل المراجعة والتحقق من حقوق الكتاب.</p></aside>
+      <aside className="ingest-notice"><strong>حدود هذه النسخة التجريبية</strong><p>لا يُرفع الكتاب إلى خادم ولا يُحفظ بعد إغلاق الصفحة. استخراج النص يعمل مع النص الموجود فعلياً داخل PDF؛ يمكن تشغيل OCR تجريبي للصفحات المصوّرة بالعربية والإنجليزية؛ نتائجه آلية وتحتاج مراجعة بشرية. التعرّف على الوحدات والدروس ما زال اقتراحاً أولياً. لا يُنشر أي محتوى ولا يُنشأ درس تلقائياً قبل المراجعة والتحقق من حقوق الكتاب.</p></aside>
     </main>
   );
 }
