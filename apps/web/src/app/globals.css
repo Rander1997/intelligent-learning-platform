@@ -84,3 +84,7 @@ button{cursor:pointer}
 .annotation-resize-handle{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border:2px solid #536fe4;border-radius:3px;background:#fff;cursor:nwse-resize;touch-action:none;display:none;z-index:2}
 .shape-annotation.selected .annotation-resize-handle{display:block}
 .shape-annotation.line .annotation-resize-handle{right:-7px;bottom:-7px}
+
+.image-annotation{overflow:visible;padding:0;border:1px solid transparent;background:transparent;border-radius:3px}
+.image-annotation img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;border-radius:2px}
+.image-annotation.selected{outline:1px dashed #536fe4;outline-offset:3px}
