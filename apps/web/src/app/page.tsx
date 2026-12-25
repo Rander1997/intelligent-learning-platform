@@ -39,8 +39,19 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string };
+const NOTEBOOKS_KEY = "rander-notebooks-v1";
 const STORAGE_KEY = "rander-notes-drawings-v1";
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
+
+function readSavedNotebooks(): Notebook[] {
+  try {
+    const raw = window.localStorage.getItem(NOTEBOOKS_KEY);
+    if (!raw) return initialNotes;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === "string" && typeof item.title === "string" && typeof item.subject === "string" && typeof item.meta === "string") ? parsed as Notebook[] : initialNotes;
+  } catch { return initialNotes; }
+}
 
 function readSavedDrawings(): DrawingMap {
   try {
@@ -54,6 +65,7 @@ function readSavedDrawings(): DrawingMap {
 }
 
 export default function HomePage() {
+  const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
   const [selected, setSelected] = useState("english");
   const [activeTool, setActiveTool] = useState("pen");
   const [query, setQuery] = useState("");
@@ -70,12 +82,18 @@ export default function HomePage() {
 
   useEffect(() => {
     const saved = readSavedDrawings();
+    setNotebooks(readSavedNotebooks());
     setDrawings(saved);
     setHydrated(true);
     setSaveStatus("تم تحميل الملاحظات من هذا الجهاز");
   // Load the local notebook data once when the workspace starts.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try { window.localStorage.setItem(NOTEBOOKS_KEY, JSON.stringify(notebooks)); } catch { setSaveStatus("تعذّر حفظ قائمة الدفاتر"); }
+  }, [notebooks, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -157,10 +175,11 @@ export default function HomePage() {
   };
 
   const notes = useMemo(
-    () => initialNotes.filter((note) => (note.title + note.subject + note.meta).toLowerCase().includes(query.toLowerCase())),
-    [query],
+    () => notebooks.filter((note) => (note.title + note.subject + note.meta).toLowerCase().includes(query.toLowerCase())),
+    [query, notebooks],
   );
-  const lesson = lessonContent[selected];
+  const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
+  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "دفتر جديد", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "دفتر شخصي", heading: "ملاحظاتي", body: "استخدم هذه الصفحة لتدوين أفكارك وملاحظاتك.", example: "", note: "يمكنك الرسم والكتابة بالقلم على مساحة الصفحة." };
   const toolNames: Record<string, string> = {
     cursor: "تحديد", pen: "قلم", highlighter: "تمييز", eraser: "ممحاة", text: "نص",
     shape: "أشكال", image: "صورة", "blue-ink": "حبر أزرق", "black-ink": "حبر أسود", "yellow-highlight": "تمييز أصفر",
@@ -178,7 +197,7 @@ export default function HomePage() {
           <div className="brand-symbol">ر</div>
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
-        <button className="new-note" onClick={() => { setSelected("english"); setPage(1); }}>＋ <span>ملاحظة جديدة</span></button>
+        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}>＋ <span>دفتر جديد</span></button>
         <div className="sidebar-section-title"><span>مكتبتي</span><button aria-label="إظهار أو إخفاء القائمة" onClick={() => setShowOutline(!showOutline)}>{showOutline ? "⌄" : "›"}</button></div>
         {showOutline && <>
           <label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في ملاحظاتك" /></label>
@@ -200,7 +219,10 @@ export default function HomePage() {
 
         <div className="document-header">
           <div><div className="document-kicker">دفتر الدروس <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
-          <button className="more-button" aria-label="المزيد">•••</button>
+          <div className="notebook-actions">
+            <button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
+            <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
+          </div>
         </div>
 
         <nav className="tool-ribbon" aria-label="أدوات تدوين الملاحظات">
