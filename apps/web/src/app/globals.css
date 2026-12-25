@@ -124,3 +124,16 @@ a{color:inherit}
 .split-pane-footer{font-size:10px;color:#8a95a8;text-align:center}
 @media(max-width:1000px){.split-study-layout{gap:12px}.split-study-layout .notebook-paper-page{padding:42px 30px 48px;min-height:680px}.split-pdf-pane{padding:10px}}
 @media(max-width:760px){.split-study-layout{grid-template-columns:minmax(0,1fr);gap:14px}.split-pdf-pane{position:relative;top:auto;order:2}.split-study-layout .notebook-paper-page{order:1;min-height:620px;padding:38px 25px 48px}.split-pdf-page{max-height:none}.split-view-toggle{font-size:9px;padding:0 8px}}
+
+
+/* Drawing tool controls: color and stroke width are represented with SVG previews. */
+.stroke-settings{display:flex;align-items:center;gap:12px;min-width:0}
+.stroke-colors,.stroke-widths{display:flex;align-items:center;gap:4px}
+.stroke-color-option,.stroke-width-option{display:grid;place-items:center;width:29px;height:30px;padding:3px;border:1px solid transparent;border-radius:8px;background:transparent;color:#758198;cursor:pointer;transition:background .15s,border-color .15s}
+.stroke-color-option svg{display:block;width:21px;height:21px}
+.stroke-width-option{width:31px}
+.stroke-width-option svg{display:block;width:27px;height:18px}
+.stroke-color-option:hover,.stroke-width-option:hover{background:#f3f5fa}
+.stroke-color-option.selected,.stroke-width-option.selected{background:#edf2ff;border-color:#d4dfff;color:#315bd2}
+.stroke-color-option:focus-visible,.stroke-width-option:focus-visible{outline:2px solid #315bd2;outline-offset:2px}
+@media(max-width:760px){.stroke-settings{gap:5px}.stroke-color-option{width:25px;height:28px}.stroke-color-option svg{width:19px;height:19px}.stroke-width-option{width:26px}.stroke-width-option svg{width:23px}.stroke-colors,.stroke-widths{gap:1px}}
