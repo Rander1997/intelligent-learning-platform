@@ -209,3 +209,6 @@ a{color:inherit}
 .geometry-instrument-hint{margin:0;font-size:11px;line-height:1.6;color:var(--text-secondary,#59657a)}
 .geometry-close{min-width:30px!important;padding:5px!important}
 @media(max-width:640px){.geometry-instruments{right:8px;bottom:8px;max-width:calc(100% - 16px)}.geometry-instrument-panel{width:min(360px,calc(100vw - 32px))}.geometry-instrument-stage{min-height:105px}}
+
+
+.polygon-dimension-overlay{pointer-events:none;overflow:visible}.polygon-side-label,.polygon-area-label{fill:var(--ink,#202632);stroke:var(--paper,#fff);stroke-width:2.6px;stroke-linejoin:round;paint-order:stroke;dominant-baseline:middle;text-anchor:middle;font-size:6.5px;font-weight:700}.polygon-area-label{font-size:6.8px}
