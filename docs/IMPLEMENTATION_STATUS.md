@@ -295,3 +295,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Bézier control handles are stored in local shape coordinates, including valid control positions outside the visible bounds where required by the curve geometry.
 - The same curve recognition and direct handle editing work in the notebook and PDF reader. The SVG construction guides are visible only while the curve is selected.
 - Recognition remains a fast offline heuristic; it does not claim machine-learning accuracy. Curves with strong corners or ambiguous geometry are intentionally not converted.
+
+
+## Polygon angle measurements and geometry marks
+- Added a shared geometry measurement utility for closed polygons: triangle, rectangle, square, diamond, pentagon, and hexagon.
+- Selecting a supported polygon exposes independent controls for degree labels and geometric angle marks in both the notebook and PDF reader.
+- Degree labels are calculated from the editable vertices, so they update when a student drags a vertex or changes the shape.
+- Right angles display a square-corner marker; matching angles within a small tolerance receive matching double-arc marks. Other angles receive a single arc.
+- Measurement overlays are SVG and are saved as display preferences on the annotation. The underlying source drawing remains unchanged.
