@@ -80,3 +80,10 @@ A block should include:
 ## Failure handling
 
 A failed OCR page should not silently disappear. A failed audio segment should not invalidate approved text. Generation should be resumable from the last successful stage. Preserve intermediate outputs and error reports for diagnosis.
+
+
+## Current prototype boundary: local extraction
+
+The first intake prototype is available at `/admin/ingest`. It uses PDF.js in the browser to extract the native text layer and preserve page numbers, then offers a draft JSON export for review. This is a local, temporary workflow only: it does not upload or persist the PDF, and it does not perform OCR on scanned pages.
+
+The candidate heading list is heuristic and must not be treated as an authoritative table of contents. Before lesson generation, the next stages must add OCR/image analysis for scanned pages, human-correctable unit/lesson mapping, persistent source storage, rights and authorization controls, and source-grounded generation with page citations.
