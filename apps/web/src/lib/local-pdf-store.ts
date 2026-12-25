@@ -8,6 +8,7 @@ function openPdfDatabase(): Promise<IDBDatabase> {
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(INK_STORE)) db.createObjectStore(INK_STORE, { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("تعذر فتح مخزن ملفات PDF."));
@@ -82,7 +83,12 @@ export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promi
   const db = await openInkDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(INK_STORE, "readwrite");
-    transaction.objectStore(INK_STORE).put({ id, strokes } satisfies PdfPageInk);
+    const store = transaction.objectStore(INK_STORE);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
+      store.put({ ...existing, strokes });
+    };
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error); };
     transaction.onabort = () => { db.close(); reject(transaction.error); };
