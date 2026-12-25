@@ -306,11 +306,13 @@ export default function HomePage() {
       ...items,
       [activeKey]: (items[activeKey] ?? []).map((item) => {
         if (item.id !== annotationId || (item.type !== "shape" && item.type !== "image")) return item;
-        return {
-          ...item,
-          width: Math.max(2, Math.min(100, start.width + deltaX)),
-          height: item.type === "shape" && item.shape === "line" ? 0 : Math.max(2, Math.min(100, start.height + deltaY)),
-        };
+        const nextWidth = Math.max(2, Math.min(100, start.width + deltaX));
+        const nextHeight = item.type === "shape" && item.shape === "line" ? Math.max(1.5, start.height) : Math.max(2, Math.min(100, start.height + deltaY));
+        if (item.type === "shape" && (item.shape === "square" || item.shape === "circle")) {
+          const sidePixels = Math.max(nextWidth * bounds.width / 100, nextHeight * bounds.height / 100);
+          return { ...item, width: Math.min(100, sidePixels / bounds.width * 100), height: Math.min(100, sidePixels / bounds.height * 100) };
+        }
+        return { ...item, width: nextWidth, height: nextHeight };
       }),
     }));
   };
@@ -508,7 +510,8 @@ export default function HomePage() {
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
               <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                  {item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
+                  {item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
+                  item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
                     item.shape === "rectangle" || item.shape === "square" ? <rect x="5" y="5" width="90" height="90" /> :
                     item.shape === "triangle" ? <path d="M50 5 L95 92 L5 92 Z" /> :
                     item.shape === "diamond" ? <path d="M50 4 L96 50 L50 96 L4 50 Z" /> :
