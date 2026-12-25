@@ -231,7 +231,7 @@ export default function PdfReaderPage() {
 
 
   function addGeometryLine() {
-    const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "line", x: 50, y: 50, width: 38, height: 0, color: "#2457d6", strokeWidth: 2.5 };
+    const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "line", x: 50, y: 50, width: 38, height: 2.5, color: "#2457d6", strokeWidth: 2.5 };
     setPageAnnotations((items) => [...items, item]);
     setSelectedAnnotation(item.id);
     setStatus("أُضيف خط مستقيم قابل للتحريك والتدوير.");
