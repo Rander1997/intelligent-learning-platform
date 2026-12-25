@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import "./ingest.css";
 
-type ExtractedPage = { pageNumber: number; text: string; characterCount: number };
+type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number };
 type CandidateHeading = { pageNumber: number; text: string };
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
@@ -26,7 +26,7 @@ export default function TextbookIngestionPage() {
   const [ocrStatus, setOcrStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrMessage, setOcrMessage] = useState("");
-  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
+  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);\n  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);\n  const [previewStatus, setPreviewStatus] = useState("جارٍ تجهيز معاينة الصفحة…");
 
   const headings = useMemo<CandidateHeading[]>(() => {
     const result: CandidateHeading[] = [];
@@ -45,7 +45,7 @@ export default function TextbookIngestionPage() {
   const totalCharacters = useMemo(() => pages.reduce((sum, page) => sum + page.characterCount, 0), [pages]);
   const activePage = pages.find((page) => page.pageNumber === selectedPage);
 
-  async function extractPdf(file: File) {
+  function updateActivePageText(value: string) {\n    setPages((current) => current.map((page) => page.pageNumber === selectedPage\n      ? { ...page, text: value, characterCount: value.length, extractionMethod: "manual" }\n      : page));\n  }\n\n  useEffect(() => {\n    let cancelled = false;\n    async function renderPreview() {\n      if (!pdfData || !previewCanvasRef.current || !pageCount) return;\n      setPreviewStatus("جارٍ تجهيز معاينة الصفحة…");\n      try {\n        const pdfjs = await import("pdfjs-dist");\n        const pdf = await pdfjs.getDocument({ data: pdfData.slice() }).promise;\n        const page = await pdf.getPage(selectedPage);\n        const viewport = page.getViewport({ scale: 1.15 });\n        const canvas = previewCanvasRef.current;\n        if (!canvas || cancelled) return;\n        const context = canvas.getContext("2d");\n        if (!context) throw new Error("تعذر عرض صورة الصفحة.");\n        canvas.width = Math.ceil(viewport.width);\n        canvas.height = Math.ceil(viewport.height);\n        await page.render({ canvas, canvasContext: context, viewport }).promise;\n        if (!cancelled) setPreviewStatus("");\n      } catch {\n        if (!cancelled) setPreviewStatus("تعذر عرض صورة هذه الصفحة.");\n      }\n    }\n    void renderPreview();\n    return () => { cancelled = true; };\n  }, [pdfData, selectedPage, pageCount]);\n\n  async function extractPdf(file: File) {
     setStatus("loading");
     setError("");
     setPages([]);
@@ -82,7 +82,7 @@ export default function TextbookIngestionPage() {
           previousY = item.y;
         }
         const text = lines.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-        extracted.push({ pageNumber, text, characterCount: text.length });
+        extracted.push({ pageNumber, text, characterCount: text.length, extractionMethod: text ? "native" : "empty" });
         setPages([...extracted]);
         setProgress(Math.round((pageNumber / pdf.numPages) * 100));
       }
@@ -133,7 +133,7 @@ export default function TextbookIngestionPage() {
         const recognized = result.data.text.trim();
         setPages((current) => current.map((item) =>
           item.pageNumber === target.pageNumber && !item.text.trim()
-            ? { ...item, text: recognized, characterCount: recognized.length }
+            ? { ...item, text: recognized, characterCount: recognized.length, extractionMethod: "ocr", ocrConfidence: Math.round(result.data.confidence) }
             : item
         ));
         canvas.width = 0;
@@ -209,7 +209,7 @@ export default function TextbookIngestionPage() {
           <div className="ingest-card-title"><div><strong>مراجعة النص المستخرج</strong><small>اختر صفحة للتحقق من دقة الاستخراج</small></div><span>02</span></div>
           <div className="ingest-review">
             <nav className="ingest-page-list" aria-label="صفحات الكتاب">{pages.map((page) => <button type="button" key={page.pageNumber} className={selectedPage === page.pageNumber ? "active" : ""} onClick={() => setSelectedPage(page.pageNumber)}>صفحة {page.pageNumber}<small>{page.characterCount} حرف</small></button>)}</nav>
-            <div className="ingest-text-preview"><div className="ingest-preview-top">النص المستخرج · الصفحة {selectedPage}</div><pre>{activePage?.text || "لم يتم العثور على نص قابل للاستخراج في هذه الصفحة. قد تكون الصفحة صورة ممسوحة ضوئياً وتحتاج إلى OCR."}</pre></div>
+            <div className="ingest-review-workspace"><section className="ingest-page-image"><div className="ingest-preview-top">صورة الصفحة الأصلية · {selectedPage}</div><div className="ingest-page-image-inner"><canvas ref={previewCanvasRef} />{previewStatus && <small>{previewStatus}</small>}</div></section><section className="ingest-text-preview"><div className="ingest-preview-top">النص المستخرج والقابل للتصحيح · الصفحة {selectedPage}</div><div className="ingest-review-meta"><span>طريقة الاستخراج: {activePage?.extractionMethod === "native" ? "نص PDF" : activePage?.extractionMethod === "ocr" ? "OCR" : activePage?.extractionMethod === "manual" ? "مراجعة يدوية" : "لا يوجد نص"}</span>{typeof activePage?.ocrConfidence === "number" && <span>ثقة OCR التقريبية: {activePage.ocrConfidence}%</span>}</div><textarea aria-label="مراجعة النص المستخرج" value={activePage?.text ?? ""} onChange={(event) => updateActivePageText(event.target.value)} placeholder="لا يوجد نص بعد. شغّل OCR للصفحات المصوّرة أو أدخل النص يدوياً." /></section></div>
           </div>
         </div>
         <div className="ingest-card">
