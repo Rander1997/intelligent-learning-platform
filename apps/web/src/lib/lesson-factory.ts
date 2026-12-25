@@ -135,7 +135,7 @@ export type ExerciseItem = {
 };
 
 function segmentExerciseBlocks(blocks: LessonSourceBlock[]): ExerciseItem[] {
-  return blocks.flatMap((block) => {
+  return blocks.flatMap<ExerciseItem>((block) => {
     const lines = block.sourceText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
     // Split only on explicit question/number markers at line starts; never guess boundaries inside prose.
     const starts = lines.reduce<number[]>((indexes, line, index) => {
