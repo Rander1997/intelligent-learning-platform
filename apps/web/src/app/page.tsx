@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent } from "react";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -11,7 +12,7 @@ const initialNotes = [
 const lessonContent: Record<string, { title: string; subtitle: string; heading: string; body: string; example: string; note: string }> = {
   english: {
     title: "Unit 1 · My day",
-    subtitle: "اللغة الإنجليزية  /  الصف الثالث المتوسط  /  الوحدة الأولى",
+    subtitle: "اللغة الإنجليزية / الصف الثالث المتوسط / الوحدة الأولى",
     heading: "Present Simple",
     body: "نستخدم زمن المضارع البسيط للتحدث عن العادات والأفعال التي تتكرر بانتظام، وكذلك الحقائق العامة.",
     example: "I go to school every day.\nShe reads a book in the evening.",
@@ -19,7 +20,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
   },
   math: {
     title: "المعادلات الخطية",
-    subtitle: "الرياضيات  /  الصف الثالث المتوسط  /  الفصل الأول",
+    subtitle: "الرياضيات / الصف الثالث المتوسط / الفصل الأول",
     heading: "حل المعادلة",
     body: "هدفنا إيجاد قيمة المجهول التي تجعل طرفي المعادلة متساويين. نحافظ على التوازن بإجراء العملية نفسها على الطرفين.",
     example: "س + ٥ = ١٢\nس = ١٢ − ٥\nس = ٧",
@@ -27,7 +28,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
   },
   arabic: {
     title: "المبتدأ والخبر",
-    subtitle: "اللغة العربية  /  الصف الثاني المتوسط  /  القواعد",
+    subtitle: "اللغة العربية / الصف الثاني المتوسط / القواعد",
     heading: "الجملة الاسمية",
     body: "الجملة الاسمية هي الجملة التي تبدأ باسم، وتتكون في صورتها الأساسية من مبتدأ وخبر، وكلاهما مرفوع.",
     example: "العلمُ نورٌ.\nالطالبُ مجتهدٌ.",
@@ -35,14 +36,147 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
   },
 };
 
-type Point = { x: number; y: number };\ntype Stroke = { points: Point[]; color: string; width: number; erase?: boolean };\n\nexport default function HomePage() {
+type Point = { x: number; y: number };
+type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
+type DrawingMap = Record<string, Stroke[]>;
+const STORAGE_KEY = "rander-notes-drawings-v1";
+const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
+
+function readSavedDrawings(): DrawingMap {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as DrawingMap : {};
+  } catch {
+    return {};
+  }
+}
+
+export default function HomePage() {
   const [selected, setSelected] = useState("english");
   const [activeTool, setActiveTool] = useState("pen");
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
-  const [page, setPage] = useState(1);\n  const [strokes, setStrokes] = useState<Stroke[]>([]);\n  const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);\n  useEffect(() => {\n    const canvas = canvasRef.current;\n    if (!canvas) return;\n    const context = canvas.getContext("2d");\n    if (!context) return;\n    const draw = () => {\n      const rect = canvas.getBoundingClientRect();\n      const ratio = window.devicePixelRatio || 1;\n      canvas.width = Math.max(1, Math.round(rect.width * ratio));\n      canvas.height = Math.max(1, Math.round(rect.height * ratio));\n      context.setTransform(ratio, 0, 0, ratio, 0, 0);\n      context.clearRect(0, 0, rect.width, rect.height);\n      [...strokes, ...(currentStroke ? [currentStroke] : [])].forEach((stroke) => {\n        if (!stroke.points.length) return;\n        context.save();\n        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";\n        context.strokeStyle = stroke.color;\n        context.lineWidth = stroke.width;\n        context.lineCap = "round";\n        context.lineJoin = "round";\n        context.beginPath();\n        context.moveTo(stroke.points[0].x, stroke.points[0].y);\n        stroke.points.slice(1).forEach((point) => context.lineTo(point.x, point.y));\n        if (stroke.points.length === 1) context.lineTo(stroke.points[0].x + 0.1, stroke.points[0].y + 0.1);\n        context.stroke();\n        context.restore();\n      });\n    };\n    draw();\n    const observer = new ResizeObserver(draw);\n    observer.observe(canvas);\n    return () => observer.disconnect();\n  }, [strokes, currentStroke]);\n  const pointFromEvent = (event: React.PointerEvent<HTMLCanvasElement>): Point => {\n    const rect = event.currentTarget.getBoundingClientRect();\n    return { x: event.clientX - rect.left, y: event.clientY - rect.top };\n  };\n  const startDrawing = (event: React.PointerEvent<HTMLCanvasElement>) => {\n    if (!isDrawing) return;\n    event.currentTarget.setPointerCapture(event.pointerId);\n    const color = activeTool === "yellow-highlight" || activeTool === "highlighter" ? "rgba(255, 220, 74, 0.38)" : activeTool === "blue-ink" ? "#315de8" : activeTool === "black-ink" ? "#242832" : "#315de8";\n    const width = activeTool === "eraser" ? 22 : activeTool === "highlighter" || activeTool === "yellow-highlight" ? 18 : 2.6;\n    setCurrentStroke({ points: [pointFromEvent(event)], color, width, erase: activeTool === "eraser" });\n  };\n  const continueDrawing = (event: React.PointerEvent<HTMLCanvasElement>) => {\n    if (!currentStroke) return;\n    const point = pointFromEvent(event);\n    setCurrentStroke((stroke) => stroke ? { ...stroke, points: [...stroke.points, point] } : null);\n  };\n  const finishDrawing = () => {\n    if (currentStroke) setStrokes((existing) => [...existing, currentStroke]);\n    setCurrentStroke(null);\n  };
-  const notes = useMemo(() => initialNotes.filter((note) => (note.title + note.subject + note.meta).toLowerCase().includes(query.toLowerCase())), [query]);
+  const [page, setPage] = useState(1);
+  const [drawings, setDrawings] = useState<DrawingMap>({});
+  const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const activeKey = drawingKey(selected, page);
+  const strokes = drawings[activeKey] ?? [];
+  const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
+
+  useEffect(() => {
+    const saved = readSavedDrawings();
+    setDrawings(saved);
+    setLoadedKey(activeKey);
+    setSaveStatus("تم تحميل الملاحظات من هذا الجهاز");
+  // Load the local notebook data once when the workspace starts.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (loadedKey !== activeKey) {
+      setCurrentStroke(null);
+      setLoadedKey(activeKey);
+    }
+  }, [activeKey, loadedKey]);
+
+  useEffect(() => {
+    if (loadedKey !== activeKey) return;
+    setSaveStatus("جارٍ الحفظ…");
+    const timeout = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(drawings));
+        setSaveStatus("كل التغييرات محفوظة على هذا الجهاز");
+      } catch {
+        setSaveStatus("تعذّر الحفظ؛ مساحة المتصفح قد تكون ممتلئة");
+      }
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [drawings, activeKey, loadedKey]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * ratio));
+      canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, rect.width, rect.height);
+      [...strokes, ...(currentStroke ? [currentStroke] : [])].forEach((stroke) => {
+        if (!stroke.points.length) return;
+        context.save();
+        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
+        context.strokeStyle = stroke.color;
+        context.lineWidth = stroke.width;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.beginPath();
+        context.moveTo(stroke.points[0].x, stroke.points[0].y);
+        stroke.points.slice(1).forEach((point) => context.lineTo(point.x, point.y));
+        if (stroke.points.length === 1) context.lineTo(stroke.points[0].x + 0.1, stroke.points[0].y + 0.1);
+        context.stroke();
+        context.restore();
+      });
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [strokes, currentStroke]);
+
+  const pointFromEvent = (event: PointerEvent<HTMLCanvasElement>): Point => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+
+  const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawing || loadedKey !== activeKey) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const color = activeTool === "yellow-highlight" || activeTool === "highlighter"
+      ? "rgba(255, 220, 74, 0.38)"
+      : activeTool === "blue-ink" ? "#315de8" : activeTool === "black-ink" ? "#242832" : "#315de8";
+    const width = activeTool === "eraser" ? 22 : activeTool === "highlighter" || activeTool === "yellow-highlight" ? 18 : 2.6;
+    setCurrentStroke({ points: [pointFromEvent(event)], color, width, erase: activeTool === "eraser" });
+  };
+
+  const continueDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!currentStroke) return;
+    const point = pointFromEvent(event);
+    setCurrentStroke((stroke) => stroke ? { ...stroke, points: [...stroke.points, point] } : null);
+  };
+
+  const finishDrawing = () => {
+    if (currentStroke) {
+      setDrawings((existing) => ({
+        ...existing,
+        [activeKey]: [...(existing[activeKey] ?? []), currentStroke],
+      }));
+    }
+    setCurrentStroke(null);
+  };
+
+  const notes = useMemo(
+    () => initialNotes.filter((note) => (note.title + note.subject + note.meta).toLowerCase().includes(query.toLowerCase())),
+    [query],
+  );
   const lesson = lessonContent[selected];
+  const toolNames: Record<string, string> = {
+    cursor: "تحديد", pen: "قلم", highlighter: "تمييز", eraser: "ممحاة", text: "نص",
+    shape: "أشكال", image: "صورة", "blue-ink": "حبر أزرق", "black-ink": "حبر أسود", "yellow-highlight": "تمييز أصفر",
+  };
+
+  const undo = () => setDrawings((existing) => ({
+    ...existing,
+    [activeKey]: (existing[activeKey] ?? []).slice(0, -1),
+  }));
 
   return (
     <main className="workspace" dir="rtl">
@@ -68,7 +202,7 @@ type Point = { x: number; y: number };\ntype Stroke = { points: Point[]; color: 
       <section className="main-area">
         <header className="top-header">
           <div className="breadcrumb"><span>مكتبتي</span><b>/</b><strong>{lesson.title}</strong></div>
-          <div className="header-actions"><span className="save-state"><i /> محفوظ محلياً في هذه المعاينة</span><button className="share-button" onClick={() => window.print()}>تصدير / طباعة ↗</button><button className="avatar-small" aria-label="الملف الشخصي">ط</button></div>
+          <div className="header-actions"><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>تصدير / طباعة ↗</button><button className="avatar-small" aria-label="الملف الشخصي">ط</button></div>
         </header>
 
         <div className="document-header">
@@ -84,20 +218,21 @@ type Point = { x: number; y: number };\ntype Stroke = { points: Point[]; color: 
           </div>
           <span className="ribbon-divider" />
           <div className="tool-group">
-            <button className="tool-button" title="إضافة نص" onClick={() => setActiveTool("text")}>T</button>
-            <button className="tool-button" title="أشكال" onClick={() => setActiveTool("shape")}>◇</button>
-            <button className="tool-button" title="صورة" onClick={() => setActiveTool("image")}>▧</button>
+            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="إضافة نص" onClick={() => setActiveTool("text")}>T</button>
+            <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="أشكال" onClick={() => setActiveTool("shape")}>◇</button>
+            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="صورة" onClick={() => setActiveTool("image")}>▧</button>
           </div>
           <span className="ribbon-divider" />
           <div className="tool-group color-tools"><button className="color-dot blue-dot" onClick={() => setActiveTool("blue-ink")} aria-label="حبر أزرق" /><button className="color-dot black-dot" onClick={() => setActiveTool("black-ink")} aria-label="حبر أسود" /><button className="color-dot yellow-dot" onClick={() => setActiveTool("yellow-highlight")} aria-label="تمييز أصفر" /></div>
           <div className="ribbon-spacer" />
-          <span className="active-tool-label">الأداة: {({ cursor: "تحديد", pen: "قلم", highlighter: "تمييز", eraser: "ممحاة", text: "نص", shape: "أشكال", image: "صورة", "blue-ink": "حبر أزرق", "black-ink": "حبر أسود", "yellow-highlight": "تمييز أصفر" } as Record<string, string>)[activeTool]}</span>
-          <button className="undo-button" onClick={() => setStrokes((existing) => existing.slice(0, -1))} title="تراجع عن آخر خط" disabled={strokes.length === 0}>↶</button>
+          <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
+          <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}>↶</button>
         </nav>
 
         <div className="canvas-wrap">
           <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))}>›</button><span>صفحة {page} من 3</span><button onClick={() => setPage(Math.min(3, page + 1))}>‹</button></div>
-          <article className="paper-page">\n            <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
+          <article className="paper-page">
+            <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
             <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
             <div className="lesson-tag">{lesson.subtitle}</div>
             <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
@@ -107,7 +242,7 @@ type Point = { x: number; y: number };\ntype Stroke = { points: Point[]; color: 
             <div className="paper-footer"><span>افهم الفكرة، ثم طبّقها بنفسك.</span><span>{page}</span></div>
           </article>
         </div>
-        <footer className="statusbar"><span>دفتر دراسي</span><span>100%</span><span>العربية (العراق)</span><span className="status-spacer" /><span className="keyboard-hint">ارسم مباشرة على الصفحة · التراجع يحذف آخر خط</span></footer>
+        <footer className="statusbar"><span>دفتر دراسي</span><span>100%</span><span>العربية (العراق)</span><span className="status-spacer" /><span className="keyboard-hint">ارسم مباشرة على الصفحة · الحفظ تلقائي على هذا الجهاز</span></footer>
       </section>
     </main>
   );
