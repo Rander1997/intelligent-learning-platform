@@ -214,7 +214,7 @@ export default function HomePage() {
       <section className="main-area">
         <header className="top-header">
           <div className="breadcrumb"><span>مكتبتي</span><b>/</b><strong>{lesson.title}</strong></div>
-          <div className="header-actions"><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>تصدير / طباعة ↗</button><button className="avatar-small" aria-label="الملف الشخصي">ط</button></div>
+          <div className="header-actions"><a className="catalog-shortcut" href="/curriculum">مكتبة المناهج</a><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>تصدير / طباعة ↗</button><button className="avatar-small" aria-label="الملف الشخصي">ط</button></div>
         </header>
 
         <div className="document-header">
