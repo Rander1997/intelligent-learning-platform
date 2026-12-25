@@ -34,7 +34,8 @@ export default function TextbookIngestionPage() {
     const result: CandidateHeading[] = [];
     const pattern = /^(?:(?:unit|lesson|chapter|exercise|review)\b|(?:الوحدة|الدرس|الفصل|تمارين|مراجعة)(?:\s|$)|(?:\d+(?:\.\d+)?\s*[-.:：]))/i;
     for (const page of pages) {
-      for (const rawLine of page.text.split("\n")) {
+      for (const rawLine of page.text.split("
+")) {
         const line = rawLine.trim().replace(/\s+/g, " ");
         if (line.length >= 3 && line.length <= 100 && pattern.test(line)) {
           result.push({ pageNumber: page.pageNumber, text: line });
@@ -51,7 +52,8 @@ export default function TextbookIngestionPage() {
     setPages((current) => current.map((page) => page.pageNumber === selectedPage
       ? { ...page, text: value, characterCount: value.length, extractionMethod: "manual" }
       : page));
-  }\n
+  }
+
   useEffect(() => {
     let cancelled = false;
     async function renderPreview() {
@@ -76,7 +78,8 @@ export default function TextbookIngestionPage() {
     }
     void renderPreview();
     return () => { cancelled = true; };
-  }, [pdfData, selectedPage, pageCount, status]);\n
+  }, [pdfData, selectedPage, pageCount, status]);
+
   async function extractPdf(file: File) {
     setStatus("loading");
     setError("");
@@ -113,11 +116,17 @@ export default function TextbookIngestionPage() {
         const lines: string[] = [];
         let previousY: number | null = null;
         for (const item of items) {
-          if (previousY !== null && Math.abs(previousY - item.y) > 3) lines.push("\n");
+          if (previousY !== null && Math.abs(previousY - item.y) > 3) lines.push("
+");
           lines.push(item.text);
           previousY = item.y;
         }
-        const text = lines.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+        const text = lines.join("").replace(/[ \t]+
+/g, "
+").replace(/
+{3,}/g, "
+
+").trim();
         extracted.push({ pageNumber, text, characterCount: text.length, extractionMethod: text ? "native" : "empty" });
         setPages([...extracted]);
         setProgress(Math.round((pageNumber / pdf.numPages) * 100));
