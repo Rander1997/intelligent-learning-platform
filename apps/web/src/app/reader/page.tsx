@@ -3,6 +3,7 @@
 import Link from "next/link";
 import NextImage from "next/image";
 import { Icon } from "../../components/icon";
+import { recognizeGeometry } from "../../lib/shape-recognition";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink } from "../../lib/local-pdf-store";
@@ -26,6 +27,7 @@ export default function PdfReaderPage() {
   const [searchResults, setSearchResults] = useState<Array<{ page: number; snippet: string }>>([]);
   const [searching, setSearching] = useState(false);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
+  const [smartShapes, setSmartShapes] = useState(true);
   const [ink, setInk] = useState<PdfInkStroke[]>([]);
   const [inkLoadedKey, setInkLoadedKey] = useState("");
   const [pageAnnotations, setPageAnnotations] = useState<PdfPageAnnotation[]>([]);
@@ -46,6 +48,11 @@ export default function PdfReaderPage() {
   }, []);
 
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem("rander.drawing-tools.v1");
+      const settings = raw ? JSON.parse(raw) as { smartShapes?: unknown } : null;
+      if (typeof settings?.smartShapes === "boolean") setSmartShapes(settings.smartShapes);
+    } catch { /* Keep smart recognition enabled by default. */ }
     void refreshDocuments();
     try {
       const raw = localStorage.getItem("rander.learner-workspace.v1");
@@ -290,8 +297,41 @@ export default function PdfReaderPage() {
     setCurrentInk((stroke) => stroke ? { ...stroke, points: [...stroke.points, point] } : null);
   }
   function finishInk() {
-    if (currentInk) setInk((existing) => [...existing, currentInk]);
+    if (currentInk) {
+      const rect = inkCanvasRef.current?.getBoundingClientRect();
+      const canRecognize = smartShapes && inkTool === "pen" && !currentInk.erase;
+      const recognized = canRecognize && rect
+        ? recognizeGeometry(currentInk.points.map((point) => ({ x: point.x * rect.width, y: point.y * rect.height })))
+        : null;
+      if (recognized && rect && rect.width > 0 && rect.height > 0) {
+        const item: PdfPageAnnotation = {
+          id: crypto.randomUUID(), type: "shape", shape: recognized.shape,
+          x: (recognized.centerX / rect.width) * 100,
+          y: (recognized.centerY / rect.height) * 100,
+          width: Math.max(2, (recognized.width / rect.width) * 100),
+          height: Math.max(1.5, (recognized.height / rect.height) * 100),
+          color: currentInk.color, rotation: recognized.rotation,
+        };
+        setPageAnnotations((items) => [...items, item]);
+        setSelectedAnnotation(item.id);
+        setInkTool("off");
+        setStatus("تم تحويل الرسم إلى شكل هندسي قابل للتحريك وتغيير الحجم.");
+      } else {
+        setInk((existing) => [...existing, currentInk]);
+      }
+    }
     setCurrentInk(null);
+  }
+  function toggleSmartShapes() {
+    setSmartShapes((value) => {
+      const next = !value;
+      try {
+        const raw = localStorage.getItem("rander.drawing-tools.v1");
+        const existing = raw ? JSON.parse(raw) as Record<string, unknown> : {};
+        localStorage.setItem("rander.drawing-tools.v1", JSON.stringify({ ...existing, smartShapes: next }));
+      } catch { /* The current session setting still works if storage is unavailable. */ }
+      return next;
+    });
   }
   function undoInk() { setInk((existing) => existing.slice(0, -1)); }
 
@@ -339,7 +379,7 @@ export default function PdfReaderPage() {
             {searchResults.map((result) => <button key={result.page} type="button" onClick={() => setPageNumber(result.page)} className={pageNumber === result.page ? "active" : ""}><strong>صفحة {result.page}</strong><span>{result.snippet}</span></button>)}
           </div>}
         </div>
-        <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!ink.length}>تراجع</button><span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>نص</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>مستطيل</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>دائرة</button><button onClick={() => imagePickerRef.current?.click()}>صورة</button><button onClick={() => { if (selectedAnnotation) { setPageAnnotations((items) => items.filter((item) => item.id !== selectedAnnotation)); setSelectedAnnotation(null); } }} disabled={!selectedAnnotation}>حذف العنصر</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>\n        <div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation}><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} /><div className="pdf-object-layer">{pageAnnotations.map((item) => <button key={item.id} type="button" className={`pdf-object ${item.type} ${item.shape ?? ""} ${selectedAnnotation === item.id ? "selected" : ""}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: item.width ? `${item.width}%` : undefined, height: item.height ? `${item.height}%` : undefined, color: item.color }} onPointerDown={(event) => startObjectDrag(event, item)} onPointerMove={moveObjectPointer} onPointerUp={finishObjectPointer} onPointerCancel={finishObjectPointer} onClick={(event) => { event.stopPropagation(); setSelectedAnnotation(item.id); }} onDoubleClick={(event) => { event.stopPropagation(); if (item.type === "text") { const value = window.prompt("تعديل الملاحظة:", item.text ?? ""); if (value?.trim()) setPageAnnotations((items) => items.map((entry) => entry.id === item.id ? { ...entry, text: value.trim() } : entry)); } }}>{item.type === "text" ? item.text : item.type === "image" ? <NextImage src={item.dataUrl ?? ""} alt={item.alt ?? "صورة مضافة"} width={1200} height={900} unoptimized /> : null}{selectedAnnotation === item.id && item.type !== "text" ? <span className="pdf-object-resize" onPointerDown={(event) => startObjectResize(event, item)} /> : null}</button>)}</div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="طبقة الكتابة والتظليل" /></div> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
+        <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!ink.length}>تراجع</button><button className={smartShapes ? "active smart-pdf-shapes" : "smart-pdf-shapes"} onClick={toggleSmartShapes} aria-pressed={smartShapes}>تحويل ذكي</button><span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>نص</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>مستطيل</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>دائرة</button><button onClick={() => imagePickerRef.current?.click()}>صورة</button><button onClick={() => { if (selectedAnnotation) { setPageAnnotations((items) => items.filter((item) => item.id !== selectedAnnotation)); setSelectedAnnotation(null); } }} disabled={!selectedAnnotation}>حذف العنصر</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>\n        <div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation}><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} /><div className="pdf-object-layer">{pageAnnotations.map((item) => <button key={item.id} type="button" className={`pdf-object ${item.type} ${item.shape ?? ""} ${selectedAnnotation === item.id ? "selected" : ""}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: item.width ? `${item.width}%` : undefined, height: item.height ? `${item.height}%` : undefined, color: item.color, transform: item.type === "shape" ? `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` : undefined }} onPointerDown={(event) => startObjectDrag(event, item)} onPointerMove={moveObjectPointer} onPointerUp={finishObjectPointer} onPointerCancel={finishObjectPointer} onClick={(event) => { event.stopPropagation(); setSelectedAnnotation(item.id); }} onDoubleClick={(event) => { event.stopPropagation(); if (item.type === "text") { const value = window.prompt("تعديل الملاحظة:", item.text ?? ""); if (value?.trim()) setPageAnnotations((items) => items.map((entry) => entry.id === item.id ? { ...entry, text: value.trim() } : entry)); } }}>{item.type === "text" ? item.text : item.type === "image" ? <NextImage src={item.dataUrl ?? ""} alt={item.alt ?? "صورة مضافة"} width={1200} height={900} unoptimized /> : <svg className="pdf-recognized-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> : item.shape === "rectangle" || item.shape === "square" ? <rect x="5" y="5" width="90" height="90" /> : item.shape === "triangle" ? <path d="M50 5 L95 92 L5 92 Z" /> : item.shape === "diamond" ? <path d="M50 4 L96 50 L50 96 L4 50 Z" /> : item.shape === "pentagon" ? <path d="M50 4 L96 39 L78 94 L22 94 L4 39 Z" /> : item.shape === "hexagon" ? <path d="M25 5 L75 5 L96 50 L75 95 L25 95 L4 50 Z" /> : item.shape === "arrow" ? <path d="M5 50 H88 M67 27 L90 50 L67 73" /> : <path d="M5 50 H95" />}</svg>}{selectedAnnotation === item.id && item.type !== "text" ? <span className="pdf-object-resize" onPointerDown={(event) => startObjectResize(event, item)} /> : null}</button>)}</div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="طبقة الكتابة والتظليل" /></div> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
         {status && <p className="pdf-status">{status}</p>}
       </section>
     </main>
