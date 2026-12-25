@@ -238,7 +238,7 @@ export default function PdfReaderPage() {
       const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), color: "#1f2937" };
       setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id);
     } else {
-      const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "shape", shape: annotationTool, x, y, width: 18, height: 10, color: "#315de8" };
+      const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "shape", shape: annotationTool, x, y, width: 18, height: 10, color: "#315de8", strokeWidth: 2.8 };
       setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id);
     }
   }
@@ -334,7 +334,10 @@ export default function PdfReaderPage() {
     if (!drag || drag.pointerId !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
     event.preventDefault(); event.stopPropagation();
     const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX);
-    const rotation = drag.startRotation + ((angle - drag.startAngle) * 180) / Math.PI;
+    let angleDelta = angle - drag.startAngle;
+    if (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+    if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+    const rotation = drag.startRotation + (angleDelta * 180) / Math.PI;
     setPageAnnotations((items) => items.map((item) => item.id === drag.id ? { ...item, rotation } : item));
   }
   function finishPdfShapeRotation(event: React.PointerEvent<HTMLSpanElement>) {
