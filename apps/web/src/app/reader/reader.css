@@ -34,3 +34,16 @@
 .pdf-shape-control-point{fill:#fff;stroke:#315de8;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:all;cursor:grab;touch-action:none}
 .pdf-shape-control-point:active{fill:#315de8;cursor:grabbing}
 .pdf-recognized-shape{overflow:visible}
+
+
+/* PDF shape selection exposes the same rotation, color and stroke controls. */
+.pdf-shape-rotate-handle{position:absolute;top:-30px;left:50%;transform:translateX(-50%);width:25px;height:25px;display:flex;align-items:center;justify-content:center;border:1px solid #cbd8fb;border-radius:50%;background:#fff;color:#315bd2;box-shadow:0 2px 8px #253b681c;cursor:grab;touch-action:none;z-index:5;line-height:1}
+.pdf-shape-rotate-handle:active{background:#edf2ff;cursor:grabbing}
+.pdf-shape-edit-controls{display:inline-flex;align-items:center;gap:7px;padding:3px 6px;border:1px solid #e8ecf4;border-radius:9px;background:#fafbfe}
+.pdf-shape-edit-colors,.pdf-shape-edit-widths{display:flex;align-items:center;gap:4px}
+.pdf-shape-edit-colors button{width:15px;height:15px;padding:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #d7deea}
+.pdf-shape-edit-colors button.active{box-shadow:0 0 0 2px #315bd2}
+.pdf-shape-edit-widths button{width:25px;height:23px;display:grid;place-items:center;padding:2px;border:1px solid transparent;border-radius:6px;background:transparent;color:#59667d}
+.pdf-shape-edit-widths svg{width:21px;height:12px}
+.pdf-shape-edit-widths button.active{background:#edf2ff;border-color:#d3ddfa;color:#315bd2}
+@media(max-width:760px){.pdf-shape-edit-controls{gap:4px;padding:2px 4px}.pdf-shape-edit-colors button{width:13px;height:13px}.pdf-shape-edit-widths button{width:22px}}
