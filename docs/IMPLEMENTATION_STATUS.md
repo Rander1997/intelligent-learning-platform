@@ -128,3 +128,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - OCR runs only after the user explicitly starts it. The original PDF bytes remain in browser memory; the PDF is not uploaded to the platform server.
 - The browser may download OCR engine assets and language traineddata from the configured Tesseract.js distribution source when OCR is first used. This requires a network connection and should be reviewed before production deployment; OCR output is probabilistic and must be checked by a human.
 - This is a client-side prototype, not a scalable ingestion worker. Large books can consume substantial memory and processing time. There is no OCR confidence review UI, page-image retention, background queue, server persistence, or automated tests yet.
+
+
+## OCR visual review improvements
+
+- Added a side-by-side review workspace for the selected PDF page: the rendered source page is shown next to its extracted text.
+- Extracted text can be edited manually before JSON export; each page records whether its text came from the native PDF layer, OCR, manual correction, or remains empty.
+- Tesseract's page-level confidence value is retained in the extraction JSON and displayed as an approximate OCR confidence indicator. It is a machine estimate, not a guarantee of correctness.
+- The original PDF remains in browser memory only. The preview is rendered on demand for the selected page; there is still no server upload, persistent review database, or OCR background queue.
+- Build/typecheck and a real scanned-book OCR run have not yet been executed, so runtime compatibility and recognition quality remain unverified.
