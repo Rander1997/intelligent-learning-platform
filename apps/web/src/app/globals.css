@@ -78,3 +78,32 @@ a{color:inherit}
 .workspace-nav-link.active{background:#edf2ff;color:#315bd2;font-weight:700}
 .workspace-nav-link.active>span{color:#315bd2}
 @media(max-width:760px){.workspace-nav{display:flex;gap:5px;margin-top:8px;padding:0 0 9px;overflow-x:auto;border-bottom:1px solid #edf0f5}.workspace-nav-link{height:35px;white-space:nowrap;padding:0 10px;font-size:10px;background:#f7f8fb}.workspace-nav-link>span{font-size:14px}}
+
+/* SVG-first interface: icons are vector artwork, never text glyph substitutes. */
+.workspace-nav-link,.new-note,.share-button,.tool-button,.undo-button,.page-controls button,
+.search-box,.note-file-icon,.more-dots,.teacher-tip-icon,.catalog-back,.book-link-icon,
+.ingest-back,.ingest-upload-icon,.ingest-file-row>span,.pdf-import-button,.pdf-delete,
+.pdf-viewer-controls button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.workspace-nav-link{gap:11px}
+.new-note{display:flex;align-items:center;gap:9px}
+.new-note span{margin:0}
+.new-note svg,.workspace-nav-link svg,.tool-button svg,.undo-button svg,
+.share-button svg,.page-controls svg,.search-box svg,.note-file-icon svg,
+.more-dots svg,.teacher-tip-icon svg,.catalog-back svg,.book-link-icon svg,
+.ingest-back svg,.ingest-upload-icon svg,.ingest-file-row svg,.pdf-import-button svg,
+.pdf-delete svg,.pdf-viewer-controls svg{flex:none;display:block}
+.note-file-icon{flex:none}
+.more-dots{margin-right:auto;color:#929bad}
+.teacher-tip-icon{width:25px;height:25px;flex:none}
+.tool-button{font-size:0}
+.undo-button{font-size:0}
+.page-controls button{font-size:0}
+.pdf-import-button{gap:8px}
+.pdf-delete{font-size:0}
+.ingest-upload-icon{font-size:0}
+.book-link-icon{font-size:0}
+@media(max-width:760px){.new-note{display:grid;place-items:center;gap:0}.new-note svg{width:19px;height:19px}}
