@@ -17,6 +17,18 @@ export type LocalStroke = {
 
 export type LocalDrawingMap = Record<string, LocalStroke[]>;
 
+export type LocalTextAnnotation = {
+  id: string; type: "text"; x: number; y: number;
+  text: string; fontSize: number; color: string;
+};
+export type LocalShapeAnnotation = {
+  id: string; type: "shape"; shape: "rectangle" | "ellipse" | "line";
+  x: number; y: number; width: number; height: number;
+  color: string; strokeWidth: number;
+};
+export type LocalAnnotation = LocalTextAnnotation | LocalShapeAnnotation;
+export type LocalAnnotationMap = Record<string, LocalAnnotation[]>;
+
 export type NotebookProgress = {
   lastPage: number;
   visitedPages: number[];
@@ -27,6 +39,7 @@ export type LocalLearnerWorkspace = {
   learnerId: LearnerId;
   notebooks: LocalNotebook[];
   drawings: LocalDrawingMap;
+  annotations: LocalAnnotationMap;
   progress: Record<string, NotebookProgress>;
   activeNotebookId: string;
   currentPage: number;
@@ -65,6 +78,15 @@ function isDrawingMap(value: unknown): value is LocalDrawingMap {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function isAnnotationMap(value: unknown): value is LocalAnnotationMap {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return Object.values(value).every((items) => Array.isArray(items) && items.every((item) =>
+    item && typeof item.id === "string" &&
+    (item.type === "text" || item.type === "shape") &&
+    Number.isFinite(item.x) && Number.isFinite(item.y)
+  ));
+}
+
 /** Reads the learner workspace and migrates the previous device-wide keys once. */
 export function loadLocalLearnerWorkspace(
   initialNotebooks: LocalNotebook[],
@@ -82,6 +104,7 @@ export function loadLocalLearnerWorkspace(
             learnerId,
             notebooks: value.notebooks,
             drawings: value.drawings,
+            annotations: isAnnotationMap(value.annotations) ? value.annotations : {},
             progress: value.progress && typeof value.progress === "object" ? value.progress : {},
             activeNotebookId: value.activeNotebookId,
             currentPage: Number.isInteger(value.currentPage) && (value.currentPage ?? 0) > 0 ? value.currentPage! : 1,
@@ -109,6 +132,7 @@ export function loadLocalLearnerWorkspace(
     learnerId,
     notebooks,
     drawings,
+    annotations: {},
     progress: {},
     activeNotebookId: notebooks[0]?.id ?? "english",
     currentPage: 1,
@@ -118,7 +142,7 @@ export function loadLocalLearnerWorkspace(
 
 /** Saves all workspace data under the local learner scope, without cloud sync. */
 export function saveLocalLearnerWorkspace(
-  workspace: Omit<LocalLearnerWorkspace, "updatedAt">,
+  workspace: Omit<LocalLearnerWorkspace, "updatedAt" | "annotations"> & { annotations?: LocalAnnotationMap },
 ): void {
   const snapshot: LocalLearnerWorkspace = {
     ...workspace,
