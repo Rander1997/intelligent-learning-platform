@@ -26,7 +26,9 @@ export default function TextbookIngestionPage() {
   const [ocrStatus, setOcrStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrMessage, setOcrMessage] = useState("");
-  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);\n  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);\n  const [previewStatus, setPreviewStatus] = useState("جارٍ تجهيز معاينة الصفحة…");
+  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [previewStatus, setPreviewStatus] = useState("جارٍ تجهيز معاينة الصفحة…");
 
   const headings = useMemo<CandidateHeading[]>(() => {
     const result: CandidateHeading[] = [];
@@ -45,7 +47,37 @@ export default function TextbookIngestionPage() {
   const totalCharacters = useMemo(() => pages.reduce((sum, page) => sum + page.characterCount, 0), [pages]);
   const activePage = pages.find((page) => page.pageNumber === selectedPage);
 
-  function updateActivePageText(value: string) {\n    setPages((current) => current.map((page) => page.pageNumber === selectedPage\n      ? { ...page, text: value, characterCount: value.length, extractionMethod: "manual" }\n      : page));\n  }\n\n  useEffect(() => {\n    let cancelled = false;\n    async function renderPreview() {\n      if (!pdfData || !previewCanvasRef.current || !pageCount) return;\n      setPreviewStatus("جارٍ تجهيز معاينة الصفحة…");\n      try {\n        const pdfjs = await import("pdfjs-dist");\n        const pdf = await pdfjs.getDocument({ data: pdfData.slice() }).promise;\n        const page = await pdf.getPage(selectedPage);\n        const viewport = page.getViewport({ scale: 1.15 });\n        const canvas = previewCanvasRef.current;\n        if (!canvas || cancelled) return;\n        const context = canvas.getContext("2d");\n        if (!context) throw new Error("تعذر عرض صورة الصفحة.");\n        canvas.width = Math.ceil(viewport.width);\n        canvas.height = Math.ceil(viewport.height);\n        await page.render({ canvas, canvasContext: context, viewport }).promise;\n        if (!cancelled) setPreviewStatus("");\n      } catch {\n        if (!cancelled) setPreviewStatus("تعذر عرض صورة هذه الصفحة.");\n      }\n    }\n    void renderPreview();\n    return () => { cancelled = true; };\n  }, [pdfData, selectedPage, pageCount]);\n\n  async function extractPdf(file: File) {
+  function updateActivePageText(value: string) {
+    setPages((current) => current.map((page) => page.pageNumber === selectedPage
+      ? { ...page, text: value, characterCount: value.length, extractionMethod: "manual" }
+      : page));
+  }\n
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPreview() {
+      if (!pdfData || !previewCanvasRef.current || !pageCount) return;
+      setPreviewStatus("جارٍ تجهيز معاينة الصفحة…");
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        const pdf = await pdfjs.getDocument({ data: pdfData.slice() }).promise;
+        const page = await pdf.getPage(selectedPage);
+        const viewport = page.getViewport({ scale: 1.15 });
+        const canvas = previewCanvasRef.current;
+        if (!canvas || cancelled) return;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر عرض صورة الصفحة.");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        if (!cancelled) setPreviewStatus("");
+      } catch {
+        if (!cancelled) setPreviewStatus("تعذر عرض صورة هذه الصفحة.");
+      }
+    }
+    void renderPreview();
+    return () => { cancelled = true; };
+  }, [pdfData, selectedPage, pageCount]);\n
+  async function extractPdf(file: File) {
     setStatus("loading");
     setError("");
     setPages([]);
@@ -150,7 +182,8 @@ export default function TextbookIngestionPage() {
       if (worker) await worker.terminate();
     }
   }
-\n  function downloadExtraction() {
+
+  function downloadExtraction() {
     const payload = {
       schemaVersion: "1.0",
       importedAt: new Date().toISOString(),
