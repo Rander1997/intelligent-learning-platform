@@ -378,6 +378,7 @@ export default function PdfReaderPage() {
           width: Math.max(2, (recognized.width / rect.width) * 100),
           height: Math.max(1.5, (recognized.height / rect.height) * 100),
           color: currentInk.color, strokeWidth: currentInk.width, rotation: recognized.rotation,
+          ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
         };
         setPageAnnotations((items) => [...items, item]);
         setSelectedAnnotation(item.id);
