@@ -329,3 +329,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Placement supports pointer input (mouse, touch, and stylus), captures the pointer during the gesture, and can be cancelled from the instrument panel.
 - Both tools save ordinary editable SVG shape annotations in the existing local notebook store or PDF page annotation store. The original PDF is not modified.
 - New line endpoints are stored as editable control points; circles retain a circular physical diameter on non-square pages by storing width and height in page-relative units.
+
+
+## Polygon side, perimeter, and area measurements
+- Closed editable polygons expose separate controls for side lengths and area/perimeter measurements in the notebook and PDF reader.
+- Side lengths account for the rendered shape aspect ratio rather than treating the SVG coordinate grid as square.
+- Measurements are shown in relative drawing units (u and u²), not centimeters or square centimeters; physical units require a known calibration reference.
+- Measurements update live as polygon vertices are edited and their display preferences are saved with each annotation.
