@@ -107,3 +107,20 @@ a{color:inherit}
 .ingest-upload-icon{font-size:0}
 .book-link-icon{font-size:0}
 @media(max-width:760px){.new-note{display:grid;place-items:center;gap:0}.new-note svg{width:19px;height:19px}}
+
+/* Side-by-side study mode: the source book and the learner's own page stay in sync. */
+.split-view-toggle{display:inline-flex;align-items:center;gap:7px}
+.split-view-toggle.active{background:#edf2ff;border-color:#cbd9ff;color:#315bd2}
+.single-study-layout{width:100%;display:flex;justify-content:center}
+.split-study-layout{width:min(100%,1500px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;direction:rtl}
+.split-study-layout .notebook-paper-page{width:100%;max-width:none;min-height:760px}
+.split-pdf-pane{min-width:0;position:sticky;top:92px;display:grid;gap:10px;padding:14px;border:1px solid #e4e8f0;border-radius:15px;background:#fff;box-shadow:0 10px 30px rgba(35,49,77,.06)}
+.split-pane-header{display:grid;gap:6px;padding:3px 2px 10px;border-bottom:1px solid #edf0f5}
+.split-pane-header>span{display:flex;align-items:center;gap:8px;color:#64718a;font-size:11px;font-weight:700}
+.split-pane-header>strong{overflow-wrap:anywhere;color:#28354c;font-size:12px}
+.split-pdf-page{position:relative;width:100%;max-height:calc(100vh - 190px);overflow:hidden;border:1px solid #e8ebf2;border-radius:5px;background:#fff;box-shadow:0 8px 24px rgba(30,44,70,.1)}
+.split-pdf-page .linked-pdf-layer{position:absolute;inset:0}
+.split-pdf-page .linked-pdf-layer canvas{width:100%;height:100%;object-fit:contain}
+.split-pane-footer{font-size:10px;color:#8a95a8;text-align:center}
+@media(max-width:1000px){.split-study-layout{gap:12px}.split-study-layout .notebook-paper-page{padding:42px 30px 48px;min-height:680px}.split-pdf-pane{padding:10px}}
+@media(max-width:760px){.split-study-layout{grid-template-columns:minmax(0,1fr);gap:14px}.split-pdf-pane{position:relative;top:auto;order:2}.split-study-layout .notebook-paper-page{order:1;min-height:620px;padding:38px 25px 48px}.split-pdf-page{max-height:none}.split-view-toggle{font-size:9px;padding:0 8px}}
