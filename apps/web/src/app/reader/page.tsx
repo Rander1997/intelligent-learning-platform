@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image as NextImage from "next/image";
+import NextImage from "next/image";
 import { Icon } from "../../components/icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
