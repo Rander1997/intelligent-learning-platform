@@ -40,7 +40,7 @@ export default function CurriculumPage() {
     <main className="catalog-page" dir="rtl">
       <header className="catalog-header">
         <a className="catalog-brand" href="/">راندَر <span>منصة التعلّم الذكي</span></a>
-        <a className="catalog-back" href="/">العودة إلى مساحة الدراسة ←</a>
+        <div className="catalog-header-links"><a className="catalog-back" href="/admin/ingest">إدخال كتاب وتحليل محتواه</a><a className="catalog-back" href="/">العودة إلى مساحة الدراسة ←</a></div>
       </header>
       <section className="catalog-intro">
         <span className="catalog-eyebrow">مكتبة المناهج والكتب</span>
