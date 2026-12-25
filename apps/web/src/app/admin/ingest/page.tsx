@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "../../../components/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import "./ingest.css";
@@ -212,7 +213,7 @@ export default function TextbookIngestionPage() {
     <main className="ingest-page" dir="rtl">
       <header className="ingest-header">
         <Link href="/" className="ingest-brand">راندَر <span>إدارة المحتوى التعليمي</span></Link>
-        <Link href="/curriculum" className="ingest-back">العودة إلى مكتبة المناهج ←</Link>
+        <Link href="/curriculum" className="ingest-back"><Icon name="arrow-left" size={14} /> العودة إلى مكتبة المناهج</Link>
       </header>
       <section className="ingest-intro">
         <span className="ingest-eyebrow">مصنع الدروس الذكي · المرحلة الأولى</span>
@@ -230,11 +231,11 @@ export default function TextbookIngestionPage() {
         </div>
         <label className="ingest-drop">
           <input type="file" accept="application/pdf,.pdf" onChange={(event) => { const file = event.target.files?.[0]; if (file) void extractPdf(file); event.currentTarget.value = ""; }} />
-          <span className="ingest-upload-icon">↑</span>
+          <span className="ingest-upload-icon"><Icon name="upload" size={23} /></span>
           <strong>اختر ملف الكتاب بصيغة PDF</strong>
           <small>يُعالج داخل متصفحك فقط · الحد الأقصى 100 ميغابايت</small>
         </label>
-        {fileName && <div className="ingest-file-row"><span>▤</span><div><strong>{fileName}</strong><small>{pageCount ? `${pageCount} صفحة` : "ملف محدد"}</small></div></div>}
+        {fileName && <div className="ingest-file-row"><span><Icon name="file" size={20} /></span><div><strong>{fileName}</strong><small>{pageCount ? `${pageCount} صفحة` : "ملف محدد"}</small></div></div>}
         {status === "loading" && <div className="ingest-progress"><div><span>استخراج النصوص من الصفحات</span><b>{progress}%</b></div><span className="ingest-progress-track"><i style={{ width: `${progress}%` }} /></span></div>}
         {status === "error" && <p className="ingest-error">{error}</p>}
       </section>
