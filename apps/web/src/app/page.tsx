@@ -9,6 +9,7 @@ import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 import type { LocalAnnotation, LocalAnnotationMap, NotebookProgress } from "../lib/local-learner-store";
 import { listLocalPdfs } from "../lib/local-pdf-store";
+import { recognizeGeometry } from "../lib/shape-recognition";
 import LinkedPdfPage from "./LinkedPdfPage";
 
 const initialNotes = [
@@ -58,6 +59,7 @@ export default function HomePage() {
   const [penWidth, setPenWidth] = useState(2.6);
   const [highlighterColor, setHighlighterColor] = useState("rgba(255, 220, 74, 0.38)");
   const [highlighterWidth, setHighlighterWidth] = useState(18);
+  const [smartShapes, setSmartShapes] = useState(true);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
   const [page, setPage] = useState(1);
@@ -99,12 +101,13 @@ export default function HomePage() {
         const rawToolSettings = window.localStorage.getItem("rander.drawing-tools.v1");
         if (rawToolSettings) {
           const settings = JSON.parse(rawToolSettings) as {
-            penColor?: unknown; penWidth?: unknown; highlighterColor?: unknown; highlighterWidth?: unknown;
+            penColor?: unknown; penWidth?: unknown; highlighterColor?: unknown; highlighterWidth?: unknown; smartShapes?: unknown;
           };
           if (typeof settings.penColor === "string") setPenColor(settings.penColor);
           if (typeof settings.penWidth === "number" && settings.penWidth >= 1 && settings.penWidth <= 8) setPenWidth(settings.penWidth);
           if (typeof settings.highlighterColor === "string") setHighlighterColor(settings.highlighterColor);
           if (typeof settings.highlighterWidth === "number" && settings.highlighterWidth >= 6 && settings.highlighterWidth <= 32) setHighlighterWidth(settings.highlighterWidth);
+          if (typeof settings.smartShapes === "boolean") setSmartShapes(settings.smartShapes);
         }
       } catch {
         // Ignore invalid local tool preferences and keep safe defaults.
@@ -122,12 +125,12 @@ export default function HomePage() {
     if (!hydrated) return;
     try {
       window.localStorage.setItem("rander.drawing-tools.v1", JSON.stringify({
-        penColor, penWidth, highlighterColor, highlighterWidth,
+        penColor, penWidth, highlighterColor, highlighterWidth, smartShapes,
       }));
     } catch {
       // Tool preferences are optional; drawing and notebook data remain unaffected.
     }
-  }, [penColor, penWidth, highlighterColor, highlighterWidth, hydrated]);
+  }, [penColor, penWidth, highlighterColor, highlighterWidth, smartShapes, hydrated]);
 
   useEffect(() => {
     if (!hydrated || !learnerId) return;
@@ -360,10 +363,32 @@ export default function HomePage() {
 
   const finishDrawing = () => {
     if (currentStroke) {
-      setDrawings((existing) => ({
-        ...existing,
-        [activeKey]: [...(existing[activeKey] ?? []), currentStroke],
-      }));
+      const canRecognize = smartShapes && !currentStroke.erase && activeTool !== "highlighter" && activeTool !== "yellow-highlight";
+      const recognized = canRecognize ? recognizeGeometry(currentStroke.points) : null;
+      const canvasBounds = canvasRef.current?.getBoundingClientRect();
+      const paperBounds = paperRef.current?.getBoundingClientRect();
+      if (recognized && canvasBounds && paperBounds && paperBounds.width > 0 && paperBounds.height > 0) {
+        const item: LocalAnnotation = {
+          id: crypto.randomUUID(),
+          type: "shape",
+          shape: recognized.shape,
+          x: ((canvasBounds.left - paperBounds.left + recognized.centerX) / paperBounds.width) * 100,
+          y: ((canvasBounds.top - paperBounds.top + recognized.centerY) / paperBounds.height) * 100,
+          width: Math.max(2, (recognized.width / paperBounds.width) * 100),
+          height: Math.max(1.5, (recognized.height / paperBounds.height) * 100),
+          color: currentStroke.color,
+          strokeWidth: Math.max(1.5, currentStroke.width),
+          rotation: recognized.rotation,
+        };
+        setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
+        setSelectedAnnotationId(item.id);
+        setActiveTool("cursor");
+      } else {
+        setDrawings((existing) => ({
+          ...existing,
+          [activeKey]: [...(existing[activeKey] ?? []), currentStroke],
+        }));
+      }
     }
     setCurrentStroke(null);
   };
@@ -465,6 +490,7 @@ export default function HomePage() {
               </div>
             </div>
           </>}
+          <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="تشغيل أو إيقاف تحويل الرسم الحر إلى شكل هندسي"><Icon name="shapes" size={16} /><span>تحويل ذكي</span></button>
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
           <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
@@ -481,7 +507,16 @@ export default function HomePage() {
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
-              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, borderColor: item.color, borderWidth: item.strokeWidth }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
+              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  {item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
+                    item.shape === "rectangle" || item.shape === "square" ? <rect x="5" y="5" width="90" height="90" /> :
+                    item.shape === "triangle" ? <path d="M50 5 L95 92 L5 92 Z" /> :
+                    item.shape === "diamond" ? <path d="M50 4 L96 50 L50 96 L4 50 Z" /> :
+                    item.shape === "pentagon" ? <path d="M50 4 L96 39 L78 94 L22 94 L4 39 Z" /> :
+                    item.shape === "hexagon" ? <path d="M25 5 L75 5 L96 50 L75 95 L25 95 L4 50 Z" /> :
+                    item.shape === "arrow" ? <path d="M5 50 H88 M67 27 L90 50 L67 73" /> :
+                    <path d="M5 50 H95" />}
+                </svg><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
             ) : (
               <button key={item.id} type="button" aria-label={`صورة: ${item.alt}`} className={selectedAnnotationId === item.id ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><NextImage src={item.dataUrl} alt={item.alt} width={1200} height={900} unoptimized draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الصورة" /></button>
             ))}
