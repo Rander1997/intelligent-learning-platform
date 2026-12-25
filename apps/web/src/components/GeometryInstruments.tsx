@@ -23,14 +23,14 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine }: Geomet
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragStart({ pointerId: event.pointerId, x: event.clientX, y: event.clientY, originX: position.x, originY: position.y });
   };
-  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragStart || dragStart.pointerId !== event.pointerId) return;
     setPosition({
       x: Math.max(-180, Math.min(180, dragStart.originX + event.clientX - dragStart.x)),
       y: Math.max(-120, Math.min(120, dragStart.originY + event.clientY - dragStart.y)),
     });
   };
-  const stopDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const stopDrag = (event: PointerEvent<HTMLDivElement>) => {
     if (dragStart?.pointerId === event.pointerId && event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
