@@ -72,7 +72,7 @@ export default function HomePage() {
   const resizingAnnotationId = useRef<string | null>(null);
   const resizeStart = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const activeKey = drawingKey(selected, page);
-  const strokes = drawings[activeKey] ?? [];
+  const strokes = useMemo(() => drawings[activeKey] ?? [], [drawings, activeKey]);
   const pageAnnotations = annotations[activeKey] ?? [];
   const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
 
