@@ -1,6 +1,7 @@
 export type ShapePoint = { x: number; y: number };
 export type RecognizedGeometry = {
-  shape: "line" | "arrow" | "ellipse" | "circle" | "rectangle" | "square" | "triangle" | "diamond" | "pentagon" | "hexagon";
+  shape: "line" | "arrow" | "arc" | "curve" | "ellipse" | "circle" | "rectangle" | "square" | "triangle" | "diamond" | "pentagon" | "hexagon";
+  controlPoints?: EditableControlPoint[];
   centerX: number;
   centerY: number;
   width: number;
@@ -51,6 +52,11 @@ function turnAngle(a: ShapePoint, b: ShapePoint, c: ShapePoint): number {
   let delta = Math.abs(second - first);
   if (delta > Math.PI) delta = Math.PI * 2 - delta;
   return Math.PI - delta;
+}
+
+function anglesForOpenStroke(points: ShapePoint[]): number[] {
+  if (points.length < 3) return [];
+  return points.slice(1, -1).map((point, index) => turnAngle(points[index], point, points[index + 2]));
 }
 
 function polygonCornerAngles(points: ShapePoint[]): number[] {
@@ -150,6 +156,51 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
         confidence: clamp(straightness, 0.91, 0.99),
       };
     }
+
+    // Fit a simple quadratic arc or cubic curve to a smooth open stroke.
+    // Sharp multi-corner paths are left as freehand to avoid false positives.
+    const pathRatio = pathLength / Math.max(1, directDistance);
+    const chordX = last.x - first.x;
+    const chordY = last.y - first.y;
+    const chordLength = Math.max(1, Math.hypot(chordX, chordY));
+    const signedOffsets = points.slice(1, -1).map((point) =>
+      (chordX * (point.y - first.y) - chordY * (point.x - first.x)) / chordLength
+    );
+    const maxPositive = Math.max(0, ...signedOffsets);
+    const maxNegative = Math.max(0, ...signedOffsets.map((value) => -value));
+    const maxDeviation = Math.max(maxPositive, maxNegative);
+    const meaningfulBends = anglesForOpenStroke(points).filter((angle) => angle > 0.18).length;
+    if (pathRatio >= 1.035 && pathRatio <= 1.75 && maxDeviation >= diagonal * 0.055 && meaningfulBends <= 3) {
+      const normalized = (point: ShapePoint) => ({
+        x: clamp(((point.x - minX) / Math.max(1, width)) * 100, 0, 100),
+        y: clamp(((point.y - minY) / Math.max(1, height)) * 100, 0, 100),
+      });
+      const isSShape = maxPositive >= diagonal * 0.045 && maxNegative >= diagonal * 0.045;
+      if (isSShape) {
+        const firstTangent = points[1] ?? last;
+        const lastTangent = points[points.length - 2] ?? first;
+        const handleLength = Math.min(directDistance * 0.42, pathLength * 0.24);
+        const startLength = Math.max(1, distance(first, firstTangent));
+        const endLength = Math.max(1, distance(last, lastTangent));
+        const control1 = { x: first.x + ((firstTangent.x - first.x) / startLength) * handleLength, y: first.y + ((firstTangent.y - first.y) / startLength) * handleLength };
+        const control2 = { x: last.x + ((lastTangent.x - last.x) / endLength) * handleLength, y: last.y + ((lastTangent.y - last.y) / endLength) * handleLength };
+        return {
+          shape: "curve", centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0,
+          controlPoints: [first, control1, control2, last].map(normalized), confidence: 0.79,
+        };
+      }
+      const apexIndex = signedOffsets.reduce((best, value, index) =>
+        Math.abs(value) > Math.abs(signedOffsets[best] ?? 0) ? index : best, 0) + 1;
+      const apex = points[apexIndex];
+      const quadraticControl = {
+        x: 2 * apex.x - (first.x + last.x) / 2,
+        y: 2 * apex.y - (first.y + last.y) / 2,
+      };
+      return {
+        shape: "arc", centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0,
+        controlPoints: [first, quadraticControl, last].map(normalized), confidence: 0.82,
+      };
+    }
     return null;
   }
 
@@ -187,6 +238,8 @@ export type EditableControlPoint = { x: number; y: number };
 export function defaultShapeControlPoints(shape: RecognizedGeometry["shape"]): EditableControlPoint[] {
   switch (shape) {
     case "line": return [{ x: 5, y: 50 }, { x: 95, y: 50 }];
+    case "arc": return [{ x: 5, y: 82 }, { x: 50, y: 5 }, { x: 95, y: 82 }];
+    case "curve": return [{ x: 5, y: 80 }, { x: 30, y: 5 }, { x: 70, y: 95 }, { x: 95, y: 20 }];
     case "arrow": return [{ x: 5, y: 50 }, { x: 90, y: 50 }, { x: 67, y: 27 }, { x: 67, y: 73 }];
     case "triangle": return [{ x: 50, y: 5 }, { x: 95, y: 92 }, { x: 5, y: 92 }];
     case "diamond": return [{ x: 50, y: 4 }, { x: 96, y: 50 }, { x: 50, y: 96 }, { x: 4, y: 50 }];
@@ -201,6 +254,8 @@ export function defaultShapeControlPoints(shape: RecognizedGeometry["shape"]): E
 export function editableShapePath(shape: RecognizedGeometry["shape"], points: EditableControlPoint[]): string {
   if (shape === "line" && points.length >= 2) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y}`;
   if (shape === "arrow" && points.length >= 4) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y} M ${points[2].x} ${points[2].y} L ${points[1].x} ${points[1].y} L ${points[3].x} ${points[3].y}`;
+  if (shape === "arc" && points.length >= 3) return `M ${points[0].x} ${points[0].y} Q ${points[1].x} ${points[1].y} ${points[2].x} ${points[2].y}`;
+  if (shape === "curve" && points.length >= 4) return `M ${points[0].x} ${points[0].y} C ${points[1].x} ${points[1].y} ${points[2].x} ${points[2].y} ${points[3].x} ${points[3].y}`;
   if (points.length >= 3) return `M ${points.map((point) => `${point.x} ${point.y}`).join(" L ")} Z`;
   return "";
 }
