@@ -55,7 +55,7 @@ export default function TextbookIngestionPage() {
   useEffect(() => {
     let cancelled = false;
     async function renderPreview() {
-      if (!pdfData || !previewCanvasRef.current || !pageCount) return;
+      if (!pdfData || !previewCanvasRef.current || !pageCount || status !== "done") return;
       setPreviewStatus("جارٍ تجهيز معاينة الصفحة…");
       try {
         const pdfjs = await import("pdfjs-dist");
@@ -76,11 +76,15 @@ export default function TextbookIngestionPage() {
     }
     void renderPreview();
     return () => { cancelled = true; };
-  }, [pdfData, selectedPage, pageCount]);\n
+  }, [pdfData, selectedPage, pageCount, status]);\n
   async function extractPdf(file: File) {
     setStatus("loading");
     setError("");
     setPages([]);
+    setPdfData(null);
+    setOcrStatus("idle");
+    setOcrProgress(0);
+    setOcrMessage("");
     setPageCount(0);
     setProgress(0);
     setFileName(file.name);
@@ -198,7 +202,7 @@ export default function TextbookIngestionPage() {
     anchor.href = url;
     anchor.download = `${(bookTitle || fileName).replace(/\.pdf$/i, "").replace(/[^\p{L}\p{N}-]+/gu, "-")}-extraction.json`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
