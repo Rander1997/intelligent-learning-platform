@@ -158,3 +158,17 @@ a{color:inherit}
 .shape-control-point{fill:#fff;stroke:#315de8;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:all;cursor:grab;touch-action:none}
 .shape-control-point:active{fill:#315de8;cursor:grabbing}
 .shape-annotation.selected .recognized-shape-svg{overflow:visible}
+
+
+/* Selected-shape editing: rotation handle and compact SVG style controls. */
+.shape-rotate-handle{position:absolute;top:-31px;left:50%;transform:translateX(-50%);width:25px;height:25px;display:none;align-items:center;justify-content:center;border:1px solid #cbd8fb;border-radius:50%;background:#fff;color:#315bd2;box-shadow:0 2px 8px #253b681c;cursor:grab;touch-action:none;z-index:5}
+.shape-annotation.selected .shape-rotate-handle{display:flex}
+.shape-rotate-handle:active{background:#edf2ff;cursor:grabbing}
+.shape-edit-controls{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid #e8ecf4;border-radius:10px;background:#fafbfe;flex:none}
+.shape-edit-colors,.shape-edit-widths{display:flex;align-items:center;gap:4px}
+.shape-edit-color{width:16px;height:16px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #d7deea;cursor:pointer;padding:0}
+.shape-edit-color.active{box-shadow:0 0 0 2px #315bd2}
+.shape-edit-width{width:27px;height:25px;display:grid;place-items:center;padding:3px;border:1px solid transparent;border-radius:6px;background:transparent;color:#59667d}
+.shape-edit-width svg{width:21px;height:12px}
+.shape-edit-width.active{background:#edf2ff;border-color:#d3ddfa;color:#315bd2}
+@media(max-width:760px){.shape-edit-controls{gap:4px;padding:3px 5px}.shape-edit-color{width:14px;height:14px}.shape-edit-width{width:23px}}
