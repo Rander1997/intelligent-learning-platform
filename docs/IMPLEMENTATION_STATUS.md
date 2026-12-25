@@ -237,3 +237,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Navigation, editing tools, file actions, upload, search, paging and decorative interface marks use consistent SVG artwork rather than emoji or Unicode icon substitutes.
 - Icons are decorative to assistive technology; controls retain explicit accessible labels.
 - This is an interface iconography rule. Student freehand ink and PDF page annotations remain user-created drawing data and are not replaced by icons.
+
+
+## Linked PDF split study view
+- A notebook linked to a local PDF can switch between a single-page reading view and a side-by-side study layout.
+- Split view keeps the source PDF page and the learner's note page visible together, with a shared page selector so both panes follow the same page number.
+- The PDF pane is read-only in this layout; handwriting, text, shape and image annotations remain on the notebook surface. The original PDF remains unchanged.
+- The layout is responsive: two columns on larger screens and stacked panels on narrow screens.
+- This is a local-device workflow; it does not introduce account sync or cloud storage.
