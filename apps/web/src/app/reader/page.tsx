@@ -321,6 +321,12 @@ export default function PdfReaderPage() {
             <span>{pdf ? `صفحة ${pageNumber} / ${pageCount}` : "—"}</span>
             <button onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount}>التالي</button>
           </div>
+          <label className="pdf-notebook-link">ربط بالدفتر
+            <select value={activeDocument?.linkedNotebookId ?? ""} disabled={!activeId || notebooks.length === 0} onChange={(event) => void linkDocumentToNotebook(event.target.value)}>
+              <option value="">بدون ربط</option>
+              {notebooks.map((notebook) => <option key={notebook.id} value={notebook.id}>{notebook.title}</option>)}
+            </select>
+          </label>
         </div>
         <div className="pdf-search-panel">
           <form className="pdf-search-form" onSubmit={(event) => { event.preventDefault(); void searchDocument(); }}>
