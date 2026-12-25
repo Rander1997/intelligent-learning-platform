@@ -180,3 +180,27 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   if (!shape) return null;
   return { shape, centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0, confidence };
 }
+
+
+export type EditableControlPoint = { x: number; y: number };
+
+export function defaultShapeControlPoints(shape: RecognizedGeometry["shape"]): EditableControlPoint[] {
+  switch (shape) {
+    case "line": return [{ x: 5, y: 50 }, { x: 95, y: 50 }];
+    case "arrow": return [{ x: 5, y: 50 }, { x: 90, y: 50 }, { x: 67, y: 27 }, { x: 67, y: 73 }];
+    case "triangle": return [{ x: 50, y: 5 }, { x: 95, y: 92 }, { x: 5, y: 92 }];
+    case "diamond": return [{ x: 50, y: 4 }, { x: 96, y: 50 }, { x: 50, y: 96 }, { x: 4, y: 50 }];
+    case "pentagon": return [{ x: 50, y: 4 }, { x: 96, y: 39 }, { x: 78, y: 94 }, { x: 22, y: 94 }, { x: 4, y: 39 }];
+    case "hexagon": return [{ x: 25, y: 5 }, { x: 75, y: 5 }, { x: 96, y: 50 }, { x: 75, y: 95 }, { x: 25, y: 95 }, { x: 4, y: 50 }];
+    case "rectangle":
+    case "square": return [{ x: 5, y: 5 }, { x: 95, y: 5 }, { x: 95, y: 95 }, { x: 5, y: 95 }];
+    default: return [];
+  }
+}
+
+export function editableShapePath(shape: RecognizedGeometry["shape"], points: EditableControlPoint[]): string {
+  if (shape === "line" && points.length >= 2) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y}`;
+  if (shape === "arrow" && points.length >= 4) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y} M ${points[2].x} ${points[2].y} L ${points[1].x} ${points[1].y} L ${points[3].x} ${points[3].y}`;
+  if (points.length >= 3) return `M ${points.map((point) => `${point.x} ${point.y}`).join(" L ")} Z`;
+  return "";
+}
