@@ -272,3 +272,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 
 - Added a distinct circle classification in addition to ellipses. Resizing recognized circles and squares preserves their equal physical width and height, so they do not accidentally become ovals or rectangles.
+
+
+## Direct vector geometry editing
+- Selected recognized lines, arrows, rectangles, squares, triangles, diamonds, pentagons, and hexagons expose SVG control points.
+- Dragging an individual control point reshapes that segment or vertex directly; arrow shaft and arrowhead points can be adjusted independently.
+- Control-point coordinates are stored with the annotation, so edits persist with the learner's local notebook snapshot.
+- Circle and ellipse remain resizeable as complete curves; vertex editing is not applied to smooth curves.
+- This stage is implemented in the notebook study surface. PDF-reader control-point editing remains a follow-up; PDF shapes still support selection, movement, and resizing.
