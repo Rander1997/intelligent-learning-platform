@@ -262,3 +262,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Ambiguous or unsupported strokes remain untouched as freehand ink; recognition is heuristic and intentionally avoids forcing a shape when confidence is low.
 - Smart Shapes can be switched off from the toolbar; the preference is stored with the local drawing-tool settings.
 - This first pass is active in the notebook workspace. PDF-reader ink recognition and advanced per-vertex editing/rotation handles remain follow-up work.
+
+
+## Smart geometry recognition in PDF reader
+- Extended the same offline freehand recognizer to the PDF annotation layer.
+- Pen strokes on PDF pages can now snap to editable SVG geometry; highlighting and erasing remain freehand operations.
+- Recognized PDF shapes are saved with the page annotations in IndexedDB, and can be selected, moved, and resized like other PDF objects.
+- The smart conversion switch shares the notebook preference and can be disabled from the PDF toolbar.
