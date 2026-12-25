@@ -62,3 +62,30 @@ Before adding AI or PDF processing, approve the storage/database design and text
 5. Reviewable extracted text linked to original page numbers.
 
 Do not expose an upload control that appears functional until the server-side upload, storage, validation, and authorization path exists.
+
+
+## Product direction clarified
+
+The intended product has three connected experiences, not just a notebook canvas:
+
+1. **Smart lesson factory:** select subject, book type, unit, and lesson; use the Student Book as the primary conceptual source and the linked Activity Book for related exercises; generate explanation, notes, summary, examples, and questions with source traceability.
+2. **Complete-book library:** display the whole book with crisp page rendering, navigation, zoom, and search where supported. Preserve the original file and keep enhanced scan derivatives separate.
+3. **Study workspace:** allow private PDF import and editable annotation overlays (pen, highlighter, eraser, text, shapes, images, blank pages, notebooks, save, and export).
+
+A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`.
+
+## Current implementation status after this clarification
+
+- The existing web app still has its prototype notebook/drawing canvas and local notebook management described above.
+- The current canvas is **not** a PDF annotation system and does not yet provide a complete-book reader or Notability-level editing tools.
+- No scan-enhancement pipeline, OCR, textbook catalogue, Activity Book mapping, lesson-generation backend, or cloud document storage has been implemented yet.
+- The new requirements are documented only; they must not be described as shipped functionality.
+
+## Revised next engineering priorities
+
+1. Curriculum and book catalogue schema, including separate linked Student Book and Activity Book records.
+2. Source ingestion, rights metadata, page extraction, and traceability.
+3. A working lesson-generation vertical slice for one unit/lesson and its linked activity exercises.
+4. Complete-book PDF reader and page-render pipeline.
+5. Scan enhancement with original/derivative comparison and review.
+6. Private student PDF import and persistent editable annotation workspace.
