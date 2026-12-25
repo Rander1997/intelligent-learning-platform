@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { curriculumCatalog, getLinkedBook } from "@/lib/curriculum";
 import "./catalog.css";
@@ -39,8 +40,8 @@ export default function CurriculumPage() {
   return (
     <main className="catalog-page" dir="rtl">
       <header className="catalog-header">
-        <a className="catalog-brand" href="/">راندَر <span>منصة التعلّم الذكي</span></a>
-        <div className="catalog-header-links"><a className="catalog-back" href="/admin/ingest">إدخال كتاب وتحليل محتواه</a><a className="catalog-back" href="/">العودة إلى مساحة الدراسة ←</a></div>
+        <Link className="catalog-brand" href="/">راندَر <span>منصة التعلّم الذكي</span></Link>
+        <div className="catalog-header-links"><Link className="catalog-back" href="/admin/ingest">إدخال كتاب وتحليل محتواه</Link><Link className="catalog-back" href="/">العودة إلى مساحة الدراسة ←</Link></div>
       </header>
       <section className="catalog-intro">
         <span className="catalog-eyebrow">مكتبة المناهج والكتب</span>
