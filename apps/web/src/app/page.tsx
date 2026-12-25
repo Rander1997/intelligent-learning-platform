@@ -411,7 +411,7 @@ export default function HomePage() {
         </nav>
 
         <div className="canvas-wrap">
-          <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1}>›</button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)} aria-label="الصفحة التالية"><Icon name="chevron-left" size={16} /></button></div>
+          <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="الصفحة السابقة"><Icon name="chevron-right" size={16} /></button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)} aria-label="الصفحة التالية"><Icon name="chevron-left" size={16} /></button></div>
           {linkedPdf && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
           <article ref={paperRef} className={linkedPdf ? "paper-page pdf-paper-page" : "paper-page"} style={linkedPdf ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
             {linkedPdf && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
