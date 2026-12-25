@@ -70,7 +70,7 @@ export async function deleteLocalPdf(id: string): Promise<void> {
 }
 
 export type PdfInkStroke = { points: Array<{ x: number; y: number }>; color: string; width: number; erase?: boolean };
-export type PdfPageAnnotation = { id: string; type: "text" | "shape" | "image"; x: number; y: number; text?: string; shape?: "rectangle" | "square" | "ellipse" | "circle" | "line" | "arrow" | "triangle" | "diamond" | "pentagon" | "hexagon"; width?: number; height?: number; color?: string; rotation?: number; controlPoints?: Array<{ x: number; y: number }>; dataUrl?: string; alt?: string };
+export type PdfPageAnnotation = { id: string; type: "text" | "shape" | "image"; x: number; y: number; text?: string; shape?: "rectangle" | "square" | "ellipse" | "circle" | "line" | "arrow" | "triangle" | "diamond" | "pentagon" | "hexagon"; width?: number; height?: number; color?: string; strokeWidth?: number; rotation?: number; controlPoints?: Array<{ x: number; y: number }>; dataUrl?: string; alt?: string };
 export type PdfPageInk = { id: string; strokes: PdfInkStroke[]; annotations?: PdfPageAnnotation[] };
 const INK_STORE = "page-ink";
 function openInkDatabase(): Promise<IDBDatabase> {
