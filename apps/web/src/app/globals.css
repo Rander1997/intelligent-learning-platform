@@ -80,3 +80,7 @@ button{cursor:pointer}
 
 .annotation-object{touch-action:none;user-select:none;-webkit-user-select:none}
 .annotation-object:active{cursor:grabbing}
+
+.annotation-resize-handle{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border:2px solid #536fe4;border-radius:3px;background:#fff;cursor:nwse-resize;touch-action:none;display:none;z-index:2}
+.shape-annotation.selected .annotation-resize-handle{display:block}
+.shape-annotation.line .annotation-resize-handle{right:-7px;bottom:-7px}
