@@ -315,7 +315,7 @@ export default function PdfReaderPage() {
         <div className="pdf-viewer-toolbar">
           <strong>{activeDocument?.name ?? "معاينة الكتاب"}</strong>
           <div className="pdf-viewer-controls">
-            <button onClick={() => setZoom((value) => Math.max(.6, +(value - .1).toFixed(1)))} disabled={!pdf} aria-label="تصغير"><span aria-hidden="true">−</span></button>
+            <button onClick={() => setZoom((value) => Math.max(.6, +(value - .1).toFixed(1)))} disabled={!pdf} aria-label="تصغير"><Icon name="minus" size={15} /></button>
             <span>{Math.round(zoom * 100)}%</span>
             <button onClick={() => setZoom((value) => Math.min(2, +(value + .1).toFixed(1)))} disabled={!pdf} aria-label="تكبير"><Icon name="plus" size={15} /></button>
             <button onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={!pdf || pageNumber <= 1}>السابق</button>
