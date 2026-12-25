@@ -9,7 +9,7 @@ import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 import type { LocalAnnotation, LocalAnnotationMap, NotebookProgress } from "../lib/local-learner-store";
 import { listLocalPdfs } from "../lib/local-pdf-store";
-import { recognizeGeometry } from "../lib/shape-recognition";
+import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from "../lib/shape-recognition";
 import LinkedPdfPage from "./LinkedPdfPage";
 
 const initialNotes = [
@@ -81,6 +81,7 @@ export default function HomePage() {
   const paperRef = useRef<HTMLElement>(null);
   const resizingAnnotationId = useRef<string | null>(null);
   const resizeStart = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+  const shapePointDrag = useRef<{ annotationId: string; pointIndex: number; pointerId: number } | null>(null);
   const activeKey = drawingKey(selected, page);
   const strokes = useMemo(() => drawings[activeKey] ?? [], [drawings, activeKey]);
   const pageAnnotations = annotations[activeKey] ?? [];
@@ -324,6 +325,37 @@ export default function HomePage() {
     resizeStart.current = null;
   };
 
+  const startShapePointEdit = (event: PointerEvent<SVGCircleElement>, annotationId: string, pointIndex: number) => {
+    if (activeTool !== "cursor") return;
+    event.preventDefault(); event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    shapePointDrag.current = { annotationId, pointIndex, pointerId: event.pointerId };
+    setSelectedAnnotationId(annotationId);
+  };
+
+  const moveShapePoint = (event: PointerEvent<SVGCircleElement>) => {
+    const drag = shapePointDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    event.preventDefault(); event.stopPropagation();
+    const bounds = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+    if (!bounds || !bounds.width || !bounds.height) return;
+    const point = {
+      x: Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100)),
+      y: Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100)),
+    };
+    setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).map((item) => {
+      if (item.id !== drag.annotationId || item.type !== "shape") return item;
+      const points = item.controlPoints ?? defaultShapeControlPoints(item.shape);
+      return { ...item, controlPoints: points.map((entry, index) => index === drag.pointIndex ? point : entry) };
+    }) }));
+  };
+
+  const finishShapePointEdit = (event: PointerEvent<SVGCircleElement>) => {
+    if (shapePointDrag.current?.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    shapePointDrag.current = null;
+  };
+
   const editSelectedAnnotation = () => {
     const selectedItem = pageAnnotations.find((item) => item.id === selectedAnnotationId);
     if (!selectedItem || selectedItem.type !== "text") return;
@@ -510,16 +542,11 @@ export default function HomePage() {
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
               <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                  {item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
-                  item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
-                    item.shape === "rectangle" || item.shape === "square" ? <rect x="5" y="5" width="90" height="90" /> :
-                    item.shape === "triangle" ? <path d="M50 5 L95 92 L5 92 Z" /> :
-                    item.shape === "diamond" ? <path d="M50 4 L96 50 L50 96 L4 50 Z" /> :
-                    item.shape === "pentagon" ? <path d="M50 4 L96 39 L78 94 L22 94 L4 39 Z" /> :
-                    item.shape === "hexagon" ? <path d="M25 5 L75 5 L96 50 L75 95 L25 95 L4 50 Z" /> :
-                    item.shape === "arrow" ? <path d="M5 50 H88 M67 27 L90 50 L67 73" /> :
-                    <path d="M5 50 H95" />}
-                </svg><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
+                   {item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
+                   item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
+                   <path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />}
+                   {selectedAnnotationId === item.id && (item.controlPoints ?? defaultShapeControlPoints(item.shape)).map((point, pointIndex) => <circle key={pointIndex} className="shape-control-point" cx={point.x} cy={point.y} r="3.5" onPointerDown={(event) => startShapePointEdit(event, item.id, pointIndex)} onPointerMove={moveShapePoint} onPointerUp={finishShapePointEdit} onPointerCancel={finishShapePointEdit} />)}
+                 </svg><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
             ) : (
               <button key={item.id} type="button" aria-label={`صورة: ${item.alt}`} className={selectedAnnotationId === item.id ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><NextImage src={item.dataUrl} alt={item.alt} width={1200} height={900} unoptimized draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الصورة" /></button>
             ))}
