@@ -172,3 +172,7 @@ a{color:inherit}
 .shape-edit-width svg{width:21px;height:12px}
 .shape-edit-width.active{background:#edf2ff;border-color:#d3ddfa;color:#315bd2}
 @media(max-width:760px){.shape-edit-controls{gap:4px;padding:3px 5px}.shape-edit-color{width:14px;height:14px}.shape-edit-width{width:23px}}
+
+
+/* Subtle construction guides reveal editable handles on curves and arcs. */
+.shape-control-guide{fill:none;stroke:#7b8db4;stroke-width:1.1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;pointer-events:none}
