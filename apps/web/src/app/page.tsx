@@ -452,6 +452,7 @@ export default function HomePage() {
           color: currentStroke.color,
           strokeWidth: Math.max(1.5, currentStroke.width),
           rotation: recognized.rotation,
+          ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
         };
         setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
         setSelectedAnnotationId(item.id);
