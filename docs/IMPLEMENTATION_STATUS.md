@@ -312,3 +312,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Compass: adjustable radius control and circle creation. The resulting circle is a regular editable annotation, so it can be selected, moved, resized, recolored, and retained with the page.
 - Instrument overlays are transient UI guides; created line/circle annotations are stored with the existing local notebook/PDF annotation data.
 - All instrument artwork is inline SVG; no emoji or raster icons are used.
+
+
+## Three-point angle measurement
+- The geometry instrument panel now offers a three-point angle measuring tool in both notebook and PDF reader.
+- User taps the first ray endpoint, vertex, and second ray endpoint; the app computes the smaller included angle in degrees.
+- The result is a persisted SVG angle annotation with two editable rays, a measured arc, and a degree label.
+- Control points can be dragged to refine the rays; the degree label and arc recalculate from the updated geometry.
+- The PDF remains unchanged; the measurement is stored as a separate page annotation in IndexedDB. Notebook annotations remain in the existing local workspace store.
