@@ -65,3 +65,7 @@ button{cursor:pointer}
 .small-action:disabled{opacity:.4;cursor:not-allowed}
 .danger-action{color:#b45b63;border-color:#f0dfe1}
 @media(max-width:650px){.notebook-actions{gap:4px}.small-action{height:27px;padding:0 7px;font-size:8px}}
+
+.catalog-shortcut{display:inline-flex;align-items:center;height:30px;padding:0 11px;border:1px solid #e6e8ed;border-radius:6px;background:#f8f9fd;color:#596dc4;text-decoration:none;font-size:9px;white-space:nowrap}
+.catalog-shortcut:hover{background:#edf0fc}
+@media(max-width:650px){.catalog-shortcut{height:27px;padding:0 7px;font-size:8px}.header-actions{gap:7px}}
