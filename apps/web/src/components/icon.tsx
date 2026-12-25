@@ -4,7 +4,7 @@ export type IconName =
   | "home" | "library" | "book" | "chevron-down" | "chevron-right" | "chevron-left"
   | "search" | "file" | "cursor" | "pen" | "highlighter" | "eraser" | "type"
   | "shapes" | "image" | "undo" | "sparkles" | "arrow-up-right" | "arrow-left"
-  | "upload" | "minus" | "brand" | "more" | "check" | "trash" | "download" | "plus" | "x";
+  | "upload" | "minus" | "brand" | "more" | "check" | "trash" | "download" | "plus" | "x" | "rotate-ccw";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -59,6 +59,7 @@ export function Icon({ name, size = 18, strokeWidth = 1.8, ...props }: IconProps
       {name === "download" && <><path {...common} d="M12 3v12m-5-5 5 5 5-5" /><path {...common} d="M4 17v4h16v-4" /></>}
       {name === "plus" && <path {...common} d="M12 5v14M5 12h14" />}
       {name === "x" && <path {...common} d="m6 6 12 12M18 6 6 18" />}
+      {name === "rotate-ccw" && <><path {...common} d="M3 11a9 9 0 1 1 2.6 6.4" /><path {...common} d="M3 4v7h7" /></>}
     </svg>
   );
 }
