@@ -8,9 +8,11 @@ type Instrument = "ruler" | "protractor" | "compass";
 type GeometryInstrumentsProps = {
   onDrawCircle: (radiusPercent: number) => void;
   onDrawLine: () => void;
+  onMeasureAngle: () => void;
+  measuringAngle?: boolean;
 };
 
-export default function GeometryInstruments({ onDrawCircle, onDrawLine }: GeometryInstrumentsProps) {
+export default function GeometryInstruments({ onDrawCircle, onDrawLine, onMeasureAngle, measuringAngle = false }: GeometryInstrumentsProps) {
   const [instrument, setInstrument] = useState<Instrument>("ruler");
   const [open, setOpen] = useState(false);
   const [rotation, setRotation] = useState(0);
@@ -95,6 +97,8 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine }: Geomet
           <button type="button" onClick={() => { setRotation(0); setPosition({ x: 0, y: 0 }); }}>إعادة ضبط</button>
         </div>
         {instrument === "ruler" && <button type="button" className="geometry-primary-action" onClick={onDrawLine}>إضافة خط مستقيم للصفحة</button>}
+        <button type="button" className="geometry-primary-action" onClick={onMeasureAngle}>{measuringAngle ? "إلغاء قياس الزاوية" : "قياس زاوية بثلاث نقاط"}</button>
+        {measuringAngle && <p className="geometry-instrument-hint">انقر على طرف الضلع الأول، ثم رأس الزاوية، ثم طرف الضلع الثاني على الصفحة.</p>}
         {instrument === "compass" && <div className="geometry-compass-controls">
           <label htmlFor="compass-radius">نصف قطر الدائرة</label>
           <input id="compass-radius" type="range" min="5" max="24" value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
