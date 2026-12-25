@@ -62,6 +62,8 @@ export default function HomePage() {
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const paperRef = useRef<HTMLElement>(null);
+  const resizingAnnotationId = useRef<string | null>(null);
+  const resizeStart = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const activeKey = drawingKey(selected, page);
   const strokes = drawings[activeKey] ?? [];
   const pageAnnotations = annotations[activeKey] ?? [];
@@ -197,6 +199,45 @@ export default function HomePage() {
     }));
   };
 
+  const startAnnotationResize = (event: PointerEvent<HTMLSpanElement>, item: Extract<LocalAnnotation, { type: "shape" }>) => {
+    if (activeTool !== "cursor" || !paperRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const bounds = paperRef.current.getBoundingClientRect();
+    resizingAnnotationId.current = item.id;
+    resizeStart.current = { x: event.clientX, y: event.clientY, width: item.width, height: item.height };
+    const target = event.currentTarget.parentElement;
+    target?.setPointerCapture(event.pointerId);
+    setSelectedAnnotationId(item.id);
+  };
+
+  const resizeAnnotation = (event: PointerEvent<HTMLButtonElement>, annotationId: string) => {
+    const start = resizeStart.current;
+    if (!start || resizingAnnotationId.current !== annotationId || !event.currentTarget.hasPointerCapture(event.pointerId) || !paperRef.current) return;
+    event.preventDefault();
+    const bounds = paperRef.current.getBoundingClientRect();
+    const deltaX = ((event.clientX - start.x) / bounds.width) * 200;
+    const deltaY = ((event.clientY - start.y) / bounds.height) * 200;
+    setAnnotations((items) => ({
+      ...items,
+      [activeKey]: (items[activeKey] ?? []).map((item) => {
+        if (item.id !== annotationId || item.type !== "shape") return item;
+        return {
+          ...item,
+          width: Math.max(2, Math.min(100, start.width + deltaX)),
+          height: item.shape === "line" ? 0 : Math.max(2, Math.min(100, start.height + deltaY)),
+        };
+      }),
+    }));
+  };
+
+  const finishAnnotationResize = (event: PointerEvent<HTMLButtonElement>, annotationId: string) => {
+    if (resizingAnnotationId.current !== annotationId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    resizingAnnotationId.current = null;
+    resizeStart.current = null;
+  };
+
   const editSelectedAnnotation = () => {
     const selectedItem = pageAnnotations.find((item) => item.id === selectedAnnotationId);
     if (!selectedItem || selectedItem.type !== "text") return;
@@ -320,7 +361,7 @@ export default function HomePage() {
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : (
-              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, borderColor: item.color, borderWidth: item.strokeWidth }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} />
+              <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, borderColor: item.color, borderWidth: item.strokeWidth }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
             ))}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
             <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
