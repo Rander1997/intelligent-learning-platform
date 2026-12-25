@@ -38,7 +38,7 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine }: Geomet
   };
 
   return (
-    <div className="geometry-instruments" dir="rtl">
+    <div className="geometry-instruments" dir="rtl" onClick={(event) => event.stopPropagation()}>
       <div className="geometry-instrument-actions">
         <button type="button" className={open ? "active" : ""} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label="أدوات الهندسة">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 18 3l3 3L6 21H3zM7 17l2 2m2-6 2 2m2-6 2 2" /></svg>
