@@ -128,7 +128,7 @@ export default function PdfReaderPage() {
           .filter((item): item is typeof item & { str: string } => "str" in item)
           .map((item) => item.str)
           .join(" ")
-          .replace(/\\s+/g, " ")
+          .replace(/\s+/g, " ")
           .trim();
         const normalized = text.toLocaleLowerCase();
         const matchIndex = normalized.indexOf(query);
