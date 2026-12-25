@@ -47,3 +47,5 @@
 .pdf-shape-edit-widths svg{width:21px;height:12px}
 .pdf-shape-edit-widths button.active{background:#edf2ff;border-color:#d3ddfa;color:#315bd2}
 @media(max-width:760px){.pdf-shape-edit-controls{gap:4px;padding:2px 4px}.pdf-shape-edit-colors button{width:13px;height:13px}.pdf-shape-edit-widths button{width:22px}}
+
+.pdf-shape-control-guide{fill:none;stroke:#7b8db4;stroke-width:1.1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;pointer-events:none}
