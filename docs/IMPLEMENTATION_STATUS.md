@@ -320,3 +320,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The result is a persisted SVG angle annotation with two editable rays, a measured arc, and a degree label.
 - Control points can be dragged to refine the rays; the degree label and arc recalculate from the updated geometry.
 - The PDF remains unchanged; the measurement is stored as a separate page annotation in IndexedDB. Notebook annotations remain in the existing local workspace store.
+
+
+## Direct geometry placement on notebook and PDF
+- Ruler line placement is now a direct pointer gesture: choose the ruler action, press on the page, drag to set the line direction and length, then release.
+- Compass circle placement is now centered on the exact page point chosen by the user; dragging from the center to the circumference sets the radius.
+- The compass radius slider remains as a fallback radius for a tap-only gesture and is bounded to the page edges.
+- Placement supports pointer input (mouse, touch, and stylus), captures the pointer during the gesture, and can be cancelled from the instrument panel.
+- Both tools save ordinary editable SVG shape annotations in the existing local notebook store or PDF page annotation store. The original PDF is not modified.
+- New line endpoints are stored as editable control points; circles retain a circular physical diameter on non-square pages by storing width and height in page-relative units.
