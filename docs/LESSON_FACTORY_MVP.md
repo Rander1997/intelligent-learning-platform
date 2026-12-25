@@ -25,3 +25,11 @@ This is a source-preserving extraction and organization stage, not an AI pedagog
 - A suggestion is emitted only when overlap is at least 0.12 and at least two terms are shared. Otherwise the exercise remains `unmatched`; no forced mapping is made.
 - Each suggestion preserves the exercise citation and matched Student Book page citation, the shared terms, a numeric overlap percentage, and an explicit teacher-review warning.
 - Matching is currently page-block level, not individual question level. It does not understand diagrams, grammar equivalence, synonyms, or context beyond token overlap. Thresholds require validation on real, rights-cleared textbooks.
+
+
+## Conservative exercise-item segmentation
+
+- Activity/workbook page blocks are now additionally segmented into `exerciseItems` only when at least two explicit numbered/question-marker lines are detected (for example `Q1`, `1.`, Arabic-Indic numbered labels, or lettered subparts).
+- If clear boundaries are not present, the entire page remains one `whole-page` item. The source page citation is copied to every derived item; no page number is fabricated.
+- Lexical alignment now runs against these exercise items rather than the entire activity page, while comparing each item to Student Book page blocks. Alignment records identify the individual item and retain citations on both sides.
+- This remains a conservative line-marker heuristic. Multi-column layouts, diagrams, continuation questions, and unnumbered questions may not segment correctly; teacher review is required.
