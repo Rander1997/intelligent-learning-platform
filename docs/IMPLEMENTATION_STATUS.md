@@ -110,3 +110,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The selected PDF is processed in the browser only. It is not uploaded or persisted; closing/reloading the page loses the imported file and extracted draft unless the user downloads the JSON export.
 - Native PDF text only is extracted. Scanned image pages return empty text; OCR, visual page analysis, true table/math reconstruction, unit/lesson confirmation, database storage, and AI lesson generation are not implemented.
 - This is a prototype intake/review tool, not a secure production admin workflow. Authentication, role authorization, malware scanning, server-side storage, and copyright approval are still required before accepting official books into a shared platform catalogue.
+
+
+## Textbook heading review improvements
+
+- Fixed candidate-heading matching so Arabic labels (الوحدة، الدرس، الفصل، تمارين، مراجعة) are detected using explicit following whitespace/end-of-line checks rather than relying on the Latin-oriented word-boundary token.
+- Candidate headings can now be edited by an administrator in the browser and individually marked as reviewed.
+- JSON export preserves each candidate's page number, edited text, and a boolean `confirmed` review flag. Unreviewed suggestions remain explicitly unconfirmed; this does not create an authoritative curriculum index.
+- Review edits remain in page state only until export; there is still no server persistence, OCR, or automatic semantic classification.
