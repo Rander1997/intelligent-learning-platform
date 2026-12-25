@@ -54,6 +54,7 @@ export type GeneratedLessonDraft = {
   };
   sections: LessonSourceBlock[];
   exercises: LessonSourceBlock[];
+  exerciseItems: ExerciseItem[];
   exerciseAlignment: ExerciseAlignment[];
   reviewChecklist: string[];
 };
@@ -125,6 +126,32 @@ function alignExercises(sections: LessonSourceBlock[], exercises: LessonSourceBl
     return { exerciseId: exercise.id, status: "suggested", confidence: Math.round(best.score * 100), rationale: "اقتراح أولي اعتماداً على تداخل المفردات: " + best.shared.slice(0, 8).join("، ") + ". يجب أن يراجعه المعلم؛ هذه مقارنة نصية وليست فهماً دلالياً كاملاً.", matchedSectionIds: [best.section.id], exerciseCitations: exercise.citations, matchedCitations: best.section.citations };
   });
 }
+export type ExerciseItem = {
+  id: string;
+  parentBlockId: string;
+  text: string;
+  segmentation: "numbered-line" | "whole-page";
+  citations: PageCitation[];
+};
+
+function segmentExerciseBlocks(blocks: LessonSourceBlock[]): ExerciseItem[] {
+  return blocks.flatMap((block) => {
+    const lines = block.sourceText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+    // Split only on explicit question/number markers at line starts; never guess boundaries inside prose.
+    const starts = lines.reduce<number[]>((indexes, line, index) => {
+      if (/^(?:(?:question|q)\\s*\\d+|\\d{1,2}[.)、:-]|[٠-٩]{1,2}[.)、:-]|[a-zA-Z][.)])\\s*/i.test(line)) indexes.push(index);
+      return indexes;
+    }, []);
+    if (starts.length < 2) return [{ id: block.id + "-item-1", parentBlockId: block.id, text: block.sourceText, segmentation: "whole-page" as const, citations: block.citations }];
+    return starts.map((start, index) => ({
+      id: block.id + "-item-" + (index + 1),
+      parentBlockId: block.id,
+      text: lines.slice(start, starts[index + 1] ?? lines.length).join("\\n"),
+      segmentation: "numbered-line" as const,
+      citations: block.citations,
+    }));
+  });
+}
 /**
  * Creates a source-preserving lesson draft. It deliberately does not invent
  * explanations, examples, answers, or curriculum headings from extracted text.
@@ -170,6 +197,7 @@ export function buildLessonDraft(studentInput: unknown, activityInput?: unknown)
     },
     sections: studentSections,
     exercises,
+    exerciseItems: segmentExerciseBlocks(exercises),
     exerciseAlignment: alignExercises(studentSections, exercises),
     reviewChecklist: [
       "مطابقة النص مع صورة كل صفحة في النسخة الأصلية.",
