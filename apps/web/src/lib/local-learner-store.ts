@@ -26,7 +26,11 @@ export type LocalShapeAnnotation = {
   x: number; y: number; width: number; height: number;
   color: string; strokeWidth: number;
 };
-export type LocalAnnotation = LocalTextAnnotation | LocalShapeAnnotation;
+export type LocalImageAnnotation = {
+  id: string; type: "image"; x: number; y: number; width: number; height: number;
+  dataUrl: string; alt: string;
+};
+export type LocalAnnotation = LocalTextAnnotation | LocalShapeAnnotation | LocalImageAnnotation;
 export type LocalAnnotationMap = Record<string, LocalAnnotation[]>;
 
 export type NotebookProgress = {
@@ -82,7 +86,7 @@ function isAnnotationMap(value: unknown): value is LocalAnnotationMap {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   return Object.values(value).every((items) => Array.isArray(items) && items.every((item) =>
     item && typeof item.id === "string" &&
-    (item.type === "text" || item.type === "shape") &&
+    (item.type === "text" || item.type === "shape" || (item.type === "image" && typeof item.dataUrl === "string" && typeof item.alt === "string")) &&
     Number.isFinite(item.x) && Number.isFinite(item.y)
   ));
 }
