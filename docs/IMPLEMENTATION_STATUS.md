@@ -145,3 +145,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Reset the previous PDF/OCR state when a new file is selected and delayed revoking the JSON download object URL to improve browser download reliability.
 - Added GitHub Actions checks for typecheck, lint, and production build. The first runs exposed workflow configuration issues (duplicate pnpm version declaration, then pnpm cache requiring a lockfile that is not yet committed); both workflow configuration issues were corrected in the branch.
 - The workflow has not yet completed a successful run. Typecheck, lint, and build results remain unverified until a run executes with the latest workflow revision.
+
+
+## TypeScript validation follow-up
+
+- A GitHub Actions run reached TypeScript and exposed invalid newline escaping in the PDF ingestion page. The source had literal line breaks inserted inside string and regular-expression literals.
+- Corrected the newline handling in heading detection and PDF text line reconstruction to use explicit escaped newline sequences.
+- A fresh workflow run was queued for the corrected revision. Its final TypeScript, lint, and production-build results are pending; do not treat the build as passing until GitHub reports success.
