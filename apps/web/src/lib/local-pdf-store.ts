@@ -1,4 +1,4 @@
-export type LocalPdfDocument = { id: string; name: string; size: number; pageCount: number; updatedAt: string };
+export type LocalPdfDocument = { id: string; name: string; size: number; pageCount: number; updatedAt: string; linkedNotebookId?: string };
 type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
 const STORE_NAME = "documents";
@@ -18,7 +18,7 @@ export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
     const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
-    request.onsuccess = () => resolve((request.result as StoredPdf[]).map(({ id, name, size, pageCount, updatedAt }) => ({ id, name, size, pageCount, updatedAt })));
+    request.onsuccess = () => resolve((request.result as StoredPdf[]).map(({ id, name, size, pageCount, updatedAt, linkedNotebookId }) => ({ id, name, size, pageCount, updatedAt, linkedNotebookId })));
     request.onerror = () => reject(request.error);
     request.transaction?.addEventListener("complete", () => db.close());
   });
@@ -31,6 +31,22 @@ export async function saveLocalPdf(document: StoredPdf): Promise<void> {
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error); };
     transaction.onabort = () => { db.close(); reject(transaction.error); };
+  });
+}
+export async function updateLocalPdfNotebookLink(id: string, linkedNotebookId: string | null): Promise<void> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const document = request.result as StoredPdf | undefined;
+      if (!document) return;
+      if (linkedNotebookId) store.put({ ...document, linkedNotebookId, updatedAt: new Date().toISOString() });
+      else { const { linkedNotebookId: _link, ...rest } = document; store.put({ ...rest, updatedAt: new Date().toISOString() }); }
+    };
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
   });
 }
 export async function readLocalPdf(id: string): Promise<StoredPdf | null> {
