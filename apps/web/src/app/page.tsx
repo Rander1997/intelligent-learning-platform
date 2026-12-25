@@ -203,7 +203,6 @@ export default function HomePage() {
     if (activeTool !== "cursor" || !paperRef.current) return;
     event.preventDefault();
     event.stopPropagation();
-    const bounds = paperRef.current.getBoundingClientRect();
     resizingAnnotationId.current = item.id;
     resizeStart.current = { x: event.clientX, y: event.clientY, width: item.width, height: item.height };
     const target = event.currentTarget.parentElement;
