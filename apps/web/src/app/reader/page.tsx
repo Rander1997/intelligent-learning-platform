@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, readLocalPdf, readPdfPageInk, saveLocalPdf, savePdfPageInk } from "../../lib/local-pdf-store";
-import type { PdfInkStroke } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk } from "../../lib/local-pdf-store";
+import type { PdfInkStroke, PdfPageAnnotation } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
 
@@ -22,6 +22,10 @@ export default function PdfReaderPage() {
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
   const [ink, setInk] = useState<PdfInkStroke[]>([]);
   const [inkLoadedKey, setInkLoadedKey] = useState("");
+  const [pageAnnotations, setPageAnnotations] = useState<PdfPageAnnotation[]>([]);
+  const [annotationTool, setAnnotationTool] = useState<"off" | "text" | "rectangle" | "ellipse">("off");
+  const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);
+  const imagePickerRef = useRef<HTMLInputElement>(null);
   const [currentInk, setCurrentInk] = useState<PdfInkStroke | null>(null);
   const inkCanvasRef = useRef<HTMLCanvasElement>(null);
   const inkKey = activeId ? `${activeId}:${pageNumber}` : "";
@@ -103,7 +107,7 @@ export default function PdfReaderPage() {
     let cancelled = false;
     if (!inkKey) { setInk([]); setInkLoadedKey(""); return; }
     setInkLoadedKey("");
-    void readPdfPageInk(inkKey).then((saved) => { if (!cancelled) { setInk(saved); setInkLoadedKey(inkKey); } }).catch(() => { if (!cancelled) setStatus("تعذر تحميل ملاحظات الصفحة."); });
+    Promise.all([readPdfPageInk(inkKey), readPdfPageAnnotations(inkKey)]).then(([savedInk, savedAnnotations]) => { if (!cancelled) { setInk(savedInk); setPageAnnotations(savedAnnotations); setSelectedAnnotation(null); setInkLoadedKey(inkKey); } }).catch(() => { if (!cancelled) setStatus("تعذر تحميل ملاحظات الصفحة."); });
     return () => { cancelled = true; };
   }, [inkKey]);
 
@@ -142,6 +146,49 @@ export default function PdfReaderPage() {
     const timeout = window.setTimeout(() => { void savePdfPageInk(inkKey, ink).catch(() => setStatus("تعذر حفظ حبر الصفحة محلياً.")); }, 300);
     return () => window.clearTimeout(timeout);
   }, [inkKey, ink, currentInk, inkLoadedKey]);
+
+
+  useEffect(() => {
+    if (!inkKey || inkLoadedKey !== inkKey) return;
+    const timeout = window.setTimeout(() => { void savePdfPageAnnotations(inkKey, pageAnnotations).catch(() => setStatus("تعذر حفظ عناصر الصفحة.")); }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [inkKey, pageAnnotations, inkLoadedKey]);
+
+  function addPageAnnotation(event: React.MouseEvent<HTMLDivElement>) {
+    if (annotationTool === "off") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+    if (annotationTool === "text") {
+      const text = window.prompt("اكتب ملاحظتك على الصفحة:");
+      if (!text?.trim()) return;
+      const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), color: "#1f2937" };
+      setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id);
+    } else {
+      const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "shape", shape: annotationTool, x, y, width: 18, height: 10, color: "#315de8" };
+      setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id);
+    }
+  }
+  function addPageImage(file?: File) {
+    if (!file || !file.type.startsWith("image/")) return;
+    if (file.size > 8 * 1024 * 1024) { setStatus("حجم الصورة يجب ألا يتجاوز 8 ميغابايت."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d"); if (!context) return;
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "image", x: 50, y: 50, width: 24, height: 22, dataUrl: canvas.toDataURL("image/jpeg", .8), alt: file.name };
+        setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id); setAnnotationTool("off");
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
 
   function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
     if (inkTool === "off") return;
@@ -191,7 +238,7 @@ export default function PdfReaderPage() {
             <button onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount}>التالي</button>
           </div>
         </div>
-        <div className="pdf-ink-toolbar"><button className={inkTool === "off" ? "active" : ""} onClick={() => setInkTool("off")}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!ink.length}>تراجع</button></div>\n        <div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page"><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} /><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="طبقة الكتابة والتظليل" /></div> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
+        <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!ink.length}>تراجع</button><span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>نص</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>مستطيل</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>دائرة</button><button onClick={() => imagePickerRef.current?.click()}>صورة</button><button onClick={() => { if (selectedAnnotation) { setPageAnnotations((items) => items.filter((item) => item.id !== selectedAnnotation)); setSelectedAnnotation(null); } }} disabled={!selectedAnnotation}>حذف العنصر</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>\n        <div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation}><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} /><div className="pdf-object-layer">{pageAnnotations.map((item) => <button key={item.id} type="button" className={`pdf-object ${item.type} ${item.shape ?? ""} ${selectedAnnotation === item.id ? "selected" : ""}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: item.width ? `${item.width}%` : undefined, height: item.height ? `${item.height}%` : undefined, color: item.color }} onClick={(event) => { event.stopPropagation(); setSelectedAnnotation(item.id); }} onDoubleClick={(event) => { event.stopPropagation(); if (item.type === "text") { const value = window.prompt("تعديل الملاحظة:", item.text ?? ""); if (value?.trim()) setPageAnnotations((items) => items.map((entry) => entry.id === item.id ? { ...entry, text: value.trim() } : entry)); } }}>{item.type === "text" ? item.text : item.type === "image" ? <img src={item.dataUrl} alt={item.alt ?? "صورة مضافة"} /> : null}</button>)}</div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="طبقة الكتابة والتظليل" /></div> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
         {status && <p className="pdf-status">{status}</p>}
       </section>
     </main>
