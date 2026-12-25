@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import Image as NextImage from "next/image";
+import NextImage from "next/image";
 import { Icon } from "../components/icon";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
