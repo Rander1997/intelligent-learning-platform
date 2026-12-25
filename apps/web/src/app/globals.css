@@ -77,3 +77,6 @@ button{cursor:pointer}
 .shape-annotation{padding:0;background:transparent;border-style:solid;border-radius:2px;min-width:20px;min-height:2px}
 .shape-annotation.ellipse{border-radius:50%}
 .shape-annotation.line{height:0!important;border-width:0 0 2px!important;border-radius:0}
+
+.annotation-object{touch-action:none;user-select:none;-webkit-user-select:none}
+.annotation-object:active{cursor:grabbing}
