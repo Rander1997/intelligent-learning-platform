@@ -5,6 +5,8 @@ import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 import type { LocalAnnotation, LocalAnnotationMap, NotebookProgress } from "../lib/local-learner-store";
+import { listLocalPdfs } from "../lib/local-pdf-store";
+import LinkedPdfPage from "./LinkedPdfPage";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -60,6 +62,9 @@ export default function HomePage() {
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
+  const [linkedPdf, setLinkedPdf] = useState<{ id: string; name: string } | null>(null);
+  const [pdfPageCount, setPdfPageCount] = useState(0);
+  const [pdfAspectRatio, setPdfAspectRatio] = useState("612 / 792");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const paperRef = useRef<HTMLElement>(null);
@@ -124,6 +129,21 @@ export default function HomePage() {
       };
     });
   }, [selected, page, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || !selected) return;
+    let cancelled = false;
+    listLocalPdfs().then((documents) => {
+      if (cancelled) return;
+      const linked = documents.find((document) => document.linkedNotebookId === selected);
+      setLinkedPdf(linked ? { id: linked.id, name: linked.name } : null);
+      setPdfPageCount(linked?.pageCount ?? 0);
+      setPage((currentPage) => linked ? Math.min(currentPage, linked.pageCount) : currentPage);
+    }).catch(() => {
+      if (!cancelled) setLinkedPdf(null);
+    });
+    return () => { cancelled = true; };
+  }, [selected, hydrated]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -384,8 +404,10 @@ export default function HomePage() {
         </nav>
 
         <div className="canvas-wrap">
-          <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))}>›</button><span>صفحة {page} من 3</span><button onClick={() => setPage(Math.min(3, page + 1))}>‹</button></div>
-          <article ref={paperRef} className="paper-page" onClick={addAnnotationAt}>
+          <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1}>›</button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)}>‹</button></div>
+          {linkedPdf && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
+          <article ref={paperRef} className={linkedPdf ? "paper-page pdf-paper-page" : "paper-page"} style={linkedPdf ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
+            {linkedPdf && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
@@ -394,13 +416,15 @@ export default function HomePage() {
               <button key={item.id} type="button" aria-label={`صورة: ${item.alt}`} className={selectedAnnotationId === item.id ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><img src={item.dataUrl} alt={item.alt} draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الصورة" /></button>
             ))}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
-            <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
-            <div className="lesson-tag">{lesson.subtitle}</div>
-            <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
-            {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">أمثلة</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span>✦</span><div><strong>ملاحظة المدرّس</strong><p>{lesson.note}</p></div></div></> :
-              page === 2 ? <><p className="lesson-paragraph">لاحظ الأمثلة التالية، ثم حاول تحديد القاعدة التي تنطبق عليها. اكتب خطوات الحل أو سبب اختيارك.</p><div className="example-panel"><span className="example-label">تطبيق موجّه</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
-              <><p className="lesson-paragraph">أجب عن السؤال التالي للتأكد من فهمك للدرس.</p><div className="question-card"><strong>سؤال سريع</strong><p>{selected === "english" ? "اختر الجملة الصحيحة:" : selected === "math" ? "إذا كان س − ٣ = ٤، فما قيمة س؟" : "حدّد المبتدأ في: السماءُ صافيةٌ."}</p><div className="answer-placeholder">مساحة إجابتك</div></div></>}
-            <div className="paper-footer"><span>افهم الفكرة، ثم طبّقها بنفسك.</span><span>{page}</span></div>
+            {!linkedPdf && <>
+              <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
+              <div className="lesson-tag">{lesson.subtitle}</div>
+              <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
+              {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">أمثلة</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span>✦</span><div><strong>ملاحظة المدرّس</strong><p>{lesson.note}</p></div></div></> :
+                page === 2 ? <><p className="lesson-paragraph">لاحظ الأمثلة التالية، ثم حاول تحديد القاعدة التي تنطبق عليها. اكتب خطوات الحل أو سبب اختيارك.</p><div className="example-panel"><span className="example-label">تطبيق موجّه</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
+                <><p className="lesson-paragraph">أجب عن السؤال التالي للتأكد من فهمك للدرس.</p><div className="question-card"><strong>سؤال سريع</strong><p>{selected === "english" ? "اختر الجملة الصحيحة:" : selected === "math" ? "إذا كان س − ٣ = ٤، فما قيمة س؟" : "حدّد المبتدأ في: السماءُ صافيةٌ."}</p><div className="answer-placeholder">مساحة إجابتك</div></div></>}
+              <div className="paper-footer"><span>افهم الفكرة، ثم طبّقها بنفسك.</span><span>{page}</span></div>
+            </>}
           </article>
         </div>
         <footer className="statusbar"><span>دفتر دراسي</span><span>100%</span><span>العربية (العراق)</span><span className="status-spacer" /><span className="keyboard-hint">ارسم مباشرة على الصفحة · الحفظ تلقائي على هذا الجهاز</span></footer>
