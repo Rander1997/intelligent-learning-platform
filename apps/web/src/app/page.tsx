@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import type { LearnerId } from "../lib/account-data";
+import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -40,29 +42,7 @@ type Point = { x: number; y: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
 type Notebook = { id: string; title: string; subject: string; meta: string; date: string };
-const NOTEBOOKS_KEY = "rander-notebooks-v1";
-const STORAGE_KEY = "rander-notes-drawings-v1";
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
-
-function readSavedNotebooks(): Notebook[] {
-  try {
-    const raw = window.localStorage.getItem(NOTEBOOKS_KEY);
-    if (!raw) return initialNotes;
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === "string" && typeof item.title === "string" && typeof item.subject === "string" && typeof item.meta === "string") ? parsed as Notebook[] : initialNotes;
-  } catch { return initialNotes; }
-}
-
-function readSavedDrawings(): DrawingMap {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as DrawingMap : {};
-  } catch {
-    return {};
-  }
-}
 
 export default function HomePage() {
   const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
@@ -72,6 +52,7 @@ export default function HomePage() {
   const [showOutline, setShowOutline] = useState(true);
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
+  const [learnerId, setLearnerId] = useState<LearnerId | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
@@ -81,33 +62,42 @@ export default function HomePage() {
   const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
 
   useEffect(() => {
-    const saved = readSavedDrawings();
-    setNotebooks(readSavedNotebooks());
-    setDrawings(saved);
-    setHydrated(true);
-    setSaveStatus("تم تحميل الملاحظات من هذا الجهاز");
-  // Load the local notebook data once when the workspace starts.
+    try {
+      const saved = loadLocalLearnerWorkspace(initialNotes);
+      setLearnerId(saved.learnerId);
+      setNotebooks(saved.notebooks);
+      setDrawings(saved.drawings);
+      setSelected(saved.activeNotebookId);
+      setPage(saved.currentPage);
+      setSaveStatus("تم تحميل مساحة الطالب من هذا الجهاز");
+    } catch {
+      setSaveStatus("تعذّر تحميل مساحة الطالب المحلية");
+    } finally {
+      setHydrated(true);
+    }
+  // Load the local learner workspace once when the workspace starts.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
-    try { window.localStorage.setItem(NOTEBOOKS_KEY, JSON.stringify(notebooks)); } catch { setSaveStatus("تعذّر حفظ قائمة الدفاتر"); }
-  }, [notebooks, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !learnerId) return;
     setSaveStatus("جارٍ الحفظ…");
     const timeout = window.setTimeout(() => {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(drawings));
-        setSaveStatus("كل التغييرات محفوظة على هذا الجهاز");
+        saveLocalLearnerWorkspace({
+          learnerId,
+          notebooks,
+          drawings,
+          activeNotebookId: selected,
+          currentPage: page,
+        });
+        setSaveStatus("حُفظت بيانات الطالب محلياً على هذا الجهاز");
       } catch {
         setSaveStatus("تعذّر الحفظ؛ مساحة المتصفح قد تكون ممتلئة");
       }
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [drawings, activeKey, hydrated]);
+  }, [notebooks, drawings, selected, page, learnerId, hydrated]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
