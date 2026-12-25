@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Icon } from "../components/icon";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
@@ -30,7 +31,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
     heading: "حل المعادلة",
     body: "هدفنا إيجاد قيمة المجهول التي تجعل طرفي المعادلة متساويين. نحافظ على التوازن بإجراء العملية نفسها على الطرفين.",
     example: "س + ٥ = ١٢\nس = ١٢ − ٥\nس = ٧",
-    note: "تحقق من الحل بالتعويض: ٧ + ٥ = ١٢ ✓",
+    note: "تحقق من الحل بالتعويض: ٧ + ٥ = ١٢.",
   },
   arabic: {
     title: "المبتدأ والخبر",
@@ -354,29 +355,29 @@ export default function HomePage() {
           <div className="brand-symbol">ر</div>
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
-        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}>＋ <span>دفتر جديد</span></button>
+        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
         <nav className="workspace-nav" aria-label="التنقل الرئيسي">
-          <Link className="workspace-nav-link active" href="/"><span>⌂</span> مساحة الدراسة</Link>
-          <Link className="workspace-nav-link" href="/curriculum"><span>▦</span> مكتبة المناهج</Link>
-          <Link className="workspace-nav-link" href="/reader"><span>▤</span> الكتب وملفات PDF</Link>
+          <Link className="workspace-nav-link active" href="/"><Icon name="home" size={17} /> مساحة الدراسة</Link>
+          <Link className="workspace-nav-link" href="/curriculum"><Icon name="library" size={17} /> مكتبة المناهج</Link>
+          <Link className="workspace-nav-link" href="/reader"><Icon name="book" size={17} /> الكتب وملفات PDF</Link>
         </nav>
-        <div className="sidebar-section-title"><span>مكتبتي</span><button aria-label="إظهار أو إخفاء القائمة" onClick={() => setShowOutline(!showOutline)}>{showOutline ? "⌄" : "›"}</button></div>
+        <div className="sidebar-section-title"><span>مكتبتي</span><button aria-label="إظهار أو إخفاء القائمة" onClick={() => setShowOutline(!showOutline)}><Icon name={showOutline ? "chevron-down" : "chevron-right"} size={16} /></button></div>
         {showOutline && <>
-          <label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في ملاحظاتك" /></label>
+          <label className="search-box"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في ملاحظاتك" /></label>
           <div className="note-list">
             {notes.map((note) => <button key={note.id} className={selected === note.id ? "note-item selected" : "note-item"} onClick={() => { setSelected(note.id); setPage(1); }}>
-              <span className="note-file-icon">▤</span><span className="note-item-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small></span><span className="note-date">{note.date}</span>
+              <span className="note-file-icon"><Icon name="file" size={19} /></span><span className="note-item-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small></span><span className="note-date">{note.date}</span>
             </button>)}
             {notes.length === 0 && <p className="empty-search">لا توجد ملاحظات مطابقة.</p>}
           </div>
         </>}
-        <div className="sidebar-bottom"><div className="profile-avatar">ط</div><div><strong>مساحة الطالب</strong><small>حساب تجريبي محلي</small></div><span className="more-dots">•••</span></div>
+        <div className="sidebar-bottom"><div className="profile-avatar">ط</div><div><strong>مساحة الطالب</strong><small>حساب تجريبي محلي</small></div><span className="more-dots"><Icon name="more" size={18} /></span></div>
       </aside>
 
       <section className="main-area">
         <header className="top-header">
           <div className="breadcrumb"><span>مكتبتي</span><b>/</b><strong>{lesson.title}</strong></div>
-          <div className="header-actions"><a className="catalog-shortcut" href="/curriculum">مكتبة المناهج</a><a className="catalog-shortcut" href="/reader">قارئ PDF</a><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>تصدير / طباعة ↗</button><button className="avatar-small" aria-label="الملف الشخصي">ط</button></div>
+          <div className="header-actions"><a className="catalog-shortcut" href="/curriculum">مكتبة المناهج</a><a className="catalog-shortcut" href="/reader">قارئ PDF</a><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>تصدير / طباعة <Icon name="arrow-up-right" size={14} /></button><button className="avatar-small" aria-label="الملف الشخصي">ط</button></div>
         </header>
 
         <div className="document-header">
@@ -389,28 +390,28 @@ export default function HomePage() {
 
         <nav className="tool-ribbon" aria-label="أدوات تدوين الملاحظات">
           <div className="tool-group">
-            {[["cursor", "↖", "تحديد"], ["pen", "✎", "قلم"], ["highlighter", "▰", "تمييز"], ["eraser", "▱", "ممحاة"]].map(([id, icon, label]) =>
-              <button key={id} title={label} aria-label={label} className={activeTool === id ? "tool-button active" : "tool-button"} onClick={() => setActiveTool(id)}>{icon}</button>
+            {([["cursor", "cursor", "تحديد"], ["pen", "pen", "قلم"], ["highlighter", "highlighter", "تمييز"], ["eraser", "eraser", "ممحاة"]] as const).map(([id, icon, label]) =>
+              <button key={id} type="button" title={label} aria-label={label} className={activeTool === id ? "tool-button active" : "tool-button"} onClick={() => setActiveTool(id)}><Icon name={icon} size={19} /></button>
             )}
           </div>
           <span className="ribbon-divider" />
           <div className="tool-group">
-            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="إضافة نص" onClick={() => setActiveTool("text")}>T</button>
-            <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="أشكال" onClick={() => setActiveTool("shape")}>◇</button>
-            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="إدراج صورة" onClick={() => imageInputRef.current?.click()}>▧</button>
+            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="إضافة نص" aria-label="إضافة نص" onClick={() => setActiveTool("text")}><Icon name="type" size={19} /></button>
+            <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="أشكال" aria-label="أشكال" onClick={() => setActiveTool("shape")}><Icon name="shapes" size={19} /></button>
+            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="إدراج صورة" aria-label="إدراج صورة" onClick={() => imageInputRef.current?.click()}><Icon name="image" size={19} /></button>
             <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={addImageFromFile} />
           </div>
           <span className="ribbon-divider" />
           <div className="tool-group color-tools"><button className="color-dot blue-dot" onClick={() => setActiveTool("blue-ink")} aria-label="حبر أزرق" /><button className="color-dot black-dot" onClick={() => setActiveTool("black-ink")} aria-label="حبر أسود" /><button className="color-dot yellow-dot" onClick={() => setActiveTool("yellow-highlight")} aria-label="تمييز أصفر" /></div>
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
-          <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}>↶</button>
+          <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
           <button className="small-action" onClick={editSelectedAnnotation} disabled={!pageAnnotations.some((item) => item.id === selectedAnnotationId && item.type === "text")}>تعديل النص</button>
           <button className="small-action" onClick={deleteSelectedAnnotation} disabled={!selectedAnnotationId}>حذف العنصر</button>
         </nav>
 
         <div className="canvas-wrap">
-          <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1}>›</button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)}>‹</button></div>
+          <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1}>›</button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)} aria-label="الصفحة التالية"><Icon name="chevron-left" size={16} /></button></div>
           {linkedPdf && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
           <article ref={paperRef} className={linkedPdf ? "paper-page pdf-paper-page" : "paper-page"} style={linkedPdf ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
             {linkedPdf && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
@@ -426,7 +427,7 @@ export default function HomePage() {
               <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
               <div className="lesson-tag">{lesson.subtitle}</div>
               <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
-              {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">أمثلة</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span>✦</span><div><strong>ملاحظة المدرّس</strong><p>{lesson.note}</p></div></div></> :
+              {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">أمثلة</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>ملاحظة المدرّس</strong><p>{lesson.note}</p></div></div></> :
                 page === 2 ? <><p className="lesson-paragraph">لاحظ الأمثلة التالية، ثم حاول تحديد القاعدة التي تنطبق عليها. اكتب خطوات الحل أو سبب اختيارك.</p><div className="example-panel"><span className="example-label">تطبيق موجّه</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
                 <><p className="lesson-paragraph">أجب عن السؤال التالي للتأكد من فهمك للدرس.</p><div className="question-card"><strong>سؤال سريع</strong><p>{selected === "english" ? "اختر الجملة الصحيحة:" : selected === "math" ? "إذا كان س − ٣ = ٤، فما قيمة س؟" : "حدّد المبتدأ في: السماءُ صافيةٌ."}</p><div className="answer-placeholder">مساحة إجابتك</div></div></>}
               <div className="paper-footer"><span>افهم الفكرة، ثم طبّقها بنفسك.</span><span>{page}</span></div>
