@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
@@ -355,9 +356,9 @@ export default function HomePage() {
         </div>
         <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}>＋ <span>دفتر جديد</span></button>
         <nav className="workspace-nav" aria-label="التنقل الرئيسي">
-          <a className="workspace-nav-link active" href="/"><span>⌂</span> مساحة الدراسة</a>
-          <a className="workspace-nav-link" href="/curriculum"><span>▦</span> مكتبة المناهج</a>
-          <a className="workspace-nav-link" href="/reader"><span>▤</span> الكتب وملفات PDF</a>
+          <Link className="workspace-nav-link active" href="/"><span>⌂</span> مساحة الدراسة</Link>
+          <Link className="workspace-nav-link" href="/curriculum"><span>▦</span> مكتبة المناهج</Link>
+          <Link className="workspace-nav-link" href="/reader"><span>▤</span> الكتب وملفات PDF</Link>
         </nav>
         <div className="sidebar-section-title"><span>مكتبتي</span><button aria-label="إظهار أو إخفاء القائمة" onClick={() => setShowOutline(!showOutline)}>{showOutline ? "⌄" : "›"}</button></div>
         {showOutline && <>
