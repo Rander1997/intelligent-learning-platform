@@ -1,0 +1,181 @@
+export type ShapePoint = { x: number; y: number };
+export type RecognizedGeometry = {
+  shape: "line" | "arrow" | "ellipse" | "rectangle" | "square" | "triangle" | "diamond" | "pentagon" | "hexagon";
+  centerX: number;
+  centerY: number;
+  width: number;
+  height: number;
+  rotation: number;
+  confidence: number;
+};
+
+const distance = (a: ShapePoint, b: ShapePoint) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+function simplify(points: ShapePoint[], tolerance: number): ShapePoint[] {
+  if (points.length <= 2) return points;
+  const keep = new Uint8Array(points.length);
+  keep[0] = 1;
+  keep[points.length - 1] = 1;
+  const stack: Array<[number, number]> = [[0, points.length - 1]];
+  while (stack.length) {
+    const [first, last] = stack.pop()!;
+    const a = points[first];
+    const b = points[last];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy || 1;
+    let maxDistance = tolerance;
+    let maxIndex = -1;
+    for (let i = first + 1; i < last; i += 1) {
+      const point = points[i];
+      const t = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared, 0, 1);
+      const projected = { x: a.x + t * dx, y: a.y + t * dy };
+      const error = distance(point, projected);
+      if (error > maxDistance) {
+        maxDistance = error;
+        maxIndex = i;
+      }
+    }
+    if (maxIndex >= 0) {
+      keep[maxIndex] = 1;
+      stack.push([first, maxIndex], [maxIndex, last]);
+    }
+  }
+  return points.filter((_, index) => keep[index] === 1);
+}
+
+function turnAngle(a: ShapePoint, b: ShapePoint, c: ShapePoint): number {
+  const first = Math.atan2(a.y - b.y, a.x - b.x);
+  const second = Math.atan2(c.y - b.y, c.x - b.x);
+  let delta = Math.abs(second - first);
+  if (delta > Math.PI) delta = Math.PI * 2 - delta;
+  return Math.PI - delta;
+}
+
+function countCorners(points: ShapePoint[]): number {
+  if (points.length < 4) return points.length;
+  let corners = 0;
+  let lastCorner = -3;
+  for (let i = 1; i < points.length - 1; i += 1) {
+    if (i - lastCorner < 2) continue;
+    if (turnAngle(points[i - 1], points[i], points[i + 1]) > Math.PI / 5) {
+      corners += 1;
+      lastCorner = i;
+    }
+  }
+  return corners;
+}
+
+function detectArrow(points: ShapePoint[], diagonal: number): { tip: ShapePoint; start: ShapePoint; confidence: number } | null {
+  const start = points[0];
+  const end = points[points.length - 1];
+  const axisX = end.x - start.x;
+  const axisY = end.y - start.y;
+  const axisLength = Math.hypot(axisX, axisY) || 1;
+  for (let i = 1; i < points.length - 3; i += 1) {
+    for (let j = i + 2; j < points.length - 1; j += 1) {
+      const tip = points[i];
+      if (distance(tip, points[j]) > diagonal * 0.13) continue;
+      const projection = ((tip.x - start.x) * axisX + (tip.y - start.y) * axisY) / (axisLength * axisLength);
+      if (projection < 0.58) continue;
+      const firstWing = points[i + 1];
+      const secondWing = points[j + 1];
+      const firstLength = distance(tip, firstWing);
+      const secondLength = distance(tip, secondWing);
+      if (firstLength < diagonal * 0.045 || secondLength < diagonal * 0.045) continue;
+      const crossA = axisX * (firstWing.y - tip.y) - axisY * (firstWing.x - tip.x);
+      const crossB = axisX * (secondWing.y - tip.y) - axisY * (secondWing.x - tip.x);
+      if (crossA * crossB >= 0) continue;
+      const ratio = Math.min(firstLength, secondLength) / Math.max(firstLength, secondLength);
+      if (ratio < 0.28) continue;
+      return { tip, start, confidence: clamp(0.78 + ratio * 0.18, 0.78, 0.96) };
+    }
+  }
+  return null;
+}
+
+/**
+ * Fast, offline geometric recognition for a single freehand stroke.
+ * It deliberately returns null for ambiguous scribbles instead of guessing.
+ */
+export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | null {
+  if (input.length < 5) return null;
+  const sampled = input.length > 700
+    ? input.filter((_, index) => index % Math.ceil(input.length / 700) === 0 || index === input.length - 1)
+    : input;
+  const rawMinX = Math.min(...sampled.map((point) => point.x));
+  const rawMaxX = Math.max(...sampled.map((point) => point.x));
+  const rawMinY = Math.min(...sampled.map((point) => point.y));
+  const rawMaxY = Math.max(...sampled.map((point) => point.y));
+  const diagonal = Math.hypot(rawMaxX - rawMinX, rawMaxY - rawMinY);
+  if (diagonal < 18) return null;
+  const points = simplify(sampled, Math.max(2.2, diagonal * 0.035));
+  const first = points[0];
+  const last = points[points.length - 1];
+  const closed = distance(first, last) <= diagonal * 0.19;
+  const minX = rawMinX;
+  const maxX = rawMaxX;
+  const minY = rawMinY;
+  const maxY = rawMaxY;
+  const width = maxX - minX;
+  const height = maxY - minY;
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  const ratio = Math.max(width, height) / Math.max(1, Math.min(width, height));
+
+  if (!closed) {
+    const arrow = detectArrow(points, diagonal);
+    if (arrow) {
+      const dx = arrow.tip.x - arrow.start.x;
+      const dy = arrow.tip.y - arrow.start.y;
+      return {
+        shape: "arrow",
+        centerX: (arrow.tip.x + arrow.start.x) / 2,
+        centerY: (arrow.tip.y + arrow.start.y) / 2,
+        width: Math.max(24, Math.hypot(dx, dy)),
+        height: Math.max(14, Math.min(42, diagonal * 0.28)),
+        rotation: Math.atan2(dy, dx) * 180 / Math.PI,
+        confidence: arrow.confidence,
+      };
+    }
+    const directDistance = distance(first, last);
+    const pathLength = points.slice(1).reduce((sum, point, index) => sum + distance(points[index], point), 0);
+    const straightness = directDistance / Math.max(1, pathLength);
+    if (straightness >= 0.91) {
+      const dx = last.x - first.x;
+      const dy = last.y - first.y;
+      return {
+        shape: "line",
+        centerX: (first.x + last.x) / 2,
+        centerY: (first.y + last.y) / 2,
+        width: Math.max(24, directDistance),
+        height: 14,
+        rotation: Math.atan2(dy, dx) * 180 / Math.PI,
+        confidence: clamp(straightness, 0.91, 0.99),
+      };
+    }
+    return null;
+  }
+
+  const openPoints = points.slice(0, -1);
+  const corners = countCorners(openPoints);
+  let shape: RecognizedGeometry["shape"] | null = null;
+  let confidence = 0.76;
+  if (corners <= 3 && openPoints.length <= 9) {
+    shape = "triangle";
+    confidence = 0.86;
+  } else if (corners === 4 || corners === 5) {
+    if (ratio < 1.13) shape = "square";
+    else shape = "rectangle";
+    confidence = 0.89;
+  } else if (corners === 4 && ratio > 1.3) {
+    shape = "diamond";
+    confidence = 0.8;
+  } else if (corners >= 5) {
+    shape = ratio > 3.2 ? null : "ellipse";
+    confidence = 0.84;
+  }
+  if (!shape) return null;
+  return { shape, centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0, confidence };
+}
