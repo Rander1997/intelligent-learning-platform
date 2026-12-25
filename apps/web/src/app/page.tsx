@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 import type { LocalAnnotation, LocalAnnotationMap, NotebookProgress } from "../lib/local-learner-store";
@@ -155,7 +155,7 @@ export default function HomePage() {
     return () => observer.disconnect();
   }, [strokes, currentStroke]);
 
-  const addAnnotationAt = (event: React.MouseEvent<HTMLElement>) => {
+  const addAnnotationAt = (event: MouseEvent<HTMLElement>) => {
     if (!hydrated || (activeTool !== "text" && activeTool !== "shape")) return;
     if ((event.target as HTMLElement).closest(".annotation-object")) return;
     const bounds = event.currentTarget.getBoundingClientRect();
