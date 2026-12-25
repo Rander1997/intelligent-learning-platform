@@ -61,7 +61,7 @@ export default function HomePage() {
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeKey = drawingKey(selected, page);
@@ -71,21 +71,14 @@ export default function HomePage() {
   useEffect(() => {
     const saved = readSavedDrawings();
     setDrawings(saved);
-    setLoadedKey(activeKey);
+    setHydrated(true);
     setSaveStatus("تم تحميل الملاحظات من هذا الجهاز");
   // Load the local notebook data once when the workspace starts.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (loadedKey !== activeKey) {
-      setCurrentStroke(null);
-      setLoadedKey(activeKey);
-    }
-  }, [activeKey, loadedKey]);
-
-  useEffect(() => {
-    if (loadedKey !== activeKey) return;
+    if (!hydrated) return;
     setSaveStatus("جارٍ الحفظ…");
     const timeout = window.setTimeout(() => {
       try {
@@ -96,7 +89,7 @@ export default function HomePage() {
       }
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [drawings, activeKey, loadedKey]);
+  }, [drawings, activeKey, hydrated]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -138,7 +131,7 @@ export default function HomePage() {
   };
 
   const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!isDrawing || loadedKey !== activeKey) return;
+    if (!isDrawing || !hydrated) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const color = activeTool === "yellow-highlight" || activeTool === "highlighter"
       ? "rgba(255, 220, 74, 0.38)"
