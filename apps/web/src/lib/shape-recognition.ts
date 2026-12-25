@@ -172,8 +172,8 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
     const meaningfulBends = anglesForOpenStroke(points).filter((angle) => angle > 0.18).length;
     if (pathRatio >= 1.035 && pathRatio <= 1.75 && maxDeviation >= diagonal * 0.055 && meaningfulBends <= 3) {
       const normalized = (point: ShapePoint) => ({
-        x: clamp(((point.x - minX) / Math.max(1, width)) * 100, 0, 100),
-        y: clamp(((point.y - minY) / Math.max(1, height)) * 100, 0, 100),
+        x: ((point.x - minX) / Math.max(1, width)) * 100,
+        y: ((point.y - minY) / Math.max(1, height)) * 100,
       });
       const isSShape = maxPositive >= diagonal * 0.045 && maxNegative >= diagonal * 0.045;
       if (isSShape) {
