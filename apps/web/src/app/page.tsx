@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -35,12 +35,12 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
   },
 };
 
-export default function HomePage() {
+type Point = { x: number; y: number };\ntype Stroke = { points: Point[]; color: string; width: number; erase?: boolean };\n\nexport default function HomePage() {
   const [selected, setSelected] = useState("english");
   const [activeTool, setActiveTool] = useState("pen");
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(1);\n  const [strokes, setStrokes] = useState<Stroke[]>([]);\n  const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n  const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);\n  useEffect(() => {\n    const canvas = canvasRef.current;\n    if (!canvas) return;\n    const context = canvas.getContext("2d");\n    if (!context) return;\n    const draw = () => {\n      const rect = canvas.getBoundingClientRect();\n      const ratio = window.devicePixelRatio || 1;\n      canvas.width = Math.max(1, Math.round(rect.width * ratio));\n      canvas.height = Math.max(1, Math.round(rect.height * ratio));\n      context.setTransform(ratio, 0, 0, ratio, 0, 0);\n      context.clearRect(0, 0, rect.width, rect.height);\n      [...strokes, ...(currentStroke ? [currentStroke] : [])].forEach((stroke) => {\n        if (!stroke.points.length) return;\n        context.save();\n        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";\n        context.strokeStyle = stroke.color;\n        context.lineWidth = stroke.width;\n        context.lineCap = "round";\n        context.lineJoin = "round";\n        context.beginPath();\n        context.moveTo(stroke.points[0].x, stroke.points[0].y);\n        stroke.points.slice(1).forEach((point) => context.lineTo(point.x, point.y));\n        if (stroke.points.length === 1) context.lineTo(stroke.points[0].x + 0.1, stroke.points[0].y + 0.1);\n        context.stroke();\n        context.restore();\n      });\n    };\n    draw();\n    const observer = new ResizeObserver(draw);\n    observer.observe(canvas);\n    return () => observer.disconnect();\n  }, [strokes, currentStroke]);\n  const pointFromEvent = (event: React.PointerEvent<HTMLCanvasElement>): Point => {\n    const rect = event.currentTarget.getBoundingClientRect();\n    return { x: event.clientX - rect.left, y: event.clientY - rect.top };\n  };\n  const startDrawing = (event: React.PointerEvent<HTMLCanvasElement>) => {\n    if (!isDrawing) return;\n    event.currentTarget.setPointerCapture(event.pointerId);\n    const color = activeTool === "yellow-highlight" || activeTool === "highlighter" ? "rgba(255, 220, 74, 0.38)" : activeTool === "blue-ink" ? "#315de8" : activeTool === "black-ink" ? "#242832" : "#315de8";\n    const width = activeTool === "eraser" ? 22 : activeTool === "highlighter" || activeTool === "yellow-highlight" ? 18 : 2.6;\n    setCurrentStroke({ points: [pointFromEvent(event)], color, width, erase: activeTool === "eraser" });\n  };\n  const continueDrawing = (event: React.PointerEvent<HTMLCanvasElement>) => {\n    if (!currentStroke) return;\n    const point = pointFromEvent(event);\n    setCurrentStroke((stroke) => stroke ? { ...stroke, points: [...stroke.points, point] } : null);\n  };\n  const finishDrawing = () => {\n    if (currentStroke) setStrokes((existing) => [...existing, currentStroke]);\n    setCurrentStroke(null);\n  };
   const notes = useMemo(() => initialNotes.filter((note) => (note.title + note.subject + note.meta).toLowerCase().includes(query.toLowerCase())), [query]);
   const lesson = lessonContent[selected];
 
@@ -92,12 +92,12 @@ export default function HomePage() {
           <div className="tool-group color-tools"><button className="color-dot blue-dot" onClick={() => setActiveTool("blue-ink")} aria-label="حبر أزرق" /><button className="color-dot black-dot" onClick={() => setActiveTool("black-ink")} aria-label="حبر أسود" /><button className="color-dot yellow-dot" onClick={() => setActiveTool("yellow-highlight")} aria-label="تمييز أصفر" /></div>
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {({ cursor: "تحديد", pen: "قلم", highlighter: "تمييز", eraser: "ممحاة", text: "نص", shape: "أشكال", image: "صورة", "blue-ink": "حبر أزرق", "black-ink": "حبر أسود", "yellow-highlight": "تمييز أصفر" } as Record<string, string>)[activeTool]}</span>
-          <button className="undo-button" onClick={() => setActiveTool("pen")} title="إعادة ضبط الأداة">↶</button>
+          <button className="undo-button" onClick={() => setStrokes((existing) => existing.slice(0, -1))} title="تراجع عن آخر خط" disabled={strokes.length === 0}>↶</button>
         </nav>
 
         <div className="canvas-wrap">
           <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))}>›</button><span>صفحة {page} من 3</span><button onClick={() => setPage(Math.min(3, page + 1))}>‹</button></div>
-          <article className="paper-page">
+          <article className="paper-page">\n            <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
             <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
             <div className="lesson-tag">{lesson.subtitle}</div>
             <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
@@ -107,7 +107,7 @@ export default function HomePage() {
             <div className="paper-footer"><span>افهم الفكرة، ثم طبّقها بنفسك.</span><span>{page}</span></div>
           </article>
         </div>
-        <footer className="statusbar"><span>دفتر دراسي</span><span>100%</span><span>العربية (العراق)</span><span className="status-spacer" /><span className="keyboard-hint">واجهة أولية تفاعلية · أدوات تدوين تجريبية</span></footer>
+        <footer className="statusbar"><span>دفتر دراسي</span><span>100%</span><span>العربية (العراق)</span><span className="status-spacer" /><span className="keyboard-hint">ارسم مباشرة على الصفحة · التراجع يحذف آخر خط</span></footer>
       </section>
     </main>
   );
