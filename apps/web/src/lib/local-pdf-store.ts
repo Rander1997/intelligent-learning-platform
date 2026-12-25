@@ -51,3 +51,55 @@ export async function deleteLocalPdf(id: string): Promise<void> {
     transaction.onerror = () => { db.close(); reject(transaction.error); };
   });
 }
+
+export type PdfInkStroke = { points: Array<{ x: number; y: number }>; color: string; width: number; erase?: boolean };
+export type PdfPageInk = { id: string; strokes: PdfInkStroke[] };
+const INK_STORE = "page-ink";
+function openInkDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(INK_STORE)) db.createObjectStore(INK_STORE, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("تعذر فتح قاعدة بيانات التعليقات."));
+  });
+}
+export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
+  const db = await openInkDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(INK_STORE, "readonly");
+    const request = transaction.objectStore(INK_STORE).get(id);
+    request.onsuccess = () => resolve((request.result as PdfPageInk | undefined)?.strokes ?? []);
+    request.onerror = () => reject(request.error);
+    transaction.oncomplete = () => db.close();
+  });
+}
+export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promise<void> {
+  const db = await openInkDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(INK_STORE, "readwrite");
+    transaction.objectStore(INK_STORE).put({ id, strokes } satisfies PdfPageInk);
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onabort = () => { db.close(); reject(transaction.error); };
+  });
+}
+export async function deletePdfInkForDocument(documentId: string): Promise<void> {
+  const db = await openInkDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(INK_STORE, "readwrite");
+    const request = transaction.objectStore(INK_STORE).openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (cursor) {
+        if (String(cursor.key).startsWith(documentId + ":")) cursor.delete();
+        cursor.continue();
+      }
+    };
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+  });
+}
