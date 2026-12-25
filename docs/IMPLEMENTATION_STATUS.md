@@ -152,3 +152,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - A GitHub Actions run reached TypeScript and exposed invalid newline escaping in the PDF ingestion page. The source had literal line breaks inserted inside string and regular-expression literals.
 - Corrected the newline handling in heading detection and PDF text line reconstruction to use explicit escaped newline sequences.
 - A fresh workflow run was queued for the corrected revision. Its final TypeScript, lint, and production-build results are pending; do not treat the build as passing until GitHub reports success.
+
+
+## Exercise alignment baseline added
+
+- Lesson draft generation now returns a separate `exerciseAlignment` list for Activity Book / Workbook blocks.
+- The current matching baseline uses normalized token overlap (Jaccard) between each exercise page block and Student Book page blocks. It requires at least two shared terms and a minimum overlap threshold; weak matches remain explicitly unmatched.
+- Suggested matches retain both sides' page citations, overlap percentage, shared terms, and a teacher-review warning. This is a transparent lexical heuristic, not semantic AI, and must not be presented as verified lesson mapping.
+- Matching is page-level and browser-local. Per-question segmentation, multilingual semantic matching, teacher approval UI, database persistence, and real-textbook validation remain future work.
