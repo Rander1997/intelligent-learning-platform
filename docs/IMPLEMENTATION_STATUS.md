@@ -230,3 +230,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Existing notebook drawing, annotation, PDF reading, search, and local persistence behaviors are retained; this change is primarily a presentation and navigation redesign.
 - The design takes inspiration from common productivity patterns observed in Notability's public product materials, but does not copy its branding or proprietary assets.
 - This is not feature parity with Notability. Audio recording/transcription, handwriting recognition, side-by-side documents, AI study tools, and cloud sync remain separate future capabilities; no such functionality is claimed by this redesign.
+
+
+## SVG-first interface policy
+- The platform interface uses a shared inline SVG icon component at `apps/web/src/components/icon.tsx`.
+- Navigation, editing tools, file actions, upload, search, paging and decorative interface marks use consistent SVG artwork rather than emoji or Unicode icon substitutes.
+- Icons are decorative to assistive technology; controls retain explicit accessible labels.
+- This is an interface iconography rule. Student freehand ink and PDF page annotations remain user-created drawing data and are not replaced by icons.
