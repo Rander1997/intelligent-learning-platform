@@ -54,6 +54,7 @@ export type GeneratedLessonDraft = {
   };
   sections: LessonSourceBlock[];
   exercises: LessonSourceBlock[];
+  exerciseAlignment: ExerciseAlignment[];
   reviewChecklist: string[];
 };
 
@@ -93,6 +94,37 @@ function splitIntoBlocks(doc: ExtractionDocument): LessonSourceBlock[] {
     });
 }
 
+export type ExerciseAlignment = {
+  exerciseId: string;
+  status: "suggested" | "unmatched";
+  confidence: number;
+  rationale: string;
+  matchedSectionIds: string[];
+  exerciseCitations: PageCitation[];
+  matchedCitations: PageCitation[];
+};
+
+const STOP_WORDS = new Set(["the", "and", "for", "with", "from", "that", "this", "are", "was", "were", "you", "your", "من", "في", "على", "الى", "إلى", "عن", "هذا", "هذه", "ذلك", "تلك", "هو", "هي", "ثم", "ما", "ماذا", "هل", "كم", "كان", "كانت", "مع", "او", "أو", "و", "ب", "ل", "الذي", "التي"]);
+
+function terms(value: string): Set<string> {
+  return new Set(value.toLocaleLowerCase().normalize("NFKC").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[^\\p{L}\\p{N}]+/gu, " ").split(/\\s+/).map((word) => word.replace(/^(ال)/, "").trim()).filter((word) => word.length > 2 && !STOP_WORDS.has(word)));
+}
+
+function similarity(left: string, right: string): { score: number; shared: string[] } {
+  const a = terms(left); const b = terms(right);
+  if (!a.size || !b.size) return { score: 0, shared: [] };
+  const shared = [...a].filter((word) => b.has(word));
+  return { score: shared.length / (a.size + b.size - shared.length), shared };
+}
+
+function alignExercises(sections: LessonSourceBlock[], exercises: LessonSourceBlock[]): ExerciseAlignment[] {
+  return exercises.map((exercise) => {
+    const candidates = sections.map((section) => ({ section, ...similarity(exercise.sourceText, section.sourceText) })).sort((a, b) => b.score - a.score);
+    const best = candidates[0];
+    if (!best || best.score < 0.12 || best.shared.length < 2) return { exerciseId: exercise.id, status: "unmatched", confidence: best ? Math.round(best.score * 100) : 0, rationale: "لم تتوفر مفردات مشتركة كافية لاقتراح ربط موثوق؛ تُرك التمرين دون ربط تلقائي.", matchedSectionIds: [], exerciseCitations: exercise.citations, matchedCitations: [] };
+    return { exerciseId: exercise.id, status: "suggested", confidence: Math.round(best.score * 100), rationale: "اقتراح أولي اعتماداً على تداخل المفردات: " + best.shared.slice(0, 8).join("، ") + ". يجب أن يراجعه المعلم؛ هذه مقارنة نصية وليست فهماً دلالياً كاملاً.", matchedSectionIds: [best.section.id], exerciseCitations: exercise.citations, matchedCitations: best.section.citations };
+  });
+}
 /**
  * Creates a source-preserving lesson draft. It deliberately does not invent
  * explanations, examples, answers, or curriculum headings from extracted text.
@@ -138,6 +170,7 @@ export function buildLessonDraft(studentInput: unknown, activityInput?: unknown)
     },
     sections: studentSections,
     exercises,
+    exerciseAlignment: alignExercises(studentSections, exercises),
     reviewChecklist: [
       "مطابقة النص مع صورة كل صفحة في النسخة الأصلية.",
       "تصحيح أخطاء OCR إن وجدت، خصوصاً الأسماء والقواعد والرموز.",
