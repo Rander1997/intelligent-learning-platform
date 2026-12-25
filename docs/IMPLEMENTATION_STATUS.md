@@ -221,3 +221,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Search progress is reported during long scans. Search works only where the PDF contains an extractable text layer; scanned image-only pages still require OCR and will not be found by this search.
 - Deleting a PDF now also deletes its page ink and annotation records from the local IndexedDB store. If the deleted PDF was open, the reader clears its active page, overlays, and search results.
 - All search and deletion behavior is local to the browser. No document is uploaded and no cloud service is used.
+
+## Interface redesign inspired by modern note-taking workflows
+
+- Reworked the study workspace visual system with a tablet-first layout, calmer neutral canvas, clearer typography, larger touch targets, refined paper surface, and consistent spacing, borders, and elevation.
+- Added persistent primary navigation for Study Space, Curriculum Library, and PDF Books.
+- Refreshed the PDF reader and curriculum selection screens to use the same visual language.
+- Existing notebook drawing, annotation, PDF reading, search, and local persistence behaviors are retained; this change is primarily a presentation and navigation redesign.
+- The design takes inspiration from common productivity patterns observed in Notability's public product materials, but does not copy its branding or proprietary assets.
+- This is not feature parity with Notability. Audio recording/transcription, handwriting recognition, side-by-side documents, AI study tools, and cloud sync remain separate future capabilities; no such functionality is claimed by this redesign.
