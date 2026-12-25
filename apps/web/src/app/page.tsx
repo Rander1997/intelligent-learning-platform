@@ -65,6 +65,8 @@ export default function HomePage() {
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
   const [linkedPdf, setLinkedPdf] = useState<{ id: string; name: string } | null>(null);
+  const [splitView, setSplitView] = useState(false);
+  const isSplitView = Boolean(linkedPdf && splitView);
   const [pdfPageCount, setPdfPageCount] = useState(0);
   const [pdfAspectRatio, setPdfAspectRatio] = useState("612 / 792");
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -383,6 +385,7 @@ export default function HomePage() {
         <div className="document-header">
           <div><div className="document-kicker">دفتر الدروس <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
           <div className="notebook-actions">
+            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => setSplitView((value) => !value)}><Icon name="library" size={15} /> {isSplitView ? "عرض صفحة الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
             <button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
             <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
           </div>
@@ -410,11 +413,12 @@ export default function HomePage() {
           <button className="small-action" onClick={deleteSelectedAnnotation} disabled={!selectedAnnotationId}>حذف العنصر</button>
         </nav>
 
-        <div className="canvas-wrap">
+        <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
           <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="الصفحة السابقة"><Icon name="chevron-right" size={16} /></button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)} aria-label="الصفحة التالية"><Icon name="chevron-left" size={16} /></button></div>
-          {linkedPdf && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
-          <article ref={paperRef} className={linkedPdf ? "paper-page pdf-paper-page" : "paper-page"} style={linkedPdf ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
-            {linkedPdf && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
+          {linkedPdf && !isSplitView && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
+          <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
+          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
+            {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
@@ -423,7 +427,7 @@ export default function HomePage() {
               <button key={item.id} type="button" aria-label={`صورة: ${item.alt}`} className={selectedAnnotationId === item.id ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><img src={item.dataUrl} alt={item.alt} draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الصورة" /></button>
             ))}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
-            {!linkedPdf && <>
+            {(!linkedPdf || isSplitView) && <>
               <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
               <div className="lesson-tag">{lesson.subtitle}</div>
               <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
@@ -433,6 +437,12 @@ export default function HomePage() {
               <div className="paper-footer"><span>افهم الفكرة، ثم طبّقها بنفسك.</span><span>{page}</span></div>
             </>}
           </article>
+          {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="الكتاب الدراسي">
+            <header className="split-pane-header"><span><Icon name="book" size={16} /> الكتاب الدراسي</span><strong>{linkedPdf.name}</strong></header>
+            <div className="split-pdf-page" style={{ aspectRatio: pdfAspectRatio }}><LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} /></div>
+            <footer className="split-pane-footer">صفحة {page} من {pdfPageCount || "…"}</footer>
+          </aside>}
+          </div>
         </div>
         <footer className="statusbar"><span>دفتر دراسي</span><span>100%</span><span>العربية (العراق)</span><span className="status-spacer" /><span className="keyboard-hint">ارسم مباشرة على الصفحة · الحفظ تلقائي على هذا الجهاز</span></footer>
       </section>
