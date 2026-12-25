@@ -252,4 +252,4 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added three translucent highlighter colors and three highlighter widths.
 - Settings are applied to new strokes while preserving the exact color and width on each saved stroke, so changing the active tool settings does not restyle previous writing.
 - Color and width previews are inline SVG artwork; no emoji or Unicode icon substitutes are used.
-- The settings currently live in the active browser session and are not yet synchronized or persisted as learner preferences.
+- The four drawing preferences are saved under a versioned browser-local key and restored when the workspace opens. They remain device/browser-local and are not synchronized across devices.
