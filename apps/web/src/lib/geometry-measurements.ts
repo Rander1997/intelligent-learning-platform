@@ -8,6 +8,8 @@ export type PolygonAngleMeasurement = {
   arcPath: string;
   rightAnglePath: string;
   equalGroup: number;
+  equalCount: number;
+  equalArcPath: string;
 };
 
 const clampUnit = (value: number) => Math.max(-1, Math.min(1, value));
@@ -33,14 +35,17 @@ export function measurePolygonAngles(points: PolygonPoint[]): PolygonAngleMeasur
     const bisectorLength = Math.hypot(bisectorX, bisectorY) || 1;
     const labelX = point.x + (bisectorX / bisectorLength) * 16;
     const labelY = point.y + (bisectorY / bisectorLength) * 16;
-    const radius = 9;
-    const startX = point.x + ux * radius;
-    const startY = point.y + uy * radius;
-    const endX = point.x + vx * radius;
-    const endY = point.y + vy * radius;
     const cross = ux * vy - uy * vx;
     const sweep = cross > 0 ? 1 : 0;
-    const arcPath = `M ${startX} ${startY} A ${radius} ${radius} 0 0 ${sweep} ${endX} ${endY}`;
+    const arcForRadius = (radius: number) => {
+      const startX = point.x + ux * radius;
+      const startY = point.y + uy * radius;
+      const endX = point.x + vx * radius;
+      const endY = point.y + vy * radius;
+      return `M ${startX} ${startY} A ${radius} ${radius} 0 0 ${sweep} ${endX} ${endY}`;
+    };
+    const arcPath = arcForRadius(8);
+    const equalArcPath = arcForRadius(11);
     const markerSize = 7;
     const cornerX = point.x + (ux + vx) * markerSize;
     const cornerY = point.y + (uy + vy) * markerSize;
@@ -56,6 +61,8 @@ export function measurePolygonAngles(points: PolygonPoint[]): PolygonAngleMeasur
   return angles.map((angle) => ({
     ...angle,
     equalGroup: groups.findIndex((members) => members.includes(angle.index)) + 1,
+    equalCount: groups.find((members) => members.includes(angle.index))?.length ?? 1,
+    equalArcPath: angle.equalArcPath,
   }));
 }
 
