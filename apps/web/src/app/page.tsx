@@ -246,7 +246,7 @@ export default function HomePage() {
 
 
   const addGeometryLine = () => {
-    const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "line", x: 50, y: 50, width: 38, height: 0, color: penColor, strokeWidth: penWidth };
+    const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape: "line", x: 50, y: 50, width: 38, height: 2.5, color: penColor, strokeWidth: penWidth };
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
     setSelectedAnnotationId(item.id);
     setActiveTool("cursor");
