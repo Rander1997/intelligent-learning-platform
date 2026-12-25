@@ -17,10 +17,17 @@ export type LocalStroke = {
 
 export type LocalDrawingMap = Record<string, LocalStroke[]>;
 
+export type NotebookProgress = {
+  lastPage: number;
+  visitedPages: number[];
+  lastOpenedAt: string;
+};
+
 export type LocalLearnerWorkspace = {
   learnerId: LearnerId;
   notebooks: LocalNotebook[];
   drawings: LocalDrawingMap;
+  progress: Record<string, NotebookProgress>;
   activeNotebookId: string;
   currentPage: number;
   updatedAt: string;
@@ -75,6 +82,7 @@ export function loadLocalLearnerWorkspace(
             learnerId,
             notebooks: value.notebooks,
             drawings: value.drawings,
+            progress: value.progress && typeof value.progress === "object" ? value.progress : {},
             activeNotebookId: value.activeNotebookId,
             currentPage: Number.isInteger(value.currentPage) && (value.currentPage ?? 0) > 0 ? value.currentPage! : 1,
             updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : new Date().toISOString(),
@@ -101,6 +109,7 @@ export function loadLocalLearnerWorkspace(
     learnerId,
     notebooks,
     drawings,
+    progress: {},
     activeNotebookId: notebooks[0]?.id ?? "english",
     currentPage: 1,
     updatedAt: new Date().toISOString(),
