@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
+import type { NotebookProgress } from "../lib/local-learner-store";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -52,6 +53,7 @@ export default function HomePage() {
   const [showOutline, setShowOutline] = useState(true);
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
+  const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
   const [learnerId, setLearnerId] = useState<LearnerId | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -67,6 +69,7 @@ export default function HomePage() {
       setLearnerId(saved.learnerId);
       setNotebooks(saved.notebooks);
       setDrawings(saved.drawings);
+      setProgress(saved.progress);
       setSelected(saved.activeNotebookId);
       setPage(saved.currentPage);
       setSaveStatus("تم تحميل مساحة الطالب من هذا الجهاز");
@@ -88,6 +91,7 @@ export default function HomePage() {
           learnerId,
           notebooks,
           drawings,
+          progress,
           activeNotebookId: selected,
           currentPage: page,
         });
@@ -97,7 +101,20 @@ export default function HomePage() {
       }
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [notebooks, drawings, selected, page, learnerId, hydrated]);
+  }, [notebooks, drawings, progress, selected, page, learnerId, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || !selected) return;
+    setProgress((existing) => {
+      const current = existing[selected];
+      const visitedPages = Array.from(new Set([...(current?.visitedPages ?? []), page])).sort((a, b) => a - b);
+      if (current?.lastPage === page && visitedPages.length === (current.visitedPages ?? []).length) return existing;
+      return {
+        ...existing,
+        [selected]: { lastPage: page, visitedPages, lastOpenedAt: new Date().toISOString() },
+      };
+    });
+  }, [selected, page, hydrated]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
