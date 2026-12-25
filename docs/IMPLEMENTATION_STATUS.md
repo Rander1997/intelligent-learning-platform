@@ -175,3 +175,14 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - This is a domain-contract foundation only. It does not add Google OAuth, sign-in UI, a database, API endpoints, cloud storage, or cross-device synchronization.
 - Google account linking is intentionally deferred. When implemented later, the external identity will map to an internal learner ID; learner records will remain keyed to that internal ID rather than an email address.
 - Existing notebook and lesson-factory data remain browser-local until a later persistence migration. No current data is being represented as cloud-backed.
+
+
+## Learner-scoped local workspace and notebook progress
+
+- Added `apps/web/src/lib/local-learner-store.ts` with a device-local internal learner ID and a versioned learner workspace snapshot.
+- Notebook metadata, page drawings, selected notebook, current page, and per-notebook reading progress are now stored together in the learner workspace.
+- Per-notebook progress records the last page, visited page numbers, and last-opened timestamp. The workspace shows the visited-page count for the selected notebook.
+- Added a one-time compatibility read for the previous notebook and drawing localStorage keys. Existing data is loaded into the new workspace snapshot when no new snapshot exists.
+- The learner ID is a local device identifier only. It is not authenticated, portable to another device, or a security boundary. Browser storage remains clearable and quota-limited.
+- This change does not add a database, server-side authorization, Google sign-in, cloud backup, or cross-device sync. Those remain deferred.
+- GitHub Actions checks for the latest workspace changes are pending; do not claim typecheck, lint, or build success until the runs complete.
