@@ -4,10 +4,20 @@
 
 - Created a pnpm workspace.
 - Added a Next.js App Router web application using TypeScript.
-- Added an Arabic RTL landing/dashboard foundation with responsive styles.
+- Added an Arabic RTL learning workspace with a Notability-inspired notebook layout.
 - Added a minimal health endpoint at `/api/health`.
-- Added environment-variable template and ignore rules.
-- Kept the virtual teacher area explicitly labeled as a visual placeholder; no real avatar animation, speech, or motion engine is implemented yet.
+- Added an environment-variable template and ignore rules.
+- Added an interactive drawing canvas supporting pointer/touch input, pen colors, translucent highlighting, erasing, and undo.
+- Added page-scoped local autosave for notebook drawings using browser localStorage. Drawings are keyed by note ID and page number, restored on reload, and retained when switching between the sample notes/pages in the same browser profile.
+- Added a visible local-save status indicator.
+
+## Important current limitations
+
+- Local drawings are stored only in the current browser profile on the current device. They are not synced to an account or another device.
+- The sample notebook list, lesson content, and three-page structure are static demonstration data. Creating, renaming, deleting, or sharing real notebooks is not implemented.
+- The drawing layer stores strokes only. Text insertion, shapes, image/PDF placement, handwriting recognition, and object selection are not implemented.
+- Browser storage can be cleared by the user/browser and is subject to browser quota. The UI reports storage errors but does not provide cloud backup.
+- The virtual teacher is a visual placeholder; no real avatar animation, speech, or motion engine is implemented.
 
 ## Not implemented yet
 
@@ -42,7 +52,7 @@ Health check: `GET http://localhost:3000/api/health`.
 
 ## Next engineering gate
 
-Before adding AI or PDF processing, approve the storage/database design and textbook rights workflow. Then implement the first vertical slice:
+Before adding AI or PDF processing, approve the storage/database design and textbook rights workflow. The next product slice should introduce real notebook/page records and a migration path from browser-local drafts to authenticated server storage. After that, implement the admin-only textbook ingestion pipeline:
 
 1. Admin-only textbook upload with strict file validation.
 2. Private object storage and upload metadata.
