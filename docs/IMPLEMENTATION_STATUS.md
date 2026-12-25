@@ -245,3 +245,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The PDF pane is read-only in this layout; handwriting, text, shape and image annotations remain on the notebook surface. The original PDF remains unchanged.
 - The layout is responsive: two columns on larger screens and stacked panels on narrow screens.
 - This is a local-device workflow; it does not introduce account sync or cloud storage.
+
+
+## Pen and highlighter controls
+- Added adjustable pen colors (blue, black, red, green) and four pen widths.
+- Added three translucent highlighter colors and three highlighter widths.
+- Settings are applied to new strokes while preserving the exact color and width on each saved stroke, so changing the active tool settings does not restyle previous writing.
+- Color and width previews are inline SVG artwork; no emoji or Unicode icon substitutes are used.
+- The settings currently live in the active browser session and are not yet synchronized or persisted as learner preferences.
