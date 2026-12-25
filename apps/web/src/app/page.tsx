@@ -138,7 +138,7 @@ export default function HomePage() {
       const linked = documents.find((document) => document.linkedNotebookId === selected);
       setLinkedPdf(linked ? { id: linked.id, name: linked.name } : null);
       setPdfPageCount(linked?.pageCount ?? 0);
-      setPage((currentPage) => linked ? Math.min(currentPage, linked.pageCount) : currentPage);
+      setPage((currentPage) => linked ? Math.min(currentPage, linked.pageCount) : Math.min(currentPage, 3));
     }).catch(() => {
       if (!cancelled) setLinkedPdf(null);
     });
