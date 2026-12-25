@@ -12,7 +12,7 @@ type GeometryInstrumentsProps = {
   measuringAngle?: boolean;
 };
 
-export default function GeometryInstruments({ onDrawCircle, onDrawLine, onMeasureAngle, measuringAngle = false }: GeometryInstrumentsProps) {
+export default function GeometryInstruments({ onDrawCircle, onDrawLine, onMeasureAngle, onCancelPlacement, placementMode, measuringAngle = false }: GeometryInstrumentsProps) {
   const [instrument, setInstrument] = useState<Instrument>("ruler");
   const [open, setOpen] = useState(false);
   const [rotation, setRotation] = useState(0);
@@ -96,14 +96,14 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine, onMeasur
           <button type="button" onClick={() => setRotation((value) => (value + 15) % 360)} aria-label="تدوير الأداة 15 درجة">تدوير 15°</button>
           <button type="button" onClick={() => { setRotation(0); setPosition({ x: 0, y: 0 }); }}>إعادة ضبط</button>
         </div>
-        {instrument === "ruler" && <button type="button" className="geometry-primary-action" onClick={onDrawLine}>إضافة خط مستقيم للصفحة</button>}
+        {instrument === "ruler" && <button type="button" className={`geometry-primary-action ${placementMode === "line" ? "active" : ""}`} onClick={placementMode === "line" ? onCancelPlacement : onDrawLine}>{placementMode === "line" ? "إلغاء رسم الخط" : "تحديد الخط بالسحب على الصفحة"}</button>}
         <button type="button" className="geometry-primary-action" onClick={onMeasureAngle}>{measuringAngle ? "إلغاء قياس الزاوية" : "قياس زاوية بثلاث نقاط"}</button>
         {measuringAngle && <p className="geometry-instrument-hint">انقر على طرف الضلع الأول، ثم رأس الزاوية، ثم طرف الضلع الثاني على الصفحة.</p>}
-        {instrument === "compass" && <div className="geometry-compass-controls">
+        {placementMode && <p className="geometry-instrument-hint">{placementMode === "line" ? "المسطرة: اضغط على الصفحة واسحب لتحديد طول الخط واتجاهه." : "الفرجار: اضغط لتحديد المركز ثم اسحب لتحديد نصف القطر. الشريط يحدد نصف القطر الافتراضي عند النقر فقط."}</p>}\n        {instrument === "compass" && <div className="geometry-compass-controls">
           <label htmlFor="compass-radius">نصف قطر الدائرة</label>
           <input id="compass-radius" type="range" min="5" max="24" value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
           <span>{radius}%</span>
-          <button type="button" className="geometry-primary-action" onClick={() => onDrawCircle(radius)}>ارسم دائرة</button>
+          <button type="button" className={`geometry-primary-action ${placementMode === "circle" ? "active" : ""}`} onClick={placementMode === "circle" ? onCancelPlacement : () => onDrawCircle(radius)}>{placementMode === "circle" ? "إلغاء رسم الدائرة" : "ارسم بالسحب من المركز إلى المحيط"}</button>
         </div>}
         {instrument === "protractor" && <p className="geometry-instrument-hint">حرّك المنقلة ودوّرها لمطابقة ضلع الزاوية، ثم اقرأ التدريج عند الضلع الآخر.</p>}
       </section>}
