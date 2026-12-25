@@ -1,0 +1,119 @@
+import type { LearnerId } from "./account-data";
+
+export type LocalNotebook = {
+  id: string;
+  title: string;
+  subject: string;
+  meta: string;
+  date: string;
+};
+
+export type LocalStroke = {
+  points: Array<{ x: number; y: number }>;
+  color: string;
+  width: number;
+  erase?: boolean;
+};
+
+export type LocalDrawingMap = Record<string, LocalStroke[]>;
+
+export type LocalLearnerWorkspace = {
+  learnerId: LearnerId;
+  notebooks: LocalNotebook[];
+  drawings: LocalDrawingMap;
+  activeNotebookId: string;
+  currentPage: number;
+  updatedAt: string;
+};
+
+const LEARNER_ID_KEY = "rander.local-learner-id.v1";
+const WORKSPACE_KEY = "rander.learner-workspace.v1";
+const LEGACY_NOTEBOOKS_KEY = "rander-notebooks-v1";
+const LEGACY_DRAWINGS_KEY = "rander-notes-drawings-v1";
+
+function createId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/** Creates a device-local learner identifier; it is not an authenticated account. */
+export function getOrCreateLocalLearnerId(): LearnerId {
+  const existing = window.localStorage.getItem(LEARNER_ID_KEY);
+  if (existing) return existing as LearnerId;
+  const created = `local:${createId()}` as LearnerId;
+  window.localStorage.setItem(LEARNER_ID_KEY, created);
+  return created;
+}
+
+function isNotebookList(value: unknown): value is LocalNotebook[] {
+  return Array.isArray(value) && value.every((item) =>
+    item && typeof item.id === "string" && typeof item.title === "string" &&
+    typeof item.subject === "string" && typeof item.meta === "string" &&
+    typeof item.date === "string"
+  );
+}
+
+function isDrawingMap(value: unknown): value is LocalDrawingMap {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Reads the learner workspace and migrates the previous device-wide keys once. */
+export function loadLocalLearnerWorkspace(
+  initialNotebooks: LocalNotebook[],
+): LocalLearnerWorkspace {
+  const learnerId = getOrCreateLocalLearnerId();
+  const raw = window.localStorage.getItem(WORKSPACE_KEY);
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const value = parsed as Partial<LocalLearnerWorkspace>;
+        if (value.learnerId === learnerId && isNotebookList(value.notebooks) &&
+            isDrawingMap(value.drawings) && typeof value.activeNotebookId === "string") {
+          return {
+            learnerId,
+            notebooks: value.notebooks,
+            drawings: value.drawings,
+            activeNotebookId: value.activeNotebookId,
+            currentPage: Number.isInteger(value.currentPage) && (value.currentPage ?? 0) > 0 ? value.currentPage! : 1,
+            updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : new Date().toISOString(),
+          };
+        }
+      }
+    } catch {
+      // A damaged local snapshot is ignored; legacy data may still be recoverable.
+    }
+  }
+
+  let notebooks = initialNotebooks;
+  let drawings: LocalDrawingMap = {};
+  try {
+    const legacyNotebooks: unknown = JSON.parse(window.localStorage.getItem(LEGACY_NOTEBOOKS_KEY) ?? "null");
+    if (isNotebookList(legacyNotebooks)) notebooks = legacyNotebooks;
+  } catch { /* Keep the supplied starter notebooks. */ }
+  try {
+    const legacyDrawings: unknown = JSON.parse(window.localStorage.getItem(LEGACY_DRAWINGS_KEY) ?? "null");
+    if (isDrawingMap(legacyDrawings)) drawings = legacyDrawings;
+  } catch { /* Keep an empty drawing map. */ }
+
+  return {
+    learnerId,
+    notebooks,
+    drawings,
+    activeNotebookId: notebooks[0]?.id ?? "english",
+    currentPage: 1,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/** Saves all workspace data under the local learner scope, without cloud sync. */
+export function saveLocalLearnerWorkspace(
+  workspace: Omit<LocalLearnerWorkspace, "updatedAt">,
+): void {
+  const snapshot: LocalLearnerWorkspace = {
+    ...workspace,
+    updatedAt: new Date().toISOString(),
+  };
+  window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(snapshot));
+}
