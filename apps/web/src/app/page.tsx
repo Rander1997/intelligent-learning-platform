@@ -396,7 +396,10 @@ export default function HomePage() {
     if (!drag || drag.pointerId !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
     event.preventDefault(); event.stopPropagation();
     const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX);
-    const delta = ((angle - drag.startAngle) * 180) / Math.PI;
+    let angleDelta = angle - drag.startAngle;
+    if (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+    if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+    const delta = (angleDelta * 180) / Math.PI;
     updateSelectedShape({ rotation: drag.startRotation + delta });
   };
 
