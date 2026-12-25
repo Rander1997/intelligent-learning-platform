@@ -280,3 +280,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Control-point coordinates are stored with the annotation, so edits persist with the learner's local notebook snapshot.
 - Circle and ellipse remain resizeable as complete curves; vertex editing is not applied to smooth curves.
 - The same direct control-point editing is available in the PDF reader; edited points are stored with the PDF page annotations in IndexedDB.
+
+
+## Selected-shape finishing controls
+- Notebook and PDF annotations now expose a dedicated rotation grip on a selected vector shape. Drag around the shape centre to rotate it continuously; the rotation angle is persisted with the annotation.
+- Selected shapes expose an inline palette and four stroke-width presets. Changes update the SVG vector stroke without changing the geometry.
+- Notebook style and rotation settings persist in the learner workspace snapshot. PDF style and rotation settings persist in the IndexedDB page-annotation record.
+- Controls are SVG-based and support pointer/touch interaction; they do not introduce emoji or rasterized shape artwork.
