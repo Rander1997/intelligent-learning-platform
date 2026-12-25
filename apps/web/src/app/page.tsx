@@ -354,6 +354,11 @@ export default function HomePage() {
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
         <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}>＋ <span>دفتر جديد</span></button>
+        <nav className="workspace-nav" aria-label="التنقل الرئيسي">
+          <a className="workspace-nav-link active" href="/"><span>⌂</span> مساحة الدراسة</a>
+          <a className="workspace-nav-link" href="/curriculum"><span>▦</span> مكتبة المناهج</a>
+          <a className="workspace-nav-link" href="/reader"><span>▤</span> الكتب وملفات PDF</a>
+        </nav>
         <div className="sidebar-section-title"><span>مكتبتي</span><button aria-label="إظهار أو إخفاء القائمة" onClick={() => setShowOutline(!showOutline)}>{showOutline ? "⌄" : "›"}</button></div>
         {showOutline && <>
           <label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في ملاحظاتك" /></label>
