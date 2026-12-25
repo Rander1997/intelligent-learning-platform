@@ -21,6 +21,7 @@ export default function PdfReaderPage() {
   const [busy, setBusy] = useState(false);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
   const [ink, setInk] = useState<PdfInkStroke[]>([]);
+  const [inkLoadedKey, setInkLoadedKey] = useState("");
   const [currentInk, setCurrentInk] = useState<PdfInkStroke | null>(null);
   const inkCanvasRef = useRef<HTMLCanvasElement>(null);
   const inkKey = activeId ? `${activeId}:${pageNumber}` : "";
@@ -100,8 +101,9 @@ export default function PdfReaderPage() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!inkKey) { setInk([]); return; }
-    void readPdfPageInk(inkKey).then((saved) => { if (!cancelled) setInk(saved); }).catch(() => { if (!cancelled) setStatus("تعذر تحميل ملاحظات الصفحة."); });
+    if (!inkKey) { setInk([]); setInkLoadedKey(""); return; }
+    setInkLoadedKey("");
+    void readPdfPageInk(inkKey).then((saved) => { if (!cancelled) { setInk(saved); setInkLoadedKey(inkKey); } }).catch(() => { if (!cancelled) setStatus("تعذر تحميل ملاحظات الصفحة."); });
     return () => { cancelled = true; };
   }, [inkKey]);
 
@@ -136,10 +138,10 @@ export default function PdfReaderPage() {
   }, [ink, currentInk, pdf, pageNumber, zoom]);
 
   useEffect(() => {
-    if (!inkKey || currentInk) return;
+    if (!inkKey || currentInk || inkLoadedKey !== inkKey) return;
     const timeout = window.setTimeout(() => { void savePdfPageInk(inkKey, ink).catch(() => setStatus("تعذر حفظ حبر الصفحة محلياً.")); }, 300);
     return () => window.clearTimeout(timeout);
-  }, [inkKey, ink, currentInk]);
+  }, [inkKey, ink, currentInk, inkLoadedKey]);
 
   function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
     if (inkTool === "off") return;
