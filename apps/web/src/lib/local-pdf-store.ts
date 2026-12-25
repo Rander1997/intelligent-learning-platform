@@ -53,7 +53,8 @@ export async function deleteLocalPdf(id: string): Promise<void> {
 }
 
 export type PdfInkStroke = { points: Array<{ x: number; y: number }>; color: string; width: number; erase?: boolean };
-export type PdfPageInk = { id: string; strokes: PdfInkStroke[] };
+export type PdfPageAnnotation = { id: string; type: "text" | "shape" | "image"; x: number; y: number; text?: string; shape?: "rectangle" | "ellipse"; width?: number; height?: number; color?: string; dataUrl?: string; alt?: string };
+export type PdfPageInk = { id: string; strokes: PdfInkStroke[]; annotations?: PdfPageAnnotation[] };
 const INK_STORE = "page-ink";
 function openInkDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -101,5 +102,30 @@ export async function deletePdfInkForDocument(documentId: string): Promise<void>
     };
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error); };
+  });
+}
+
+export async function readPdfPageAnnotations(id: string): Promise<PdfPageAnnotation[]> {
+  const db = await openInkDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(INK_STORE, "readonly");
+    const request = tx.objectStore(INK_STORE).get(id);
+    request.onsuccess = () => resolve((request.result as PdfPageInk | undefined)?.annotations ?? []);
+    request.onerror = () => reject(request.error);
+    tx.oncomplete = () => db.close();
+  });
+}
+export async function savePdfPageAnnotations(id: string, annotations: PdfPageAnnotation[]): Promise<void> {
+  const db = await openInkDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(INK_STORE, "readwrite");
+    const store = tx.objectStore(INK_STORE);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
+      store.put({ ...existing, annotations });
+    };
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
   });
 }
