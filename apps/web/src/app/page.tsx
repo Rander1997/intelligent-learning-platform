@@ -11,7 +11,7 @@ import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/loc
 import type { LocalAnnotation, LocalAnnotationMap, NotebookProgress } from "../lib/local-learner-store";
 import { listLocalPdfs } from "../lib/local-pdf-store";
 import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from "../lib/shape-recognition";
-import { isClosedPolygonShape, measurePolygonAngles } from "../lib/geometry-measurements";
+import { createAngleShape, isClosedPolygonShape, measurePolygonAngles, measureThreePointAngle } from "../lib/geometry-measurements";
 import LinkedPdfPage from "./LinkedPdfPage";
 
 const initialNotes = [
@@ -71,6 +71,8 @@ export default function HomePage() {
   const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
   const [annotations, setAnnotations] = useState<LocalAnnotationMap>({});
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [measuringAngle, setMeasuringAngle] = useState(false);
+  const [anglePoints, setAnglePoints] = useState<Array<{ x: number; y: number }>>([]);
   const [learnerId, setLearnerId] = useState<LearnerId | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -224,7 +226,39 @@ export default function HomePage() {
   }, [strokes, currentStroke]);
 
   const addAnnotationAt = (event: MouseEvent<HTMLElement>) => {
-    if (!hydrated || (activeTool !== "text" && activeTool !== "shape")) return;
+    if (!hydrated) return;
+    if (measuringAngle) {
+      if ((event.target as HTMLElement).closest(".annotation-object, .geometry-instruments")) return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const point = {
+        x: Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100)),
+        y: Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100)),
+      };
+      const next = [...anglePoints, point];
+      if (next.length < 3) {
+        setAnglePoints(next);
+        setSaveStatus(`تحديد الزاوية: النقطة ${next.length} من 3`);
+        return;
+      }
+      const angle = createAngleShape(next);
+      setAnglePoints([]);
+      setMeasuringAngle(false);
+      if (!angle) {
+        setSaveStatus("النقاط غير صالحة لقياس الزاوية. حاول مرة أخرى.");
+        return;
+      }
+      const item: LocalAnnotation = {
+        id: crypto.randomUUID(), type: "shape", shape: "angle",
+        x: angle.x, y: angle.y, width: angle.width, height: angle.height,
+        controlPoints: angle.controlPoints, color: penColor, strokeWidth: penWidth,
+      };
+      setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+      setSelectedAnnotationId(item.id);
+      setActiveTool("cursor");
+      setSaveStatus(`تم قياس زاوية ${Math.round(angle.degrees)}°`);
+      return;
+    }
+    if (activeTool !== "text" && activeTool !== "shape") return;
     if ((event.target as HTMLElement).closest(".annotation-object")) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - bounds.left) / bounds.width) * 100;
@@ -597,12 +631,12 @@ export default function HomePage() {
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : undefined} onClick={addAnnotationAt}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
-            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} />
+            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
               <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationId === item.id ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ strokeWidth: item.strokeWidth ?? 2.8 }}>
-                   {item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
+                   {item.shape === "angle" ? <><path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />{(() => { const measurement = measureThreePointAngle(item.controlPoints ?? []); return measurement ? <><path className="angle-arc-marker" d={measurement.arcPath} /><text className="angle-degree-label" x={measurement.labelX} y={measurement.labelY}>{Math.round(measurement.degrees)}°</text></> : null; })()}</> : item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
                    item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
                    <path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />}
                    {selectedAnnotationId === item.id && (item.shape === "arc" || item.shape === "curve") && <path className="shape-control-guide" d={item.shape === "arc" ? `M ${item.controlPoints?.[0]?.x ?? 0} ${item.controlPoints?.[0]?.y ?? 0} L ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} M ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} L ${item.controlPoints?.[2]?.x ?? 0} ${item.controlPoints?.[2]?.y ?? 0}` : `M ${item.controlPoints?.[0]?.x ?? 0} ${item.controlPoints?.[0]?.y ?? 0} L ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} M ${item.controlPoints?.[3]?.x ?? 0} ${item.controlPoints?.[3]?.y ?? 0} L ${item.controlPoints?.[2]?.x ?? 0} ${item.controlPoints?.[2]?.y ?? 0}`} />}
