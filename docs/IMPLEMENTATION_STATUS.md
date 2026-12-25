@@ -8,13 +8,14 @@
 - Added a minimal health endpoint at `/api/health`.
 - Added an environment-variable template and ignore rules.
 - Added an interactive drawing canvas supporting pointer/touch input, pen colors, translucent highlighting, erasing, and undo.
-- Added page-scoped local autosave for notebook drawings using browser localStorage. Drawings are keyed by note ID and page number, restored on reload, and retained when switching between the sample notes/pages in the same browser profile.
+- Added page-scoped local autosave for notebook drawings using browser localStorage. Drawings are keyed by note ID and page number, restored on reload, and retained when switching between notebooks/pages in the same browser profile.
+- Added local notebook management: create a notebook, rename the selected notebook, and delete a notebook with its associated drawing data. The notebook list is persisted in localStorage.
 - Added a visible local-save status indicator.
 
 ## Important current limitations
 
 - Local drawings are stored only in the current browser profile on the current device. They are not synced to an account or another device.
-- The sample notebook list, lesson content, and three-page structure are static demonstration data. Creating, renaming, deleting, or sharing real notebooks is not implemented.
+- The three original lesson examples and three-page lesson structure remain demonstration content. New notebooks are personal blank notebooks with a generic writing page; sharing and server-side notebook records are not implemented.
 - The drawing layer stores strokes only. Text insertion, shapes, image/PDF placement, handwriting recognition, and object selection are not implemented.
 - Browser storage can be cleared by the user/browser and is subject to browser quota. The UI reports storage errors but does not provide cloud backup.
 - The virtual teacher is a visual placeholder; no real avatar animation, speech, or motion engine is implemented.
