@@ -57,3 +57,28 @@
 .shape-angle-actions button,.pdf-angle-actions button{min-height:29px;padding:4px 8px;border:1px solid var(--border-subtle,#d9deea);border-radius:7px;background:var(--surface,#fff);color:var(--text-secondary,#586174);font:inherit;font-size:11px;white-space:nowrap}
 .shape-angle-actions button.active,.pdf-angle-actions button.active{background:var(--accent-soft,#e9efff);border-color:var(--accent,#315de8);color:var(--accent,#315de8)}
 .shape-angle-actions button:disabled,.pdf-angle-actions button:disabled{opacity:.4;cursor:not-allowed}
+
+/* Interactive geometry instruments */
+.geometry-instruments{position:absolute;right:12px;bottom:12px;z-index:40;direction:rtl;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(94%,440px);font-family:inherit}
+.geometry-instrument-actions{display:flex;gap:6px;align-items:center}
+.geometry-instrument-actions button,.geometry-instrument-controls button,.geometry-instrument-tabs button,.geometry-primary-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 10px;border:1px solid var(--border-subtle,#d9deea);border-radius:9px;background:var(--surface,#fff);color:var(--text-primary,#26334d);font:inherit;font-size:12px;box-shadow:0 3px 12px #17233b14}
+.geometry-instrument-actions button svg,.geometry-instrument-actions button svg path,.geometry-close svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.geometry-instrument-actions button.active,.geometry-instrument-tabs button.active{border-color:var(--accent,#315de8);background:var(--accent-soft,#edf2ff);color:var(--accent,#315de8)}
+.geometry-instrument-panel{width:min(420px,calc(100vw - 48px));padding:10px;border:1px solid var(--border-subtle,#d9deea);border-radius:13px;background:var(--surface,#fff);box-shadow:0 10px 34px #17233b24;display:flex;flex-direction:column;gap:9px}
+.geometry-instrument-tabs,.geometry-instrument-controls{display:flex;gap:6px;flex-wrap:wrap}
+.geometry-instrument-tabs button{flex:1;box-shadow:none}
+.geometry-instrument-stage{min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--surface-secondary,#f5f7fb);border-radius:9px;padding:8px;touch-action:pan-y}
+.geometry-instrument{touch-action:none;cursor:grab;user-select:none;max-width:100%}
+.geometry-instrument:active{cursor:grabbing}
+.geometry-instrument svg{display:block;max-width:100%;height:auto;fill:#ffffffd9;stroke:#50617d;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.geometry-instrument svg text{fill:#34425a;stroke:none;font-size:9px;text-anchor:middle}
+.geometry-instrument svg .instrument-edge{stroke:#315de8;stroke-width:2}
+.geometry-instrument svg .instrument-adjust{stroke:#315de8;stroke-width:2.2}
+.geometry-instrument-controls button{box-shadow:none;min-height:30px}
+.geometry-primary-action{background:var(--accent,#315de8);border-color:var(--accent,#315de8);color:#fff;box-shadow:none}
+.geometry-compass-controls{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;color:var(--text-secondary,#59657a)}
+.geometry-compass-controls input{width:100%;accent-color:var(--accent,#315de8)}
+.geometry-compass-controls .geometry-primary-action{grid-column:1/-1}
+.geometry-instrument-hint{margin:0;font-size:11px;line-height:1.6;color:var(--text-secondary,#59657a)}
+.geometry-close{min-width:30px!important;padding:5px!important}
+@media(max-width:640px){.geometry-instruments{right:8px;bottom:8px;max-width:calc(100% - 16px)}.geometry-instrument-panel{width:min(360px,calc(100vw - 32px))}.geometry-instrument-stage{min-height:105px}}
