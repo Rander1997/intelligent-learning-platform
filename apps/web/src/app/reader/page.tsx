@@ -20,6 +20,9 @@ export default function PdfReaderPage() {
   const [zoom, setZoom] = useState(1);
   const [status, setStatus] = useState("اختر كتاب PDF لبدء القراءة.");
   const [busy, setBusy] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Array<{ page: number; snippet: string }>>([]);
+  const [searching, setSearching] = useState(false);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
   const [ink, setInk] = useState<PdfInkStroke[]>([]);
   const [inkLoadedKey, setInkLoadedKey] = useState("");
@@ -106,6 +109,45 @@ export default function PdfReaderPage() {
     return () => { cancelled = true; renderTaskRef.current?.cancel(); };
   }, [pdf, pageNumber, zoom]);
 
+  async function searchDocument() {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!pdf || !query) {
+      setSearchResults([]);
+      if (!query) setStatus("اكتب كلمة أو عبارة للبحث داخل الكتاب.");
+      return;
+    }
+    setSearching(true);
+    setSearchResults([]);
+    setStatus("جارٍ البحث داخل صفحات الكتاب…");
+    const matches: Array<{ page: number; snippet: string }> = [];
+    try {
+      for (let pageIndex = 1; pageIndex <= pdf.numPages; pageIndex += 1) {
+        const page = await pdf.getPage(pageIndex);
+        const content = await page.getTextContent();
+        const text = content.items
+          .filter((item): item is typeof item & { str: string } => "str" in item)
+          .map((item) => item.str)
+          .join(" ")
+          .replace(/\\s+/g, " ")
+          .trim();
+        const normalized = text.toLocaleLowerCase();
+        const matchIndex = normalized.indexOf(query);
+        if (matchIndex >= 0) {
+          const start = Math.max(0, matchIndex - 65);
+          const end = Math.min(text.length, matchIndex + query.length + 100);
+          matches.push({ page: pageIndex, snippet: `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}` });
+        }
+        if (pageIndex % 20 === 0) setStatus(`جارٍ فحص الصفحة ${pageIndex} من ${pdf.numPages}…`);
+      }
+      setSearchResults(matches);
+      setStatus(matches.length ? `عُثر على ${matches.length} نتيجة.` : "لم نعثر على العبارة في النص المستخرج من هذا الكتاب.");
+    } catch {
+      setStatus("تعذر إكمال البحث داخل هذا الملف.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
   async function linkDocumentToNotebook(notebookId: string) {
     if (!activeId) return;
     try {
@@ -117,8 +159,9 @@ export default function PdfReaderPage() {
 
   async function removeDocument(id: string) {
     if (!window.confirm("حذف نسخة PDF المحفوظة من هذا الجهاز؟")) return;
+    await deletePdfInkForDocument(id);
     await deleteLocalPdf(id);
-    if (activeId === id) { setPdf(null); setActiveId(""); setPageCount(0); }
+    if (activeId === id) { setPdf(null); setActiveId(""); setPageCount(0); setPageNumber(1); setInk([]); setPageAnnotations([]); setSearchResults([]); }
     await refreshDocuments();
   }
 
@@ -278,6 +321,15 @@ export default function PdfReaderPage() {
             <span>{pdf ? `صفحة ${pageNumber} / ${pageCount}` : "—"}</span>
             <button onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount}>التالي</button>
           </div>
+        </div>
+        <div className="pdf-search-panel">
+          <form className="pdf-search-form" onSubmit={(event) => { event.preventDefault(); void searchDocument(); }}>
+            <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ابحث عن كلمة أو عبارة داخل الكتاب…" disabled={!pdf || searching} aria-label="البحث داخل الكتاب" />
+            <button type="submit" disabled={!pdf || searching || !searchQuery.trim()}>{searching ? "جارٍ البحث…" : "بحث في الكتاب"}</button>
+          </form>
+          {searchResults.length > 0 && <div className="pdf-search-results" aria-live="polite">
+            {searchResults.map((result) => <button key={result.page} type="button" onClick={() => setPageNumber(result.page)} className={pageNumber === result.page ? "active" : ""}><strong>صفحة {result.page}</strong><span>{result.snippet}</span></button>)}
+          </div>}
         </div>
         <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!ink.length}>تراجع</button><span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>نص</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>مستطيل</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>دائرة</button><button onClick={() => imagePickerRef.current?.click()}>صورة</button><button onClick={() => { if (selectedAnnotation) { setPageAnnotations((items) => items.filter((item) => item.id !== selectedAnnotation)); setSelectedAnnotation(null); } }} disabled={!selectedAnnotation}>حذف العنصر</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>\n        <div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation}><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} /><div className="pdf-object-layer">{pageAnnotations.map((item) => <button key={item.id} type="button" className={`pdf-object ${item.type} ${item.shape ?? ""} ${selectedAnnotation === item.id ? "selected" : ""}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: item.width ? `${item.width}%` : undefined, height: item.height ? `${item.height}%` : undefined, color: item.color }} onPointerDown={(event) => startObjectDrag(event, item)} onPointerMove={moveObjectPointer} onPointerUp={finishObjectPointer} onPointerCancel={finishObjectPointer} onClick={(event) => { event.stopPropagation(); setSelectedAnnotation(item.id); }} onDoubleClick={(event) => { event.stopPropagation(); if (item.type === "text") { const value = window.prompt("تعديل الملاحظة:", item.text ?? ""); if (value?.trim()) setPageAnnotations((items) => items.map((entry) => entry.id === item.id ? { ...entry, text: value.trim() } : entry)); } }}>{item.type === "text" ? item.text : item.type === "image" ? <img src={item.dataUrl} alt={item.alt ?? "صورة مضافة"} /> : null}{selectedAnnotation === item.id && item.type !== "text" ? <span className="pdf-object-resize" onPointerDown={(event) => startObjectResize(event, item)} /> : null}</button>)}</div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="طبقة الكتابة والتظليل" /></div> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
         {status && <p className="pdf-status">{status}</p>}
