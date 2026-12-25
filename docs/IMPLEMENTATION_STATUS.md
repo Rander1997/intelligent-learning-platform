@@ -177,6 +177,14 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Existing notebook and lesson-factory data remain browser-local until a later persistence migration. No current data is being represented as cloud-backed.
 
 
+## Page annotation data model foundation
+
+- Added typed, page-scoped annotation records for text and geometric shapes (rectangle, ellipse, and line), stored separately from freehand pen strokes.
+- The learner workspace snapshot now has a version-compatible `annotations` map; older snapshots without that field load with an empty map and remain readable.
+- Save calls that have not yet been updated to supply annotations safely persist an empty annotation map.
+- This commit establishes the persistence contract only. The current study UI does not yet create, edit, render, move, or delete these annotation objects; those interactions must be implemented and tested before the text/shape tools are described as functional.
+- Data remains browser-local under the device-local learner workspace. No cloud sync, database, or Google sign-in is added.
+
 ## Learner-scoped local workspace and notebook progress
 
 - Added `apps/web/src/lib/local-learner-store.ts` with a device-local internal learner ID and a versioned learner workspace snapshot.
