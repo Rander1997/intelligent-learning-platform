@@ -248,7 +248,7 @@ export default function PdfReaderPage() {
       const content = await page.getTextContent();
       const extracted = content.items.map((item) => {
         if (!("str" in item)) return "";
-        return item.str + ("hasEOL" in item && item.hasEOL ? "\\n" : " ");
+        return item.str + ("hasEOL" in item && item.hasEOL ? "\n" : " ");
       }).join("");
       setPageStudyAnalysis(analyzePdfPageText(pageNumber, extracted));
     } catch {
