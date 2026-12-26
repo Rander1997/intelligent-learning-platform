@@ -268,3 +268,21 @@ This review uses public user reports and App Store reviews as qualitative signal
 ### حدود البحث
 
 هذه مراجعة نوعية لمشاركات عامة ومراجعات متاجر التطبيقات، وقد تتأثر بانحياز النشر نحو التجارب السلبية، واختلاف إصدارات التطبيقات والأجهزة. لا تستخدم هذه الأمثلة لترتيب التطبيقات أو تقدير نسبة الأعطال؛ تُستخدم لاشتقاق حالات اختبار ومبادئ حماية بيانات.
+
+## New cross-check: Notability recovery trade-offs and disappearing notes — December 26, 2026
+
+A current App Store review reports notes temporarily disappearing and later returning. The developer response points to stalled iCloud downloads when storage is full or Low Power Mode is active, and to account mismatch when devices use different sync providers. Another current review describes repeated loading and crashes. A separate user discussion describes random note unloading, very long upload waits, and Apple Pencil lag. These reports are anecdotal; the developer response is useful as a list of concrete diagnostic conditions, not proof that every disappearance has the same cause.
+
+A particularly important product lesson appears in Notability's own Safe Mode guidance: it can pause handwriting search, automatic backups, transcripts, and thumbnails to stabilize performance. Rander should not make a generic performance mode silently disable backup or another core data-protection mechanism. Instead, performance controls should pause optional indexing, previews, or expensive derived work while preserving the durable write path and clearly stating any degraded capabilities.
+
+**Additional Rander requirements**
+- Diagnose and display local storage pressure, cloud-account mismatch, sync-provider mismatch, and stalled-download state separately.
+- Keep the original local record readable while remote content is loading; never replace it with a blank placeholder.
+- Make any pause to backup a separate, explicit user decision with a visible warning and last-successful-backup timestamp.
+- Test low-storage and low-power conditions as first-class sync scenarios, including offline reopen and recovery after connectivity returns.
+
+Sources reviewed:
+- Notability App Store review and developer response about temporarily missing notes, iCloud storage, Low Power Mode, and account consistency: https://apps.apple.com/iq/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
+- Notability App Store review describing slow loading, lag and crashes: https://apps.apple.com/iq/app/notability-ai-notes-pdf-app/id360593530?platform=ipad&see-all=reviews
+- User report about note unloading, sync delays and Pencil lag: https://www.reddit.com/r/notabilityapp/comments/1rzzze7
+- Goodnotes user report describing missing strokes, sync/export trouble and battery drain: https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/
