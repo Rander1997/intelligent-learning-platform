@@ -141,3 +141,24 @@ Limitations and safeguards:
 - A two-baseline recurrence is a conservative minimum, not a calibrated confidence threshold. The output remains provisional and should be checked against the rendered page.
 - No table cells, row/column headers, merged cells, footnotes, equations or semantic relationships are inferred by this change.
 - The tests are committed as regression coverage but have not been executed in a local checkout in this environment. Do not treat them as passing until run.
+
+
+## 22. Conservative table-candidate detection
+
+Comparative research:
+- Google Gemini layout parsing describes table extraction with merged headers and complex layouts, while explicitly documenting that PDF tables spanning pages can be split. The vendor's examples also emphasize that misaligned cells can cause incorrect values to be attributed to the wrong columns: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk
+- Azure Document Intelligence represents tables as indexed cells with row/column spans, bounding polygons and header flags, including rotated tables: https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/prebuilt/layout
+- PaddleOCR PP-StructureV3 offers separate layout and table-structure modules and recommends analyzing the failing module and fine-tuning on domain-specific data when default weights are insufficient: https://www.paddleocr.ai/latest/en/version3.x/pipeline_usage/PP-StructureV3.html
+- Community issue reports include whitespace-separated financial tables whose columns merge, and multi-page PDFs where text columns disappear under certain orientation settings. These are individual reports, not representative accuracy measurements: https://github.com/PaddlePaddle/PaddleOCR/discussions/17301 and https://github.com/PaddlePaddle/PaddleOCR/issues/18397
+
+Rander implementation:
+- Added a geometry-only table-candidate detector. It groups words into visual rows, groups same-row words into cell-like fragments, and looks for recurring horizontal cell centers across multiple rows.
+- Candidate columns are ordered according to the dominant script direction; Arabic-majority pages place the rightmost column first.
+- Candidate cells preserve normalized bounding geometry, source OCR confidence when available, and row/column indexes.
+- Every candidate is explicitly marked provisional and requires visual review. The detector does not label header rows, infer merged cells, fill missing cells, join multi-page tables, or claim semantic relationships.
+- Regression tests cover a simple two-column table, rejection of a single-column paragraph, and Arabic right-to-left column order.
+
+Important limits:
+- This first detector is a high-precision-oriented heuristic, not a production-grade table parser. Borderless tables, uneven column widths, wrapped multi-line cells, blank cells, nested tables and irregular row baselines need a labelled textbook corpus and further validation.
+- Table candidates must not feed automatic answer generation as trusted facts until reviewed or corroborated against the page image.
+- A candidate is not proof that the region is a table. The UI integration and confidence calibration are deliberately deferred until the detector is measured on real Iraqi textbook pages.
