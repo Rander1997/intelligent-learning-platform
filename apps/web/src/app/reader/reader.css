@@ -298,3 +298,34 @@
   .pdf-study-analysis-heading { align-items: stretch; }
   .pdf-study-analysis-heading button { width: 100%; }
 }
+
+.pdf-study-analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pdf-ocr-quality {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #dce2ec);
+  border-radius: 10px;
+  font-size: .86rem;
+}
+.pdf-ocr-quality.high { border-inline-start: 3px solid #21866b; }
+.pdf-ocr-quality.review { border-inline-start: 3px solid #c28a26; }
+.pdf-ocr-quality.low { border-inline-start: 3px solid #c34b4b; }
+.pdf-ocr-quality ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding-inline-start: 20px;
+  color: var(--muted, #687386);
+  line-height: 1.65;
+}
+@media (max-width: 640px) {
+  .pdf-study-analysis-actions { width: 100%; }
+  .pdf-study-analysis-actions button { flex: 1 1 100%; }
+}
