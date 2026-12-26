@@ -117,3 +117,20 @@ test("keeps evidence page and OCR word references for every generated activity",
     assert.ok(activity.evidence.every((item) => item.documentId === "private-book-1"));
   }
 });
+
+test("does not expose options whose nodes are not confirmed", () => {
+  const source = completeGraph();
+  source.nodes.find((item) => item.id === "o1").reviewState = "proposed";
+  const result = activityModule.generatePdfLearningActivities(source, { includeShortAnswer: false });
+  const mcq = result.activities.find((item) => item.kind === "multiple-choice");
+  assert.deepEqual(mcq.options, ["Paris", "Rome"]);
+});
+
+test("does not generate a short-answer key when multiple confirmed answers exist", () => {
+  const source = completeGraph();
+  source.nodes.push(node("a2", "answer", "Rome"));
+  source.edges.push(edge("r7", "a2", "q1", "answers"));
+  const result = activityModule.generatePdfLearningActivities(source, { includeMultipleChoice: false, includeFlashcards: false });
+  assert.equal(result.activities.some((item) => item.kind === "short-answer"), false);
+  assert.equal(result.skipped.ambiguousAnswer, 1);
+});
