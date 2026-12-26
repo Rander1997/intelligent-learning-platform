@@ -60,7 +60,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
             <fieldset className={styles.choices}>
               <legend className={styles.visuallyHidden}>اختر إجابة واحدة</legend>
               {(exercise.choices ?? []).map((choice, index) => (
-                <label className={response === choice ? styles.choiceSelected : styles.choice} key={choice}>
+                <label className={response === choice ? styles.choiceSelected : styles.choice} key={choice + "-" + index}>
                   <input
                     type="radio"
                     name={inputId}
