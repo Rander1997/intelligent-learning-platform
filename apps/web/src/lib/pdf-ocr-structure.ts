@@ -70,21 +70,45 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
     }
   }
 
-  const lines: PdfOcrLine[] = clusters.map((cluster) => {
+  const lines: PdfOcrLine[] = [];
+  // Split a same-baseline cluster at unusually wide horizontal gutters. This
+  // avoids joining text from two newspaper/book columns into one false sentence.
+  const columnGapThreshold = Math.max(0.035, medianLineHeight * 2.5);
+  for (const cluster of clusters) {
     const rtlCount = cluster.entries.filter(({ word }) => word.direction === "rtl").length;
-    const direction = rtlCount > cluster.entries.length / 2 ? "rtl" : "ltr";
-    const ordered = [...cluster.entries].sort((a, b) =>
-      direction === "rtl" ? b.word.x - a.word.x : a.word.x - b.word.x);
-    const left = Math.min(...ordered.map(({ word }) => word.x));
-    const top = Math.min(...ordered.map(({ word }) => word.y));
-    const right = Math.max(...ordered.map(({ word }) => word.x + word.width));
-    const bottom = Math.max(...ordered.map(({ word }) => word.y + word.height));
-    return {
-      wordIndexes: ordered.map(({ index }) => index),
-      text: ordered.map(({ word }) => word.text).join(" "),
-      x: left, y: top, width: right - left, height: bottom - top, direction,
-    };
-  }).sort((a, b) => a.y - b.y);
+    const clusterDirection = rtlCount > cluster.entries.length / 2 ? "rtl" : "ltr";
+    const visualOrder = [...cluster.entries].sort((a, b) => a.word.x - b.word.x);
+    const segments: typeof valid[] = [];
+    let segment: typeof valid = [];
+    let segmentRight = 0;
+    for (const entry of visualOrder) {
+      const gap = segment.length ? entry.word.x - segmentRight : 0;
+      if (segment.length && gap > columnGapThreshold) {
+        segments.push(segment);
+        segment = [];
+      }
+      segment.push(entry);
+      segmentRight = Math.max(segmentRight, entry.word.x + entry.word.width);
+    }
+    if (segment.length) segments.push(segment);
+
+    for (const entries of segments) {
+      const rtlWords = entries.filter(({ word }) => word.direction === "rtl").length;
+      const direction = rtlWords > entries.length / 2 ? "rtl" : clusterDirection;
+      const ordered = [...entries].sort((a, b) =>
+        direction === "rtl" ? b.word.x - a.word.x : a.word.x - b.word.x);
+      const left = Math.min(...ordered.map(({ word }) => word.x));
+      const top = Math.min(...ordered.map(({ word }) => word.y));
+      const right = Math.max(...ordered.map(({ word }) => word.x + word.width));
+      const bottom = Math.max(...ordered.map(({ word }) => word.y + word.height));
+      lines.push({
+        wordIndexes: ordered.map(({ index }) => index),
+        text: ordered.map(({ word }) => word.text).join(" "),
+        x: left, y: top, width: right - left, height: bottom - top, direction,
+      });
+    }
+  }
+  lines.sort((a, b) => a.y - b.y || a.x - b.x);
 
   const typicalHeight = medianLineHeight || lines.reduce((sum, line) => sum + line.height, 0) / lines.length;
   const regions: PdfOcrRegion[] = [];
@@ -118,9 +142,17 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
     const previous = current.length ? lines[current[current.length - 1]] : null;
     const gap = previous ? line.y - (previous.y + previous.height) : 0;
     const directionChanged = previous && previous.direction !== line.direction;
+    const horizontalOverlap = previous
+      ? Math.max(0, Math.min(previous.x + previous.width, line.x + line.width) - Math.max(previous.x, line.x))
+      : 0;
+    const overlapRatio = previous
+      ? horizontalOverlap / Math.max(0.0001, Math.min(previous.width, line.width))
+      : 1;
+    const likelySeparateColumn = Boolean(previous && overlapRatio < 0.12 &&
+      Math.abs((previous.x + previous.width / 2) - (line.x + line.width / 2)) > typicalHeight * 3);
     const likelyNewHeading = line.height >= typicalHeight * 1.28 &&
       line.wordIndexes.length <= 18;
-    if (previous && (gap > typicalHeight * 1.85 || directionChanged || likelyNewHeading)) flush();
+    if (previous && (gap > typicalHeight * 1.85 || directionChanged || likelyNewHeading || likelySeparateColumn)) flush();
     current.push(index);
   }
   flush();
