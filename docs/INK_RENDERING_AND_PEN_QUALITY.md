@@ -49,7 +49,7 @@ Automated tests cover:
 
 - This is geometric denoising, not a hardware-level Apple Pencil renderer. Browser pointer APIs and device digitizers still determine input latency, pressure and palm rejection.
 - Pressure/tilt-aware variable-width ink is not yet implemented.
-- The current React canvas redraws the annotation layer when stroke state changes; a dedicated live-ink layer and animation-frame batching remain future performance work.
+- A dedicated live-ink layer and animation-frame batching were implemented on 26 Dec 2026; see the dedicated live-ink section below for current behavior and remaining profiling work.
 - Browser testing on iPad Safari with Apple Pencil, touch palm contact, and low-power devices is required before claiming parity with native note apps.
 - Smoothing is not handwriting recognition and must not be described as correcting the learner's writing or changing its semantic content.
 
