@@ -401,3 +401,15 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - It recognizes a limited set of explicit templates for addition, subtraction, multiplication/multiples, and twice-a-number-plus-a-constant. It proposes the equation and fills the editable numeric fields; the learner must review the suggestion before the solution is used.
 - Ambiguous or unsupported wording is reported instead of silently generating an equation. The parser is rule-based, not a general Arabic language model; it does not claim to understand arbitrary prose, multi-step stories, ratios, ages, rates, or hidden assumptions.
 - All parsing runs locally in the browser. No text is sent to a server or external AI service.
+
+### Applied word-problem templates (expanded)
+- Extended the local Arabic rule parser with bounded templates for:
+  - speed × time = distance, when speed, duration, and requested distance are explicitly named;
+  - quantity × unit price = total cost, when quantity and unit price are explicitly identified;
+  - profit/loss from an explicitly ordered purchase price followed by a sale price;
+  - two ages from their sum and difference;
+  - two ages when one is explicitly twice the other and their sum is given;
+  - two values from a stated ratio and their total.
+- Each recognized template produces a displayed equation/law, extracted values, arithmetic steps, and a result in the algebra panel.
+- The parser rejects missing or invalid values and reports ambiguity rather than guessing. These are phrase-pattern templates, not general natural-language understanding. Word order and explicit cue words matter; unsupported phrasings should be reworded or solved with the manual tools.
+- All processing remains local in the browser; no external AI or server upload is involved.
