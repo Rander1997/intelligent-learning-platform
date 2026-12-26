@@ -68,22 +68,42 @@ function segmentsIntersect(a: SelectionPoint, b: SelectionPoint, c: SelectionPoi
   return (o1 * o2 < 0 && o3 * o4 < 0) || on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b);
 }
 
+/** Returns the visible four-corner footprint for rectangular objects (including rotation). */
+export function getNoteElementPolygon(element: NoteElement): SelectionPoint[] | null {
+  if (element.type === "text" || element.type === "shape") {
+    const x = element.x * 1000, y = element.y * 1000;
+    const width = element.width * 1000, height = element.height * 1000;
+    const center = { x: x + width / 2, y: y + height / 2 };
+    const radians = ((element.rotationDeg ?? 0) * Math.PI) / 180;
+    const cos = Math.cos(radians), sin = Math.sin(radians);
+    return [
+      { x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height },
+    ].map((point) => {
+      const dx = point.x - center.x, dy = point.y - center.y;
+      return { x: center.x + dx * cos - dy * sin, y: center.y + dx * sin + dy * cos };
+    });
+  }
+  const bounds = getNoteElementBounds(element);
+  if (!bounds) return null;
+  return [
+    { x: bounds.x, y: bounds.y },
+    { x: bounds.x + bounds.width, y: bounds.y },
+    { x: bounds.x + bounds.width, y: bounds.y + bounds.height },
+    { x: bounds.x, y: bounds.y + bounds.height },
+  ];
+}
+
 export function lassoSelectElements(elements: NoteElement[], rawPolygon: SelectionPoint[]): string[] {
   const polygon = normalizeLasso(rawPolygon);
   if (polygon.length < 3) return [];
   const selected: string[] = [];
   for (const element of elements) {
-    const bounds = getNoteElementBounds(element);
-    if (!bounds) continue;
-    const corners = [
-      { x: bounds.x, y: bounds.y }, { x: bounds.x + bounds.width, y: bounds.y },
-      { x: bounds.x + bounds.width, y: bounds.y + bounds.height }, { x: bounds.x, y: bounds.y + bounds.height },
-    ];
-    const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-    const hit = pointInLasso(center, polygon)
-      || corners.some((corner) => pointInLasso(corner, polygon))
-      || polygon.some((point) => point.x >= bounds.x && point.x <= bounds.x + bounds.width && point.y >= bounds.y && point.y <= bounds.y + bounds.height)
-      || corners.some((corner, index) => polygon.some((point, edge) => segmentsIntersect(corner, corners[(index + 1) % 4], point, polygon[(edge + 1) % polygon.length])));
+    const footprint = getNoteElementPolygon(element);
+    if (!footprint) continue;
+    const hit = footprint.some((point) => pointInLasso(point, polygon))
+      || polygon.some((point) => pointInLasso(point, footprint))
+      || footprint.some((point, index) => polygon.some((lassoPoint, edge) =>
+        segmentsIntersect(point, footprint[(index + 1) % footprint.length], lassoPoint, polygon[(edge + 1) % polygon.length])));
     if (hit) selected.push(element.id);
   }
   return selected;
