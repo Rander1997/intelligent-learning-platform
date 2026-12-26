@@ -1,0 +1,115 @@
+import type { InkStroke, NotePage, ShapeElement, TextElement } from "./notes/editor/types";
+
+export type SelectionPoint = { x: number; y: number };
+export type SelectionBounds = { x: number; y: number; width: number; height: number };
+export type NoteElement = NotePage["elements"][number];
+
+const EPSILON = 1e-7;
+
+export function normalizeLasso(points: SelectionPoint[], minimumDistance = 1.5): SelectionPoint[] {
+  const safeDistance = Number.isFinite(minimumDistance) ? Math.max(0, minimumDistance) : 1.5;
+  const result: SelectionPoint[] = [];
+  for (const point of points) {
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+    const next = { x: Math.max(0, Math.min(1000, point.x)), y: Math.max(0, Math.min(1000, point.y)) };
+    const previous = result[result.length - 1];
+    if (!previous || Math.hypot(next.x - previous.x, next.y - previous.y) >= safeDistance) result.push(next);
+  }
+  if (result.length > 2 && Math.hypot(result[0].x - result[result.length - 1].x, result[0].y - result[result.length - 1].y) < safeDistance) {
+    result[result.length - 1] = result[0];
+  }
+  return result;
+}
+
+export function pointInLasso(point: SelectionPoint, polygon: SelectionPoint[]): boolean {
+  if (polygon.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i], b = polygon[j];
+    const cross = (point.y - a.y) * (b.x - a.x) - (point.x - a.x) * (b.y - a.y);
+    const within = point.x >= Math.min(a.x, b.x) - EPSILON && point.x <= Math.max(a.x, b.x) + EPSILON
+      && point.y >= Math.min(a.y, b.y) - EPSILON && point.y <= Math.max(a.y, b.y) + EPSILON;
+    if (Math.abs(cross) <= EPSILON && within) return true;
+    if ((a.y > point.y) !== (b.y > point.y) && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+export function getNoteElementBounds(element: NoteElement): SelectionBounds | null {
+  if (element.type === "text" || element.type === "shape") {
+    return { x: element.x * 1000, y: element.y * 1000, width: element.width * 1000, height: element.height * 1000 };
+  }
+  if (!element.points.length) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const point of element.points) {
+    minX = Math.min(minX, point.x); minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x); maxY = Math.max(maxY, point.y);
+  }
+  const padding = Math.max(0, element.width / 2);
+  return { x: minX - padding, y: minY - padding, width: maxX - minX + padding * 2, height: maxY - minY + padding * 2 };
+}
+
+function segmentsIntersect(a: SelectionPoint, b: SelectionPoint, c: SelectionPoint, d: SelectionPoint): boolean {
+  const orient = (p: SelectionPoint, q: SelectionPoint, r: SelectionPoint) =>
+    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  const on = (p: SelectionPoint, q: SelectionPoint, r: SelectionPoint) =>
+    Math.abs(orient(p, q, r)) <= EPSILON && r.x >= Math.min(p.x, q.x) - EPSILON && r.x <= Math.max(p.x, q.x) + EPSILON
+      && r.y >= Math.min(p.y, q.y) - EPSILON && r.y <= Math.max(p.y, q.y) + EPSILON;
+  const o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
+  return (o1 * o2 < 0 && o3 * o4 < 0) || on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b);
+}
+
+export function lassoSelectElements(elements: NoteElement[], rawPolygon: SelectionPoint[]): string[] {
+  const polygon = normalizeLasso(rawPolygon);
+  if (polygon.length < 3) return [];
+  const selected: string[] = [];
+  for (const element of elements) {
+    const bounds = getNoteElementBounds(element);
+    if (!bounds) continue;
+    const corners = [
+      { x: bounds.x, y: bounds.y }, { x: bounds.x + bounds.width, y: bounds.y },
+      { x: bounds.x + bounds.width, y: bounds.y + bounds.height }, { x: bounds.x, y: bounds.y + bounds.height },
+    ];
+    const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    const hit = pointInLasso(center, polygon)
+      || corners.some((corner) => pointInLasso(corner, polygon))
+      || polygon.some((point) => point.x >= bounds.x && point.x <= bounds.x + bounds.width && point.y >= bounds.y && point.y <= bounds.y + bounds.height)
+      || corners.some((corner, index) => polygon.some((point, edge) => segmentsIntersect(corner, corners[(index + 1) % 4], point, polygon[(edge + 1) % polygon.length])));
+    if (hit) selected.push(element.id);
+  }
+  return selected;
+}
+
+export function translateNoteElement(element: NoteElement, delta: SelectionPoint): NoteElement {
+  const bounds = getNoteElementBounds(element);
+  if (!bounds) return element;
+  const dx = Math.max(-bounds.x, Math.min(1000 - bounds.x - bounds.width, Number.isFinite(delta.x) ? delta.x : 0));
+  const dy = Math.max(-bounds.y, Math.min(1000 - bounds.y - bounds.height, Number.isFinite(delta.y) ? delta.y : 0));
+  if (element.type === "text" || element.type === "shape") {
+    const moved = { ...element, x: element.x + dx / 1000, y: element.y + dy / 1000 };
+    if (moved.type === "shape") return { ...moved, sourceStroke: translateStroke(moved.sourceStroke, dx, dy) };
+    return moved;
+  }
+  return translateStroke(element, dx, dy);
+}
+
+function translateStroke(stroke: InkStroke, dx: number, dy: number): InkStroke {
+  return { ...stroke, points: stroke.points.map((point) => ({ ...point, x: point.x + dx, y: point.y + dy })) };
+}
+
+export function duplicateNoteElements(elements: NoteElement[], selectedIds: string[], createId: () => string, offset = 24): NoteElement[] {
+  const selected = new Set(selectedIds);
+  const copies = elements.filter((element) => selected.has(element.id)).map((element) => {
+    const copyId = createId();
+    if (element.type === "ink") return { ...translateNoteElement({ ...element, id: copyId }, { x: offset, y: offset }), id: copyId };
+    if (element.type === "text") return { ...translateNoteElement({ ...element, id: copyId }, { x: offset, y: offset }), id: copyId };
+    const sourceStroke = { ...element.sourceStroke, id: createId() };
+    return { ...translateNoteElement({ ...element, id: copyId, sourceStroke }, { x: offset, y: offset }), id: copyId };
+  });
+  return copies;
+}
+
+export function isSelectionWithinDocumentBudget(currentCount: number, requestedCount: number, maximum: number): boolean {
+  return Number.isInteger(currentCount) && Number.isInteger(requestedCount) && Number.isInteger(maximum)
+    && currentCount >= 0 && requestedCount >= 0 && maximum >= 0 && currentCount + requestedCount <= maximum;
+}
