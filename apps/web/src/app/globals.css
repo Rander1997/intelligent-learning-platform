@@ -477,3 +477,28 @@ a{color:inherit}
 /* Undo and redo controls remain visually quiet until they are available. */
 .undo-button:disabled{opacity:.34;cursor:not-allowed;transform:none}
 .undo-button:not(:disabled):hover{background:#eef2ff;color:#405bd0}
+
+
+/* Rander page navigator — structured like a study binder, not a generic file list. */
+.page-management{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 auto 12px;max-width:min(100%,980px)}
+.page-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;min-height:40px;padding:5px 8px;border:1px solid #e3e8f2;border-radius:12px;background:#ffffffed;box-shadow:0 6px 18px #20304c0a}
+.page-controls>span{min-width:130px;padding:0 8px;text-align:center;color:#66738a;font-size:10px;font-weight:700}
+.page-controls>button{display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;border:1px solid transparent;border-radius:8px;background:#f2f5fb;color:#687792;cursor:pointer}
+.page-controls>button:hover:not(:disabled){border-color:#d8e0f6;background:#edf1ff;color:#3f5dc7}
+.page-controls>button:disabled{opacity:.35;cursor:not-allowed}
+.page-thumbnail-strip{display:flex;align-items:stretch;gap:8px;width:min(100%,980px);padding:9px;overflow-x:auto;border:1px solid #e2e8f2;border-radius:13px;background:#ffffffd9;box-shadow:0 8px 24px #1d2c4b0b;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.page-thumbnail{display:flex;flex:0 0 112px;flex-direction:column;align-items:stretch;gap:5px;min-height:104px;padding:8px;border:1px solid #e6eaf2;border-radius:10px;background:#fbfcff;color:#69758b;text-align:right;cursor:pointer}
+.page-thumbnail:hover{border-color:#cbd6f5;background:#f6f8ff}
+.page-thumbnail.active{border-color:#8799f0;background:linear-gradient(145deg,#f1f4ff,#fbfcff);box-shadow:inset 0 0 0 1px #e2e8ff,0 4px 12px #526ef014;color:#344fba}
+.page-thumbnail-preview{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid #edf0f5;border-radius:6px;background:linear-gradient(180deg,#fff,#f7f8fb);color:#9ba8c0}
+.page-thumbnail.active .page-thumbnail-preview{border-color:#dce3ff;color:#6078dd}
+.page-thumbnail strong{overflow:hidden;color:#43516a;font-size:9px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.page-thumbnail small{color:#98a2b3;font-size:8px}
+@media(max-width:700px){
+  .page-management{margin-bottom:9px;gap:6px}
+  .page-controls{max-width:calc(100vw - 16px);gap:3px;padding:4px}
+  .page-controls>span{min-width:95px;font-size:9px}
+  .page-controls>button{width:29px;height:29px}
+  .page-thumbnail-strip{max-width:calc(100vw - 16px);padding:7px}
+  .page-thumbnail{flex-basis:96px;min-height:94px}
+}
