@@ -268,3 +268,13 @@ This is a reusable validation and intervention-planning foundation, not yet wire
 5. Preserve stable navigation and provide search, filters, export and clear retry/next-action states for teachers.
 
 These findings informed the new attempt history and mastery foundation. They do not imply that the learner submission UI, teacher dashboard or production AI verifier has been integrated.
+
+## December 26, 2026 — engagement, feedback integrity and teacher visibility
+
+A two-year cluster randomized experiment in 18 Tennessee middle schools found that access to Khanmigo did not translate into sustained substantive use: students messaged the tutor on only about one-third of their practice days and used it in only 17% of exercise sessions where they made a mistake. The authors identify engagement, not mere availability, as a binding constraint. This motivates contextual help at the point of difficulty rather than a detached chatbot destination. The study does not establish that the same usage pattern applies to every age, subject or country. https://www.nber.org/papers/w35620
+
+Teacher comments on Khan Academy's 2026 redesign described difficulty finding assignment scores, retry needs, and older assignments. We therefore preserve criterion-level attempt evidence and stable lesson/exercise identifiers as the basis for future searchable teacher views. These are user reports in a community thread, not a representative survey. https://support.khanacademy.org/hc/en-us/community/posts/48147627629965-Teachers-what-do-you-think-of-the-changes-in-Khan-Academy-Reimagined
+
+A December 18, 2026 WIRED report documented complaints from some Duolingo users about interruptions, upsells, mandatory game detours, perceived course-quality errors and limits on free learning. These complaints motivate uninterrupted retries and non-coercive progress mechanics; they do not establish a universal experience across all users. https://www.wired.com/story/duolingo-went-ai-first-and-some-power-users-are-rage-quitting/
+
+The OECD's 2026 guidance and a recent systematic review of AI-supported formative assessment emphasize grounding, language/dialect fairness, hallucination risk, human review and delayed unaided assessment. The exercise runtime therefore uses explicit deterministic rules for the narrow cases they can safely cover and escalates unsupported response formats rather than pretending a generic model can judge them. https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html https://www.mdpi.com/2673-2688/7/12/535
