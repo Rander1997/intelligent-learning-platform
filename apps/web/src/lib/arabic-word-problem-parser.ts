@@ -47,8 +47,9 @@ const fmtNumber = (value: number) => Number(value.toFixed(3)).toString();
 export function parseArabicWordProblem(input: string): WordProblemParse {
   const text = normalize(input);
   if (text.length < 8) return { status: "ambiguous", message: "اكتب نص المسألة كاملاً حتى أتمكن من فحصه." };
-  const nums = valuesIn(text);\n  // Contextual arithmetic templates: each requires explicit keywords and two numeric values.
-  if (/سرع|بسرعه|كم\\s*\\/\\s*ساعه/.test(text) && /مده|لمده|زمن|ساعتين|ساعه/.test(text) && /مسافه|المسافه|كم قطع|احسب المسافه/.test(text)) {
+  const nums = valuesIn(text);
+  // Contextual arithmetic templates: each requires explicit keywords and two numeric values.
+  if (/سرع|بسرعه/.test(text) && /مده|لمده|زمن|ساعتين|ساعه/.test(text) && /مسافه|المسافه|كم قطع|احسب المسافه/.test(text)) {
     if (nums.length < 2) return { status: "ambiguous", message: "تعرفت على مسألة سرعة وزمن، لكن أحتاج قيمة السرعة والزمن." };
     const speed = nums[0], time = nums[1], distance = speed * time;
     return { status: "computed", equation: "المسافة = السرعة × الزمن", answer: `${distance} كم`, label: "المسافة", steps: [`السرعة = ${speed} كم/ساعة.`, `الزمن = ${time} ساعة.`, `المسافة = ${speed} × ${time} = ${distance} كم.`], explanation: "تم التعرف على السرعة والزمن من الكلمات الدالة، ثم تطبيق قانون المسافة." };
