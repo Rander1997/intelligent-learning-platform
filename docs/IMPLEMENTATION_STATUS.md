@@ -792,3 +792,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added a safe v1 compatibility migration for imported and locally loaded registries: only absent order fields are backfilled from existing array positions. Explicit invalid values are never silently repaired.
 - Bounded migration traversal with the same per-collection and total-item limits as validation, so compatibility handling cannot become an unbounded pre-validation walk.
 - Added regression coverage for successful legacy migration and rejection of explicitly invalid order metadata.
+
+
+## Managed-to-learner curriculum publication flow — December 26, 2026
+
+- Connected the learner curriculum page to the locally managed curriculum registry instead of always reading only the static demo seed.
+- Added a learner-catalogue projection that exposes only rights-approved books and lessons marked approved with explicit source page ranges. Pending/restricted sources and unreviewed or untraceable lessons remain in administration and are not shown as published learning content.
+- Added selection of the education system/curriculum when multiple managed systems exist, with dependent grade/subject/book/unit/lesson selections reset when the parent changes.
+- Added an explicit empty publication state that directs administrators to review and approve content rather than presenting unapproved material as a finished lesson.
+- Added regression coverage for rights gates, lesson review gates, and source-page traceability.
+- This remains a same-browser local registry integration. It does not yet provide authenticated multi-user publishing, server-side authorization, or cross-device distribution.
