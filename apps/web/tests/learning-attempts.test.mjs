@@ -159,3 +159,19 @@ test("exports current, backup and recovery snapshots in a versioned archive", ()
   assert.equal(archive.backupSnapshot, null);
   assert.equal(typeof archive.exportedAt, "string");
 });
+
+
+test("does not overwrite a damaged log when its recovery copy cannot be preserved", () => {
+  store.appendLocalLearningAttempt(attempt({ attemptId: "first" }));
+  store.appendLocalLearningAttempt(attempt({ attemptId: "second", submittedAt: "2026-12-21T10:00:00.000Z" }));
+  const damaged = "{cannot-save-recovery";
+  window.localStorage.setItem("rander.learning-attempts.v1", damaged);
+  const originalSetItem = window.localStorage.setItem.bind(window.localStorage);
+  window.localStorage.setItem = (key, value) => {
+    if (key === "rander.learning-attempts.recovery.v1") throw new Error("quota");
+    originalSetItem(key, value);
+  };
+
+  assert.throws(() => store.restoreLocalLearningAttemptsFromBackupSafely(), /حماية البيانات الأصلية/);
+  assert.equal(window.localStorage.getItem("rander.learning-attempts.v1"), damaged);
+});
