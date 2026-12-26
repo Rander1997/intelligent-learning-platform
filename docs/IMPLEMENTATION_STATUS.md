@@ -991,3 +991,14 @@ Limits: font metrics vary by OS/browser; no proprietary Notability font assets a
 - Competitive findings and limitations: docs/INK_RENDERING_AND_PEN_QUALITY.md.
 
 Limits: browser digitizer latency, Apple Pencil pressure/tilt and palm rejection are outside this geometric renderer; the current canvas still redraws its annotation layer when React stroke state changes. Dedicated live-ink rendering and iPad Safari hardware testing remain necessary.
+
+### Dedicated live-ink rendering — 26 Dec 2026
+
+- Added a transparent live canvas above the committed annotation canvas.
+- Pointer movement now mutates an in-progress stroke ref and queues samples for requestAnimationFrame; it no longer triggers React state updates per movement.
+- Coalesced Pointer Events are consumed when supported, with defensive fallback; pointer-up samples are flushed before commit.
+- Historical strokes are redrawn on the persistent layer only when committed strokes/settings change, not on every pointer movement.
+- Live layer handles device-pixel-ratio sizing and replays the active stroke after resize.
+- Automated coverage added for coalesced-event fallback, coordinate mapping, invalid samples, incremental segments and tap dots.
+
+Limits: main-thread canvas remains; eraser preview is a cursor ring; committed smoothing can subtly differ from raw live ink; no pressure/tilt or hardware palm rejection. Real iPad/Pencil latency testing and measurements remain outstanding. See docs/INK_RENDERING_AND_PEN_QUALITY.md.
