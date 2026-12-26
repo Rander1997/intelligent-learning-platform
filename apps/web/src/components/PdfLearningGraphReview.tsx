@@ -140,7 +140,7 @@ export default function PdfLearningGraphReview({
   const dueActivityIds = useMemo(() => new Set(dueActivities.map((activity) => activity.id)), [dueActivities]);
   const dueTotal = useMemo(
     () => activityBank.filter((activity) => activity.status === "approved" && Date.parse(activity.dueAt) <= reviewClock).length,
-    [activityBank],
+    [activityBank, reviewClock],
   );
 
   const counts = useMemo(() => ({
