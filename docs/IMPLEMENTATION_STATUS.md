@@ -1043,3 +1043,15 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Added regression cases for cross-learner, cross-subject, cross-edition and versioned-versus-unversioned isolation.
 - Progress search now includes textbook edition as well as skill, subject, curriculum and status.
 - No test, typecheck, lint or build command was run. The new tests are committed but remain unexecuted.
+
+
+
+## Lesson-bound assessment source traceability — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-source-traceability.ts` to resolve every assessment criterion's source references against the exact lesson under assessment.
+- Stable lesson block IDs and source-document IDs cited by that lesson are accepted. Missing references and dangling references are reported explicitly; title-based or fuzzy matching is deliberately not used.
+- Added `canFinalizeAssessmentAgainstLesson`, which requires both the existing evidence-consistency finalization gate and successful lesson-source resolution.
+- Added `apps/web/tests/assessment-source-traceability.test.mjs` for valid block/source IDs, missing references, dangling references, and invalid input.
+- Added `docs/ASSESSMENT_TRACEABILITY_RESEARCH.md` with Canvas course-design guidance, 1EdTech QTI 3.0 interoperability principles, 2026 assessment research, and anecdotal user complaints about inconsistent navigation and cumbersome quiz workflows. Findings are directional, not prevalence estimates.
+- This is a pure validation capability and is not yet wired into a live student submission or persistent grading service. A valid source ID does not establish factual grading accuracy.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or Actions workflow was triggered.
