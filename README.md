@@ -150,3 +150,6 @@ OCR now requests Tesseract.js hOCR output and persists validated word-level page
 
 
 Selectable OCR word geometry is now exposed in the PDF reader: enable the word overlay on an OCR-indexed page, select a word at its detected page position, inspect direction/confidence, and copy it. Matching individual words are highlighted when a search query is entered. The overlay is capped at 5,000 rendered controls per page and yields to drawing/annotation tools to avoid intercepting pen input. See `docs/OCR_PRODUCT_RESEARCH_AND_FAILURE_MODES.md`.
+
+
+Personal PDF OCR now includes a conservative page-structure navigator derived from stored word geometry. It groups visual lines and provisional text regions for review without modifying the original PDF. It does not yet claim reliable table, column, equation or footnote reconstruction; see `docs/PERSONAL_PDF_STUDY_WORKSPACE.md` and `docs/OCR_PRODUCT_RESEARCH_AND_FAILURE_MODES.md`.
