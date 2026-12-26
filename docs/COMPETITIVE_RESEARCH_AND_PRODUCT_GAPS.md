@@ -1,0 +1,139 @@
+# Competitive Research and Product Gap Register
+
+**Research snapshot:** 26 December 2026  
+**Scope:** curriculum-grounded, multi-subject learning platform for Iraq first, designed for additional countries and curricula.  
+**Purpose:** translate documented strengths and recurring user complaints in established learning products into testable product requirements. This is a desk-research synthesis, not a claim that every complaint is universal.
+
+## Executive conclusion
+
+The opportunity is not to combine every feature of a classroom LMS, flashcard app, video library, PDF editor, and AI homework solver. The opportunity is to deliver a more trustworthy learning loop:
+
+**official curriculum → structured lesson → understandable teaching → active practice → useful feedback → retained mastery → targeted revision.**
+
+The platform should win on curriculum fidelity, explanation quality, teacher oversight, transparent progress, low-bandwidth access, and reliability—not on the number of AI buttons or the amount of time a student spends in the app.
+
+## Reference products and what to learn
+
+| Product / category | Strength worth learning from | Publicly documented weakness or user complaint | Product response |
+|---|---|---|---|
+| Khan Academy / structured learning | Short instructional sequences paired with practice; clear mastery-oriented progression | A 2025 UX study found that learners did not always notice or perceive adaptive features as useful; interactivity and intuitive quizzes mattered | Make adaptation visible and explain why a recommendation appears; let the learner see the skill being practiced and the next step |
+| Google Classroom / school workflow | Centralized materials, flexible access, organization | A 2025 study identified connectivity, data costs, technical difficulty, limited interaction, isolation, and workload concerns; App Store reviews also report mobile limitations, sync errors, and assignment overload | Low-data/offline modes, explicit submission confirmation, mobile-first workflows, workload prioritization, and a real question/feedback path |
+| Duolingo / language learning | Habit formation, approachable progression, immediate feedback | Research on user reviews identifies technical issues, lack of explanations, repetitive exercises, shallow depth, weak transfer to real-life use, and frustration with paid limits | Do not confuse streaks with learning; teach the reason behind an answer, vary question types, and test transfer/application |
+| Notability / Goodnotes / digital study tools | Responsive handwriting, flexible notes, page organization | Public user discussions describe sync/data-loss fears, slow rendering, lag, disappearing strokes, and regressions after updates | Treat autosave, recovery, export, and performance as core features; never ship a feature that risks silent loss of student work |
+| AI homework helpers / answer engines | Fast access to help and worked solutions | Recent review analyses identify wrong answers, mismatched photo questions, paywalls, and answers without sufficient explanation as recurring complaints | Source-grounded answers, confidence/uncertainty labels, step-by-step reasoning, and a refusal to invent textbook citations |
+
+### Evidence and limits
+
+1. A 2025 Frontiers study of Google Classroom at a resource-constrained university reported moderate satisfaction and highlighted connectivity/data costs, technical difficulty, limited interaction, isolation, and workload. It is context-specific, not a universal ranking: https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2025.1742339/full
+2. A 2025 study of adaptive learning interfaces across Khan Academy, Coursera, and Codecademy found that participants often did not notice adaptive features or did not perceive them as meaningfully adaptive; interactivity and intuitive quizzes were important themes: https://www.frontiersin.org/journals/computer-science/articles/10.3389/fcomp.2025.1672081/full
+3. A 2024 NLP-enhanced analysis of Duolingo reviews found positive value in enjoyable learning, alongside technical issues, lack of explanations, and frustrating features: https://www.tandfonline.com/doi/full/10.1080/10447318.2024.2427361
+4. A 2025 mixed-methods mobile language-learning study reported complaints about repetitive exercises, limited progression/depth, weak real-world transfer, and paid interruptions. Treat its percentages as that study's sample, not all app users: https://hrcak.srce.hr/file/497866
+5. A recent 2026 review sample of homework apps reported wrong answers, paywalls, photo-question mismatches, and insufficient explanations. Its dataset and classification method are specific to the publisher; use it as a complaint signal, not a definitive industry census: https://learn.askpoppy.ai/research/homework-app-reviews-2026/
+6. Public App Store reviews of Google Classroom describe mobile response limitations, sync errors, unclear task prioritization, and workload congestion: https://apps.apple.com/gb/app/google-classroom/id924620788?see-all=reviews
+7. Public Notability and Goodnotes user discussions describe lost notes, sync/rendering delays, lag, and update regressions. These are anecdotal reports and should trigger our own reliability testing, not be treated as measured prevalence: https://www.reddit.com/r/notabilityapp/comments/1o357au/whats_the_upsides_and_downsides_of_notability/ and https://www.reddit.com/r/GoodNotes/comments/1o8zy78
+
+## Product requirements derived from the evidence
+
+### P0 — trust, correctness, and data safety
+
+- Every curriculum-derived lesson block must retain book edition and page/region provenance.
+- Distinguish: faithful explanation of the official source, official excerpt, teacher-added note, and supplementary AI explanation.
+- Never fabricate a quotation, page number, formula, answer key, or curriculum fact.
+- If the source is missing, unreadable, contradictory, or low-confidence, show the limitation and route it to review.
+- Require human approval before a generated lesson is published as official platform content.
+- Use versioned lesson publication with rollback and visible change history.
+- Every student edit must have recoverable history; autosave must expose its state and failures.
+- Provide export and restore paths before multi-device sync is advertised.
+- No silent destructive migration, overwrite, or deletion of learning content.
+
+### P0 — curriculum and teaching quality
+
+- Model country, education system, grade, subject, language, academic year, book type, edition, unit, lesson, and source page as data.
+- Support all subjects, not just mathematics or English. Subject-specific pedagogy is selected by concept type.
+- Student Book is the primary conceptual source; its linked Activity Book supplies aligned exercises where available.
+- Teach the concept, not merely summarize it: prerequisites, clear explanation, worked example, misconception check, guided practice, independent practice, and recap.
+- Answers must include the method and the reason, with alternative explanation paths when the learner remains confused.
+- Assess understanding and transfer, not only recall or video completion.
+
+### P0 — equitable mobile and low-bandwidth access
+
+- Design for phone and tablet first, including narrow screens and touch interaction.
+- Provide text-first lesson delivery and downloadable approved lesson packages.
+- Make network-dependent actions explicit; preserve drafts during disconnection and retry safely.
+- Compress media, lazy-load nonessential assets, and let learners choose lower data modes.
+- Never make a learner lose progress because a connection dropped during an answer or upload.
+- Keep core study flows usable without continuous animation, video, or high-end hardware.
+
+### P1 — personalization that is understandable
+
+- Recommendations must name the skill, evidence, and reason for the next step.
+- Adapt the explanation style and practice difficulty based on observed errors, not opaque engagement scores.
+- Allow a learner or teacher to override a recommendation.
+- Use spaced revision and interleaved practice; avoid repetitive question templates.
+- Track confidence separately from correctness where appropriate.
+- Show mastery as provisional and evidence-based, not as a permanent label after one quiz.
+
+### P1 — healthy engagement and workload
+
+- Rewards should reinforce effort, persistence, and mastery—not compulsive daily opens.
+- No punitive hearts/energy system that blocks learning after mistakes.
+- Provide a calm task list with priorities, due dates, estimated effort, and a manageable daily plan.
+- Avoid excessive notifications and duplicate reminders.
+- Include a visible path to ask for help and receive useful feedback.
+
+### P1 — reliability and accessibility
+
+- Test on lower-powered Android devices and iPads, slow networks, interrupted sessions, and long lessons.
+- Use accessible contrast, keyboard/touch alternatives, scalable text, captions, readable math, and screen-reader labels.
+- Respect reduced-motion preferences.
+- Keep icons in one coherent SVG visual system; no emoji in the interface.
+- Measure crashes, data loss, save latency, page-render latency, OCR error rate, and failed submissions as first-class quality metrics.
+
+## Quality scorecard and release gates
+
+A feature is not complete because it renders. It is complete only when it is correct, safe, discoverable, usable, and recoverable.
+
+| Dimension | Release gate |
+|---|---|
+| Curriculum correctness | 100% of published curriculum-derived blocks have traceable source references and approved review state |
+| AI honesty | Unsupported claims are flagged; low-confidence output cannot silently publish |
+| Student learning | Pilot assessments show improvement in delayed recall and transfer, not just completion |
+| Recovery | Forced reload, browser crash simulation, and interrupted-network tests recover the last confirmed save |
+| Mobile usability | Core lesson and practice flows pass on narrow screens and touch-only devices |
+| Performance | No unbounded full-page rerender on pointer movement; establish and enforce device-based performance budgets |
+| Accessibility | Keyboard, screen reader, contrast, text scaling, and reduced-motion checks pass |
+| Privacy | Student work is private by default; collection, retention, export, and deletion are documented |
+| Affordability | Core learning path has no mandatory paid AI dependency; cost controls and graceful fallback exist |
+
+## Instrumentation to add before optimization
+
+Collect only what is needed, with appropriate consent and retention controls:
+
+- lesson block source coverage and reviewer correction rate;
+- OCR confidence and manual correction rate by language/subject;
+- question correctness, misconception category, and explanation usefulness;
+- delayed retention and transfer performance;
+- autosave success/failure and recovery success;
+- page/lesson load times on device/network classes;
+- offline completion and safe sync conflict rate;
+- learner-reported confusion and teacher-reported correction burden.
+
+Do not optimize time-on-app as the primary success metric.
+
+## Prioritized implementation sequence
+
+1. Freeze product boundaries and correct contradictory documentation.
+2. Build a source-grounded lesson contract and review/publish lifecycle.
+3. Build one complete end-to-end lesson from one approved textbook unit, including aligned Activity Book exercises.
+4. Add student practice, feedback, mastery evidence, and spaced revision.
+5. Add reliability, export/recovery, low-bandwidth, and accessibility tests.
+6. Pilot with teachers and students; measure learning and correction burden.
+7. Expand curriculum coverage and subjects only after the vertical slice passes quality gates.
+
+## Non-goals
+
+- Copying the full feature set of any competitor.
+- Using gamification to maximize compulsive engagement.
+- Publishing unreviewed AI output as authoritative curriculum.
+- Treating a PDF annotation canvas as the core teaching experience.
+- Making expensive 3D avatars or generated video a prerequisite for proving learning value.
