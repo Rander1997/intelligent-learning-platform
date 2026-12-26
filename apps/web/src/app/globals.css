@@ -616,3 +616,12 @@ a{color:inherit}
 .curriculum-pdf-mismatch{display:block;margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff6e8;color:#9a681c!important;line-height:1.6}
 @media(max-width:700px){.curriculum-registry-picker{margin-inline:10px}.curriculum-registry-selects{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.curriculum-registry-selects{grid-template-columns:1fr}}
+
+
+.workspace-recovery{margin:12px 10px;padding:12px;border:1px solid #e5b65c;border-radius:12px;background:#fffaf0;color:#5b4218;font-size:12px;line-height:1.7}
+.workspace-recovery>strong{display:block;font-size:13px;margin-bottom:6px}
+.workspace-recovery p{margin:4px 0 8px}
+.workspace-recovery-warning,.workspace-recovery-backup{display:grid;gap:7px}
+.workspace-recovery-warning{padding-bottom:10px;border-bottom:1px solid #ecd8b1;margin-bottom:10px}
+.workspace-recovery button{width:100%;border:1px solid #b47a1e;border-radius:8px;background:#8a5a12;color:#fff;padding:7px 9px;font:inherit;cursor:pointer}
+.workspace-recovery button.workspace-recovery-secondary{background:transparent;color:#6d4b1c;border-color:#d7bd91}
