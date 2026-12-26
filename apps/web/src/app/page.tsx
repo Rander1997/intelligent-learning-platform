@@ -102,6 +102,7 @@ export default function HomePage() {
   const [splitView, setSplitView] = useState(false);
   const isSplitView = Boolean(linkedPdf && splitView);
   const [pdfPageCount, setPdfPageCount] = useState(0);
+  const [splitPdfPage, setSplitPdfPage] = useState(1);
   const [pdfAspectRatio, setPdfAspectRatio] = useState("612 / 792");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -226,6 +227,7 @@ export default function HomePage() {
       const linked = documents.find((document) => document.linkedNotebookId === selected);
       setLinkedPdf(linked ? { id: linked.id, name: linked.name } : null);
       setPdfPageCount(linked?.pageCount ?? 0);
+      setSplitPdfPage((current) => Math.min(Math.max(1, current), linked?.pageCount ?? 1));
       setPage((currentPage) => linked ? Math.min(currentPage, linked.pageCount) : Math.min(currentPage, Math.max(1, notebooks.find((item) => item.id === selected)?.pageCount ?? 3)));
     }).catch(() => {
       if (!cancelled) setLinkedPdf(null);
@@ -804,6 +806,17 @@ export default function HomePage() {
     setShowCurriculumEditor(false);
     setSaveStatus("تم حفظ ارتباط الدفتر بالمنهج ومصدر الدرس.");
   };
+  const openCurriculumSource = () => {
+    const source = activeNotebook?.curriculumLink;
+    if (!linkedPdf || !source?.pdfPageStart) return;
+    if (source.pdfDocumentId && source.pdfDocumentId !== linkedPdf.id) {
+      setSaveStatus("ملف PDF المرتبط تغير. حدّث ارتباط الدرس لتحديد صفحات المصدر من الملف الحالي.");
+      return;
+    }
+    setSplitPdfPage(Math.min(Math.max(1, source.pdfPageStart), pdfPageCount || source.pdfPageStart));
+    setSplitView(true);
+    setSaveStatus("تم فتح صفحة مصدر الدرس بجانب دفتر الملاحظات.");
+  };
   const clearCurriculumLink = () => {
     if (!window.confirm("إزالة ارتباط هذا الدفتر بالمنهج؟ لن تُحذف الملاحظات أو الصفحات.")) return;
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, curriculumLink: undefined } : item));
@@ -1021,13 +1034,13 @@ export default function HomePage() {
         <div className="document-header">
           <div><div className="document-kicker">دفتر الدروس <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
           <div className="notebook-actions"><label className="notebook-folder-select"><span>المجلد</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">بدون مجلد</option>{allFolderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="إضافة الدفتر إلى المفضلة"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "في المفضلة" : "إضافة للمفضلة"}</button>
-            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => setSplitView((value) => !value)}><Icon name="library" size={15} /> {isSplitView ? "عرض صفحة الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
+            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => { setSplitPdfPage(page); setSplitView((value) => !value); }}><Icon name="library" size={15} /> {isSplitView ? "عرض صفحة الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
             <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "تعديل ارتباط المنهج" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
             <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
           </div>
         </div>
-        {showCurriculumEditor && activeNotebook && <CurriculumContextEditor value={activeNotebook.curriculumLink} defaultSubject={activeNotebook.subject} defaultGrade={activeNotebook.meta} onSave={saveCurriculumLink} onCancel={() => setShowCurriculumEditor(false)} />}
-        {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "منهج غير محدد"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "صف غير محدد"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>صفحات المصدر: {activeNotebook.curriculumLink.sourcePages}</span>}<button type="button" onClick={clearCurriculumLink} aria-label="إزالة ارتباط المنهج" title="إزالة الارتباط"><Icon name="x" size={14} /></button></div>}
+        {showCurriculumEditor && activeNotebook && <CurriculumContextEditor value={activeNotebook.curriculumLink} defaultSubject={activeNotebook.subject} defaultGrade={activeNotebook.meta} linkedPdf={linkedPdf ? { ...linkedPdf, pageCount: pdfPageCount } : undefined} onSave={saveCurriculumLink} onCancel={() => setShowCurriculumEditor(false)} />}
+        {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "منهج غير محدد"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "صف غير محدد"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>الصفحات المطبوعة: {activeNotebook.curriculumLink.sourcePages}</span>}{activeNotebook.curriculumLink.pdfPageStart && <span>صفحات PDF: {activeNotebook.curriculumLink.pdfPageStart}{activeNotebook.curriculumLink.pdfPageEnd && activeNotebook.curriculumLink.pdfPageEnd !== activeNotebook.curriculumLink.pdfPageStart ? `–${activeNotebook.curriculumLink.pdfPageEnd}` : ""}</span>}{linkedPdf && activeNotebook.curriculumLink.pdfPageStart && <button type="button" className="curriculum-source-open" onClick={openCurriculumSource}><Icon name="book-open" size={14} /> فتح مصدر الدرس</button>}<button type="button" onClick={clearCurriculumLink} aria-label="إزالة ارتباط المنهج" title="إزالة الارتباط"><Icon name="x" size={14} /></button></div>}
 
         <nav className="tool-ribbon" aria-label="أدوات تدوين الملاحظات">
           <div className="tool-group">
@@ -1149,8 +1162,8 @@ export default function HomePage() {
           </article>
           {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="الكتاب الدراسي">
             <header className="split-pane-header"><span><Icon name="book" size={16} /> الكتاب الدراسي</span><strong>{linkedPdf.name}</strong></header>
-            <div className="split-pdf-page" style={{ aspectRatio: pdfAspectRatio }}><LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} /></div>
-            <footer className="split-pane-footer">صفحة {page} من {pdfPageCount || "…"}</footer>
+            <div className="split-pdf-page" style={{ aspectRatio: pdfAspectRatio }}><LinkedPdfPage documentId={linkedPdf.id} pageNumber={splitPdfPage} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} /></div>
+            <footer className="split-pane-footer"><button type="button" onClick={() => setSplitPdfPage((value) => Math.max(1, value - 1))} disabled={splitPdfPage <= 1} aria-label="صفحة الكتاب السابقة"><Icon name="chevron-right" size={15} /></button><span>صفحة الكتاب {splitPdfPage} من {pdfPageCount || "…"}</span><button type="button" onClick={() => setSplitPdfPage((value) => Math.min(pdfPageCount, value + 1))} disabled={!pdfPageCount || splitPdfPage >= pdfPageCount} aria-label="صفحة الكتاب التالية"><Icon name="chevron-left" size={15} /></button></footer>
           </aside>}
           </div>
         </div>
