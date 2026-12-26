@@ -48,6 +48,7 @@ export function emptyCurriculumRegistry(): CurriculumRegistry {
 const MAX_COLLECTION_ITEMS = 5000;
 const MAX_TOTAL_ITEMS = 50_000;
 const MAX_SOURCE_PAGE = 1_000_000;
+const MAX_REGISTRY_JSON_CHARS = 2_000_000;
 function isText(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
 function isBoundedText(value: unknown, maxLength: number): value is string {
   return isText(value) && value.length <= maxLength && value === value.trim();
@@ -112,7 +113,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
   };
 
   const systems = value.systems;
-  const booksBySubject: Array<{ subjectPath: string; books: Record<string, unknown>[] }> = [];
+  const booksBySubject: Array<{ subjectPath: string; books: unknown[] }> = [];
   validateOrdered(systems, "$.systems", (system, systemPath) => {
     if (!/^[A-Z]{2}$/.test(String(system.countryCode ?? ""))) issue(issues, "invalid-country-code", systemPath + ".countryCode", "رمز الدولة يجب أن يتكون من حرفين لاتينيين كبيرين.");
     for (const field of ["countryName", "title", "language"]) {
@@ -129,7 +130,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
           issue(issues, "invalid-capabilities", subjectPath + ".capabilities", "قدرات المادة يجب أن تكون نصوصاً فريدة غير فارغة.");
         }
         if (!Array.isArray(subject.books)) { issue(issues, "invalid-books", subjectPath + ".books", "قائمة الكتب يجب أن تكون مصفوفة."); return; }
-        booksBySubject.push({ subjectPath, books: subject.books.slice(0, MAX_COLLECTION_ITEMS).filter(isRecord) });
+        booksBySubject.push({ subjectPath, books: subject.books.slice(0, Math.min(MAX_COLLECTION_ITEMS, Math.max(0, MAX_TOTAL_ITEMS - visitedItems))) });
         validateOrdered(subject.books, subjectPath + ".books", (book, bookPath) => {
           if (!["student", "activity", "workbook", "reference"].includes(String(book.role))) issue(issues, "invalid-book-role", bookPath + ".role", "نوع الكتاب غير معروف.");
           if (!isBoundedText(book.editionLabel, 100)) issue(issues, "missing-edition", bookPath + ".editionLabel", "بيانات الطبعة مطلوبة ويجب ألا تتجاوز 100 حرف.");
@@ -164,8 +165,11 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
   });
 
   for (const { subjectPath, books } of booksBySubject) {
-    const byId = new Map(books.filter((book) => isText(book.id)).map((book) => [String(book.id), book]));
-    books.forEach((book, index) => {
+    const validBooks = books.filter(isRecord);
+    const byId = new Map(validBooks.filter((book) => isText(book.id)).map((book) => [String(book.id), book]));
+    books.forEach((candidate, index) => {
+      if (!isRecord(candidate)) return;
+      const book = candidate;
       if (book.linkedBookId === undefined) return;
       const linkPath = `${subjectPath}.books[${index}].linkedBookId`;
       if (!isBoundedText(book.linkedBookId, 200) || book.linkedBookId === book.id) {
@@ -191,6 +195,10 @@ export function loadCurriculumRegistry(): CurriculumRegistry {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyCurriculumRegistry();
+    if (raw.length > MAX_REGISTRY_JSON_CHARS) {
+      try { if (!window.localStorage.getItem(RECOVERY_KEY)) window.localStorage.setItem(RECOVERY_KEY, raw); } catch { /* Keep the original registry untouched when recovery storage is full. */ }
+      return emptyCurriculumRegistry();
+    }
     let parsed: unknown;
     try { parsed = JSON.parse(raw); }
     catch {
@@ -219,10 +227,17 @@ export function clearCurriculumRegistryRecovery(): void {
 export function saveCurriculumRegistry(registry: CurriculumRegistry): void {
   if (!validateCurriculumRegistry(registry)) throw new Error("بيانات فهرس المناهج غير مكتملة أو غير صالحة.");
   const next = { ...registry, updatedAt: new Date().toISOString() };
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const serialized = JSON.stringify(next);
+  if (serialized.length > MAX_REGISTRY_JSON_CHARS) {
+    throw new Error("حجم فهرس المناهج أكبر من الحد الآمن للحفظ المحلي. قسّم الفهرس إلى مناهج أو ملفات أصغر.");
+  }
+  window.localStorage.setItem(STORAGE_KEY, serialized);
 }
 
 export function parseCurriculumRegistryImport(raw: string): CurriculumRegistry {
+  if (raw.length > MAX_REGISTRY_JSON_CHARS) {
+    throw new Error("ملف فهرس المناهج أكبر من الحد الآمن للاستيراد. قسّم الملف إلى أجزاء أصغر.");
+  }
   const parsed: unknown = JSON.parse(raw);
   if (!validateCurriculumRegistry(parsed)) {
     const errors = inspectCurriculumRegistry(parsed).filter((item) => item.severity === "error");
