@@ -162,7 +162,8 @@ export function approveLesson(
     throw new Error("بيانات اعتماد المعلم أو بنية الدرس غير صالحة.");
   }
   const blocking = inspectLessonQuality(reviewedLesson).filter((issue) =>
-    issue.code === "no-objectives" || issue.code === "no-content" || issue.code === "uncited-content",
+    issue.code === "no-objectives" || issue.code === "no-content" || issue.code === "uncited-content" ||
+    issue.code === "low-source-confidence" || issue.code === "unknown-source-confidence",
   );
   if (blocking.length) {
     throw new Error("تعذر اعتماد الدرس: " + blocking.map((issue) => issue.message).join(" "));
