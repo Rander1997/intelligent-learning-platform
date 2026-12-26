@@ -3,12 +3,30 @@
  * deadline enforcement and immutable final submission.
  * Persist returned state and command receipts atomically on a trusted server.
  */
-import { inspectAssessmentAttemptSnapshot, type AssessmentAttemptSnapshot } from "./assessment-attempt-snapshot";
+type RuntimeQuestion = object & { id: string; version: number; scoring: unknown };
+type RuntimeSnapshot = {
+  schemaVersion: "rander-assessment-attempt/1.0";
+  attemptId: string;
+  createdAt: string;
+  requestedCount: number;
+  integrityDigest: string;
+  items: Array<{ order: number; questionId: string; questionVersion: number; objectiveId: string; question: RuntimeQuestion }>;
+};
+function validSnapshotShape(value: unknown): value is RuntimeSnapshot {
+  if (!record(value) || value.schemaVersion !== "rander-assessment-attempt/1.0" ||
+      !text(value.attemptId) || !utc(value.createdAt) || !Number.isInteger(value.requestedCount) ||
+      (value.requestedCount as number) < 1 || !text(value.integrityDigest) ||
+      !Array.isArray(value.items) || value.items.length !== value.requestedCount) return false;
+  return value.items.every((item, index) => record(item) && item.order === index + 1 &&
+    text(item.questionId) && Number.isInteger(item.questionVersion) && text(item.objectiveId) &&
+    record(item.question) && item.question.id === item.questionId &&
+    item.question.version === item.questionVersion && "scoring" in item.question);
+}
 
 export type AttemptJsonValue = null | boolean | number | string | AttemptJsonValue[] | { [key: string]: AttemptJsonValue };
 export type AssessmentAttemptAnswer = { value: AttemptJsonValue; revision: number; updatedAt: string; mutationId: string };
 export type AssessmentAttemptRuntime = {
-  schemaVersion: "rander-assessment-runtime/1.0"; attemptId: string; snapshot: AssessmentAttemptSnapshot;
+  schemaVersion: "rander-assessment-runtime/1.0"; attemptId: string; snapshot: RuntimeSnapshot;
   status: "in-progress" | "submitted" | "expired"; startedAt: string; expiresAt: string | null;
   revision: number; answers: Record<string, AssessmentAttemptAnswer>; commandReceipts: Record<string, string>;
   submittedAt: string | null; submissionId: string | null; finalAnswerDigest: string | null;
@@ -47,15 +65,14 @@ const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const err = (code: string, message: string): RuntimeIssue => ({ code, message });
 
 export function createAssessmentAttemptRuntime(input: {
-  snapshot: AssessmentAttemptSnapshot; startedAt: string; expiresAt?: string | null;
+  snapshot: RuntimeSnapshot; startedAt: string; expiresAt?: string | null;
 }): { ok: true; runtime: AssessmentAttemptRuntime } | { ok: false; issues: RuntimeIssue[] } {
   if (!input || !utc(input.startedAt) ||
       (input.expiresAt !== undefined && input.expiresAt !== null &&
         (!utc(input.expiresAt) || Date.parse(input.expiresAt) <= Date.parse(input.startedAt)))) {
     return { ok: false, issues: [err("invalid-timestamp", "وقت بدء المحاولة أو انتهائها غير صالح.")] };
   }
-  if (inspectAssessmentAttemptSnapshot(input.snapshot).length ||
-      Date.parse(input.startedAt) < Date.parse(input.snapshot.createdAt)) {
+  if (!validSnapshotShape(input.snapshot) || Date.parse(input.startedAt) < Date.parse(input.snapshot.createdAt)) {
     return { ok: false, issues: [err("invalid-snapshot", "نسخة الاختبار غير صالحة أو أُنشئت بعد وقت بدء المحاولة.")] };
   }
   return { ok: true, runtime: {
@@ -78,7 +95,7 @@ export function inspectAssessmentAttemptRuntime(v: unknown): RuntimeIssue[] {
     return [err("invalid-runtime", "بنية حالة المحاولة غير صالحة.")];
   }
   const state = v as unknown as AssessmentAttemptRuntime;
-  if (state.attemptId !== state.snapshot?.attemptId || inspectAssessmentAttemptSnapshot(state.snapshot).length) {
+  if (state.attemptId !== state.snapshot?.attemptId || !validSnapshotShape(state.snapshot)) {
     return [err("invalid-snapshot", "نسخة الاختبار المثبتة داخل المحاولة غير صالحة.")];
   }
   const ids = new Set(state.snapshot.items.map((i) => i.questionId));
@@ -189,7 +206,7 @@ export function projectLearnerAttemptView(state: AssessmentAttemptRuntime): Lear
     startedAt: state.startedAt, expiresAt: state.expiresAt,
     answers: Object.fromEntries(Object.entries(state.answers).map(([id, answer]) => [id, copy(answer.value)])),
     questions: state.snapshot.items.map((item) => {
-      const { scoring: _scoring, ...question } = copy(item.question);
+      const { scoring: _scoring, ...question } = copy(item.question) as Record<string, unknown>;
       return { order: item.order, questionId: item.questionId, objectiveId: item.objectiveId, questionVersion: item.questionVersion, question };
     }),
   };
