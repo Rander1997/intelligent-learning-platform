@@ -111,3 +111,5 @@ See [Exercise Runtime and Safe Grading](docs/EXERCISE_RUNTIME_AND_SAFE_GRADING.m
 ## Learner progress and mastery
 
 See [Learner Progress and Mastery](docs/LEARNER_PROGRESS_AND_MASTERY.md). The dashboard now reads validated local attempt records and distinguishes independent mastery, assisted success, review-needed skills, and due review. It explicitly labels device-local storage and preserves recovery warnings.
+
+Notebook typography and formatting rules are documented in [NOTEBOOK_TYPOGRAPHY_STANDARD.md](docs/NOTEBOOK_TYPOGRAPHY_STANDARD.md), including stable presets, custom line spacing, backward compatibility and rendering limitations.
