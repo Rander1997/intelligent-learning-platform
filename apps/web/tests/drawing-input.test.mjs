@@ -89,3 +89,11 @@ test("eraser preview composites committed ink then cuts the full active path", (
   assert.ok(calls.some((call) => call[0] === "line" && call[1] === 8 && call[2] === 9));
   assert.ok(calls.some((call) => call[0] === "dash" && call[1][0] === 3));
 });
+
+
+test("touch policy can reject finger contacts without blocking pen or mouse", () => {
+  assert.equal(input.shouldAcceptDrawingPointer("touch", true), false);
+  assert.equal(input.shouldAcceptDrawingPointer("pen", true), true);
+  assert.equal(input.shouldAcceptDrawingPointer("mouse", true), true);
+  assert.equal(input.shouldAcceptDrawingPointer("touch", false), true);
+});
