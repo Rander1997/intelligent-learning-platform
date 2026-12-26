@@ -5,7 +5,7 @@ import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 const strokes = await loadTypeScriptModule(new URL("../src/lib/stroke-processing.ts", import.meta.url));
 
 test("stroke smoothing preserves endpoints and the original input", () => {
-  const source = [{ x: 0, y: 0 }, { x: 5, y: 2 }, { x: 10, y: -1 }, { x: 15, y: 0 }];
+  const source = [{ x: 0, y: 0 }, { x: 5, y: 1 }, { x: 10, y: 0 }, { x: 15, y: 1 }];
   const snapshot = structuredClone(source);
   const result = strokes.prepareStrokePoints(source, 0.5);
   assert.deepEqual(result[0], source[0]);
