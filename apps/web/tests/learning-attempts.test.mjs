@@ -1,9 +1,24 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Buffer } from "node:buffer";
+import ts from "typescript";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const engine = await loadTypeScriptModule(new URL("../src/lib/learning-attempts.ts", import.meta.url));
-const store = await loadTypeScriptModule(new URL("../src/lib/local-learning-attempt-store.ts", import.meta.url));
+const attemptSource = await readFile(new URL("../src/lib/learning-attempts.ts", import.meta.url), "utf8");
+const attemptOutput = ts.transpileModule(attemptSource, {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const attemptModuleUrl = "data:text/javascript;base64," + Buffer.from(attemptOutput).toString("base64");
+const storeSource = await readFile(new URL("../src/lib/local-learning-attempt-store.ts", import.meta.url), "utf8");
+const storeOutput = ts.transpileModule(storeSource.replace(
+  'from "./learning-attempts"',
+  'from "' + attemptModuleUrl + '"',
+), {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const store = await import("data:text/javascript;base64," + Buffer.from(storeOutput).toString("base64"));
 
 class MemoryStorage {
   values = new Map();
