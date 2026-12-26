@@ -232,3 +232,69 @@
   outline: 2px solid var(--reader-accent, #315de8);
   outline-offset: 2px;
 }
+
+
+/* Evidence-first PDF page inspection */
+.pdf-study-analysis {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--border, #dce2ec);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  color: var(--foreground, #202637);
+}
+.pdf-study-analysis-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pdf-study-analysis-heading > div { display: grid; gap: 4px; }
+.pdf-study-analysis-heading small,
+.pdf-study-analysis-meta,
+.pdf-study-analysis-result li small {
+  color: var(--muted, #687386);
+  font-size: .82rem;
+}
+.pdf-study-analysis-heading button {
+  border: 1px solid var(--border, #dce2ec);
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pdf-study-analysis-heading button:disabled { opacity: .55; cursor: not-allowed; }
+.pdf-study-analysis-result { margin-top: 12px; border-top: 1px solid var(--border, #e5e9f0); padding-top: 12px; }
+.pdf-study-analysis-meta { display: flex; flex-wrap: wrap; gap: 12px; }
+.pdf-study-quality { margin: 9px 0; color: #16734d; font-size: .9rem; }
+.pdf-study-quality.warning { color: #a15b12; }
+.pdf-study-warnings { margin: 8px 0; padding-inline-start: 22px; color: #a15b12; font-size: .88rem; }
+.pdf-study-analysis-result h4 { margin: 14px 0 7px; font-size: .92rem; }
+.pdf-study-analysis-result ol,
+.pdf-study-analysis-result ul { display: grid; gap: 8px; padding-inline-start: 22px; }
+.pdf-study-analysis-result li button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.pdf-study-analysis-result li small { display: block; margin-top: 4px; }
+.pdf-study-disclaimer {
+  margin: 12px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--border, #e5e9f0);
+  color: var(--muted, #687386);
+  font-size: .82rem;
+  line-height: 1.7;
+}
+@media (max-width: 640px) {
+  .pdf-study-analysis { padding: 11px; }
+  .pdf-study-analysis-heading { align-items: stretch; }
+  .pdf-study-analysis-heading button { width: 100%; }
+}
