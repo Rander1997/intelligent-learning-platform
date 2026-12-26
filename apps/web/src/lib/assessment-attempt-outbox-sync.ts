@@ -1,0 +1,99 @@
+import type {
+  AssessmentAttemptOutbox,
+  AssessmentOutboxEntry,
+} from "./assessment-attempt-outbox";
+
+export type AssessmentOutboxServerReceipt =
+  | {
+      outcome: "applied" | "already-applied";
+      attemptId: string;
+      commandId: string;
+      acknowledgedRevision: number;
+      serverAt: string;
+    }
+  | {
+      outcome: "conflict" | "rejected";
+      attemptId: string;
+      commandId: string;
+      reason: string;
+    };
+
+export type AssessmentOutboxFlushResult = {
+  status: "empty" | "flushed" | "blocked" | "network-error" | "invalid-receipt" | "limit-reached";
+  acknowledged: number;
+  remaining: number;
+  stoppedAtCommandId: string | null;
+};
+
+/**
+ * Sequential transport adapter. The caller supplies the authenticated HTTP
+ * transport; this module never invents an endpoint or trusts a client-side
+ * acknowledgement without validating its identity, revision and server time.
+ */
+export async function flushAssessmentAttemptOutbox(input: {
+  outbox: AssessmentAttemptOutbox;
+  attemptId: string;
+  send: (entry: AssessmentOutboxEntry) => Promise<AssessmentOutboxServerReceipt>;
+  maxCommands?: number;
+}): Promise<AssessmentOutboxFlushResult> {
+  const max = input.maxCommands ?? 20;
+  if (!input || !input.outbox || typeof input.attemptId !== "string" || !input.attemptId.trim() ||
+      typeof input.send !== "function" || !Number.isSafeInteger(max) || max < 1 || max > 100) {
+    throw new Error("إعدادات مزامنة المحاولة غير صالحة.");
+  }
+  let acknowledged = 0;
+  for (let count = 0; count < max; count += 1) {
+    const entry = await input.outbox.next(input.attemptId);
+    if (!entry) {
+      const state = await input.outbox.snapshot(input.attemptId);
+      return {
+        status: state.entries.length ? "blocked" : acknowledged ? "flushed" : "empty",
+        acknowledged,
+        remaining: state.entries.length,
+        stoppedAtCommandId: state.entries.find((item) => item.status !== "pending")?.commandId ?? null,
+      };
+    }
+    let receipt: AssessmentOutboxServerReceipt;
+    try {
+      receipt = await input.send(entry);
+    } catch (error) {
+      await input.outbox.markRetry(input.attemptId, entry.commandId,
+        error instanceof Error ? error.message : "Network request failed.");
+      const state = await input.outbox.snapshot(input.attemptId);
+      return { status: "network-error", acknowledged, remaining: state.entries.length,
+        stoppedAtCommandId: entry.commandId };
+    }
+    if (!receipt || receipt.attemptId !== entry.attemptId || receipt.commandId !== entry.commandId) {
+      await input.outbox.markRetry(input.attemptId, entry.commandId, "Server receipt identity could not be verified.");
+      const state = await input.outbox.snapshot(input.attemptId);
+      return { status: "invalid-receipt", acknowledged, remaining: state.entries.length,
+        stoppedAtCommandId: entry.commandId };
+    }
+    if (receipt.outcome === "conflict" || receipt.outcome === "rejected") {
+      await input.outbox.markConflict(input.attemptId, entry.commandId, receipt.reason);
+      const state = await input.outbox.snapshot(input.attemptId);
+      return { status: "blocked", acknowledged, remaining: state.entries.length,
+        stoppedAtCommandId: entry.commandId };
+    }
+    if ((receipt.outcome !== "applied" && receipt.outcome !== "already-applied") ||
+        !Number.isSafeInteger(receipt.acknowledgedRevision) ||
+        receipt.acknowledgedRevision !== entry.expectedRevision + 1 ||
+        !isCanonicalUtc(receipt.serverAt)) {
+      await input.outbox.markRetry(input.attemptId, entry.commandId, "Server receipt revision or timestamp is invalid.");
+      const state = await input.outbox.snapshot(input.attemptId);
+      return { status: "invalid-receipt", acknowledged, remaining: state.entries.length,
+        stoppedAtCommandId: entry.commandId };
+    }
+    // A false result means another tab already removed this same acknowledged
+    // command after validating its own server receipt.
+    await input.outbox.acknowledge(input.attemptId, entry.commandId, receipt.acknowledgedRevision);
+    acknowledged += 1;
+  }
+  const state = await input.outbox.snapshot(input.attemptId);
+  return { status: state.entries.length ? "limit-reached" : "flushed", acknowledged,
+    remaining: state.entries.length, stoppedAtCommandId: state.entries[0]?.commandId ?? null };
+}
+function isCanonicalUtc(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
+  try { return new Date(value).toISOString() === value; } catch { return false; }
+}
