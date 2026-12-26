@@ -268,3 +268,87 @@ export function buildLessonDraft(studentInput: unknown, activityInput?: unknown)
     ],
   };
 }
+
+
+export type DraftQualityIssue = {
+  code: "no-exercises" | "low-ocr-confidence" | "manual-review" | "empty-page-gap";
+  severity: "info" | "warning";
+  message: string;
+  pageNumber?: number;
+};
+
+/** Structural integrity check for data restored from storage or imported as JSON. */
+export function validateGeneratedLessonDraft(value: unknown): value is GeneratedLessonDraft {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const draft = value as Partial<GeneratedLessonDraft>;
+  if (draft.schemaVersion !== "lesson-draft/1.0" || draft.status !== "draft-needs-teacher-review" ||
+      !draft.metadata || typeof draft.metadata !== "object" ||
+      typeof draft.metadata.title !== "string" || typeof draft.metadata.studentBook !== "string" ||
+      !Array.isArray(draft.sections) || !Array.isArray(draft.exercises) ||
+      !Array.isArray(draft.exerciseItems) || !Array.isArray(draft.exerciseAlignment) ||
+      !draft.method || draft.method.mode !== "source-grounded-extraction" ||
+      !Array.isArray(draft.reviewChecklist)) return false;
+
+  const allBlocks = [...draft.sections, ...draft.exercises];
+  const blockIds = new Set<string>();
+  for (const block of allBlocks) {
+    if (!block || typeof block.id !== "string" || !block.id.trim() ||
+        blockIds.has(block.id) || typeof block.heading !== "string" ||
+        typeof block.sourceText !== "string" || !block.sourceText.trim() ||
+        !Array.isArray(block.citations) || !block.citations.length) return false;
+    blockIds.add(block.id);
+    for (const citation of block.citations) {
+      if (!citation || typeof citation.bookTitle !== "string" ||
+          !BOOK_ROLES.includes(citation.bookRole) ||
+          !Number.isSafeInteger(citation.pageNumber) || citation.pageNumber < 1 ||
+          (citation.ocrConfidence !== undefined &&
+            (!Number.isFinite(citation.ocrConfidence) || citation.ocrConfidence < 0 || citation.ocrConfidence > 1))) return false;
+    }
+  }
+  const itemIds = new Set<string>();
+  for (const item of draft.exerciseItems) {
+    if (!item || typeof item.id !== "string" || itemIds.has(item.id) ||
+        !blockIds.has(item.parentBlockId) || typeof item.text !== "string" ||
+        !item.text.trim() || !["numbered-line", "whole-page"].includes(item.segmentation) ||
+        !Array.isArray(item.citations) || !item.citations.length) return false;
+    itemIds.add(item.id);
+  }
+  for (const alignment of draft.exerciseAlignment) {
+    if (!alignment || !itemIds.has(alignment.exerciseId) ||
+        !["suggested", "unmatched"].includes(alignment.status) ||
+        !Number.isFinite(alignment.confidence) || alignment.confidence < 0 || alignment.confidence > 100 ||
+        !Array.isArray(alignment.matchedSectionIds) ||
+        !alignment.matchedSectionIds.every((id) => draft.sections!.some((section) => section.id === id)) ||
+        !Array.isArray(alignment.exerciseCitations) || !Array.isArray(alignment.matchedCitations)) return false;
+  }
+  return draft.exerciseAlignment.length === draft.exerciseItems.length;
+}
+
+/** Editorial signals only; these never imply that OCR or textbook meaning is correct. */
+export function inspectDraftQuality(draft: GeneratedLessonDraft): DraftQualityIssue[] {
+  const issues: DraftQualityIssue[] = [];
+  if (!draft.exercises.length) {
+    issues.push({ code: "no-exercises", severity: "info", message: "لم يُرفق كتاب نشاط؛ لا توجد تمارين مرتبطة بالمصدر." });
+  }
+  for (const section of [...draft.sections, ...draft.exercises]) {
+    for (const citation of section.citations) {
+      if (citation.extractionMethod === "ocr" && citation.ocrConfidence !== undefined && citation.ocrConfidence < 0.7) {
+        issues.push({
+          code: "low-ocr-confidence",
+          severity: "warning",
+          pageNumber: citation.pageNumber,
+          message: `ثقة OCR منخفضة في الصفحة ${citation.pageNumber}؛ راجع النص مقابل صورة الصفحة.`,
+        });
+      }
+      if (citation.extractionMethod === "empty") {
+        issues.push({
+          code: "manual-review",
+          severity: "warning",
+          pageNumber: citation.pageNumber,
+          message: `طريقة استخراج الصفحة ${citation.pageNumber} غير محددة؛ تحقق من المصدر الأصلي.`,
+        });
+      }
+    }
+  }
+  return issues;
+}
