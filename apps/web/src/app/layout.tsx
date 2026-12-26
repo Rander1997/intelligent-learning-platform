@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import NetworkStatusBanner from "../components/NetworkStatusBanner";
 
 export const metadata: Metadata = {
   title: { default: "راندَر | منصة التعلّم الذكي", template: "%s | راندَر" },
@@ -16,7 +17,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl">
-      <body>{children}</body>
+      <body><NetworkStatusBanner />{children}</body>
     </html>
   );
 }
