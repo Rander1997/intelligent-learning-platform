@@ -65,10 +65,15 @@ function isRecord(value: unknown): value is Record<string, unknown> { return Boo
  */
 function normalizeMissingOrderFields(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value.systems)) return value;
-  const normalizeOrdered = (entries: unknown[]) => entries.forEach((entry, index) => {
-    if (!isRecord(entry)) return;
-    if (entry.order === undefined) entry.order = index + 1;
-  });
+  let visited = 0;
+  const normalizeOrdered = (entries: unknown[]) => {
+    const remaining = Math.max(0, MAX_TOTAL_ITEMS - visited);
+    entries.slice(0, Math.min(MAX_COLLECTION_ITEMS, remaining)).forEach((entry, index) => {
+      visited++;
+      if (!isRecord(entry)) return;
+      if (entry.order === undefined) entry.order = index + 1;
+    });
+  };
   normalizeOrdered(value.systems);
   for (const system of value.systems) {
     if (!isRecord(system) || !Array.isArray(system.grades)) continue;
