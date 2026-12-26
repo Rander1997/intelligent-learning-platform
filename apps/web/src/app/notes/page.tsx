@@ -65,7 +65,7 @@ export default function NotesHomePage() {
 
           <div className={styles.sectionHeading}>
             <h2>دفاتر المواد</h2>
-            <span className={styles.resultCount}>{subjects.length.toLocaleString("ar")} دفتر</span>
+            <span className={styles.resultCount} role="status" aria-live="polite">{subjects.length.toLocaleString("ar")} دفتر</span>
           </div>
 
           {subjects.length > 0 ? (
