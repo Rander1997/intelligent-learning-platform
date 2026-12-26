@@ -153,3 +153,8 @@ Selectable OCR word geometry is now exposed in the PDF reader: enable the word o
 
 
 Personal PDF OCR now includes a conservative page-structure navigator derived from stored word geometry. It groups visual lines and provisional text regions for review without modifying the original PDF. It does not yet claim reliable table, column, equation or footnote reconstruction; see `docs/PERSONAL_PDF_STUDY_WORKSPACE.md` and `docs/OCR_PRODUCT_RESEARCH_AND_FAILURE_MODES.md`.
+
+
+## Network-aware experience
+
+The global app shell now displays an accessible offline notice based on the browser's online/offline hint. It does not claim backend availability or cloud synchronization. See [Network-aware learner experience](docs/NETWORK_AWARE_UX.md) for limitations and acceptance criteria for future reliable uploads and synchronization.
