@@ -104,3 +104,27 @@ test("tentative diagnoses may ask a clarifying question but cannot trigger remed
   });
   assert.equal(diagnosis.canAutoAssignIntervention(clarification), true);
 });
+
+test("keeps the diagnosis contract open to non-mathematics subjects", () => {
+  const cases = [
+    { subjectId: "english", skillId: "past-simple-irregular-verbs", primaryCategory: "language" },
+    { subjectId: "physics", skillId: "force-units", primaryCategory: "units" },
+    { subjectId: "biology", skillId: "photosynthesis", primaryCategory: "conceptual" },
+    { subjectId: "history", skillId: "source-evidence", primaryCategory: "reading" },
+    { subjectId: "geography", skillId: "map-scale", primaryCategory: "representation" },
+    { subjectId: "chemistry", skillId: "balancing-equations", primaryCategory: "procedural" },
+  ];
+  for (const item of cases) {
+    const value = caseOf({
+      ...item,
+      explanation: "A subject-engine supplied diagnosis linked to the observed work.",
+      intervention: {
+        ...caseOf().intervention,
+        kind: "clarifying-question",
+        learningTarget: "Check the specific skill with a fresh prompt.",
+      },
+    });
+    assert.equal(diagnosis.validateLearnerErrorDiagnosis(value), true, item.subjectId);
+    assert.deepEqual(diagnosis.inspectLearnerErrorDiagnosis(value), [], item.subjectId);
+  }
+});
