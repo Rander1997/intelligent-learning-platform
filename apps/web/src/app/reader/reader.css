@@ -362,6 +362,7 @@
 .pdf-ocr-word-toolbar small{color:var(--muted,#687386)}
 .pdf-ocr-word-selected{padding:4px 9px;border-radius:6px;background:var(--accent-soft,#edf2ff);font-weight:650}
 .pdf-ocr-word-layer{position:absolute;inset:0;z-index:2;pointer-events:none;line-height:normal}
+.pdf-object-layer{z-index:3}
 .pdf-ocr-word-box{position:absolute;display:flex;align-items:center;justify-content:center;min-width:2px;min-height:2px;margin:0;padding:0;border:1px solid transparent;border-radius:2px;background:transparent;color:transparent;pointer-events:auto;cursor:text;overflow:hidden}
 .pdf-ocr-word-box:hover{border-color:#315de8;background:#315de822;color:#17264b}
 .pdf-ocr-word-box.selected{border:2px solid #2457d6;background:#315de83d;color:#17264b;z-index:3}
