@@ -128,3 +128,49 @@ export function getLinkedBook(book: TextbookRecord, subjects: CurriculumSubject[
   if (!book.linkedBookId) return undefined;
   return subjects.flatMap((subject) => subject.books).find((candidate) => candidate.id === book.linkedBookId);
 }
+
+/**
+ * Build the learner-facing catalogue from the managed registry.
+ * Only rights-approved books and lessons with approved review + source pages
+ * are exposed. Pending editorial content remains visible to administrators only.
+ */
+export function toPublishedCurriculumCatalog(registry: import("./curriculum-registry").CurriculumRegistry): EducationSystem[] {
+  return registry.systems.map((system) => ({
+    id: system.id,
+    countryCode: system.countryCode,
+    countryName: system.countryName,
+    title: system.title,
+    language: system.language,
+    grades: system.grades.map((grade) => ({
+      id: grade.id,
+      title: grade.title,
+      subjects: grade.subjects.map((subject) => ({
+        id: subject.id,
+        title: subject.title,
+        domain: subject.domain,
+        capabilities: subject.capabilities,
+        books: subject.books
+          .filter((book) => book.rightsStatus === "approved")
+          .map((book) => ({
+            id: book.id,
+            title: book.title,
+            role: book.role,
+            linkedBookId: book.linkedBookId,
+            editionLabel: book.editionLabel,
+            language: book.language,
+            rightsStatus: book.rightsStatus,
+            units: book.units.map((unit) => ({
+              id: unit.id,
+              title: unit.title,
+              order: unit.order,
+              lessons: unit.lessons
+                .filter((lesson) => lesson.reviewStatus === "approved" &&
+                  lesson.sourceStartPage !== undefined && lesson.sourceEndPage !== undefined)
+                .map(({ id, title, order }) => ({ id, title, order })),
+            })).filter((unit) => unit.lessons.length > 0),
+          }))
+          .filter((book) => book.units.length > 0),
+      })).filter((subject) => subject.books.length > 0),
+    })).filter((grade) => grade.subjects.length > 0),
+  })).filter((system) => system.grades.length > 0);
+}
