@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/icon";
-import { curriculumCatalog, getLinkedBook } from "@/lib/curriculum";
+import { curriculumCatalog, getLinkedBook, toPublishedCurriculumCatalog } from "@/lib/curriculum";
+import { loadCurriculumRegistry } from "@/lib/curriculum-registry";
 import "./catalog.css";
 
 const steps = [
@@ -16,8 +17,11 @@ const steps = [
 ];
 
 export default function CurriculumPage() {
-  const system = curriculumCatalog[0];
-  const [gradeId, setGradeId] = useState(system.grades[0]?.id ?? "");
+  const [catalog, setCatalog] = useState(curriculumCatalog);
+  const [managedRegistryLoaded, setManagedRegistryLoaded] = useState(false);
+  const [systemId, setSystemId] = useState(curriculumCatalog[0]?.id ?? "");
+  const system = catalog.find((item) => item.id === systemId) ?? catalog[0];
+  const [gradeId, setGradeId] = useState(system?.grades[0]?.id ?? "");
   const grade = system.grades.find((item) => item.id === gradeId) ?? system.grades[0];
   const [subjectId, setSubjectId] = useState(grade?.subjects[0]?.id ?? "");
   const subject = grade?.subjects.find((item) => item.id === subjectId) ?? grade?.subjects[0];
@@ -26,11 +30,34 @@ export default function CurriculumPage() {
   const [unitId, setUnitId] = useState(book?.units[0]?.id ?? "");
   const unit = book?.units.find((item) => item.id === unitId) ?? book?.units[0];
   const [lessonId, setLessonId] = useState(unit?.lessons[0]?.id ?? "");
+  useEffect(() => {
+    const registry = loadCurriculumRegistry();
+    if (registry.systems.length) {
+      const publishedCatalog = toPublishedCurriculumCatalog(registry);
+      setCatalog(publishedCatalog);
+      setManagedRegistryLoaded(true);
+      setSystemId(publishedCatalog[0]?.id ?? "");
+      setGradeId(publishedCatalog[0]?.grades[0]?.id ?? "");
+      setSubjectId(publishedCatalog[0]?.grades[0]?.subjects[0]?.id ?? "");
+      setBookId(publishedCatalog[0]?.grades[0]?.subjects[0]?.books[0]?.id ?? "");
+      setUnitId(publishedCatalog[0]?.grades[0]?.subjects[0]?.books[0]?.units[0]?.id ?? "");
+      setLessonId(publishedCatalog[0]?.grades[0]?.subjects[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
+    }
+  }, []);
   const lesson = unit?.lessons.find((item) => item.id === lessonId) ?? unit?.lessons[0];
   const linkedBook = useMemo(() => book ? getLinkedBook(book, grade?.subjects ?? []) : undefined, [book, grade]);
 
+  const chooseSystem = (id: string) => {
+    const next = catalog.find((item) => item.id === id);
+    setSystemId(id);
+    setGradeId(next?.grades[0]?.id ?? "");
+    setSubjectId(next?.grades[0]?.subjects[0]?.id ?? "");
+    setBookId(next?.grades[0]?.subjects[0]?.books[0]?.id ?? "");
+    setUnitId(next?.grades[0]?.subjects[0]?.books[0]?.units[0]?.id ?? "");
+    setLessonId(next?.grades[0]?.subjects[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
+  };
   const chooseGrade = (id: string) => {
-    const next = system.grades.find((item) => item.id === id);
+    const next = system?.grades.find((item) => item.id === id);
     setGradeId(id);
     setSubjectId(next?.subjects[0]?.id ?? "");
     setBookId(next?.subjects[0]?.books[0]?.id ?? "");
@@ -55,7 +82,7 @@ export default function CurriculumPage() {
     setUnitId(id);
     setLessonId(next?.lessons[0]?.id ?? "");
   };
-  const path = [system.title, grade?.title, subject?.title, book?.title, unit?.title, lesson?.title].filter(Boolean);
+  const path = [system?.title, grade?.title, subject?.title, book?.title, unit?.title, lesson?.title].filter(Boolean);
   const selectedCount = path.length;
 
   return (
@@ -75,7 +102,7 @@ export default function CurriculumPage() {
           <h1>أين تريد أن تبدأ؟</h1>
           <p>اختر منهجك خطوة بخطوة. سنرتّب الكتب والوحدات والدروس بحسب المادة التي تريد دراستها.</p>
         </section>
-        <div className="catalog-layout">
+        {system ? <div className="catalog-layout">
           <section className="catalog-picker" aria-labelledby="picker-title">
             <div className="catalog-picker-heading">
               <div><span className="catalog-overline">اختيار المحتوى</span><h2 id="picker-title">حدّد درسك</h2><p>يمكنك تغيير أي اختيار، وستتحدّث الخيارات التالية تلقائياً.</p></div>
@@ -86,14 +113,14 @@ export default function CurriculumPage() {
               {steps.map((step, index) => <div className="catalog-step-item" key={step[0]}><span className={index < selectedCount ? "catalog-step-number complete" : "catalog-step-number"}>{index < selectedCount ? <Icon name="check" size={13} /> : step[0]}</span><span><strong>{step[1]}</strong><small>{step[2]}</small></span></div>)}
             </div>
             <div className="catalog-fields">
-              <label><span><b>1</b> الدولة والمنهج</span><div className="catalog-input-wrap"><Icon name="globe" size={16} /><input value={system.title} readOnly aria-label="الدولة والمنهج" /></div></label>
-              <label><span><b>2</b> الصف الدراسي</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}>{system.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>1</b> الدولة والمنهج</span><div className="catalog-input-wrap"><Icon name="globe" size={16} /><select value={system?.id ?? ""} onChange={(event) => chooseSystem(event.target.value)} disabled={!catalog.length} aria-label="الدولة والمنهج">{catalog.map((item) => <option key={item.id} value={item.id}>{item.countryName} — {item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>2</b> الصف الدراسي</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}>{system?.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>3</b> المادة</span><div className="catalog-input-wrap"><Icon name="book-open" size={16} /><select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{grade?.subjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>4</b> الكتاب</span><div className="catalog-input-wrap"><Icon name="book" size={16} /><select value={bookId} onChange={(event) => chooseBook(event.target.value)}>{subject?.books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>5</b> الوحدة أو الفصل</span><div className="catalog-input-wrap"><Icon name="layers" size={16} /><select value={unitId} onChange={(event) => chooseUnit(event.target.value)}>{book?.units.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>6</b> الدرس</span><div className="catalog-input-wrap"><Icon name="file-text" size={16} /><select value={lessonId} onChange={(event) => setLessonId(event.target.value)}>{unit?.lessons.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
             </div>
-            <div className="catalog-demo-note"><Icon name="info" size={15} /><span>المحتوى المعروض حالياً تجريبي، وليس قائمة رسمية مكتملة للمناهج.</span></div>
+            {!managedRegistryLoaded && <div className="catalog-demo-note"><Icon name="info" size={15} /><span>المحتوى المعروض حالياً تجريبي، وليس قائمة رسمية مكتملة للمناهج.</span></div>}
           </section>
           <aside className="catalog-summary">
             <div className="catalog-summary-top"><span className="catalog-summary-icon"><Icon name="bookmark" size={20} /></span><span className="catalog-summary-label">ملخص اختيارك</span></div>
@@ -104,7 +131,7 @@ export default function CurriculumPage() {
             <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>كتاب النشاط المرتبط</small><strong>{linkedBook?.title ?? "لا يوجد كتاب مرتبط"}</strong><p>{linkedBook ? "مرشح كمصدر للتمارين والتطبيقات." : "يمكن ربط كتاب نشاط من إدارة المحتوى."}</p></div></div>
             <div className="catalog-summary-foot"><Icon name="shield-check" size={15} /><span>لن يُعتمد أي شرح قبل مراجعته وربطه بمصدره.</span></div>
           </aside>
-        </div>
+        </div> : <section className="catalog-picker"><h2>لا توجد دروس منشورة بعد</h2><p>توجد بيانات في إدارة المناهج، لكنها لم تجتز بعد مراجعة المحتوى واعتماد حقوق المصادر وتوثيق صفحات الدروس.</p><Link className="catalog-back" href="/admin/curriculum-library">فتح إدارة المناهج</Link></section>}
         <footer className="catalog-footer"><span>راندَر — تعلّم منظّم لكل مادة ومنهج.</span><span>البيانات التجريبية لا تمثل إصداراً رسمياً للكتاب.</span></footer>
       </div>
     </main>
