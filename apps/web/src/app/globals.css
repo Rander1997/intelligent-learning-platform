@@ -222,3 +222,33 @@ a{color:inherit}
 .geometry-analysis-panel li{font-size:11px;line-height:1.55;color:var(--text-primary,#202632)}
 .shape-edit-controls{flex-wrap:wrap}
 .pdf-shape-edit-controls{flex-wrap:wrap}
+
+/* Guided geometry problem builder */
+.geometry-problem-builder{position:absolute;left:12px;bottom:12px;z-index:42;direction:rtl;font-family:inherit}
+.geometry-problem-trigger{min-height:36px;padding:8px 13px;border:1px solid #cbd8fb;border-radius:10px;background:#fff;color:#315bd2;font-size:12px;font-weight:700;box-shadow:0 5px 18px #1d2d4d20}
+.geometry-problem-trigger:hover{background:#f4f7ff}
+.geometry-problem-panel{position:absolute;left:0;bottom:44px;width:min(390px,calc(100vw - 38px));max-height:min(76vh,680px);overflow:auto;display:grid;gap:11px;padding:15px;border:1px solid #dfe5f0;border-radius:15px;background:#fff;box-shadow:0 18px 48px #17233b30;color:#26334d;line-height:1.55}
+.geometry-problem-panel header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.geometry-problem-panel header strong{font-size:14px}
+.geometry-problem-panel header p{margin:3px 0 0;color:#7b879a;font-size:11px}
+.geometry-problem-close{width:27px;height:27px;border:1px solid #e6eaf1;border-radius:7px;background:#fff;color:#68758b;font-size:18px;line-height:1}
+.geometry-problem-panel label{display:grid;gap:5px;color:#5c687d;font-size:11px;font-weight:600}
+.geometry-problem-panel input,.geometry-problem-panel select{width:100%;min-width:0;height:35px;padding:6px 9px;border:1px solid #e0e5ef;border-radius:8px;background:#fbfcff;color:#27344c;font-size:12px;outline:none}
+.geometry-problem-panel input:focus,.geometry-problem-panel select:focus{border-color:#8199e9;box-shadow:0 0 0 3px #4169e117}
+.geometry-problem-fields,.geometry-problem-units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.geometry-problem-units{grid-template-columns:75px minmax(0,1fr)}
+.geometry-problem-question{display:grid;gap:3px;padding:9px 11px;border:1px solid #e8edf7;border-radius:9px;background:#f8faff}
+.geometry-problem-question span{font-size:10px;color:#7d899e}
+.geometry-problem-question strong{font-size:12px;color:#34435f}
+.geometry-problem-solution{display:grid;gap:7px}
+.geometry-problem-solution h4{margin:0;font-size:12px;color:#315bd2}
+.geometry-problem-solution ol{margin:0;padding:0 20px 0 0;display:grid;gap:7px}
+.geometry-problem-solution li{padding-right:2px;color:#4c5970;font-size:11px;line-height:1.7}
+.geometry-problem-answer{display:grid;gap:2px;padding:11px;border-radius:10px;background:#eef3ff;border:1px solid #dbe5ff}
+.geometry-problem-answer span,.geometry-problem-answer small{font-size:10px;color:#657594}
+.geometry-problem-answer strong{font-size:20px;color:#254bb8;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.geometry-problem-error{margin:0;padding:9px 11px;border:1px solid #f0d3d5;border-radius:9px;background:#fff7f7;color:#a33c48;font-size:11px;line-height:1.7}
+.geometry-problem-panel footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.geometry-problem-panel footer button{padding:6px 9px;border:1px solid #dfe5ef;border-radius:7px;background:#fff;color:#5a6780;font-size:10px}
+.geometry-problem-panel footer small{color:#8b95a7;font-size:9px;line-height:1.5}
+@media(max-width:640px){.geometry-problem-builder{left:8px;bottom:8px}.geometry-problem-panel{width:min(350px,calc(100vw - 28px));max-height:68vh;padding:12px}.geometry-problem-fields{gap:7px}}
