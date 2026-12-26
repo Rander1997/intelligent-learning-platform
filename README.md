@@ -139,3 +139,6 @@ The personal PDF reader now exposes page-level Arabic/English OCR text for manua
 
 
 Personal PDF OCR now has a persistent per-page text index, editable corrections, page-level OCR search, and portable version 2 backups that include OCR records. Version 1 backups remain importable. The index covers only pages that the learner has explicitly OCR-processed.
+
+
+The reader also supports resumable whole-book OCR indexing: one reused OCR worker processes only pages not already indexed, saves each page incrementally, displays progress, and allows stopping without losing completed pages. This remains a user-triggered, device-local process.
