@@ -601,3 +601,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The study workspace now reports the recognized shape in Arabic after a high-confidence conversion (confidence threshold 0.82), so the learner receives immediate confirmation that a rough stroke became editable geometry.
 - Pointer cancellation now discards the unfinished stroke instead of committing a partial drawing. Normal pointer release retains the existing local, offline recognition flow.
 - Recognition remains conservative: strokes below the threshold or without a recognized candidate stay as freehand ink. This is a deterministic geometric baseline, not semantic diagram understanding; real-device gesture evaluation and automated recognition tests are still required.
+
+## Learner data integrity and universal lesson validation
+
+- Device-local workspace loading now validates notebook identifiers and metadata, bounds drawing stroke sizes and coordinates, validates annotation variants, and sanitizes progress records.
+- Recovery is granular for drawings and annotations: malformed entries are skipped while valid pages and the rest of the learner workspace remain available.
+- Added a subject-neutral runtime validator for all universal lesson block types, including citation metadata, structured tables, experiments, media, exercises, and custom blocks.
+- Added non-blocking editorial quality checks for missing objectives, empty lessons, uncited content, and teacher review requirements.
+- These checks are data-integrity and editorial safeguards; they do not imply cloud backup, authenticated accounts, or automated fact verification.
