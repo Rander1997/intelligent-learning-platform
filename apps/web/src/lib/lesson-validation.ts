@@ -12,7 +12,10 @@ const isCitation = (value: unknown): value is LearningCitation =>
   isRecord(value) && isText(value.sourceId) && isText(value.sourceTitle) &&
   (value.pageNumber === undefined || (Number.isInteger(value.pageNumber) && Number(value.pageNumber) > 0)) &&
   (value.section === undefined || typeof value.section === "string") &&
-  (value.extractionMethod === undefined || ["native", "ocr", "manual", "teacher-authored"].includes(String(value.extractionMethod)));
+  (value.extractionMethod === undefined || ["native", "ocr", "manual", "teacher-authored"].includes(String(value.extractionMethod))) &&
+  (value.bookRole === undefined || ["student", "activity", "workbook", "reference"].includes(String(value.bookRole))) &&
+  (value.edition === undefined || typeof value.edition === "string") &&
+  (value.ocrConfidence === undefined || (typeof value.ocrConfidence === "number" && Number.isFinite(value.ocrConfidence) && value.ocrConfidence >= 0 && value.ocrConfidence <= 1));
 
 const isCitationList = (value: unknown): value is LearningCitation[] =>
   Array.isArray(value) && value.every(isCitation);
@@ -120,7 +123,7 @@ export function validateUniversalLesson(value: unknown): value is UniversalLesso
 }
 
 export type LessonQualityIssue = {
-  code: "no-objectives" | "no-content" | "uncited-content" | "unanswered-exercise" | "missing-review";
+  code: "no-objectives" | "no-content" | "uncited-content" | "unanswered-exercise" | "missing-review" | "low-source-confidence" | "unknown-source-confidence";
   message: string;
   blockId?: string;
 };
@@ -137,6 +140,13 @@ export function inspectLessonQuality(lesson: UniversalLesson): LessonQualityIssu
   for (const block of lesson.blocks) {
     if (!block.citations.length) {
       issues.push({ code: "uncited-content", blockId: block.id, message: "هذا الجزء لا يرتبط بمصدر موثق." });
+    }
+    for (const citation of block.citations) {
+      if (citation.extractionMethod === "ocr" && citation.ocrConfidence === undefined) {
+        issues.push({ code: "unknown-source-confidence", blockId: block.id, message: "مصدر OCR يفتقر إلى درجة ثقة؛ أعد فحص الصفحة الأصلية وسجل نتيجة استخراج موثوقة." });
+      } else if (citation.extractionMethod === "ocr" && citation.ocrConfidence !== undefined && citation.ocrConfidence < 0.85) {
+        issues.push({ code: "low-source-confidence", blockId: block.id, message: "ثقة OCR أقل من 85%؛ لا يمكن اعتماد هذا المحتوى قبل تصحيح النص والتحقق منه مقابل الصفحة الأصلية." });
+      }
     }
     if (block.type === "exercise" && block.responseType === "choice" &&
         (!block.choices || block.choices.length < 2)) {
