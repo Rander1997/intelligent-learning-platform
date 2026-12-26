@@ -1,4 +1,4 @@
-export type StrokeSample = { x: number; y: number };
+export type StrokeSample = { x: number; y: number; pressure?: number };
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const distance = (a: StrokeSample, b: StrokeSample) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -15,7 +15,7 @@ export function appendStrokeSamples(
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
     const previous = result[result.length - 1];
     if (previous && distance(previous, point) < minDistance) continue;
-    result.push({ x: point.x, y: point.y });
+    result.push({ x: point.x, y: point.y, ...(typeof point.pressure === "number" && Number.isFinite(point.pressure) ? { pressure: clamp(point.pressure, 0, 1) } : {}) });
   }
   if (result.length <= maxPoints) return result;
   // Retain both endpoints and uniformly preserve the gesture's overall shape.
@@ -41,7 +41,7 @@ export function prepareStrokePoints(
   const amount = clamp(Number.isFinite(strength) ? strength : 0.25, 0, 1);
   if (amount === 0) return points;
 
-  const output = points.map((point) => ({ x: point.x, y: point.y }));
+  const output = points.map((point) => ({ x: point.x, y: point.y, ...(point.pressure === undefined ? {} : { pressure: point.pressure }) }));
   for (let index = 1; index < points.length - 1; index += 1) {
     const before = points[index - 1];
     const current = points[index];
@@ -62,7 +62,7 @@ export function prepareStrokePoints(
     const blend = amount * 0.72;
     output[index] = {
       x: current.x + (filteredX - current.x) * blend,
-      y: current.y + (filteredY - current.y) * blend,
+      y: current.y + (filteredY - current.y) * blend,\n      ...(current.pressure === undefined ? {} : { pressure: current.pressure }),
     };
   }
   return output;
