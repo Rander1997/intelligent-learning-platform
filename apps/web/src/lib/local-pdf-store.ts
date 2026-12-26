@@ -241,7 +241,7 @@ function isDocumentPageId(pageId: string, documentId: string, pageCount: number)
   const prefix = documentId + ":";
   if (!pageId.startsWith(prefix)) return false;
   const pageNumber = pageId.slice(prefix.length);
-  if (!/^[1-9]\\d*$/.test(pageNumber)) return false;
+  if (!/^[1-9]\d*$/.test(pageNumber)) return false;
   const numericPage = Number(pageNumber);
   return Number.isSafeInteger(numericPage) && numericPage <= pageCount;
 }
