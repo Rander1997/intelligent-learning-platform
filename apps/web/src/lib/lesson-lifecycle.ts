@@ -27,8 +27,9 @@ export type LessonTransitionInput = {
 };
 
 function assertActorAndTime(input: LessonTransitionInput): void {
-  if (!input || !input.actor.trim() || !input.eventId.trim() ||
-      !Number.isFinite(Date.parse(input.at))) {
+  if (!input || typeof input.actor !== "string" || !input.actor.trim() ||
+      typeof input.eventId !== "string" || !input.eventId.trim() ||
+      typeof input.at !== "string" || !Number.isFinite(Date.parse(input.at))) {
     throw new Error("يلزم تحديد هوية المنفذ ومعرّف الحدث ووقت صالح بصيغة تاريخ.");
   }
 }
@@ -41,9 +42,13 @@ function assertRecord(value: LessonLifecycleRecord): void {
   }
   const eventIds = new Set<string>();
   for (const event of value.events) {
-    if (!event || !event.id.trim() || eventIds.has(event.id) ||
-        !event.actor.trim() || !Number.isFinite(Date.parse(event.at)) ||
-        !Number.isInteger(event.version) || event.version < 1) {
+    if (!event || typeof event.id !== "string" || !event.id.trim() || eventIds.has(event.id) ||
+        typeof event.actor !== "string" || !event.actor.trim() ||
+        typeof event.at !== "string" || !Number.isFinite(Date.parse(event.at)) ||
+        !Number.isInteger(event.version) || event.version < 1 ||
+        !["created", "submitted", "approved", "published", "returned", "revised"].includes(event.action) ||
+        !["draft", "needs-review", "approved", "published"].includes(event.to) ||
+        (event.from !== null && !["draft", "needs-review", "approved", "published"].includes(event.from))) {
       throw new Error("يحتوي سجل المراجعة على حدث غير صالح أو معرّف مكرر.");
     }
     eventIds.add(event.id);
@@ -115,6 +120,7 @@ export function approveLesson(
   record: LessonLifecycleRecord,
   input: LessonTransitionInput,
 ): LessonLifecycleRecord {
+  assertActorAndTime(input);
   assertRecord(record);
   if (record.lesson.status !== "needs-review") {
     throw new Error("لا يمكن اعتماد الدرس قبل إرساله إلى قائمة المراجعة.");
