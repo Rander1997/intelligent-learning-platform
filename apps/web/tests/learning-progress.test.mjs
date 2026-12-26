@@ -105,3 +105,42 @@ test("due reviews are sorted and invalid attempts are excluded", () => {
 test("invalid clock values are rejected", () => {
   assert.throws(() => progressModule.buildLearningProgressOverview([], "not-a-date"));
 });
+
+
+test("identical skill IDs in different subjects never share mastery evidence", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("bio-1", "classification", "2026-12-20T10:00:00.000Z", { subjectId: "biology" }),
+    attempt("bio-2", "classification", "2026-12-21T10:00:00.000Z", { subjectId: "biology" }),
+    attempt("bio-3", "classification", "2026-12-22T10:00:00.000Z", { subjectId: "biology" }),
+    attempt("hist-1", "classification", "2026-12-22T11:00:00.000Z", { subjectId: "history" }),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.skills.length, 2);
+  const biology = result.skills.find((skill) => skill.subjectId === "biology");
+  const history = result.skills.find((skill) => skill.subjectId === "history");
+  assert.equal(biology.progress.status, "mastered");
+  assert.equal(history.progress.status, "provisional");
+  assert.equal(history.progress.independentCorrect, 1);
+});
+
+test("identical skills in different curriculum editions remain separate", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("old-1", "fractions", "2026-12-20T10:00:00.000Z", {
+      subjectId: "mathematics", curriculumId: "curriculum-a", textbookEditionId: "edition-a",
+    }),
+    attempt("old-2", "fractions", "2026-12-21T10:00:00.000Z", {
+      subjectId: "mathematics", curriculumId: "curriculum-a", textbookEditionId: "edition-a",
+    }),
+    attempt("old-3", "fractions", "2026-12-22T10:00:00.000Z", {
+      subjectId: "mathematics", curriculumId: "curriculum-a", textbookEditionId: "edition-a",
+    }),
+    attempt("new-1", "fractions", "2026-12-22T11:00:00.000Z", {
+      subjectId: "mathematics", curriculumId: "curriculum-b", textbookEditionId: "edition-b",
+    }),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.skills.length, 2);
+  const older = result.skills.find((skill) => skill.curriculumId === "curriculum-a");
+  const newer = result.skills.find((skill) => skill.curriculumId === "curriculum-b");
+  assert.equal(older.progress.status, "mastered");
+  assert.equal(newer.progress.status, "provisional");
+  assert.equal(newer.textbookEditionId, "edition-b");
+});
