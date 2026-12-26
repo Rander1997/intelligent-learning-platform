@@ -37,3 +37,31 @@
 - Transfer requires an explicit destination subject/curriculum/grade/textbook-edition context and blocks any mismatch. Cross-curriculum adaptation needs a deliberate re-alignment and re-review workflow, not silent metadata rewriting.
 - Difficulty is an editorial label, not psychometric calibration. Calibration needs sufficient anonymized response data and validated statistical methods.
 - Tests were authored but not executed. Typecheck, lint and build were not run.
+
+
+## Assessment assembly and item-quality analytics — December 26, 2026
+
+### Additional external evidence
+
+- 1EdTech's QTI accessibility guidance supports alternative text, WAI-ARIA, MathML and HTML5 accessibility features, but explicitly cautions that a format's capability does not itself make an item accessible: authors and delivery applications must implement and review those features. Source: [1EdTech QTI 3 Accessibility](https://www.1edtech.org/standards/qti/accessibility).
+- 1EdTech describes QTI as a portable format for item/test content, scoring, response processing and metadata, and recommends conformance certification when procuring compatible products. Sources: [QTI overview](https://www.1edtech.org/standards/qti), [QTI implementation guide](https://www.imsglobal.org/spec/qti/v3p0/impl/).
+- Canvas community reports describe imported quizzes becoming disconnected from their item banks, edits not surviving export/import, duplicate questions, and lost question groups. These are concrete practitioner reports, not population-level estimates. Sources: [bank edits/duplicates after export-import](https://community.instructure.com/en/discussion/652811/item-bank-edits-are-not-preserved-with-canvas-exports/p1), [bank links and question groups lost in migration](https://community.instructure.com/en/instructure/discussion/663837/new-quizzes-surveys-in-canvas), [question groups missing after copying](https://www.reddit.com/r/canvas/comments/1v9xf6g).
+- Instructure's own 2026 FAQ says a second import creates additional copies rather than updating an existing quiz. Source: [New Quizzes FAQ](https://community.instructure.com/en/en/kb/articles/664245-faq-new-quizzes).
+
+### New product safeguards
+
+- Blueprint-based assembly now requires exact objective quotas summing to the requested test size, and optionally exact difficulty quotas.
+- Selection uses a capacitated matching/flow model rather than greedy selection, so a flexible item cannot consume the only candidate needed for another learning objective or difficulty band.
+- The planner filters to approved, structurally valid questions in the exact subject/curriculum/textbook-edition/grade context; it can exclude previously used IDs and constrain interaction types.
+- Selection is deterministic for a given seed, making a generated form reproducible for audit and review.
+- If the bank cannot satisfy the blueprint, the planner reports objective shortages and returns an incomplete plan. It never silently relaxes requirements or invents questions.
+- Added classical item-analysis signals: proportion correct (difficulty index), upper/lower 27% discrimination, and point-biserial correlation. The output warns about small samples, duplicate learner rows, extreme facility, negative discrimination and absent score variance. These are review signals only, not automatic item approval or rejection.
+
+### Limitations and interpretation
+
+- Assessment assembly is a pure planner; it does not create a persisted exam, reserve questions, enforce permissions or deliver a test.
+- Item analysis expects one observation per learner per item and a meaningful total test score. Point-biserial interpretation is weak for small samples or tests measuring multiple unrelated constructs; human review is required.
+- Difficulty labels remain editorial labels. The empirical difficulty index is calculated from actual responses and must not overwrite the editorial label automatically.
+- Accessibility metadata, QTI XML packaging/import/export, alternative-text authoring UI and assistive-technology validation are not implemented yet. QTI support must be end-to-end, not merely a file extension.
+- The official bank remains owner-managed. Client-side logic is not an authorization boundary.
+- Tests were authored but not executed; typecheck, lint and build were not run.
