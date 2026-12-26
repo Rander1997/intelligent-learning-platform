@@ -226,7 +226,7 @@ export default function TextbookIngestionPage() {
         <div className="ingest-form-grid">
           <label>اسم الكتاب<input value={bookTitle} onChange={(event) => setBookTitle(event.target.value)} placeholder="مثال: English Student Book" /></label>
           <label>الصف<input value={grade} onChange={(event) => setGrade(event.target.value)} /></label>
-          <label>المادة<select value={subject} onChange={(event) => setSubject(event.target.value)}><option>اللغة الإنجليزية</option><option>الرياضيات</option><option>اللغة العربية</option><option>العلوم</option><option>الفيزياء</option><option>الكيمياء</option><option>الأحياء</option><option>التاريخ</option><option>الجغرافية</option></select></label>
+          <label>المادة الدراسية<input value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="اكتب اسم أي مادة دراسية" list="curriculum-subject-suggestions" /><datalist id="curriculum-subject-suggestions"><option value="اللغة الإنجليزية" /><option value="الرياضيات" /><option value="اللغة العربية" /><option value="الفيزياء" /><option value="الكيمياء" /><option value="الأحياء" /><option value="التاريخ" /><option value="الجغرافيا" /><option value="الحاسوب" /><option value="التربية الإسلامية" /><option value="الاقتصاد" /></datalist></label>
           <label>نوع الكتاب<select value={bookRole} onChange={(event) => setBookRole(event.target.value)}><option value="student">كتاب الطالب</option><option value="activity">كتاب النشاط</option><option value="workbook">كتاب التمارين</option><option value="reference">مصدر إضافي</option></select></label>
         </div>
         <label className="ingest-drop">
