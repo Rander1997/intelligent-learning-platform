@@ -154,3 +154,7 @@ Store a typed editable object plus the original stroke and recognition metadata.
 ## Implemented slice — 2026-12-26
 
 A first browser-side ink-quality slice is implemented: display-only corner-aware smoothing, adjustable user strength, fine-grained pen width, finite/duplicate pointer sample filtering, a bounded point stream, and regression tests. See [INK_RENDERING_AND_PEN_QUALITY.md](INK_RENDERING_AND_PEN_QUALITY.md). This does not yet provide native PencilKit latency, pressure/tilt fidelity, palm rejection, or a dedicated live-ink rendering layer.
+
+## Dedicated live-ink layer — 2026-12-26
+
+The active pointer stroke is rendered on a separate transparent canvas in requestAnimationFrame batches. React no longer receives a state update for each pointer movement, and committed strokes are redrawn only after commit/settings changes. Coalesced pointer samples and pointer-up flush are supported. This is still main-thread browser canvas, not native PencilKit or worker rendering. See [INK_RENDERING_AND_PEN_QUALITY.md](INK_RENDERING_AND_PEN_QUALITY.md).
