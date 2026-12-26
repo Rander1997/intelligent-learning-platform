@@ -102,7 +102,8 @@ export function inspectAssessmentAttemptRuntime(v: unknown): RuntimeIssue[] {
   for (const [id, answer] of Object.entries(state.answers)) {
     if (!ids.has(id)) return [err("unknown-question", "توجد إجابة لسؤال غير موجود في نسخة الاختبار.")];
     if (!record(answer) || !jsonValue(answer.value) || !Number.isInteger(answer.revision) ||
-        (answer.revision as number) < 1 || !utc(answer.updatedAt) || !text(answer.mutationId)) {
+        (answer.revision as number) < 1 || (answer.revision as number) > state.revision ||
+        !utc(answer.updatedAt) || Date.parse(answer.updatedAt) < Date.parse(state.startedAt) || !text(answer.mutationId)) {
       return [err("invalid-answer", "إحدى الإجابات المحفوظة غير صالحة.")];
     }
   }
@@ -110,8 +111,11 @@ export function inspectAssessmentAttemptRuntime(v: unknown): RuntimeIssue[] {
     return [err("invalid-runtime", "سجل عمليات إعادة الإرسال غير صالح.")];
   }
   if (state.status === "submitted" &&
-      (!utc(state.submittedAt) || !text(state.submissionId) || !text(state.finalAnswerDigest))) {
-    return [err("invalid-runtime", "بيانات التسليم النهائي غير مكتملة.")];
+      (!utc(state.submittedAt) || Date.parse(state.submittedAt) < Date.parse(state.startedAt) ||
+       !text(state.submissionId) || !text(state.finalAnswerDigest) ||
+       state.finalAnswerDigest !== digest(state.answers) ||
+       !Object.prototype.hasOwnProperty.call(state.commandReceipts, state.submissionId))) {
+    return [err("invalid-runtime", "بيانات التسليم النهائي غير مكتملة أو لا تطابق الإجابات المثبتة.")];
   }
   if (state.status !== "submitted" &&
       (state.submittedAt !== null || state.submissionId !== null || state.finalAnswerDigest !== null)) {
