@@ -120,11 +120,12 @@ function isValidPdfAnnotation(item: PdfPageAnnotation): boolean {
     (item.width === undefined || (Number.isFinite(item.width) && item.width > 0)) &&
     (item.height === undefined || (Number.isFinite(item.height) && item.height > 0));
   if (item.type === "image") return typeof item.dataUrl === "string" && item.dataUrl.length <= 12_000_000 &&
-    typeof item.alt === "string" && item.alt.length <= 1000 && Number.isFinite(item.width) && Number(item.width) > 0 &&
-    Number.isFinite(item.height) && Number(item.height) > 0;
+    typeof item.alt === "string" && item.alt.length <= 1000 && typeof item.width === "number" && Number.isFinite(item.width) && item.width > 0 &&
+    typeof item.height === "number" && Number.isFinite(item.height) && item.height > 0;
   const shapes = ["rectangle", "square", "ellipse", "circle", "line", "arrow", "angle", "arc", "curve", "triangle", "diamond", "pentagon", "hexagon"];
   return item.type === "shape" && typeof item.shape === "string" && shapes.includes(item.shape) &&
-    Number.isFinite(item.width) && Number(item.width) >= 0 && Number.isFinite(item.height) && Number(item.height) >= 0 &&
+    typeof item.width === "number" && Number.isFinite(item.width) && item.width >= 0 &&
+    typeof item.height === "number" && Number.isFinite(item.height) && item.height >= 0 &&
     (item.controlPoints === undefined || (Array.isArray(item.controlPoints) && item.controlPoints.length <= 100 && item.controlPoints.every(isFinitePoint)));
 }
 const INK_STORE = "page-ink";
