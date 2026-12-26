@@ -100,6 +100,6 @@ A duplicated recognized shape receives two independent stable identifiers: one f
 
 - The selection engine now provides point hit testing in normalized page coordinates. It measures distance to ink segments and recognized-shape source paths, and uses rotated quadrilaterals for text boxes.
 - Touch tolerance is supplied in page-space units by the canvas, so a small finger-target radius remains consistent in screen pixels across different page sizes.
-- When multiple elements overlap at the same hit distance, the later-rendered candidate wins, making tap selection deterministic.
+- When multiple elements overlap at the same hit distance, tie-breaking follows the editor's actual paint layers (ink, vector shapes, then text), and then document order within each layer.
 - Tapping near an element while the selection tool is active can select it even when the pointer lands just outside its visible edge; tapping empty space still clears selection.
 - Tests cover overlapping objects, rotated text, thin ink paths, recognized vector paths, invalid pointer coordinates and touch tolerance.
