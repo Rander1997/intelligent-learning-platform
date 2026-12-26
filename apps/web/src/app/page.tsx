@@ -10,7 +10,7 @@ import CurriculumContextEditor from "../components/CurriculumContextEditor";
 import AlgebraProblemBuilder from "../components/AlgebraProblemBuilder";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
-import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
+import { clearLocalWorkspaceRecovery, getLocalWorkspaceBackup, getLocalWorkspaceRecovery, loadLocalLearnerWorkspace, restoreLocalWorkspaceBackup, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 import type { LocalAnnotation, LocalAnnotationMap, LocalFolder, NotebookProgress, NotebookCurriculumLink } from "../lib/local-learner-store";
 import { listLocalPdfs } from "../lib/local-pdf-store";
 import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from "../lib/shape-recognition";
@@ -98,6 +98,9 @@ export default function HomePage() {
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
+  const [recoveryRaw, setRecoveryRaw] = useState<string | null>(null);
+  const [backupRaw, setBackupRaw] = useState<string | null>(null);
+  const [recoveryExported, setRecoveryExported] = useState(false);
   const [linkedPdf, setLinkedPdf] = useState<{ id: string; name: string } | null>(null);
   const [splitView, setSplitView] = useState(false);
   const isSplitView = Boolean(linkedPdf && splitView);
@@ -139,6 +142,8 @@ export default function HomePage() {
   useEffect(() => {
     try {
       const saved = loadLocalLearnerWorkspace(initialNotes);
+      setRecoveryRaw(getLocalWorkspaceRecovery());
+      setBackupRaw(getLocalWorkspaceBackup());
       setLearnerId(saved.learnerId);
       setNotebooks(saved.notebooks);
       setFolders(saved.folders ?? []);
@@ -199,8 +204,8 @@ export default function HomePage() {
           currentPage: page,
         });
         setSaveStatus("حُفظت بيانات الطالب محلياً على هذا الجهاز");
-      } catch {
-        setSaveStatus("تعذّر الحفظ؛ مساحة المتصفح قد تكون ممتلئة");
+      } catch (error) {
+        setSaveStatus(error instanceof Error ? error.message : "تعذّر حفظ مساحة الدراسة. لم يتم تأكيد حفظ التعديلات.");
       }
     }, 350);
     return () => window.clearTimeout(timeout);
@@ -264,6 +269,55 @@ export default function HomePage() {
     observer.observe(canvas);
     return () => observer.disconnect();
   }, [strokes, currentStroke]);
+
+  const downloadWorkspaceSnapshot = (raw: string, filename: string) => {
+    const blob = new Blob([raw], { type: "application/json;charset=utf-8" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+  };
+
+  const exportDamagedWorkspace = () => {
+    if (!recoveryRaw) return;
+    downloadWorkspaceSnapshot(recoveryRaw, `rander-workspace-recovery-${new Date().toISOString().slice(0, 10)}.json`);
+    setRecoveryExported(true);
+    setSaveStatus("تم تجهيز نسخة الاسترداد للتصدير. احتفظ بها في مكان آمن قبل أي محاولة إصلاح.");
+  };
+
+  const clearExportedRecovery = () => {
+    if (!recoveryRaw || !recoveryExported) return;
+    if (!window.confirm("هل صدّرت نسخة الاسترداد وتريد مسح النسخة المحلية؟ لا يمكن التراجع عن هذا الإجراء.")) return;
+    clearLocalWorkspaceRecovery();
+    setRecoveryRaw(null);
+    setRecoveryExported(false);
+    setSaveStatus("تم مسح نسخة الاسترداد المحلية بعد التصدير.");
+  };
+
+  const restorePreviousWorkspace = () => {
+    if (!backupRaw) return;
+    if (!window.confirm("سيتم استبدال مساحة الدراسة الحالية بالنسخة السابقة. ستُحفظ النسخة الحالية مكان نسخة الأمان قبل الاستعادة. هل تريد المتابعة؟")) return;
+    try {
+      restoreLocalWorkspaceBackup();
+      const restored = loadLocalLearnerWorkspace(initialNotes);
+      setLearnerId(restored.learnerId);
+      setNotebooks(restored.notebooks);
+      setFolders(restored.folders);
+      setDrawings(restored.drawings);
+      setAnnotations(restored.annotations);
+      setProgress(restored.progress);
+      setSelected(restored.activeNotebookId);
+      setPage(restored.currentPage);
+      setBackupRaw(getLocalWorkspaceBackup());
+      setSaveStatus("تمت استعادة النسخة السابقة والتحقق من سلامتها.");
+    } catch (error) {
+      setSaveStatus(error instanceof Error ? error.message : "تعذرت استعادة النسخة السابقة.");
+    }
+  };
 
   const addAnnotationAt = (event: MouseEvent<HTMLElement>) => {
     if (!hydrated) return;
@@ -1008,6 +1062,19 @@ export default function HomePage() {
           <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
+        {(recoveryRaw || backupRaw) && <section className="workspace-recovery" aria-label="استرداد بيانات مساحة الدراسة">
+          <strong>حماية بياناتك</strong>
+          {recoveryRaw && <div className="workspace-recovery-warning">
+            <p>عُثر على بيانات مساحة دراسة تحتاج إلى مراجعة. صدّر النسخة المتضررة قبل مسحها أو محاولة إصلاحها.</p>
+            <button type="button" onClick={exportDamagedWorkspace}>تصدير نسخة الاسترداد</button>
+            {recoveryExported && <button type="button" className="workspace-recovery-secondary" onClick={clearExportedRecovery}>مسح النسخة بعد التصدير</button>}
+          </div>}
+          {backupRaw && <div className="workspace-recovery-backup">
+            <p>توجد نسخة أمان سابقة محفوظة على هذا الجهاز.</p>
+            <button type="button" onClick={restorePreviousWorkspace}>استعادة النسخة السابقة</button>
+            <button type="button" className="workspace-recovery-secondary" onClick={() => downloadWorkspaceSnapshot(backupRaw, `rander-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`)}>تصدير نسخة الأمان</button>
+          </div>}
+        </section>}
         <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
         <nav className="workspace-nav" aria-label="التنقل الرئيسي">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> الرئيسية</Link>
