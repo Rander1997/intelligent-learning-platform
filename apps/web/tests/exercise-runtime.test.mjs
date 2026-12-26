@@ -1,9 +1,40 @@
-import test from "node:test";
+import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+import { readFile } from "node:fs/promises";
+import { Buffer } from "node:buffer";
+import ts from "typescript";
 
-const runtime = await loadTypeScriptModule(new URL("../src/lib/exercise-runtime.ts", import.meta.url));
-const attempts = await loadTypeScriptModule(new URL("../src/lib/learning-attempts.ts", import.meta.url));
+async function moduleUrl(path, replacements = []) {
+  let source = await readFile(new URL(path, import.meta.url), "utf8");
+  for (const [from, to] of replacements) source = source.replaceAll(from, to);
+  const output = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  return "data:text/javascript;base64," + Buffer.from(output).toString("base64");
+}
+
+const contentUrl = await moduleUrl("../src/lib/learning-content.ts");
+const feedbackUrl = await moduleUrl("../src/lib/assessment-feedback.ts");
+const attemptsUrl = await moduleUrl("../src/lib/learning-attempts.ts");
+const storeUrl = await moduleUrl("../src/lib/local-learning-attempt-store.ts", [
+  ['from "./learning-attempts"', `from "${attemptsUrl}"`],
+]);
+const runtimeUrl = await moduleUrl("../src/lib/exercise-runtime.ts", [
+  ['from "./learning-content"', `from "${contentUrl}"`],
+  ['from "./assessment-feedback"', `from "${feedbackUrl}"`],
+  ['from "./learning-attempts"', `from "${attemptsUrl}"`],
+  ['from "./local-learning-attempt-store"', `from "${storeUrl}"`],
+]);
+const runtime = await import(runtimeUrl);
+const attempts = await import(attemptsUrl);
+
+class MemoryStorage {
+  values = new Map();
+  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; }
+  setItem(key, value) { this.values.set(key, String(value)); }
+  removeItem(key) { this.values.delete(key); }
+}
+beforeEach(() => { globalThis.window = { localStorage: new MemoryStorage() }; });
 
 function exercise(overrides = {}) {
   return {
@@ -30,10 +61,9 @@ test("choice grader compares normalized selected choice to an explicit answer ke
   assert.equal(result.feedback.verdict, "correct");
   assert.equal(result.feedback.criteria[0].outcome, "met");
 });
-test("choice grader never accepts an unlisted option", () => {
-  const result = runtime.gradeLearningExercise(exercise(), "D");
-  assert.equal(result.status, "needs-review");
-  assert.equal(result.feedback.reviewRequired, true);
+test("choice grader never accepts an unlisted option or duplicate choices", () => {
+  assert.equal(runtime.gradeLearningExercise(exercise(), "D").status, "needs-review");
+  assert.equal(runtime.gradeLearningExercise(exercise({ choices: ["A", " B ", "B"] }), "B").status, "needs-review");
 });
 test("numeric grader supports Arabic and Persian digits without fuzzy guessing", () => {
   const result = runtime.gradeLearningExercise(exercise({
@@ -90,4 +120,19 @@ test("an unmapped exercise is visibly marked instead of inventing a skill mappin
   const result = runtime.gradeLearningExercise(item, "B");
   const attempt = runtime.createLearningAttemptFromExercise(item, "B", result, context(), "attempt-unmapped");
   assert.deepEqual(attempt.skillIds, ["unmapped:english"]);
+});
+test("submission orchestration persists a correct attempt idempotently", () => {
+  const first = runtime.submitLearningExercise(exercise(), "B", context(), "attempt-persisted");
+  const retry = runtime.submitLearningExercise(exercise(), "B", context(), "attempt-persisted");
+  assert.equal(first.persistence, "saved");
+  assert.equal(retry.persistence, "already-exists");
+  const saved = JSON.parse(window.localStorage.getItem("rander.learning-attempts.v1"));
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].attemptId, "attempt-persisted");
+});
+test("submission orchestration persists review-required answers without counting mastery", () => {
+  const result = runtime.submitLearningExercise(exercise({ responseType: "drawing" }), "diagram", context(), "attempt-review-persisted");
+  assert.equal(result.persistence, "saved");
+  assert.equal(result.attempt.assessment.reviewRequired, true);
+  assert.equal(attempts.isIndependentAttempt(result.attempt), false);
 });
