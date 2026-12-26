@@ -221,9 +221,11 @@ export default function PdfLearningGraphReview({
       if (latestGraphRef.current === graphBeingSaved) {
         dirtyRef.current = false;
         setSaved(true);
+        setPreviousGraph(null);
+        setMessage("حُفظت خريطة المعرفة محلياً مع ملف PDF الشخصي.");
+      } else {
+        setMessage("حُفظت النسخة السابقة، لكن توجد تغييرات أحدث لم تُحفظ بعد.");
       }
-      setPreviousGraph(null);
-      setMessage("حُفظت خريطة المعرفة محلياً مع ملف PDF الشخصي.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تعذر حفظ خريطة المعرفة.");
     } finally {
