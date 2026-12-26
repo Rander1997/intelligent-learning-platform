@@ -14,6 +14,7 @@ import {
 import "./library.css";
 
 type LocalPdf = { id: string; name: string; pageCount: number };
+function nextOrder(items: Array<{ order: number }>): number { return items.reduce((highest, item) => Math.max(highest, item.order), 0) + 1; }
 type ColumnProps = { title: string; items: Array<{id:string;title:string}>; selectedId: string; onSelect:(id:string)=>void; onAdd:()=>void; onRename:()=>void; onDelete:()=>void; disabled?:boolean; addLabel:string };
 
 function HierarchyColumn({title,items,selectedId,onSelect,onAdd,onRename,onDelete,disabled,addLabel}:ColumnProps) {
@@ -74,7 +75,7 @@ export default function CurriculumLibraryPage() {
     const countryCode=(window.prompt("رمز الدولة (مثال IQ):","IQ")??"").trim().toUpperCase();
     const title=window.prompt("اسم المنهج:",`المنهج ${countryName.trim()}`);
     if(!title?.trim())return;
-    const item:RegistrySystem=createRegistryItem({order:registry.systems.length+1,countryCode:countryCode||"XX",countryName:countryName.trim(),title:title.trim(),language:"العربية",grades:[]});
+    const item:RegistrySystem=createRegistryItem({order:nextOrder(registry.systems),countryCode:countryCode||"XX",countryName:countryName.trim(),title:title.trim(),language:"العربية",grades:[]});
     const next={...registry,systems:[...registry.systems,item]};
     commit(next,"أُضيف المنهج الجديد.");setSystemId(item.id);setGradeId("");setSubjectId("");setBookId("");setUnitId("");setLessonId("");
   }
@@ -82,7 +83,7 @@ export default function CurriculumLibraryPage() {
     if(!system)return;
     const title=window.prompt("اسم المرحلة أو الصف:");
     if(!title?.trim())return;
-    const item:RegistryGrade=createRegistryItem({order:system.grades.length+1,title:title.trim(),subjects:[]});
+    const item:RegistryGrade=createRegistryItem({order:nextOrder(system.grades),title:title.trim(),subjects:[]});
     const next={...registry,systems:registry.systems.map(x=>x.id===system.id?{...x,grades:[...x.grades,item]}:x)};
     commit(next,"أُضيف الصف.");setGradeId(item.id);setSubjectId("");setBookId("");setUnitId("");setLessonId("");
   }
@@ -91,7 +92,7 @@ export default function CurriculumLibraryPage() {
     const title=window.prompt("اسم المادة:");
     if(!title?.trim())return;
     const domain=window.prompt("مجال المادة أو محرك التعلم (اختياري):","general")??"general";
-    const item:RegistrySubject=createRegistryItem({order:grade.subjects.length+1,title:title.trim(),domain:domain.trim()||"general",capabilities:[],books:[]});
+    const item:RegistrySubject=createRegistryItem({order:nextOrder(grade.subjects),title:title.trim(),domain:domain.trim()||"general",capabilities:[],books:[]});
     const next={...registry,systems:registry.systems.map(s=>s.id!==system.id?s:{...s,grades:s.grades.map(g=>g.id!==grade.id?g:{...g,subjects:[...g.subjects,item]})})};
     commit(next,"أُضيفت المادة.");setSubjectId(item.id);setBookId("");setUnitId("");setLessonId("");
   }
@@ -101,7 +102,7 @@ export default function CurriculumLibraryPage() {
     if(!title?.trim())return;
     const role=(window.prompt("نوع الكتاب: student / activity / workbook / reference","student")??"student").trim();
     if(!["student","activity","workbook","reference"].includes(role)){setStatus("نوع الكتاب غير معروف؛ استخدم student أو activity أو workbook أو reference.");return;}
-    const item:RegistryBook=createRegistryItem({order:subject.books.length+1,title:title.trim(),role:role as RegistryBook["role"],editionLabel:"غير محددة",language:"العربية",rightsStatus:"pending",units:[]});
+    const item:RegistryBook=createRegistryItem({order:nextOrder(subject.books),title:title.trim(),role:role as RegistryBook["role"],editionLabel:"غير محددة",language:"العربية",rightsStatus:"pending",units:[]});
     const next={...registry,systems:registry.systems.map(s=>s.id!==system.id?s:{...s,grades:s.grades.map(g=>g.id!==grade.id?g:{...g,subjects:g.subjects.map(sub=>sub.id!==subject.id?sub:{...sub,books:[...sub.books,item]})})})};
     commit(next,"أُضيف الكتاب.");setBookId(item.id);setUnitId("");setLessonId("");
   }
@@ -109,7 +110,7 @@ export default function CurriculumLibraryPage() {
     if(!system||!grade||!subject||!book)return;
     const title=window.prompt("اسم الوحدة أو الفصل:");
     if(!title?.trim())return;
-    const item:RegistryUnit=createRegistryItem({title:title.trim(),order:book.units.length+1,lessons:[]});
+    const item:RegistryUnit=createRegistryItem({title:title.trim(),order:nextOrder(book.units),lessons:[]});
     const next={...registry,systems:registry.systems.map(s=>s.id!==system.id?s:{...s,grades:s.grades.map(g=>g.id!==grade.id?g:{...g,subjects:g.subjects.map(sub=>sub.id!==subject.id?sub:{...sub,books:sub.books.map(b=>b.id===book.id?{...b,units:[...b.units,item]}:b)})})})};
     commit(next,"أُضيفت الوحدة.");setUnitId(item.id);setLessonId("");
   }
@@ -125,7 +126,7 @@ export default function CurriculumLibraryPage() {
     if(end!==undefined&&(!Number.isInteger(end)||end<1||(start!==undefined&&end<start))){setStatus("نطاق صفحات المصدر غير صالح.");return;}
     const sourcePdf=pdfs.find(item=>item.id===book.sourceDocumentId);
     if(end!==undefined&&sourcePdf&&end>sourcePdf.pageCount){setStatus(`الصفحة ${end} تتجاوز عدد صفحات ملف PDF المرتبط (${sourcePdf.pageCount}).`);return;}
-    const item:RegistryLesson=createRegistryItem({title:title.trim(),order:unit.lessons.length+1,sourceStartPage:start,sourceEndPage:end,reviewStatus:"pending"});
+    const item:RegistryLesson=createRegistryItem({title:title.trim(),order:nextOrder(unit.lessons),sourceStartPage:start,sourceEndPage:end,reviewStatus:"pending"});
     const next={...registry,systems:registry.systems.map(s=>s.id!==system.id?s:{...s,grades:s.grades.map(g=>g.id!==grade.id?g:{...g,subjects:g.subjects.map(sub=>sub.id!==subject.id?sub:{...sub,books:sub.books.map(b=>b.id!==book.id?b:{...b,units:b.units.map(u=>u.id===unit.id?{...u,lessons:[...u.lessons,item]}:u)})})})})};
     commit(next,"أُضيف الدرس مع مرجع صفحاته.");setLessonId(item.id);
   }
