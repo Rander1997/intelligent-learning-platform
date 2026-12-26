@@ -276,6 +276,6 @@ test("precision hit testing follows a recognized shape source path instead of it
 test("precision hit testing follows the editor's actual layer order across element types", () => {
   const topText = text("top-text", 0.4, 0.4, 0.2, 0.2);
   const laterShape = { ...shape, id: "later-shape", x: 0.4, y: 0.4, width: 0.2, height: 0.2 };
-  assert.equal(selection.hitTestNoteElements([topText, laterShape], { x: 500, y: 500 }), "top-text");
-  assert.equal(selection.hitTestNoteElements([laterShape, topText], { x: 500, y: 500 }), "top-text");
+  assert.equal(selection.hitTestNoteElements([topText, laterShape], { x: 500, y: 475 }), "top-text");
+  assert.equal(selection.hitTestNoteElements([laterShape, topText], { x: 500, y: 475 }), "top-text");
 });
