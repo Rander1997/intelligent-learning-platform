@@ -1023,3 +1023,13 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Added regression coverage for successful backup recovery, archive export, and failure to preserve a damaged log. These tests are authored but have not been executed in this environment.
 
 - The progress panel also supports searching skills by display name, identifier, or status, and expanding beyond the initial eight priority-ranked results. This avoids hiding older skills behind a fixed short list.
+
+
+### Mastery evidence isolation — 26 Dec 2026
+
+- Fixed a cross-context data-integrity risk: the same skill ID can occur in different subjects, learners, curricula or textbook editions and must not share mastery evidence.
+- Added optional learner/subject/curriculum/edition scope filters to the mastery derivation API without breaking existing unscoped callers.
+- The progress projection now creates distinct skill records for each learning context, derives review dates from that context only, and sorts deterministically.
+- The learner panel uses stable composite keys, displays the subject and available curriculum/edition context, and includes those identifiers in search.
+- Added regression tests proving that three Biology successes cannot mark a same-ID History skill as mastered, and that one textbook edition cannot inherit another edition's mastery.
+- Tests were added to the repository but were not executed in this session; typecheck, lint and build remain unverified.
