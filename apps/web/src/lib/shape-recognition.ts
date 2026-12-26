@@ -68,7 +68,7 @@ function polygonCornerAngles(points: ShapePoint[]): number[] {
   )).filter((angle) => angle > Math.PI / 5);
 }
 
-function detectArrow(points: ShapePoint[], diagonal: number): { tip: ShapePoint; start: ShapePoint; confidence: number } | null {
+function detectArrow(points: ShapePoint[], diagonal: number): { tip: ShapePoint; start: ShapePoint; firstWing: ShapePoint; secondWing: ShapePoint; confidence: number } | null {
   const start = points[0];
   const end = points[points.length - 1];
   const axisX = end.x - start.x;
@@ -90,7 +90,7 @@ function detectArrow(points: ShapePoint[], diagonal: number): { tip: ShapePoint;
       if (crossA * crossB >= 0) continue;
       const ratio = Math.min(firstLength, secondLength) / Math.max(firstLength, secondLength);
       if (ratio < 0.28) continue;
-      return { tip, start, confidence: clamp(0.78 + ratio * 0.18, 0.78, 0.96) };
+      return { tip, start, firstWing, secondWing, confidence: clamp(0.78 + ratio * 0.18, 0.78, 0.96) };
     }
   }
   return null;
@@ -134,15 +134,19 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   if (!closed) {
     const arrow = detectArrow(points, diagonal);
     if (arrow) {
-      const dx = arrow.tip.x - arrow.start.x;
-      const dy = arrow.tip.y - arrow.start.y;
+      const normalize = (point: ShapePoint) => ({
+        x: ((point.x - minX) / Math.max(1, width)) * 100,
+        y: ((point.y - minY) / Math.max(1, height)) * 100,
+      });
       return {
         shape: "arrow",
-        centerX: (arrow.tip.x + arrow.start.x) / 2,
-        centerY: (arrow.tip.y + arrow.start.y) / 2,
-        width: Math.max(24, Math.hypot(dx, dy)),
-        height: Math.max(14, Math.min(42, diagonal * 0.28)),
-        rotation: Math.atan2(dy, dx) * 180 / Math.PI,
+        controlPoints: [arrow.start, arrow.tip, arrow.firstWing, arrow.secondWing].map(normalize),
+        centerX,
+        centerY,
+        width: Math.max(24, width),
+        height: Math.max(14, height),
+        // The control points already retain the stroke's actual orientation in its local box.
+        rotation: 0,
         confidence: arrow.confidence,
       };
     }
