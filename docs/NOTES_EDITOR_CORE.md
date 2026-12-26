@@ -94,3 +94,12 @@ A duplicated recognized shape receives two independent stable identifiers: one f
 - Lasso intersection checks containment in both directions and edge crossings, including boundary contact. This prevents a rotated object's empty axis-aligned corner regions from being selected accidentally.
 - Freehand ink retains a padded physical bounding footprint for predictable selection around thin strokes.
 - Regression tests cover both a false-positive region inside a rotated object's broad envelope and a true visible intersection.
+
+
+### Precision tap selection
+
+- The selection engine now provides point hit testing in normalized page coordinates. It measures distance to ink segments and recognized-shape source paths, and uses rotated quadrilaterals for text boxes.
+- Touch tolerance is supplied in page-space units by the canvas, so a small finger-target radius remains consistent in screen pixels across different page sizes.
+- When multiple elements overlap at the same hit distance, the later-rendered candidate wins, making tap selection deterministic.
+- Tapping near an element while the selection tool is active can select it even when the pointer lands just outside its visible edge; tapping empty space still clears selection.
+- Tests cover overlapping objects, rotated text, thin ink paths, recognized vector paths, invalid pointer coordinates and touch tolerance.
