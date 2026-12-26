@@ -786,7 +786,7 @@ export async function importLocalPdfArchive(
   }
   const pages = archive.pages as PdfPageInk[];
   const snapshots = archive.snapshots as PdfPageSnapshot[];
-  const ocrPages = (archive.ocrPages ?? []) as PdfOcrPageRecord[];
+  const ocrPages = archive.version === 2 ? archive.ocrPages as PdfOcrPageRecord[] : [];
   if (pages.length > 100000 || snapshots.length > 120000 || ocrPages.length > document.pageCount ||
       ocrPages.some((record) => !isValidPdfOcrPageRecord(record) || record.documentId !== document.id || record.sourceSize !== document.size || record.sourcePageCount !== document.pageCount) ||
       pages.some((page) => !isValidPdfPageRecord(page) ||
