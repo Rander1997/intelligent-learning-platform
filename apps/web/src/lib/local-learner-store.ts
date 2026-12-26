@@ -1,5 +1,16 @@
 import type { LearnerId } from "./account-data";
 
+export type NotebookCurriculumLink = {
+  curriculum: string;
+  stage: string;
+  grade: string;
+  subject: string;
+  textbook: string;
+  unit: string;
+  lesson: string;
+  sourcePages: string;
+};
+
 export type LocalNotebook = {
   id: string;
   title: string;
@@ -11,6 +22,7 @@ export type LocalNotebook = {
   folderId?: string | null;
   isFavorite?: boolean;
   bookmarkedPages?: number[];
+  curriculumLink?: NotebookCurriculumLink;
 };
 
 export type LocalFolder = { id: string; title: string; color: string; createdAt: string; parentId?: string | null };
@@ -88,7 +100,8 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
     (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 500)) &&
     (item.pageTitles === undefined || (!!item.pageTitles && typeof item.pageTitles === "object" && !Array.isArray(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
     (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
-    (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= 500)))
+    (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= 500))) &&
+    (item.curriculumLink === undefined || (!!item.curriculumLink && typeof item.curriculumLink === "object" && ["curriculum", "stage", "grade", "subject", "textbook", "unit", "lesson", "sourcePages"].every((key) => typeof (item.curriculumLink as Record<string, unknown>)[key] === "string")))
   );
 }
 
