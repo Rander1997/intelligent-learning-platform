@@ -55,7 +55,7 @@ export default function LearningProgressPanel() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setRecoveryMessage("تم تجهيز نسخة التصدير على جهازك.");
     } catch {
       setRecoveryMessage("تعذر إنشاء ملف التصدير؛ تحقق من مساحة التخزين وحاول مجدداً.");
