@@ -35,7 +35,8 @@ export default function PdfReaderPage() {
   const [inkLoadedKey, setInkLoadedKey] = useState("");
   const [pageAnnotations, setPageAnnotations] = useState<PdfPageAnnotation[]>([]);
   const [annotationTool, setAnnotationTool] = useState<"off" | "text" | "rectangle" | "ellipse">("off");
-  const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);\n  const [geometryAnalysisOpen, setGeometryAnalysisOpen] = useState(false);
+  const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);
+  const [geometryAnalysisOpen, setGeometryAnalysisOpen] = useState(false);
   const [measuringAngle, setMeasuringAngle] = useState(false);
   const [anglePoints, setAnglePoints] = useState<Array<{ x: number; y: number }>>([]);
   const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | { kind: "polygon"; shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square" } | null>(null);
