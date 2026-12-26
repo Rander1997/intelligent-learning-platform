@@ -84,6 +84,7 @@ export default function PdfReaderPage() {
     ocrWorkerRef.current = null;
     if (runningWorker) void runningWorker.terminate().catch(() => undefined);
     setOcrBusy(false);
+    setAnalyzingPage(false);
     setPageOcrQuality(null);
     setPageStudyAnalysis(null);
   }, [activeId, pageNumber]);
@@ -297,20 +298,22 @@ export default function PdfReaderPage() {
   }
   async function analyzeCurrentPage() {
     if (!pdf || analyzingPage) return;
+    const requestId = ocrRequestRef.current;
     setAnalyzingPage(true);
     setPageStudyAnalysis(null);
     try {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
+      if (requestId !== ocrRequestRef.current) return;
       const extracted = content.items.map((item) => {
         if (!("str" in item)) return "";
         return item.str + ("hasEOL" in item && item.hasEOL ? "\n" : " ");
       }).join("");
-      setPageStudyAnalysis(analyzePdfPageText(pageNumber, extracted));
+      if (requestId === ocrRequestRef.current) setPageStudyAnalysis(analyzePdfPageText(pageNumber, extracted));
     } catch {
       setStatus("تعذر فحص النص المستخرج من الصفحة. يمكنك متابعة قراءة ملف PDF.");
     } finally {
-      setAnalyzingPage(false);
+      if (requestId === ocrRequestRef.current) setAnalyzingPage(false);
     }
   }
 
