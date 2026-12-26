@@ -1093,3 +1093,13 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Research documents Canvas result-visibility controls and institutional reports of feedback-release behavior that can diverge from grade posting settings. Sources and limitations are in `docs/ASSESSMENT_RESULT_RELEASE_RESEARCH.md`.
 - Important boundary: this is a pure domain projection, not a live exam integration or authorization boundary. Production must load policy and authoritative attempt state on the server; client-provided final-attempt/time values must never be trusted.
 - Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Learning-attempt retry integrity — December 26, 2026
+
+- Hardened `local-learning-attempt-store.ts`: the same attemptId is considered an idempotent retry only when the complete validated attempt payload is equivalent.
+- Reusing an attemptId with a changed response, score, evidence or metadata now throws a typed `LearningAttemptIdempotencyConflictError`; the original current and backup snapshots are not overwritten.
+- Canonical comparison recursively sorts object keys, avoiding false conflicts from property insertion order while preserving array order.
+- Added regression cases for changed-answer conflicts, changed-grading conflicts, property-order invariance and snapshot preservation.
+- Research added on autosave/log ambiguity, attempt/gradebook divergence and save-progress-and-exit patterns. See `docs/LEARNING_ATTEMPT_RETRY_INTEGRITY_RESEARCH.md`.
+- Limitation: localStorage is not transactional across tabs or devices. Production needs a server-side unique constraint and transactional immutable submission receipt. Tests were authored but not executed; typecheck, lint and build were not run.
