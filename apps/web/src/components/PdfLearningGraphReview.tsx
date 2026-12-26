@@ -74,6 +74,16 @@ export default function PdfLearningGraphReview({
     () => (graph?.nodes ?? []).filter((node) => node.evidence.pageNumber === pageNumber),
     [graph, pageNumber],
   );
+  useEffect(() => {
+    if (saved) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [saved]);
+
   const counts = useMemo(() => ({
     proposed: graph?.nodes.filter((node) => node.reviewState === "proposed").length ?? 0,
     reviewed: graph?.nodes.filter((node) => node.reviewState === "reviewed").length ?? 0,
