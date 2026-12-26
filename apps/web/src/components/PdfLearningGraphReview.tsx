@@ -130,6 +130,10 @@ export default function PdfLearningGraphReview({
 
   function addSourceProposal() {
     if (!graph || !sourceText.trim()) return;
+    if (graph.nodes.some((node) => node.kind === "paragraph" && node.evidence.pageNumber === pageNumber && node.evidence.evidenceText === sourceText.trim())) {
+      setMessage("هذا المقطع موجود بالفعل في خريطة الصفحة الحالية.");
+      return;
+    }
     const node: PdfLearningNode = {
       id: nodeId(),
       documentId,
@@ -148,6 +152,10 @@ export default function PdfLearningGraphReview({
 
   function addTypedNode() {
     if (!graph || !newNodeText.trim() || !sourceText.trim()) return;
+    if (graph.nodes.some((node) => node.kind === newNodeKind && node.evidence.pageNumber === pageNumber && node.text.trim() === newNodeText.trim())) {
+      setMessage("يوجد عنصر مطابق من النوع نفسه في هذه الصفحة.");
+      return;
+    }
     const node: PdfLearningNode = {
       id: nodeId(), documentId, kind: newNodeKind, text: newNodeText.trim(),
       evidence: { pageNumber, sourceWordIndexes: words.map((_, index) => index), evidenceText: sourceText.trim(), confidence },
@@ -165,6 +173,10 @@ export default function PdfLearningGraphReview({
       evidence: { pageNumber, sourceWordIndexes: words.map((_, index) => index), evidenceText: sourceText.trim(), confidence },
       reviewState: "proposed",
     };
+    if (graph.edges.some((item) => item.fromNodeId === edge.fromNodeId && item.toNodeId === edge.toNodeId && item.relation === edge.relation)) {
+      setMessage("هذه العلاقة موجودة بالفعل بين العنصرين.");
+      return;
+    }
     const next = { ...graph, edges: [...graph.edges, edge] };
     const issues = validatePdfLearningGraph(next);
     if (issues.length) {
