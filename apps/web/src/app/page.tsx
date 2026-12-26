@@ -836,9 +836,11 @@ export default function HomePage() {
   };
 
   const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!isDrawing || !hydrated) return;
+    if (!isDrawing || !hydrated || !shouldAcceptDrawingPointer(event.pointerType, ignoreTouchWhileDrawing)) return;
+    if (activePointerIdRef.current !== null && activePointerIdRef.current !== event.pointerId) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    activePointerIdRef.current = event.pointerId;
     const color = activeTool === "highlighter" || activeTool === "yellow-highlight"
       ? highlighterColor
       : activeTool === "black-ink" ? "#242832"
@@ -858,7 +860,7 @@ export default function HomePage() {
 
   const continueDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
     const stroke = activeStrokeRef.current;
-    if (!stroke) return;
+    if (!stroke || !isActiveDrawingPointer(activePointerIdRef.current, event.pointerId)) return;
     const points = collectPointerPoints(event.nativeEvent, event.currentTarget.getBoundingClientRect());
     const appended = appendStrokeSamples([stroke.points[stroke.points.length - 1]], points);
     if (appended.length < 2) return;
@@ -869,13 +871,16 @@ export default function HomePage() {
   };
 
   const cancelDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!isActiveDrawingPointer(activePointerIdRef.current, event.pointerId)) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     activeStrokeRef.current = null;
+    activePointerIdRef.current = null;
     clearLiveCanvas();
     setSaveStatus("أُلغي الرسم غير المكتمل.");
   };
 
   const finishDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!isActiveDrawingPointer(activePointerIdRef.current, event.pointerId)) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     const completedStroke = activeStrokeRef.current;
     if (completedStroke) {
@@ -929,6 +934,7 @@ export default function HomePage() {
       }
     }
     activeStrokeRef.current = null;
+    activePointerIdRef.current = null;
   };
 
   useEffect(() => {
@@ -1325,7 +1331,8 @@ export default function HomePage() {
               </label>}
             </div>
           </>}
-          <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="تشغيل أو إيقاف تحويل الرسم الحر إلى شكل هندسي"><Icon name="shapes" size={16} /><span>تحويل ذكي</span></button>\n          <label className="smart-shape-toggle" title="يتجاهل لمس الأصابع أثناء الرسم، مع إبقاء القلم والماوس يعملان"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>تجاهل لمس الأصابع أثناء الرسم</span></label>
+          <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="تشغيل أو إيقاف تحويل الرسم الحر إلى شكل هندسي"><Icon name="shapes" size={16} /><span>تحويل ذكي</span></button>
+          <label className="smart-shape-toggle" title="يتجاهل لمس الأصابع أثناء الرسم، مع إبقاء القلم والماوس يعملان"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>تجاهل لمس الأصابع أثناء الرسم</span></label>
           {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
