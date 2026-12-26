@@ -751,7 +751,7 @@ export default function HomePage() {
       const current = items[selected];
       if (!current) return items;
       const visitedPages = current.visitedPages.filter((value) => value !== page).map((value) => value > page ? value - 1 : value);
-      return { ...items, [selected]: { ...current, lastPage: Math.min(pageCount - 1, Math.max(1, current.lastPage > page ? current.lastPage - 1 : current.lastPage === page ? pageCount - 1 : current.lastPage)), visitedPages } };
+      return { ...items, [selected]: { ...current, lastPage: Math.min(pageCount - 1, Math.max(1, current.lastPage > page ? current.lastPage - 1 : current.lastPage === page ? Math.min(page, pageCount - 1) : current.lastPage)), visitedPages } };
     });
     setPage((current) => Math.max(1, current > page ? current - 1 : current === page ? Math.min(page, pageCount - 1) : current));
     setSelectedAnnotationId(null);
