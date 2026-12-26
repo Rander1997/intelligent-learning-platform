@@ -729,7 +729,7 @@ export default function PdfReaderPage() {
     };
     window.addEventListener("keydown", handleInkHistoryKeys);
     return () => window.removeEventListener("keydown", handleInkHistoryKeys);
-  }, [history.undo, history.redo]);
+  }, [undoInk, redoInkStroke]);
 
   const activeDocument = documents.find((item) => item.id === activeId);
   const selectedPdfAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotation);
