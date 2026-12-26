@@ -158,7 +158,7 @@ test("refuses to save a valid but oversized registry to browser storage", () => 
   };
   const registry = validRegistry();
   registry.systems = Array.from({ length: 5000 }, (_, index) => ({
-    id: `system-${index}`, title: "S".repeat(300), order: index + 1,
+    id: `system-${index}`, title: "S".repeat(160), order: index + 1,
     countryCode: "IQ", countryName: "C".repeat(160), language: "ar", grades: [],
   }));
   try {
