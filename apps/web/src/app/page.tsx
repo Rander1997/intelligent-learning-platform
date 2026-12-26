@@ -537,7 +537,7 @@ export default function HomePage() {
   };
 
   const clearSelectedShapeCalibration = () => updateSelectedShape({ measurementScale: undefined, measurementUnit: undefined });
-\n  const startShapeRotation = (event: PointerEvent<HTMLSpanElement>, item: Extract<LocalAnnotation, { type: "shape" }>) => {
+  const startShapeRotation = (event: PointerEvent<HTMLSpanElement>, item: Extract<LocalAnnotation, { type: "shape" }>) => {
     if (activeTool !== "cursor" || !paperRef.current) return;
     event.preventDefault(); event.stopPropagation();
     const bounds = paperRef.current.getBoundingClientRect();
