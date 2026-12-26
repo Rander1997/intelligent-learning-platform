@@ -92,6 +92,8 @@ function validatePinnedQuestion(value: unknown): value is import("./question-ban
       !Array.isArray(value.learningObjectiveIds) || !value.learningObjectiveIds.every(isText) ||
       !Array.isArray(value.sourceRefs) || !value.sourceRefs.every(isText) ||
       !Array.isArray(value.tags) || !value.tags.every(isText) ||
+      (value.estimatedTimeSeconds !== undefined &&
+        (!Number.isInteger(value.estimatedTimeSeconds) || (value.estimatedTimeSeconds as number) < 1)) ||
       !["introductory", "developing", "proficient", "advanced"].includes(String(value.difficulty)) ||
       !["remember", "understand", "apply", "analyze", "evaluate", "create"].includes(String(value.cognitiveDemand)) ||
       !isRecord(value.scoring)) return false;
@@ -257,6 +259,9 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
     seen.add(entry.questionId);
     if (entry.question.id !== entry.questionId || entry.question.version !== entry.questionVersion) {
       issues.push({ code: "question-identity-mismatch", message: "معرّف السؤال أو إصداره لا يطابق البيانات المثبتة." });
+    }
+    if (!entry.question.learningObjectiveIds.includes(entry.objectiveId)) {
+      issues.push({ code: "objective-mismatch", message: "الهدف المسند إلى السؤال غير موجود ضمن أهداف السؤال." });
     }
     if (questionFingerprint(entry.question) !== entry.questionFingerprint ||
         digest(entry.question) !== entry.contentDigest) {
