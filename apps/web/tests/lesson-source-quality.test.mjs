@@ -79,3 +79,10 @@ test("keeps OCR warnings visible in the lesson factory draft quality report", ()
   assert.ok(factory.inspectDraftQuality(missing).some((issue) => issue.code === "low-ocr-confidence"));
   assert.ok(factory.inspectDraftQuality(low).some((issue) => issue.code === "low-ocr-confidence"));
 });
+
+test("approval blockers clear only after OCR content is corrected and manually verified", () => {
+  const uncertain = makeLesson({ confidence: 0.72 });
+  assert.ok(validation.getLessonApprovalBlockers(uncertain).some((issue) => issue.code === "low-source-confidence"));
+  const verified = makeLesson({ method: "manual", confidence: undefined });
+  assert.deepEqual(validation.getLessonApprovalBlockers(verified), []);
+});
