@@ -415,12 +415,15 @@ export default function HomePage() {
   const startAnnotationDrag = (event: PointerEvent<HTMLButtonElement>, annotationId: string) => {
     event.stopPropagation();
     let ids: string[];
-    if (event.shiftKey) {
-      ids = selectedAnnotationIds.includes(annotationId)
-        ? selectedAnnotationIds.filter((id) => id !== annotationId)
-        : [...selectedAnnotationIds, annotationId];
+    if (event.shiftKey && selectedAnnotationIds.includes(annotationId)) {
+      ids = selectedAnnotationIds.filter((id) => id !== annotationId);
       setSelectedAnnotationIds(ids);
-      setSelectedAnnotationId(ids.includes(annotationId) ? annotationId : ids.at(-1) ?? null);
+      setSelectedAnnotationId(ids.at(-1) ?? null);
+      return;
+    } else if (event.shiftKey) {
+      ids = [...selectedAnnotationIds, annotationId];
+      setSelectedAnnotationIds(ids);
+      setSelectedAnnotationId(annotationId);
     } else {
       ids = selectedAnnotationIds.includes(annotationId) ? selectedAnnotationIds : [annotationId];
       setSelectedAnnotationIds(ids);
@@ -429,7 +432,6 @@ export default function HomePage() {
     if (activeTool !== "cursor" || !paperRef.current || !ids.length) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    const bounds = paperRef.current.getBoundingClientRect();
     annotationGroupDrag.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -851,7 +853,7 @@ export default function HomePage() {
               <div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div>
             </details>
             {pageAnnotations.map((item) => item.type === "text" ? (
-              <button key={item.id} type="button" className={selectedAnnotationIds.includes(item.id) ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onPointerUp={() => { annotationGroupDrag.current = null; }} onPointerCancel={() => { annotationGroupDrag.current = null; }} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); setSelectedAnnotationIds([item.id]); }} title="حدد مع Shift لإضافة عناصر إلى المجموعة">{item.text}</button>
+              <button key={item.id} type="button" className={selectedAnnotationIds.includes(item.id) ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onPointerUp={() => { annotationGroupDrag.current = null; }} onPointerCancel={() => { annotationGroupDrag.current = null; }} onClick={(event) => { event.stopPropagation(); if (!event.shiftKey) { setSelectedAnnotationId(item.id); setSelectedAnnotationIds([item.id]); } }} title="حدد مع Shift لإضافة عناصر إلى المجموعة">{item.text}</button>
             ) : item.type === "shape" ? (
               <button key={item.id} type="button" aria-label={item.shape} className={selectedAnnotationIds.includes(item.id) ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); if (!event.shiftKey) setSelectedAnnotationIds([item.id]); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ strokeWidth: item.strokeWidth ?? 2.8 }}>
                    {item.shape === "angle" ? <><path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />{(() => { const measurement = measureThreePointAngle(item.controlPoints ?? []); return measurement ? <><path className="angle-arc-marker" d={measurement.arcPath} /><text className="angle-degree-label" x={measurement.labelX} y={measurement.labelY}>{Math.round(measurement.degrees)}°</text></> : null; })()}</> : item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
