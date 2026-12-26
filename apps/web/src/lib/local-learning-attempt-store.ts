@@ -49,7 +49,29 @@ export function loadLocalLearningAttempts(): LearningAttemptLoadResult {
   return { attempts, recoveryRequired: false };
 }
 
-/** Appends once by attemptId; retrying the same submission is idempotent. */
+/**
+ * Canonical serialization makes idempotency independent of object key order.
+ * Values are already constrained by validateLearningAttempt; arrays retain order.
+ */
+function canonicalize(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map((key) =>
+      `${JSON.stringify(key)}:${canonicalize(record[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export class LearningAttemptIdempotencyConflictError extends Error {
+  readonly code = "LEARNING_ATTEMPT_IDEMPOTENCY_CONFLICT";
+  constructor(attemptId: string) {
+    super(`تعارض في إعادة إرسال المحاولة ${attemptId}: المعرّف مستخدم مسبقاً مع محتوى مختلف. لم تُستبدل الإجابة المحفوظة.`);
+    this.name = "LearningAttemptIdempotencyConflictError";
+  }
+}
+
+/** Appends once by attemptId; identical retries are safe, changed retries are conflicts. */
 export function appendLocalLearningAttempt(
   attempt: LearningAttempt,
 ): { status: "saved" | "already-exists"; attempts: LearningAttempt[] } {
@@ -60,7 +82,11 @@ export function appendLocalLearningAttempt(
   if (loaded.recoveryRequired) {
     throw new Error("سجل المحاولات يحتاج إلى استعادة أو تصدير قبل إضافة محاولات جديدة.");
   }
-  if (loaded.attempts.some((item) => item.attemptId === attempt.attemptId)) {
+  const existing = loaded.attempts.find((item) => item.attemptId === attempt.attemptId);
+  if (existing) {
+    if (canonicalize(existing) !== canonicalize(attempt)) {
+      throw new LearningAttemptIdempotencyConflictError(attempt.attemptId);
+    }
     return { status: "already-exists", attempts: loaded.attempts };
   }
   const next = [...loaded.attempts, attempt].sort((a, b) =>
