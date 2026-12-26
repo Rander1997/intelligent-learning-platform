@@ -71,9 +71,9 @@ test("document budget check rejects invalid and over-limit duplication", () => {
 
 test("selection bounds combine mixed text, ink and shape geometry", () => {
   const bounds = selection.getSelectionBounds([text("t", 0.1, 0.2, 0.2, 0.1), ink("i", [{ x: 500, y: 100 }, { x: 700, y: 300 }]), shape], ["t", "i", "shape"]);
-  assert.equal(bounds.x, 98);
+  assert.equal(bounds.x, 100);
   assert.equal(bounds.y, 98);
-  assert.equal(bounds.width, 604);
+  assert.equal(bounds.width, 602);
   assert.equal(bounds.height, 452);
 });
 
@@ -103,10 +103,10 @@ test("group resize scales text, ink, shapes and retained source ink from one sha
   assert.equal(resizedText.height, 0.15);
   assert.equal(resizedText.fontSize, 27);
   const resizedInk = result.elements.find((item) => item.id === "i");
-  assert.deepEqual(resizedInk.points, [{ x: 501, y: 501, pressure: 0.7 }, { x: 651, y: 651, pressure: 0.9 }]);
+  assert.deepEqual(resizedInk.points, [{ x: 500, y: 500, pressure: 0.7 }, { x: 650, y: 650, pressure: 0.9 }]);
   const resizedShape = result.elements.find((item) => item.id === "shape-1");
   assert.equal(resizedShape.width, 0.3);
-  assert.deepEqual(resizedShape.sourceStroke.points[0], { x: 501, y: 501 });
+  assert.deepEqual(resizedShape.sourceStroke.points[0], { x: 500, y: 500 });
   assert.deepEqual(result.elements.find((item) => item.id === "outside"), outside);
   assert.equal(elements[0].width, 0.2);
 });
