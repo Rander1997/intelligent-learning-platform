@@ -860,3 +860,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added regression tests for export and import rejection of out-of-range page identifiers.
 - This reduces unnecessary peak memory from unrelated library records; it does not yet make the archive streaming. The selected document's PDF bytes, its own annotations/revisions, JSON payload, and final Blob still require memory. The 160 MB archive ceiling and 100 MB source-PDF ceiling remain.
 - No cloud backup or sync is implied. Real Safari/iPadOS memory, quota, and suspension behavior still requires physical-device validation.
+
+## Product scope correction — December 26, 2026
+
+- The binding product direction is now recorded in `docs/PRODUCT_DIRECTION_DECISIONS.md`.
+- Earlier planning sections describing a student PDF annotation workspace as a core experience are superseded. The core student journey is curriculum selection → structured, source-grounded lesson → guided/independent practice → feedback and mastery-based revision.
+- Existing PDF reader, annotation, archive, and local notebook code remains prototype code in the branch; its presence does not make it the core product direction or production-ready functionality. Do not expand this work as the default next step.
+- PDF tooling may continue only where it supports textbook ingestion, OCR, source verification, or an explicitly requested secondary workflow. Student notes and practice attempts remain separate from official textbook source content.
+- The next product-critical vertical slice is one approved multi-block lesson, with page-level provenance, teacher review, linked Activity Book exercises, student practice, and persisted mastery evidence.
