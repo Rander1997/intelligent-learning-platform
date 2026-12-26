@@ -89,3 +89,18 @@ test("maps error categories to intervention patterns without claiming diagnosis"
   assert.equal(diagnosis.getInterventionKind("recall"), "retrieval-practice");
   assert.equal(diagnosis.getInterventionKind("other"), "teacher-review");
 });
+
+test("tentative diagnoses may ask a clarifying question but cannot trigger remedial practice", () => {
+  const tentativePractice = caseOf({
+    status: "tentative",
+    confidence: 0.9,
+    intervention: { ...caseOf().intervention, kind: "targeted-practice" },
+  });
+  assert.equal(diagnosis.canAutoAssignIntervention(tentativePractice), false);
+  const clarification = caseOf({
+    status: "tentative",
+    confidence: 0.9,
+    intervention: { ...caseOf().intervention, kind: "clarifying-question" },
+  });
+  assert.equal(diagnosis.canAutoAssignIntervention(clarification), true);
+});
