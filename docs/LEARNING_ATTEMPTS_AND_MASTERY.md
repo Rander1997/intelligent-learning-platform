@@ -1,0 +1,81 @@
+# Learning Attempts, Feedback and Mastery
+
+## Purpose
+
+This layer defines a reusable record of learner work across every subject and curriculum. It is separate from any single UI, subject engine, AI provider or storage vendor.
+
+The intended flow is:
+
+1. A lesson supplies an exercise with a stable exercise ID and skill IDs.
+2. A subject-aware verifier evaluates the response against explicit criteria and trusted source references.
+3. The assessment is validated before storage.
+4. Assistance is recorded separately from correctness.
+5. Skill progress is derived from the attempt history; hints and revealed answers never count as independent mastery.
+6. A transparent review date is calculated for later retrieval practice.
+
+## Attempt contract
+
+The learning-attempt/1.0 record stores learner, curriculum and textbook-edition context; lesson, exercise, subject and skill IDs; response kind; assistance level; verdict, score, confidence, review flag and criterion-level observed/expected evidence; timestamp and session ID.
+
+The record is append-only in the local adapter. attemptId is an idempotency key: retrying the same save does not create a second attempt. The browser adapter is device-local only; it is not authentication, cross-device sync, a server backup or a security boundary.
+
+Do not store raw audio/video blobs or sensitive learner profile data in this record. Keep large drawing/audio artifacts in a separately managed, access-controlled asset store and reference them with artifactRef.
+
+## Assessment safeguards
+
+- Raw responses are not graded by this module. A subject-specific verifier must create the assessment.
+- A correct verdict requires every criterion to be met.
+- An incorrect verdict requires at least one explicit unmet criterion.
+- Partial and unassessed criteria cannot silently become a fully correct result.
+- Low-confidence, unassessed or ambiguous feedback must be flagged for review.
+- Source references are carried with criterion evidence so feedback can be traced to lesson/book evidence.
+- Structural validity is not proof that the verifier's judgment is factually correct.
+
+## Independent mastery
+
+The default policy is intentionally conservative and provisional:
+
+- at least 3 independent correct attempts;
+- on at least 2 distinct calendar days;
+- the most recent 3 independent attempts are all correct;
+- no hint, worked-example use or answer reveal in an attempt counted as independent.
+
+The policy is configurable. These values are product defaults, not validated psychometric cut scores. Before production claims, calibrate thresholds against teacher-labelled examples, grade/subject/curriculum cohorts and delayed-transfer outcomes. A mastery label must always be explainable by the evidence shown in the progress record.
+
+Assisted success remains useful learning evidence, but is reported separately and does not inflate independent mastery. A later independent error removes the mastered state until the evidence threshold is met again.
+
+## Review scheduling
+
+The first transparent schedule uses one day after an incorrect/review-required/assisted attempt and 1, 3, 7, 14 and 30 days for consecutive independent success. It is a scheduling heuristic, not an assertion that these intervals are optimal for every subject or learner. Future calibration should consider difficulty, forgetting curves, age, curriculum pacing and actual delayed recall.
+
+## User and teacher experience principles
+
+Competitive research and user feedback point to recurring product risks:
+
+- Duolingo users criticize ads, upgrade prompts, energy/heart limits, forced game elements, repetitive content and perceived AI quality regressions. The platform must never ration a learner's ability to correct a mistake or make successful study consume a learning quota.
+- Khan Academy teachers have reported that interface changes can make assignments, learner scores and course mastery harder to find. Progress views must keep a stable, searchable course-level summary alongside skill-level evidence and retain clear views of what needs attention.
+- Gamification should be optional and subordinate to learning. Streaks, points or badges must not substitute for mastery evidence.
+- Teachers and parents need actionable evidence: which skill, what the learner did, what criterion was missed, whether help was used, and what to assign next.
+
+These are reported user experiences, not universal findings about every user or every release.
+
+## Current implementation boundary
+
+Implemented:
+- subject-neutral attempt contract and strict validation;
+- criterion-level evidence and assessment consistency checks;
+- independent-versus-assisted distinction;
+- conservative skill progress derivation and explainable mastery evidence;
+- deterministic review scheduling;
+- device-local append-only storage, duplicate-submit protection, backup and malformed-data recovery;
+- automated tests across language, science and humanities subject identifiers.
+
+Not yet integrated:
+- student exercise submission UI;
+- subject-specific grading/verifier implementations;
+- live connection to published lesson exercise blocks and their skill metadata;
+- teacher/parent dashboard and assignment workflows;
+- authenticated cloud persistence and cross-device sync;
+- real-world benchmark calibration and delayed-transfer evaluation.
+
+Do not describe this as a live student assessment pipeline until those integrations exist.
