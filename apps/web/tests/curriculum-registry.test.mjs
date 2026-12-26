@@ -168,3 +168,32 @@ test("refuses to save a valid but oversized registry to browser storage", () => 
     else globalThis.window = previousWindow;
   }
 });
+
+
+test("migrates legacy hierarchy records that predate required order fields", () => {
+  const legacy = validRegistry();
+  const system = legacy.systems[0];
+  const grade = system.grades[0];
+  const subject = grade.subjects[0];
+  const book = subject.books[0];
+  delete system.order;
+  delete grade.order;
+  delete subject.order;
+  delete book.order;
+  const migrated = registryApi.parseCurriculumRegistryImport(JSON.stringify(legacy));
+  assert.equal(migrated.systems[0].order, 1);
+  assert.equal(migrated.systems[0].grades[0].order, 1);
+  assert.equal(migrated.systems[0].grades[0].subjects[0].order, 1);
+  assert.equal(migrated.systems[0].grades[0].subjects[0].books[0].order, 1);
+  assert.equal(registryApi.validateCurriculumRegistry(migrated), true);
+});
+
+test("does not silently repair explicitly invalid hierarchy order values", () => {
+  const legacy = validRegistry();
+  delete legacy.systems[0].grades[0].subjects[0].books[0].order;
+  legacy.systems[0].grades[0].subjects[0].order = 0;
+  assert.throws(
+    () => registryApi.parseCurriculumRegistryImport(JSON.stringify(legacy)),
+    /لا يجتاز التحقق/,
+  );
+});
