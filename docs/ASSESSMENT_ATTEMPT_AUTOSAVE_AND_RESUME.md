@@ -16,7 +16,7 @@
 - Each answer mutation carries a unique command ID and expected aggregate revision. Identical retries are idempotent; changed retries conflict; stale tabs cannot overwrite newer answers.
 - The runtime rejects unknown question IDs and writes after submission or the configured deadline.
 - Final submission freezes the exact answer set, records a submission ID and answer digest, and recognizes identical retries.
-- Expiry is a separate transition requiring trusted server time.
+- Expiry is a separate transition requiring trusted server time. Repeating the same expiry transition with the same authoritative timestamp is idempotent; a different timestamp conflicts instead of rewriting the audit fact.
 - A learner projection removes scoring objects and answer keys from question payloads.
 - The runtime validates the snapshot envelope and pinned question identities. The trusted service must call the full snapshot integrity validator before creating the runtime; this module intentionally has no cross-module import so it can be unit-tested as a standalone domain aggregate.
 
