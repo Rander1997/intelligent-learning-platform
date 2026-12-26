@@ -805,16 +805,14 @@ export default function HomePage() {
     const points = livePendingPointsRef.current;
     if (!points.length) return;
     if (stroke.erase) {
-      const last = points[points.length - 1];
-      context.clearRect(0, 0, rect.width, rect.height);
-      context.save();
-      context.strokeStyle = "rgba(92, 105, 126, 0.8)";
-      context.lineWidth = 1.25;
-      context.setLineDash([3, 3]);
-      context.beginPath();
-      context.arc(last.x, last.y, stroke.width / 2, 0, Math.PI * 2);
-      context.stroke();
-      context.restore();
+      drawEraserPreview(
+        context,
+        canvasRef.current,
+        stroke.points,
+        stroke.width,
+        rect.width,
+        rect.height,
+      );
     } else {
       context.save();
       context.globalCompositeOperation = "source-over";
