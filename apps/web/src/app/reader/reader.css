@@ -370,3 +370,63 @@
 .pdf-ocr-word-box-label{max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:clamp(5px,.72vw,10px);line-height:1;opacity:0}
 .pdf-ocr-word-box:hover .pdf-ocr-word-box-label,.pdf-ocr-word-box.selected .pdf-ocr-word-box-label{opacity:1}
 @media(max-width:640px){.pdf-ocr-word-toolbar{align-items:flex-start}.pdf-ocr-word-box-label{font-size:6px}}
+
+
+/* OCR structure navigator: derived metadata only; the source page remains untouched. */
+.pdf-ocr-structure {
+  margin: 10px 0 14px;
+  border: 1px solid var(--line, #d9deea);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--foreground, #202535);
+  overflow: hidden;
+}
+.pdf-ocr-structure > summary {
+  cursor: pointer;
+  padding: 11px 14px;
+  font-weight: 700;
+  list-style-position: inside;
+}
+.pdf-ocr-structure > p,
+.pdf-ocr-structure > small {
+  display: block;
+  margin: 0 14px 10px;
+  color: var(--muted, #697386);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.pdf-ocr-structure ol {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0 14px 12px;
+  list-style: none;
+}
+.pdf-ocr-structure li button {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  padding: 9px 11px;
+  border: 1px solid var(--line, #e2e6ee);
+  border-radius: 9px;
+  background: var(--surface-subtle, #f8f9fc);
+  color: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.pdf-ocr-structure li button:disabled { opacity: .55; cursor: not-allowed; }
+.pdf-ocr-structure li button span,
+.pdf-ocr-structure li button small {
+  color: var(--muted, #697386);
+  font-size: 11px;
+}
+.pdf-ocr-structure li button strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.pdf-ocr-structure li button:focus-visible {
+  outline: 2px solid var(--accent, #315de8);
+  outline-offset: 2px;
+}
