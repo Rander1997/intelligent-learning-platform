@@ -237,6 +237,15 @@ function isValidPdfPageSnapshot(value: unknown): value is PdfPageSnapshot {
     isValidPdfPageRecord(snapshot.record as PdfPageInk) && snapshot.record?.id === snapshot.pageId;
 }
 
+function isDocumentPageId(pageId: string, documentId: string, pageCount: number): boolean {
+  const prefix = documentId + ":";
+  if (!pageId.startsWith(prefix)) return false;
+  const pageNumber = pageId.slice(prefix.length);
+  if (!/^[1-9]\\d*$/.test(pageNumber)) return false;
+  const numericPage = Number(pageNumber);
+  return Number.isSafeInteger(numericPage) && numericPage <= pageCount;
+}
+
 function createPageSnapshot(pageId: string, record: PdfPageInk): PdfPageSnapshot {
   lastSnapshotTimestamp = Math.max(Date.now(), lastSnapshotTimestamp + 1);
   const createdAt = new Date(lastSnapshotTimestamp).toISOString();
@@ -482,9 +491,10 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
   }>((resolve, reject) => {
     const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE], "readonly");
     const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
-    const pagesRequest = tx.objectStore(INK_STORE).getAll();
-    const snapshotsRequest = tx.objectStore(PAGE_SNAPSHOT_STORE).getAll();
-    const result: { document?: StoredPdf; pages?: PdfPageInk[]; snapshots?: PdfPageSnapshot[] } = {};
+    const result: { document?: StoredPdf; pages: PdfPageInk[]; snapshots: PdfPageSnapshot[] } = {
+      pages: [],
+      snapshots: [],
+    };
     let failed = false;
     const fail = (message: string) => {
       if (failed) return;
@@ -499,29 +509,44 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
       }
       result.document = document;
     };
-    pagesRequest.onsuccess = () => {
-      const matching = (pagesRequest.result as unknown[]).filter((item) =>
-        Boolean(item && typeof item === "object" && typeof (item as PdfPageInk).id === "string" &&
-          (item as PdfPageInk).id.startsWith(documentId + ":")));
-      if (matching.some((item) => !isValidPdfPageRecord(item as PdfPageInk))) {
-        fail("توجد صفحة تالفة ضمن هذا الكتاب؛ أُوقف التصدير كي لا تنتج نسخة احتياطية مضللة.");
-        return;
+    // Cursor through records instead of getAll(): a one-book export must not
+    // clone every other book's large ink/image payload into memory.
+    const pagesCursor = tx.objectStore(INK_STORE).openCursor();
+    pagesCursor.onsuccess = () => {
+      const cursor = pagesCursor.result;
+      if (!cursor || failed) return;
+      const item = cursor.value as unknown;
+      if (item && typeof item === "object" && typeof (item as PdfPageInk).id === "string" &&
+          (item as PdfPageInk).id.startsWith(documentId + ":")) {
+        const page = item as PdfPageInk;
+        if (!isValidPdfPageRecord(page) || !isDocumentPageId(page.id, documentId, result.document?.pageCount ?? 0)) {
+          fail("توجد صفحة تالفة أو خارج نطاق صفحات هذا الكتاب؛ أُوقف التصدير كي لا تنتج نسخة احتياطية مضللة.");
+          return;
+        }
+        result.pages.push(page);
       }
-      result.pages = matching as PdfPageInk[];
+      cursor.continue();
     };
-    snapshotsRequest.onsuccess = () => {
-      const matching = (snapshotsRequest.result as unknown[]).filter((item) =>
-        Boolean(item && typeof item === "object" && typeof (item as PdfPageSnapshot).pageId === "string" &&
-          (item as PdfPageSnapshot).pageId.startsWith(documentId + ":")));
-      if (matching.some((item) => !isValidPdfPageSnapshot(item))) {
-        fail("توجد نسخة تاريخية تالفة ضمن هذا الكتاب؛ أُوقف التصدير لحماية سلامة النسخة.");
-        return;
+    pagesCursor.onerror = () => fail("تعذرت قراءة صفحات الكتاب لإنشاء النسخة الاحتياطية.");
+    const snapshotsCursor = tx.objectStore(PAGE_SNAPSHOT_STORE).openCursor();
+    snapshotsCursor.onsuccess = () => {
+      const cursor = snapshotsCursor.result;
+      if (!cursor || failed) return;
+      const item = cursor.value as unknown;
+      if (item && typeof item === "object" && typeof (item as PdfPageSnapshot).pageId === "string" &&
+          (item as PdfPageSnapshot).pageId.startsWith(documentId + ":")) {
+        const snapshot = item as PdfPageSnapshot;
+        if (!isValidPdfPageSnapshot(snapshot) ||
+            !isDocumentPageId(snapshot.pageId, documentId, result.document?.pageCount ?? 0)) {
+          fail("توجد نسخة تاريخية تالفة أو خارج نطاق صفحات هذا الكتاب؛ أُوقف التصدير لحماية سلامة النسخة.");
+          return;
+        }
+        result.snapshots.push(snapshot);
       }
-      result.snapshots = matching as PdfPageSnapshot[];
+      cursor.continue();
     };
+    snapshotsCursor.onerror = () => fail("تعذرت قراءة سجل الإصدارات لإنشاء النسخة الاحتياطية.");
     documentRequest.onerror = () => fail("تعذرت قراءة بيانات الكتاب لإنشاء النسخة الاحتياطية.");
-    pagesRequest.onerror = () => fail("تعذرت قراءة صفحات الكتاب لإنشاء النسخة الاحتياطية.");
-    snapshotsRequest.onerror = () => fail("تعذرت قراءة سجل الإصدارات لإنشاء النسخة الاحتياطية.");
     tx.oncomplete = () => {
       db.close();
       if (!failed && result.document && result.pages && result.snapshots) resolve({
@@ -637,9 +662,11 @@ export async function importLocalPdfArchive(
   const pages = archive.pages as PdfPageInk[];
   const snapshots = archive.snapshots as PdfPageSnapshot[];
   if (pages.length > 100000 || snapshots.length > 120000 ||
-      pages.some((page) => !isValidPdfPageRecord(page) || !page.id.startsWith(document.id + ":")) ||
+      pages.some((page) => !isValidPdfPageRecord(page) ||
+        !isDocumentPageId(page.id, document.id, document.pageCount)) ||
       snapshots.some((snapshot) => !isValidPdfPageSnapshot(snapshot) ||
-        !snapshot.pageId.startsWith(document.id + ":") || snapshot.record.id !== snapshot.pageId)) {
+        !isDocumentPageId(snapshot.pageId, document.id, document.pageCount) ||
+        snapshot.record.id !== snapshot.pageId)) {
     throw new Error("تحتوي النسخة الاحتياطية على صفحات أو إصدارات غير صالحة أو لا تخص هذا الكتاب.");
   }
   if (new Set(pages.map((page) => page.id)).size !== pages.length ||
