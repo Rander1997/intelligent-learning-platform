@@ -60,7 +60,7 @@ function canonicalize(value: unknown): string {
     return `{${Object.keys(record).sort().map((key) =>
       `${JSON.stringify(key)}:${canonicalize(record[key])}`).join(",")}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "undefined";
 }
 
 export class LearningAttemptIdempotencyConflictError extends Error {
