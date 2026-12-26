@@ -70,3 +70,19 @@ test("fails closed for invalid feedback or lesson records", () => {
   assert.equal(traceability.inspectAssessmentSourceTraceability(null, makeLesson())[0].code, "invalid-feedback");
   assert.equal(traceability.inspectAssessmentSourceTraceability(feedback(["x"]), null)[0].code, "invalid-lesson");
 });
+
+test("accepts the exact page-level citation format emitted by the exercise runtime", () => {
+  const lesson = makeLesson();
+  const citation = lesson.blocks[0].citations[0];
+  assert.ok(citation.pageNumber);
+  const pageRef = `${citation.sourceId}:page:${citation.pageNumber}`;
+  assert.deepEqual(traceability.inspectAssessmentSourceTraceability(feedback([pageRef]), lesson), []);
+});
+
+test("rejects a page reference that points to a different page", () => {
+  const lesson = makeLesson();
+  const citation = lesson.blocks[0].citations[0];
+  const wrongPageRef = `${citation.sourceId}:page:${citation.pageNumber + 1}`;
+  assert.ok(traceability.inspectAssessmentSourceTraceability(feedback([wrongPageRef]), lesson)
+    .some((issue) => issue.code === "unknown-source-reference"));
+});
