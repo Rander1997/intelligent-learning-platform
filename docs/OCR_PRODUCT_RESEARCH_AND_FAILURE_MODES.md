@@ -184,3 +184,25 @@ Safeguards and remaining gaps:
 - The current detector can still miss irregular or wrapped cells and can propose false positives on aligned multi-column text. Header roles, merged cells, cross-page continuation and semantic question/answer links remain unsupported.
 - No candidate is sent to an AI answer generator as authoritative content. A later integration must preserve page provenance and require explicit review or independent corroboration.
 - Responsive horizontal scrolling and keyboard focus are provided for wide tables; the preview remains text-first and does not overlay or intercept the PDF annotation canvas.
+
+
+## 24. Conservative OCR table assignment and traceability
+
+Additional product evidence reviewed:
+- Microsoft Azure AI Document Intelligence exposes table row/column indexes, cell polygons, row/column spans, header flags and references to recognized text; it also explicitly notes the need to post-process tables spanning pages. This informs the data-contract direction, not a claim that our local heuristic matches its model: https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept-layout
+- Google's Gemini layout parser describes preserving relationships among tables, figures, lists, headers and paragraphs instead of flattening document text. This supports keeping structure and context as separate evidence-bearing objects: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk
+- Goodnotes' own support guidance explains that image-based PDFs without a searchable OCR layer require external processing, and defective or stripped OCR layers can make visible text unsearchable: https://support.goodnotes.com/hc/en-us/articles/7353695209743-I-can-t-search-my-notes
+- Community requests and Reddit discussions describe the friction of exporting scanned PDFs or screenshots to external OCR tools and importing them again. These are individual user reports, not representative prevalence data: https://feedback.goodnotes.com/forums/191274-customer-suggestions-for-goodnotes-apple/suggestions/50848508-pdf-conversion-ocr-and-batch-utility-converter and https://www.reddit.com/r/GoodNotes/comments/1sqr9eb/can_we_please_get_ocr_support_for_images/
+
+Code hardening:
+- Column clusters now accept at most one cell from a visual row. This prevents two separate fragments in the same row from being merged into one logical column merely because their centers are close.
+- Each cell is assigned to one unique recurring column. An unmatched or ambiguous fragment rejects the candidate instead of being silently forced into a nearby column.
+- Every emitted cell now retains the original OCR word indexes that contributed to it, preserving a path back to the recognized word boxes and their page coordinates.
+- Candidates surface warnings when recognized cell confidence is low, when text direction is mixed, or when some visual rows were excluded.
+- Added regression cases for source-word traceability, unmatched one-off fragments, low-confidence cells and mixed Arabic/English direction.
+
+Known limitations:
+- This remains a geometry heuristic. It does not detect ruled lines, infer semantic headers, reconstruct merged/blank cells, join wrapped cells, or link tables across pages.
+- OCR confidence is a signal for review, not a calibrated probability that the cell text is correct.
+- A bilingual table can legitimately contain mixed direction; the warning is deliberately conservative and does not reorder text within a cell beyond the OCR word layout.
+- No local test, typecheck, lint, or production build was run in this change session. The regression tests were added but remain unexecuted.
