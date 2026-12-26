@@ -123,7 +123,7 @@ export default function CurriculumContextEditor({ value, defaultSubject = "", de
       </div>
       <div className="curriculum-context-actions">
         <button type="button" className="curriculum-context-cancel" onClick={onCancel}>إلغاء</button>
-        <button type="button" className="curriculum-context-save" onClick={() => onSave({ ...draft, pdfDocumentId: linkedPdf?.id ?? draft.pdfDocumentId, pdfPageEnd: draft.pdfPageEnd && draft.pdfPageStart && draft.pdfPageEnd < draft.pdfPageStart ? draft.pdfPageStart : draft.pdfPageEnd })}><Icon name="check" size={15} /> حفظ ارتباط الدرس</button>
+        <button type="button" className="curriculum-context-save" onClick={() => onSave({ ...draft, pdfDocumentId: draft.pdfDocumentId ?? linkedPdf?.id, pdfPageEnd: draft.pdfPageEnd && draft.pdfPageStart && draft.pdfPageEnd < draft.pdfPageStart ? draft.pdfPageStart : draft.pdfPageEnd })}><Icon name="check" size={15} /> حفظ ارتباط الدرس</button>
       </div>
     </section>
   );
