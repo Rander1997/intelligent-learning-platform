@@ -104,3 +104,48 @@ test("only the initiating pointer can continue, cancel, or finish a drawing gest
   assert.equal(input.isActiveDrawingPointer(7, 8), false);
   assert.equal(input.isActiveDrawingPointer(null, 7), false);
 });
+
+
+test("collects normalized pen pressure and clamps invalid/out-of-range values", () => {
+  const points = input.collectPointerPoints({
+    clientX: 10, clientY: 20, pressure: 0.4,
+    getCoalescedEvents: () => [
+      { clientX: 10, clientY: 20, pressure: 0.4 },
+      { clientX: 12, clientY: 24, pressure: 1.4 },
+      { clientX: 14, clientY: 28, pressure: 0 },
+    ],
+  }, { left: 0, top: 0 });
+  assert.deepEqual(points, [
+    { x: 10, y: 20, pressure: 0.4 },
+    { x: 12, y: 24, pressure: 1 },
+    { x: 14, y: 28 },
+  ]);
+});
+
+test("pressure width is bounded and neutral pressure preserves base width", () => {
+  assert.equal(input.getPressureAdjustedWidth(4, 0.5), 4);
+  assert.equal(input.getPressureAdjustedWidth(4, 0), 2.2);
+  assert.equal(input.getPressureAdjustedWidth(4, 1), 5.8);
+  assert.equal(input.getPressureAdjustedWidth(4), 4);
+  assert.equal(input.getPressureAdjustedWidth(4, 3), 5.8);
+});
+
+test("pressure live renderer applies widths per segment and keeps the endpoint", () => {
+  const calls = [];
+  const context = {
+    lineWidth: 1,
+    beginPath: () => calls.push(["begin"]),
+    moveTo: (...args) => calls.push(["move", ...args]),
+    lineTo: (...args) => calls.push(["line", ...args]),
+    stroke: () => calls.push(["stroke"]),
+    arc: (...args) => calls.push(["arc", ...args]),
+    fill: () => calls.push(["fill"]),
+  };
+  const last = input.drawPressureStrokeSamples(context, null, [
+    { x: 0, y: 0, pressure: 0 },
+    { x: 10, y: 0, pressure: 1 },
+  ], 4);
+  assert.deepEqual(last, { x: 10, y: 0, pressure: 1 });
+  assert.equal(context.lineWidth, 4);
+  assert.equal(calls.filter((call) => call[0] === "stroke").length, 1);
+});
