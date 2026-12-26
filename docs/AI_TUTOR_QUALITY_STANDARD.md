@@ -99,3 +99,12 @@ The OECD's 2026 review warns that a false premise in Socratic dialogue can derai
 The new `apps/web/src/lib/assessment-feedback.ts` contract enforces a structured, subject-neutral record of evidence per criterion. It flags conflicting verdicts, missing student evidence, duplicate criteria, unassessed criteria, and low-confidence feedback without human review. Only internally consistent, high-confidence feedback can pass the automatic-finalization gate. This is a validation boundary, not a grading model: it cannot prove that the underlying AI judgement is factually correct. Subject-specific verifiers and teacher-labelled benchmark evaluation remain required.
 
 Multiple-choice lesson exercises must also include at least two distinct non-empty options and an answer key matching one of those options before approval. This prevents structurally incomplete choice questions from being published as ready-to-grade activities.
+
+
+## 9. Detect the correct-answer trap
+
+A 2026 UCL/Eedi study describes the “correct answer trap”: models can miss misconceptions when flawed reasoning happens to produce the correct numerical answer. In that dataset, 71% of observed failures clustered in two question types sharing this structure. This is a study-specific finding, not a universal prevalence estimate. [UCL Discovery, 2026](https://discovery.ucl.ac.uk/id/eprint/10232074/)
+
+For assessments marked `worked-solution`, the structured feedback contract now requires separate evidence criteria for the final answer and reasoning steps. A matching final answer cannot override flawed reasoning; the system flags the result and prevents automatic finalization. Answer-only tasks remain a separate mode, so a reasoning rubric is not imposed on simple recall questions.
+
+The validator is a fail-closed consistency gate. It does not independently verify mathematics or prove the model's observed-evidence description is true; subject-specific deterministic checks, source-grounded rubrics, and teacher-labelled evaluation remain necessary.
