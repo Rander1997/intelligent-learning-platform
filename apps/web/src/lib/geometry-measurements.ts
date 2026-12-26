@@ -16,6 +16,8 @@ const clampUnit = (value: number) => Math.max(-1, Math.min(1, value));
 
 export function measurePolygonAngles(points: PolygonPoint[]): PolygonAngleMeasurement[] {
   if (points.length < 3) return [];
+  let signedTwiceArea = 0;
+  points.forEach((point, index) => { const next = points[(index + 1) % points.length]; signedTwiceArea += point.x * next.y - next.x * point.y; });
   const angles = points.map((point, index) => {
     const previous = points[(index - 1 + points.length) % points.length];
     const next = points[(index + 1) % points.length];
@@ -29,7 +31,8 @@ export function measurePolygonAngles(points: PolygonPoint[]): PolygonAngleMeasur
     const uy = ay / al;
     const vx = bx / bl;
     const vy = by / bl;
-    const degrees = Math.acos(clampUnit(ux * vx + uy * vy)) * 180 / Math.PI;
+    const smallerAngle = Math.acos(clampUnit(ux * vx + uy * vy)) * 180 / Math.PI;
+    const degrees = (ux * vy - uy * vx) * signedTwiceArea > 0 ? 360 - smallerAngle : smallerAngle;
     const bisectorX = ux + vx;
     const bisectorY = uy + vy;
     const bisectorLength = Math.hypot(bisectorX, bisectorY) || 1;
@@ -136,11 +139,43 @@ export function createAngleShape(points: PolygonPoint[]): {
 }
 
 
+/** Returns an Arabic explanation when a polygon cannot be measured safely. */
+export function validatePolygon(points: PolygonPoint[]): string | null {
+  if (points.length < 3) return "يحتاج الشكل إلى ثلاثة رؤوس على الأقل.";
+  if (points.length > 64) return "عدد الرؤوس أكبر من الحد المدعوم للتحليل.";
+  if (points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) return "توجد نقطة بإحداثيات غير صالحة.";
+  const span = Math.max(Math.max(...points.map((point) => point.x)) - Math.min(...points.map((point) => point.x)), Math.max(...points.map((point) => point.y)) - Math.min(...points.map((point) => point.y)), 1);
+  const epsilon = span * 1e-5;
+  for (let i = 0; i < points.length; i += 1) {
+    const next = points[(i + 1) % points.length];
+    if (Math.hypot(next.x - points[i].x, next.y - points[i].y) <= epsilon) return "يوجد ضلع بطول شبه صفري أو رأسان متطابقان؛ حرّك الرؤوس لتصبح متباعدة.";
+  }
+  const cross = (a: PolygonPoint, b: PolygonPoint, c: PolygonPoint) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const onSegment = (a: PolygonPoint, b: PolygonPoint, p: PolygonPoint) => Math.abs(cross(a, b, p)) <= epsilon * span && p.x >= Math.min(a.x, b.x) - epsilon && p.x <= Math.max(a.x, b.x) + epsilon && p.y >= Math.min(a.y, b.y) - epsilon && p.y <= Math.max(a.y, b.y) + epsilon;
+  const intersects = (a: PolygonPoint, b: PolygonPoint, c: PolygonPoint, d: PolygonPoint) => {
+    const abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b);
+    if (((abC > epsilon && abD < -epsilon) || (abC < -epsilon && abD > epsilon)) && ((cdA > epsilon && cdB < -epsilon) || (cdA < -epsilon && cdB > epsilon))) return true;
+    return (Math.abs(abC) <= epsilon && onSegment(a, b, c)) || (Math.abs(abD) <= epsilon && onSegment(a, b, d)) || (Math.abs(cdA) <= epsilon && onSegment(c, d, a)) || (Math.abs(cdB) <= epsilon && onSegment(c, d, b));
+  };
+  for (let i = 0; i < points.length; i += 1) {
+    const iNext = (i + 1) % points.length;
+    for (let j = i + 1; j < points.length; j += 1) {
+      const jNext = (j + 1) % points.length;
+      if (i === j || iNext === j || jNext === i) continue;
+      if (intersects(points[i], points[iNext], points[j], points[jNext])) return "أضلاع الشكل تتقاطع أو تتلامس في غير الرؤوس المتجاورة؛ أعد ترتيب الرؤوس أو حرّكها.";
+    }
+  }
+  let twiceArea = 0;
+  points.forEach((point, index) => { const next = points[(index + 1) % points.length]; twiceArea += point.x * next.y - next.x * point.y; });
+  if (Math.abs(twiceArea) <= epsilon * span) return "مساحة الشكل شبه صفرية؛ اجعل الرؤوس غير واقعة على خط واحد.";
+  return null;
+}
+
 export type PolygonGeometryMeasurement = { sides: Array<{ index: number; length: number; labelX: number; labelY: number }>; perimeter: number; area: number; areaLabelX: number; areaLabelY: number };
 
 /** Measures a closed polygon in its rendered coordinate system. aspectRatio is rendered width / height. */
 export function measurePolygonGeometry(points: PolygonPoint[], aspectRatio = 1): PolygonGeometryMeasurement | null {
-  if (points.length < 3 || !Number.isFinite(aspectRatio) || aspectRatio <= 0) return null;
+  if (validatePolygon(points) || !Number.isFinite(aspectRatio) || aspectRatio <= 0) return null;
   const transformed = points.map((point) => ({ x: point.x * aspectRatio, y: point.y }));
   let twiceArea = 0;
   let centroidX = 0;
