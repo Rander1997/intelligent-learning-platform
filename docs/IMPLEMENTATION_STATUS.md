@@ -1140,3 +1140,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - No tests, SQL migration, typecheck, lint or build were run. No deployment or GitHub Actions workflow was triggered.
 
 - Follow-up runtime hardening: command IDs are bounded to the same 200-character limit as the persistence schema, expected revisions must be safe integers, and expiry retries are idempotent only for the exact same trusted timestamp. A conflicting expiry timestamp cannot rewrite the recorded terminal state. Added a regression test for both retry paths; test not executed.
+
+## Assessment-attempt IndexedDB offline outbox — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-outbox.ts`: versioned IndexedDB command store with transactional enqueue, auto-increment FIFO sequence, unique (attemptId, commandId) index, canonical payload retry comparison, bounded JSON payload validation and attempt isolation.
+- Added queue-head dispatch contract: later commands cannot leapfrog earlier commands. Transient network failures can increment retry metadata without deleting the command.
+- Added conflict containment: a server revision conflict marks the command and blocks every later command for that attempt. No automatic last-write-wins, rebasing or silent deletion is performed.
+- Acknowledgement deletes a pending command only when the supplied server revision is exactly the expected next revision. The future sync layer must validate the server-issued receipt before calling this method.
+- Added storage diagnostics and an explicit persistent-storage request helper. These are advisory only; IndexedDB remains subject to quota, browser eviction and user-cleared site data.
+- Added `apps/web/tests/assessment-attempt-outbox.test.mjs` with eight regression cases for retry identity, FIFO ordering, exact acknowledgement, conflict blocking, retry metadata, invalid/oversized payloads, attempt isolation and storage capability fallbacks.
+- Research: MDN documents IndexedDB transactions, same-origin storage and the fact that IndexedDB does not synchronize with a server; MDN/web.dev document best-effort storage eviction and the optional persistent-storage request. Rander must never label a local queue entry as cloud-saved.
+- Boundary: this is not a network worker, API route, UI integration or cross-device sync. The repository has no identified assessment endpoint/authentication/database connection. No tests, typecheck, lint or build were run.
