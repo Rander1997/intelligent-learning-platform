@@ -77,3 +77,24 @@ Rander response implemented in the personal reader:
 - Search highlights exact normalized contiguous words and all words in a matched phrase, rather than substring matches that can highlight unrelated tokens.
 
 This reduces interaction conflicts and obvious false-positive highlights, but it does not guarantee perfect OCR geometry or reading order. Multi-column, table, formula and complex mixed-direction pages still require specialized segmentation and validation against the page image.
+
+
+## 5. Layout reconstruction research and product response
+
+Additional research reinforces that OCR text extraction is not equivalent to document understanding:
+- The University of Delaware's PDF workflow guidance states that OCR output needs review and that headings, lists, tables and reading order remain separate accessibility tasks: https://www.udel.edu/home/accessibility/how-to-guides/documents-pdfs/pdf-accessibility-workflow/
+- The West Virginia Department of Education notes that tables and multi-column layouts often need substantial manual correction after OCR, and that OCR alone does not make a PDF accessible: https://wvde.us/about-us/communications/digital-publishing/document-accessibility/special-accessibility-cases
+- The DAISY Consortium's PDF conversion framework evaluates text fidelity, reading order, headings/lists, tables and math as distinct quality dimensions: https://daisy.org/activities/projects/ai-special-interest-group/pdf-conversions-put-to-the-test/
+- A 2023 survey of PDF remediators records recurring complaints about inconsistent reading-order controls, manual table tagging and difficult interfaces. These are reported practitioner experiences, not a universal ranking of products: https://www.karlencommunications.com/adobe/PDF-RemediatorsSurvey2023.pdf
+
+Product decision:
+- Rander now derives visual lines and provisional paragraph/short-line regions from OCR geometry, with a review signal for low or missing word confidence.
+- Region labels remain explicitly provisional. Geometry-based grouping must not be represented as verified semantic structure.
+- Table reconstruction, column segmentation, merged-cell relationships, equations and footnotes remain unimplemented until they can be evaluated against labelled page samples. Guessing these structures would risk assigning a number or answer to the wrong question.
+- The structure navigator is an aid for locating and reviewing text, not a source of truth for AI-generated explanations.
+
+Quality gate before expanding structural claims:
+1. Build a manually labelled Arabic/English corpus with single-column, two-column, mixed RTL/LTR, tables, footnotes, diagrams and low-quality scans.
+2. Measure line grouping precision/recall, reading-order accuracy and region boundary overlap separately.
+3. Report failure rates by layout and script; do not collapse them into a single OCR confidence value.
+4. Require visual confirmation for low-confidence or structurally ambiguous regions before they feed authoritative learning answers.
