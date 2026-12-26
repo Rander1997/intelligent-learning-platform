@@ -292,7 +292,7 @@ export default function PdfLearningGraphReview({
           <div className="pdf-learning-builder-row">
             <select value={edgeFrom} onChange={(event) => setEdgeFrom(event.target.value)} aria-label="العنصر الأول"><option value="">العنصر الأول</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{nodeKindLabel(node.kind)} — {node.text.slice(0, 55)}</option>)}</select>
             <select value={edgeRelation} onChange={(event) => setEdgeRelation(event.target.value as PdfLearningRelation)} aria-label="نوع العلاقة"><option value="has-option">له اختيار</option><option value="answers">يجيب عن</option><option value="explains">يشرح</option><option value="defines">يعرّف</option><option value="example-of">مثال على</option><option value="contains">يحتوي</option><option value="illustrates">يوضح</option><option value="cell-of">خلية في جدول</option></select>
-            <select value={edgeTo} onChange={(event) => setEdgeTo(event.target.value)} aria-label="العنصر الثاني"><option value="">العنصر الثاني</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{node.kind} — {node.text.slice(0, 55)}</option>)}</select>
+            <select value={edgeTo} onChange={(event) => setEdgeTo(event.target.value)} aria-label="العنصر الثاني"><option value="">العنصر الثاني</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{nodeKindLabel(node.kind)} — {node.text.slice(0, 55)}</option>)}</select>
             <button type="button" onClick={addRelation} disabled={!edgeFrom || !edgeTo || edgeFrom === edgeTo || !sourceText.trim()}>إضافة العلاقة</button>
           </div>
           <small>تُفحص توافقات أنواع العلاقات عند الحفظ. العلاقة لا تصبح معتمدة تلقائياً.</small>
