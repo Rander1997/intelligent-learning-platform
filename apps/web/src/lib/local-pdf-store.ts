@@ -667,7 +667,7 @@ export async function importLocalPdfArchive(
       snapshots.some((snapshot) => !isValidPdfPageSnapshot(snapshot) ||
         !isDocumentPageId(snapshot.pageId, document.id, document.pageCount) ||
         snapshot.record.id !== snapshot.pageId)) {
-    throw new Error("تحتوي النسخة الاحتياطية على صفحات أو إصدارات غير صالحة أو لا تخص هذا الكتاب.");
+    throw new Error("تحتوي النسخة الاحتياطية على صفحات أو إصدارات غير صالحة أو خارج نطاق صفحات هذا الكتاب أو لا تخص هذا الكتاب.");
   }
   if (new Set(pages.map((page) => page.id)).size !== pages.length ||
       new Set(snapshots.map((snapshot) => snapshot.id)).size !== snapshots.length) {
