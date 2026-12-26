@@ -2,14 +2,16 @@ export type LocalPdfDocument = { id: string; name: string; size: number; pageCou
 type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
 const STORE_NAME = "documents";
-export function isValidPdfDocument(document: StoredPdf): boolean {
-  return typeof document.id === "string" && document.id.length > 0 && document.id.length <= 200 &&
-    typeof document.name === "string" && document.name.length > 0 && document.name.length <= 512 &&
-    Number.isSafeInteger(document.size) && document.size > 0 && document.size <= 100 * 1024 * 1024 &&
-    document.data instanceof ArrayBuffer && document.data.byteLength === document.size &&
-    Number.isInteger(document.pageCount) && document.pageCount > 0 && document.pageCount <= 100000 &&
-    typeof document.updatedAt === "string" && Number.isFinite(Date.parse(document.updatedAt)) &&
-    (document.linkedNotebookId === undefined || (typeof document.linkedNotebookId === "string" && document.linkedNotebookId.length <= 200));
+export function isValidPdfDocument(document: unknown): document is StoredPdf {
+  if (!document || typeof document !== "object") return false;
+  const candidate = document as Partial<StoredPdf>;
+  return typeof candidate.id === "string" && candidate.id.length > 0 && candidate.id.length <= 200 &&
+    typeof candidate.name === "string" && candidate.name.length > 0 && candidate.name.length <= 512 &&
+    Number.isSafeInteger(candidate.size) && Number(candidate.size) > 0 && Number(candidate.size) <= 100 * 1024 * 1024 &&
+    candidate.data instanceof ArrayBuffer && candidate.data.byteLength === candidate.size &&
+    Number.isInteger(candidate.pageCount) && Number(candidate.pageCount) > 0 && Number(candidate.pageCount) <= 100000 &&
+    typeof candidate.updatedAt === "string" && Number.isFinite(Date.parse(candidate.updatedAt)) &&
+    (candidate.linkedNotebookId === undefined || (typeof candidate.linkedNotebookId === "string" && candidate.linkedNotebookId.length <= 200));
 }
 
 function storageError(error: unknown, fallback: string): Error {
