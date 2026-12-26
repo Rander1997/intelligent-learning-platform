@@ -177,7 +177,7 @@ const validAnnotation = (item: unknown): item is LocalAnnotation => {
     typeof item.color === "string" && item.color.length <= 100 &&
     (item.stylePreset === undefined || ["title", "heading", "body", "caption"].includes(String(item.stylePreset))) &&
     (item.lineHeight === undefined || (isFiniteNumber(item.lineHeight) && item.lineHeight >= 1 && item.lineHeight <= 2.5)) &&
-    (item.fontWeight === undefined || [400, 600, 700].includes(Number(item.fontWeight)));
+    (item.fontWeight === undefined || (isFiniteNumber(item.fontWeight) && [400, 600, 700].includes(item.fontWeight)));
   if (item.type === "image") return typeof item.dataUrl === "string" &&
     item.dataUrl.length <= 12_000_000 && typeof item.alt === "string" && item.alt.length <= 1000 &&
     isFiniteNumber(item.width) && item.width > 0 && isFiniteNumber(item.height) && item.height > 0;
