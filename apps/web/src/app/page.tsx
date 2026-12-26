@@ -705,7 +705,7 @@ export default function HomePage() {
   };
 
   const notes = useMemo(
-    () => notebooks.filter((note) => (note.title + note.subject + note.meta).toLowerCase().includes(query.toLowerCase())),
+    () => notebooks.filter((note) => (note.title + note.subject + note.meta).toLowerCase().includes(query.trim().toLowerCase()) || Object.values(note.pageTitles ?? {}).some((title) => title.toLowerCase().includes(query.trim().toLowerCase()))),
     [query, notebooks],
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
@@ -856,9 +856,9 @@ export default function HomePage() {
         {showOutline && <>
           <label className="search-box"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في ملاحظاتك" /></label>
           <div className="note-list">
-            {notes.map((note) => <button key={note.id} className={selected === note.id ? "note-item selected" : "note-item"} onClick={() => { setSelected(note.id); setPage(1); }}>
-              <span className="note-file-icon"><Icon name="file" size={19} /></span><span className="note-item-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small></span><span className="note-date">{note.date}</span>
-            </button>)}
+            {notes.map((note) => { const pageMatch = query.trim() ? Object.entries(note.pageTitles ?? {}).find(([, title]) => title.toLowerCase().includes(query.trim().toLowerCase())) : undefined; return <button key={note.id} className={selected === note.id ? "note-item selected" : "note-item"} onClick={() => { setSelected(note.id); setPage(pageMatch ? Number(pageMatch[0]) : 1); }}>
+              <span className="note-file-icon"><Icon name="file" size={19} /></span><span className="note-item-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small>{pageMatch && <small className="note-page-match">نتيجة في {pageMatch[1]}</small>}</span><span className="note-date">{note.date}</span>
+            </button>; })}
             {notes.length === 0 && <p className="empty-search">لا توجد ملاحظات مطابقة.</p>}
           </div>
         </>}
