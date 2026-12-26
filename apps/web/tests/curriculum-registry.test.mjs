@@ -62,3 +62,40 @@ test("flags a linked companion book that does not exist", () => {
   registry.systems[0].grades[0].subjects[0].books[0].linkedBookId = "missing-book";
   assert.ok(registryApi.inspectCurriculumRegistry(registry).some((item) => item.code === "missing-linked-book"));
 });
+
+
+test("rejects oversized curriculum collections without traversing unbounded entries", () => {
+  const registry = validRegistry();
+  registry.systems = Array.from({ length: 5001 }, (_, index) => ({
+    id: `system-${index}`, title: `System ${index}`, order: index + 1,
+    countryCode: "IQ", countryName: "Iraq", language: "ar", grades: [],
+  }));
+  const issues = registryApi.inspectCurriculumRegistry(registry);
+  assert.ok(issues.some((item) => item.code === "collection-too-large" && item.path === "$.systems"));
+  assert.equal(registryApi.validateCurriculumRegistry(registry), false);
+});
+
+test("rejects unbounded identifiers, titles, and capability metadata", () => {
+  const registry = validRegistry();
+  const subject = registry.systems[0].grades[0].subjects[0];
+  subject.capabilities = Array.from({ length: 101 }, (_, index) => `capability-${index}`);
+  subject.books[0].title = "x".repeat(301);
+  subject.books[0].id = "x".repeat(201);
+  const issues = registryApi.inspectCurriculumRegistry(registry);
+  assert.ok(issues.some((item) => item.code === "missing-id"));
+  assert.ok(issues.some((item) => item.code === "missing-title"));
+  assert.ok(issues.some((item) => item.code === "invalid-capabilities"));
+});
+
+test("rejects source page references outside the supported safe range", () => {
+  const registry = validRegistry();
+  registry.systems[0].grades[0].subjects[0].books[0].units[0].lessons[0].sourceEndPage = 1_000_001;
+  assert.ok(registryApi.inspectCurriculumRegistry(registry).some((item) => item.code === "invalid-source-range"));
+  assert.equal(registryApi.validateCurriculumRegistry(registry), false);
+});
+
+test("rejects unsafe numeric order values instead of accepting imprecise integers", () => {
+  const registry = validRegistry();
+  registry.systems[0].grades[0].order = Number.MAX_SAFE_INTEGER + 1;
+  assert.ok(registryApi.inspectCurriculumRegistry(registry).some((item) => item.code === "invalid-order"));
+});
