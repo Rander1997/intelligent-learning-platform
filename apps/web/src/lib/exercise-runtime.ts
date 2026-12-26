@@ -79,7 +79,7 @@ function buildFeedback(
         ? "الإجابة لا تطابق معيار التصحيح المحدد؛ راجع المفهوم ثم حاول مرة أخرى."
         : "لا يمكن اعتماد تقييم آلي موثوق لهذا النوع من الإجابات حتى الآن.",
     nextStep,
-    criteria: [{ ...criterion, observedEvidence: criterion.observedEvidence ?? response.trim() || "لم يقدم الطالب إجابة." }],
+    criteria: [{ ...criterion, observedEvidence: (criterion.observedEvidence ?? response.trim()) || "لم يقدم الطالب إجابة." }],
     reviewRequired,
   };
 }
@@ -113,8 +113,13 @@ export function gradeLearningExercise(
 
   if (kind === "choice") {
     const choices = exercise.choices ?? [];
+    const normalizedChoices = choices.map(normalizeExerciseText);
+    const choicesAreAmbiguous = choices.length < 2 ||
+      normalizedChoices.some((choice) => !choice) ||
+      new Set(normalizedChoices).size !== normalizedChoices.length;
     const selected = choices.find((choice) => normalizeExerciseText(choice) === normalizedResponse);
-    if (!selected || !expected || !choices.some((choice) => normalizeExerciseText(choice) === normalizeExerciseText(expected))) {
+    if (choicesAreAmbiguous || !selected || !expected ||
+        !choices.some((choice) => normalizeExerciseText(choice) === normalizeExerciseText(expected))) {
       const feedback = buildFeedback(response, "needs-review", 0, base,
         "تحقق من بدائل السؤال ومفتاح الإجابة قبل إصدار حكم.", true);
       return { status: "needs-review", feedback, normalizedResponse, reason: "invalid-choice-or-answer-key" };
