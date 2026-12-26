@@ -57,3 +57,15 @@ test("bounds a review session and prioritizes the earliest due approved cards", 
   assert.deepEqual(due.map((item) => item.id), ["overdue"]);
   assert.throws(() => bank.selectDuePdfLearningActivities(items, new Date(), 0), /حد جلسة/);
 });
+
+test("rejects duplicate multiple-choice options and malformed provenance references", () => {
+  const base = bank.createStoredPdfLearningActivity({
+    ...activity, kind: "multiple-choice", options: ["Paris", "London"], expectedAnswer: "Paris",
+  });
+  assert.equal(bank.isValidStoredPdfLearningActivity({
+    ...base, options: ["Paris", " paris "],
+  }), false);
+  assert.equal(bank.isValidStoredPdfLearningActivity({
+    ...base, evidence: [{ ...base.evidence[0], nodeIds: [""] }],
+  }), false);
+});
