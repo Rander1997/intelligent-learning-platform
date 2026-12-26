@@ -149,6 +149,7 @@ export function resizeNoteElements(
   selectedIds: string[],
   requestedScaleX: number,
   requestedScaleY: number,
+  preserveAspectRatio = false,
 ): SelectionResizeResult | null {
   const bounds = getSelectionBounds(elements, selectedIds);
   if (!bounds || bounds.width <= EPSILON || bounds.height <= EPSILON) return null;
@@ -159,8 +160,13 @@ export function resizeNoteElements(
   const maximumScaleY = Math.min(4, (1000 - bounds.y) / bounds.height);
   const minimumScaleX = Math.min(0.12, maximumScaleX);
   const minimumScaleY = Math.min(0.12, maximumScaleY);
-  const scaleX = Math.max(minimumScaleX, Math.min(maximumScaleX, Number.isFinite(requestedScaleX) ? requestedScaleX : 1));
-  const scaleY = Math.max(minimumScaleY, Math.min(maximumScaleY, Number.isFinite(requestedScaleY) ? requestedScaleY : 1));
+  let scaleX = Math.max(minimumScaleX, Math.min(maximumScaleX, Number.isFinite(requestedScaleX) ? requestedScaleX : 1));
+  let scaleY = Math.max(minimumScaleY, Math.min(maximumScaleY, Number.isFinite(requestedScaleY) ? requestedScaleY : 1));
+  if (preserveAspectRatio) {
+    const uniformScale = Math.min(scaleX, scaleY);
+    scaleX = uniformScale;
+    scaleY = uniformScale;
+  }
   const transformed = elements.map((element) => {
     if (!selected.has(element.id)) return element;
     if (element.type === "text") {
