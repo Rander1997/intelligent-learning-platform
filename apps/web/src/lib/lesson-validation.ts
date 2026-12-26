@@ -148,9 +148,15 @@ export function inspectLessonQuality(lesson: UniversalLesson): LessonQualityIssu
         issues.push({ code: "low-source-confidence", blockId: block.id, message: "ثقة OCR أقل من 85%؛ لا يمكن اعتماد هذا المحتوى قبل تصحيح النص والتحقق منه مقابل الصفحة الأصلية." });
       }
     }
-    if (block.type === "exercise" && block.responseType === "choice" &&
-        (!block.choices || block.choices.length < 2)) {
-      issues.push({ code: "unanswered-exercise", blockId: block.id, message: "سؤال الاختيار يحتاج بدائل كافية." });
+    if (block.type === "exercise" && block.responseType === "choice") {
+      const choices = block.choices ?? [];
+      const normalizedChoices = choices.map((choice) => choice.trim().normalize("NFKC").toLocaleLowerCase());
+      if (choices.length < 2 || normalizedChoices.some((choice) => !choice) ||
+          new Set(normalizedChoices).size !== normalizedChoices.length) {
+        issues.push({ code: "unanswered-exercise", blockId: block.id, message: "سؤال الاختيار يحتاج بدائل واضحة وغير مكررة." });
+      } else if (!isText(block.answerKey) || !choices.some((choice) => choice.trim() === block.answerKey!.trim())) {
+        issues.push({ code: "unanswered-exercise", blockId: block.id, message: "يجب تحديد إجابة صحيحة تطابق أحد بدائل سؤال الاختيار قبل اعتماد الدرس." });
+      }
     }
   }
   if (lesson.review.required && !lesson.review.reviewedBy) {
