@@ -342,3 +342,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The geometry instrument panel can now create triangle, rectangle, square, diamond, pentagon, and hexagon shapes by dragging a bounding area directly on notebook or PDF pages.
 - Each generated polygon is stored as an editable SVG shape annotation with draggable control points, resize/rotation controls, and the existing angle and side/area measurement overlays.
 - Square creation uses the physical page bounds to preserve equal width and height in rendered pixels.
+
+
+## Real-unit calibration for polygon measurements
+- Closed polygon annotations in notebooks and PDF pages can be calibrated by entering the real length of the first side with a unit (mm, cm, or m).
+- Side lengths and perimeter are then displayed in the selected real unit; area is scaled quadratically and displayed in the corresponding square unit.
+- Calibration is stored with the individual shape annotation and survives local workspace or IndexedDB reloads.
+- Calibration can be cleared to return to the relative drawing-unit display. Invalid or non-positive inputs are rejected without changing the shape.
+- Geometry remains based on the editable polygon control points; measurements recalculate as vertices are adjusted.
