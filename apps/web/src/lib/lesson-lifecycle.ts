@@ -51,8 +51,11 @@ function assertRecord(value: LessonLifecycleRecord): void {
         !["created", "submitted", "approved", "published", "returned", "revised"].includes(event.action) ||
         !["draft", "needs-review", "approved", "published"].includes(event.to) ||
         (event.from !== null && !["draft", "needs-review", "approved", "published"].includes(event.from)) ||
-        (index === 0 ? event.action !== "created" || event.from !== null || event.to !== "draft" || event.version !== 1
-          : event.from !== expectedStatus || event.version < previousVersion || event.version > previousVersion + 1)) {
+        (index === 0
+          ? event.action !== "created" || event.from !== null || event.to !== "draft" || event.version !== 1
+          : event.from !== expectedStatus ||
+            event.version !== previousVersion + (event.action === "revised" ? 1 : 0)) ||
+        (event.note !== undefined && typeof event.note !== "string")) {
       throw new Error("يحتوي سجل المراجعة على حدث غير صالح أو تسلسل حالات غير متطابق.");
     }
     const validTransition =
