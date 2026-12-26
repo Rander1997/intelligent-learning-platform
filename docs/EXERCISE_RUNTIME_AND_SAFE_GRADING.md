@@ -50,3 +50,6 @@ Still needed:
 - save attempts through authenticated cloud persistence when account infrastructure exists;
 - teacher review queue and student feedback UI;
 - benchmark against teacher-labelled real curriculum responses, including dialect and OCR error cases.
+## Learner interaction component
+
+A reusable client component, `apps/web/src/components/LearningExercise.tsx`, renders choice, numeric and short-text inputs, submits through `submitLearningExercise`, displays the result and next step, and reports device-local persistence. Drawing, oral and custom exercises deliberately display that a dedicated input tool is required rather than pretending a text box is an equivalent interface. The component is reusable but is not yet mounted on a published lesson route because the current curriculum selector still has demo data and no published lesson delivery endpoint.
