@@ -62,3 +62,30 @@ test("does not merge distant side-by-side columns into one line or paragraph", (
   assert.ok(result.lines.every((line) => !(line.text.includes("Left") && line.text.includes("Right"))));
   assert.ok(result.regions.every((region) => !region.text.includes("Left") || !region.text.includes("Right")));
 });
+
+
+test("reads recurring two-column layouts in column-major order for LTR pages", () => {
+  const result = structure.analyzePdfOcrPageStructure([
+    word("Left", 0.08, 0.1, 0.12, 0.02), word("column", 0.21, 0.1, 0.12, 0.02),
+    word("Right", 0.68, 0.1, 0.12, 0.02), word("column", 0.81, 0.1, 0.08, 0.02),
+    word("Second", 0.08, 0.15, 0.12, 0.02), word("left", 0.21, 0.15, 0.08, 0.02),
+    word("Second", 0.68, 0.15, 0.12, 0.02), word("right", 0.81, 0.15, 0.08, 0.02),
+  ]);
+  assert.deepEqual(result.lines.map((line) => line.columnIndex), [0, 0, 1, 1]);
+  assert.match(result.regions[0].text, /Left column/);
+  assert.match(result.regions[0].text, /Second left/);
+  assert.doesNotMatch(result.regions[0].text, /Right/);
+});
+
+test("reads recurring two-column layouts right-column first for RTL pages", () => {
+  const result = structure.analyzePdfOcrPageStructure([
+    word("يسار", 0.08, 0.1, 0.12, 0.02, "rtl"), word("عمود", 0.21, 0.1, 0.12, 0.02, "rtl"),
+    word("يمين", 0.68, 0.1, 0.12, 0.02, "rtl"), word("عمود", 0.81, 0.1, 0.08, 0.02, "rtl"),
+    word("ثاني", 0.08, 0.15, 0.12, 0.02, "rtl"), word("يسار", 0.21, 0.15, 0.08, 0.02, "rtl"),
+    word("ثاني", 0.68, 0.15, 0.12, 0.02, "rtl"), word("يمين", 0.81, 0.15, 0.08, 0.02, "rtl"),
+  ]);
+  assert.deepEqual(result.lines.map((line) => line.columnIndex), [0, 0, 1, 1]);
+  assert.match(result.regions[0].text, /يمين/);
+  assert.match(result.regions[0].text, /ثاني/);
+  assert.doesNotMatch(result.regions[0].text, /يسار/);
+});
