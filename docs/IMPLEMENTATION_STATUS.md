@@ -830,3 +830,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The 12-version cap is per page; large image annotations can still consume substantial browser quota. A quota failure intentionally aborts the page write and leaves the prior committed version intact.
 - The snapshot APIs are storage primitives; a dedicated learner-facing revision-history panel and exportable full-notebook archive remain to be built.
 - fake-indexeddb tests validate IndexedDB transaction logic in Node, not Safari/WebKit lifecycle behavior, real iPadOS quota pressure, crashes, battery impact, or Apple Pencil latency. Those require physical-device testing.
+
+
+### Learner-facing revision history panel
+
+- The PDF reader now loads the current page's validated revision list alongside its editable ink and annotations.
+- Added a page-toolbar control that opens a compact revision panel showing local timestamp, stroke count, and annotation count for each version.
+- Learners can restore a selected editable version. The displaced current page is retained as another revision, and the panel refreshes after restoration.
+- The panel resets on page/document navigation and is disabled when no PDF is open.
+- Revision history remains per-page and device-local; no cross-device restore or account-level history is implied.
