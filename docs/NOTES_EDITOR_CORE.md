@@ -72,3 +72,7 @@ The notebook page now exposes a dedicated freehand lasso tool. The gesture captu
 - Pressure samples and source-stroke identity are retained during transformation.
 - Keyboard users can move the selected group with arrow keys and resize it from the focused handle; Shift applies larger movement/scale increments.
 - Regression coverage includes mixed text/ink/shape groups, immutable originals, edge clamping, and invalid scale inputs.
+
+## Duplicate-page identity integrity
+
+A duplicated recognized shape receives two independent stable identifiers: one for the visible vector object and a separate one for its retained original-ink payload. The retained source geometry is deep-copied, so edits or erasure restoration on the duplicate cannot alias the original page's data. A regression test verifies identifier separation and nested-array independence.
