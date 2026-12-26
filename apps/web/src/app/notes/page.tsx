@@ -16,8 +16,8 @@ type NotesPageStyle = CSSProperties & { [key: `--${string}`]: string | number };
 export default function NotesHomePage() {
   const [query, setQuery] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { preferences, updatePreference, ready } = useNotesPreferences();
-  const { subjects: notebookSubjects } = useNotesLibrary();
+  const { preferences, updatePreference, ready: preferencesReady } = useNotesPreferences();
+  const { subjects: notebookSubjects, ready: catalogueReady } = useNotesLibrary();
 
   const subjects = useMemo(() => {
     const normalizedQuery = normalizeNotesSearch(query);
@@ -36,7 +36,7 @@ export default function NotesHomePage() {
   };
 
   return (
-    <main className={styles.page} style={pageStyle} data-ready={ready ? "true" : "false"}>
+    <main className={styles.page} style={pageStyle} data-ready={preferencesReady && catalogueReady ? "true" : "false"}>
       <div className={styles.ambient} aria-hidden="true" />
       <div className={styles.shell}>
         <NotesHeader />
@@ -53,19 +53,20 @@ export default function NotesHomePage() {
             onSettingsClick={() => setSettingsOpen((open) => !open)}
             settingsOpen={settingsOpen}
           />
-          {settingsOpen && (
-            <FontSettings
-              fontFamily={preferences.fontFamily}
-              fontSize={preferences.fontSize}
-              onFontFamilyChange={(fontFamily) => updatePreference("fontFamily", fontFamily)}
-              onFontSizeChange={(fontSize) => updatePreference("fontSize", fontSize)}
-              onClose={() => setSettingsOpen(false)}
-            />
-          )}
+          <FontSettings
+            hidden={!settingsOpen}
+            fontFamily={preferences.fontFamily}
+            fontSize={preferences.fontSize}
+            onFontFamilyChange={(fontFamily) => updatePreference("fontFamily", fontFamily)}
+            onFontSizeChange={(fontSize) => updatePreference("fontSize", fontSize)}
+            onClose={() => setSettingsOpen(false)}
+          />
 
           <div className={styles.sectionHeading}>
             <h2>دفاتر المواد</h2>
-            <span className={styles.resultCount} role="status" aria-live="polite">{subjects.length.toLocaleString("ar")} دفتر</span>
+            <span className={styles.resultCount} role="status" aria-live="polite">
+              {subjects.length.toLocaleString("ar")} دفتر
+            </span>
           </div>
 
           {subjects.length > 0 ? (
