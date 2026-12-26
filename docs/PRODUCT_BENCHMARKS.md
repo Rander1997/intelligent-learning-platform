@@ -212,3 +212,33 @@ Additional public evidence:
 - https://appshunter.io/ios/app/notability-ai-notes-and-study/id360593530/reviews
 - https://apps.apple.com/in/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
 - https://www.reddit.com/r/notabilityapp/comments/1rctaca/all_my_notes_are_gone/
+
+
+## Fresh user complaint review — December 26, 2026
+
+This review uses public user reports and App Store reviews as qualitative signals, not representative failure-rate measurements.
+
+### Repeated failure modes observed
+
+- Goodnotes: a June 2026 Reddit thread reports notebooks appearing blank before exams; the App Store release notes later document fixes for Study Set cards going blank/losing handwriting after moves, cross-device edits not appearing, sync stopping after device date/time changes, and Sync Now missing iCloud content.
+- Notability: 2026 reports describe long notes becoming unresponsive, handwriting lag that spreads to scrolling/undo/tool changes, notes unloading and taking a long time to reload, crashes during writing, and missing content after restart or account/cloud transitions.
+- A Notability App Store review describes Safe Mode as a stability workaround that pauses handwriting search, automatic backups, transcripts, and thumbnails. This illustrates a bad trade-off: a recovery/performance mode should not silently remove the very protections users rely on.
+- Apple documents predicted touches as temporary data that must be discarded when actual touch events arrive. Predicted points should improve perceived latency only; they must never be committed as authoritative drawing data.
+
+### Rander engineering responses
+
+1. Preserve the untouched raw workspace whenever any present field is malformed; never silently return a partially sanitized document as if it were complete.
+2. Validate before writes, preserve the previous snapshot, and expose a validated restore path.
+3. Keep PDF page writes transactional in IndexedDB, validate binary metadata and annotation geometry, and translate quota failures into clear recovery guidance.
+4. Treat predicted Pencil points as render-only previews; persist only actual/coalesced touch samples. Add tests for interruption, rapid page switching, app backgrounding, and large notebooks.
+5. Keep backup and sync status independent from performance modes; disabling search/indexing must not disable saving or backup.
+
+### Sources reviewed
+
+- Goodnotes user report, June 6, 2026: https://www.reddit.com/r/GoodNotes/comments/1tyi0qs
+- Goodnotes iPad release notes documenting sync and blank-content fixes: https://apps.apple.com/us/app/goodnotes-ai-notes-docs-pdf/id1444383602?platform=ipad
+- Notability lag in large notebooks, May 2026: https://www.reddit.com/r/notabilityapp/comments/1t9f2gw
+- Notability notes unloading/freezing, September 2026: https://www.reddit.com/r/notabilityapp/comments/1wccdtw
+- Notability App Store reviews describing lag, crashes and missing notes: https://apps.apple.com/id/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
+- Apple predicted-touch guidance: https://developer.apple.com/documentation/uikit/minimizing-latency-with-predicted-touches
+- Apple PencilKit framework: https://developer.apple.com/documentation/pencilkit/
