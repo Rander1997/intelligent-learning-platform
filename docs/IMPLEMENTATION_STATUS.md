@@ -961,3 +961,12 @@ Not yet integrated into a learner-facing lesson execution page. The current curr
 - Added deterministic tests for mastery thresholds, assisted answers, unsupported responses, unmapped skills, due reviews and invalid records.
 
 Limits: current skill labels are derived from IDs until a localized skill registry exists; records remain local to one browser/device; no authenticated learner identity, cloud sync, teacher/parent access or delayed transfer test is implemented. Current mastery thresholds and review intervals are provisional product policy, not validated psychometric standards.
+
+### Notability-inspired typography — 26 Dec 2026
+
+- Added shared typography tokens in apps/web/src/app/globals.css and unified UI/control font inheritance.
+- On Apple devices, native system text faces are preferred; IBM Plex Sans Arabic remains the cross-platform Arabic fallback.
+- Notebook typed content, text annotations and PDF text annotations use a consistent 16px (12pt CSS reference) regular-weight note size with a 1.85 line-height. Compact controls and metadata retain their smaller hierarchy.
+- Removed the lesson factory's isolated Arial override so it follows the shared application font stack.
+- The system is Notability-inspired, not a claim to reproduce Notability's proprietary font binaries or exact native point rendering. Browser CSS pixels and native app points can vary by device, OS and display scale.
+- Research-informed guardrails: Notability's official help supports text font/size styles and up to three quick favorite styles; community feedback reports frustration with forced title font changes, inconsistent defaults, line spacing and text-to-ink size. Rander therefore uses a stable default scale and shared inheritance rather than changing type styles unpredictably. References: https://support.gingerlabs.com/en-us/articles/16300260-text-and-text-boxes ; https://www.reddit.com/r/notabilityapp/comments/1rmiqxm/ ; https://www.reddit.com/r/notabilityapp/comments/1rr3fnr/ ; https://www.reddit.com/r/notabilityapp/comments/1qzjzq5/
