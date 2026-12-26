@@ -12,6 +12,7 @@ export type RegistryLesson = {
 export type RegistryUnit = { id: string; title: string; order: number; lessons: RegistryLesson[] };
 export type RegistryBook = {
   id: string;
+  order: number;
   title: string;
   role: RegistryBookRole;
   editionLabel: string;
@@ -21,9 +22,9 @@ export type RegistryBook = {
   linkedBookId?: string;
   units: RegistryUnit[];
 };
-export type RegistrySubject = { id: string; title: string; domain: string; capabilities: string[]; books: RegistryBook[] };
-export type RegistryGrade = { id: string; title: string; subjects: RegistrySubject[] };
-export type RegistrySystem = { id: string; countryCode: string; countryName: string; title: string; language: string; grades: RegistryGrade[] };
+export type RegistrySubject = { id: string; title: string; order: number; domain: string; capabilities: string[]; books: RegistryBook[] };
+export type RegistryGrade = { id: string; title: string; order: number; subjects: RegistrySubject[] };
+export type RegistrySystem = { id: string; order: number; countryCode: string; countryName: string; title: string; language: string; grades: RegistryGrade[] };
 export type CurriculumRegistry = { schemaVersion: "rander-curriculum-registry/1"; updatedAt: string; systems: RegistrySystem[] };
 
 export type RegistryIssue = {
@@ -56,6 +57,41 @@ function isBoundedText(value: unknown, maxLength: number): value is string {
 function isOptionalPage(value: unknown): boolean { return value === undefined || (Number.isInteger(value) && Number(value) >= 1); }
 function isPositiveInteger(value: unknown): boolean { return Number.isInteger(value) && Number(value) > 0; }
 function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === "object" && !Array.isArray(value)); }
+
+/**
+ * Schema v1 was initially written by an editor that did not persist order
+ * metadata on systems, grades, subjects, and books. Backfill only absent
+ * values from the existing array position; never overwrite an explicit value.
+ */
+function normalizeMissingOrderFields(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.systems)) return value;
+  const normalizeOrdered = (entries: unknown[]) => entries.forEach((entry, index) => {
+    if (!isRecord(entry)) return;
+    if (entry.order === undefined) entry.order = index + 1;
+  });
+  normalizeOrdered(value.systems);
+  for (const system of value.systems) {
+    if (!isRecord(system) || !Array.isArray(system.grades)) continue;
+    normalizeOrdered(system.grades);
+    for (const grade of system.grades) {
+      if (!isRecord(grade) || !Array.isArray(grade.subjects)) continue;
+      normalizeOrdered(grade.subjects);
+      for (const subject of grade.subjects) {
+        if (!isRecord(subject) || !Array.isArray(subject.books)) continue;
+        normalizeOrdered(subject.books);
+        for (const book of subject.books) {
+          if (!isRecord(book) || !Array.isArray(book.units)) continue;
+          normalizeOrdered(book.units);
+          for (const unit of book.units) {
+            if (!isRecord(unit) || !Array.isArray(unit.lessons)) continue;
+            normalizeOrdered(unit.lessons);
+          }
+        }
+      }
+    }
+  }
+  return value;
+}
 
 function issue(issues: RegistryIssue[], code: string, path: string, message: string, severity: "error" | "warning" = "error") {
   issues.push({ severity, code, path, message });
@@ -200,7 +236,7 @@ export function loadCurriculumRegistry(): CurriculumRegistry {
       return emptyCurriculumRegistry();
     }
     let parsed: unknown;
-    try { parsed = JSON.parse(raw); }
+    try { parsed = normalizeMissingOrderFields(JSON.parse(raw)); }
     catch {
       try { if (!window.localStorage.getItem(RECOVERY_KEY)) window.localStorage.setItem(RECOVERY_KEY, raw); } catch { /* Preserve the original key; storage may be full. */ }
       return emptyCurriculumRegistry();
@@ -238,7 +274,7 @@ export function parseCurriculumRegistryImport(raw: string): CurriculumRegistry {
   if (raw.length > MAX_REGISTRY_JSON_CHARS) {
     throw new Error("ملف فهرس المناهج أكبر من الحد الآمن للاستيراد. قسّم الملف إلى أجزاء أصغر.");
   }
-  const parsed: unknown = JSON.parse(raw);
+  const parsed: unknown = normalizeMissingOrderFields(JSON.parse(raw));
   if (!validateCurriculumRegistry(parsed)) {
     const errors = inspectCurriculumRegistry(parsed).filter((item) => item.severity === "error");
     throw new Error("ملف JSON لا يجتاز التحقق: " + errors.slice(0, 3).map((item) => item.message).join(" "));
