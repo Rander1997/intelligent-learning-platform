@@ -177,7 +177,7 @@ export type PolygonCalibration = {
 
 /** Parses a teacher-entered known side length, e.g. "5 cm" or "120mm". */
 export function parsePolygonCalibration(input: string, referenceLength: number): PolygonCalibration | null {
-  const match = input.trim().match(/^(\\d+(?:[.,]\\d+)?)\\s*(mm|cm|m)$/i);
+  const match = input.trim().match(/^(\d+(?:[.,]\d+)?)\s*(mm|cm|m)$/i);
   if (!match || !Number.isFinite(referenceLength) || referenceLength <= 0) return null;
   const referenceValue = Number(match[1].replace(",", "."));
   const unit = match[2].toLowerCase() as PolygonMeasurementUnit;
