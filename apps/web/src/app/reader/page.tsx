@@ -23,6 +23,7 @@ import { assessPdfOcr, normalizeOcrText } from "../../lib/pdf-ocr-quality";
 import type { PdfOcrQuality } from "../../lib/pdf-ocr-quality";
 import { parsePdfOcrHocr } from "../../lib/pdf-ocr-layout";
 import { findPdfOcrPhraseWordIndexes } from "../../lib/pdf-ocr-search";
+import { analyzePdfOcrPageStructure } from "../../lib/pdf-ocr-structure";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
@@ -1051,6 +1052,7 @@ export default function PdfReaderPage() {
   const ocrLayoutIsCurrent = Boolean(inkKey && ocrWordLayoutKey === inkKey);
   const selectedOcrWord = !ocrLayoutIsCurrent || selectedOcrWordIndex === null ? null : ocrWordLayout[selectedOcrWordIndex] ?? null;
   const ocrSearchMatchIndexes = useMemo(() => findPdfOcrPhraseWordIndexes(ocrWordLayout, searchQuery), [ocrWordLayout, searchQuery]);
+  const ocrPageStructure = useMemo(() => ocrLayoutIsCurrent ? analyzePdfOcrPageStructure(ocrWordLayout) : null, [ocrLayoutIsCurrent, ocrWordLayout]);
   return (
     <main className="pdf-reader" dir="rtl">
       <header className="pdf-reader-header">
@@ -1137,6 +1139,28 @@ export default function PdfReaderPage() {
           {ocrWordOverlayEnabled && <small>انقر على كلمة لتحديدها ونسخها؛ الكلمات المطابقة لعبارات البحث تُبرز على الصفحة.</small>}
           {ocrWordOverlayEnabled && ocrWordLayout.length > 5000 && <small>يُعرض أول 5,000 موضع للحفاظ على سرعة الصفحة.</small>}
         </div>
+        {ocrPageStructure && ocrPageStructure.regions.length > 0 && <details className="pdf-ocr-structure">
+          <summary>بنية الصفحة المستخرجة · {ocrPageStructure.lines.length} سطراً · {ocrPageStructure.regions.length} مقطعاً</summary>
+          <p>تقسيم تقريبي يعتمد على مواقع الكلمات. افتح أي مقطع لتحديد بدايته على الصفحة؛ راجع الصورة الأصلية قبل اعتماد ترتيب الأعمدة أو الجداول.</p>
+          <ol>
+            {ocrPageStructure.regions.map((region, index) => {
+              const firstLine = ocrPageStructure.lines[region.lineIndexes[0]];
+              const firstWordIndex = firstLine?.wordIndexes[0];
+              return <li key={`${region.kind}-${index}`}>
+                <button type="button" disabled={firstWordIndex === undefined} onClick={() => {
+                  if (firstWordIndex === undefined) return;
+                  setOcrWordOverlayEnabled(true);
+                  setSelectedOcrWordIndex(firstWordIndex);
+                }}>
+                  <span>{region.kind === "heading" ? "عنوان محتمل" : region.kind === "short-line" ? "سطر قصير" : "فقرة محتملة"}</span>
+                  <strong dir="auto">{region.text.slice(0, 220)}</strong>
+                  {region.reviewSuggested && <small>يُنصح بمراجعة دقة OCR</small>}
+                </button>
+              </li>;
+            })}
+          </ol>
+          {ocrPageStructure.mixedDirection && <small>تحتوي الصفحة على أسطر عربية وإنجليزية؛ قد يحتاج ترتيب السطر المختلط إلى مراجعة.</small>}
+        </details>}
         {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="سجل إصدارات الصفحة"><div className="pdf-page-revisions-heading"><strong>إصدارات الصفحة الحالية</strong><span>نسخ قابلة للتحرير · محفوظة على هذا الجهاز</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("ar-IQ")}</strong><small>{snapshot.record.strokes.length} مسار قلم · {(snapshot.record.annotations ?? []).length} عنصر</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>استعادة هذا الإصدار</button></li>)}</ol> : <p>لا توجد إصدارات سابقة لهذه الصفحة بعد. ستظهر النسخة السابقة تلقائياً بعد أول تعديل محفوظ.</p>}</section>}<div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}><GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setAnnotationTool("off"); setInkTool("off"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab"><summary><Icon name="shapes" size={16} /> أدوات رياضية</summary><div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div></details><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} />
             {ocrWordOverlayEnabled && ocrLayoutIsCurrent && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="مواضع الكلمات المستخرجة" dir="ltr">
