@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readPdfLearningGraph, savePdfLearningGraph } from "../lib/local-pdf-store";
 import type { PdfOcrWordBox } from "../lib/local-pdf-store";
-import type { PdfLearningGraph, PdfLearningNode } from "../lib/pdf-learning-graph";
+import { validatePdfLearningGraph } from "../lib/pdf-learning-graph";
+import type { PdfLearningEdge, PdfLearningGraph, PdfLearningNode, PdfLearningNodeKind, PdfLearningRelation } from "../lib/pdf-learning-graph";
 
 type Props = {
   documentId: string;
@@ -41,6 +42,11 @@ export default function PdfLearningGraphReview({
   const [saved, setSaved] = useState(true);
   const [message, setMessage] = useState("");
   const [expanded, setExpanded] = useState(true);
+  const [newNodeKind, setNewNodeKind] = useState<PdfLearningNodeKind>("question");
+  const [newNodeText, setNewNodeText] = useState("");
+  const [edgeFrom, setEdgeFrom] = useState("");
+  const [edgeTo, setEdgeTo] = useState("");
+  const [edgeRelation, setEdgeRelation] = useState<PdfLearningRelation>("has-option");
   const latestGraphRef = useRef<PdfLearningGraph | null>(null);
   const dirtyRef = useRef(false);
 
@@ -72,6 +78,10 @@ export default function PdfLearningGraphReview({
 
   const pageNodes = useMemo(
     () => (graph?.nodes ?? []).filter((node) => node.evidence.pageNumber === pageNumber),
+    [graph, pageNumber],
+  );
+  const pageEdges = useMemo(
+    () => (graph?.edges ?? []).filter((edge) => edge.evidence.pageNumber === pageNumber),
     [graph, pageNumber],
   );
   useEffect(() => {
@@ -119,6 +129,43 @@ export default function PdfLearningGraphReview({
     changeGraph({ ...graph, nodes: [...graph.nodes, node] });
   }
 
+  function addTypedNode() {
+    if (!graph || !newNodeText.trim() || !sourceText.trim()) return;
+    const node: PdfLearningNode = {
+      id: nodeId(), documentId, kind: newNodeKind, text: newNodeText.trim(),
+      evidence: { pageNumber, sourceWordIndexes: words.map((_, index) => index), evidenceText: sourceText.trim(), confidence },
+      reviewState: "proposed",
+    };
+    changeGraph({ ...graph, nodes: [...graph.nodes, node] });
+    setNewNodeText("");
+  }
+
+  function addRelation() {
+    if (!graph || !edgeFrom || !edgeTo || !sourceText.trim()) return;
+    const edge: PdfLearningEdge = {
+      id: "edge-" + nodeId().slice(5), documentId, fromNodeId: edgeFrom, toNodeId: edgeTo,
+      relation: edgeRelation,
+      evidence: { pageNumber, sourceWordIndexes: words.map((_, index) => index), evidenceText: sourceText.trim(), confidence },
+      reviewState: "proposed",
+    };
+    changeGraph({ ...graph, edges: [...graph.edges, edge] });
+  }
+
+  function updateEdge(edgeIdValue: string, update: Partial<PdfLearningEdge>) {
+    if (!graph) return;
+    changeGraph({ ...graph, edges: graph.edges.map((edge) => edge.id === edgeIdValue ? { ...edge, ...update } : edge) });
+  }
+
+  function removeNode(nodeIdValue: string) {
+    if (!graph) return;
+    changeGraph({ ...graph, nodes: graph.nodes.filter((node) => node.id !== nodeIdValue), edges: graph.edges.filter((edge) => edge.fromNodeId !== nodeIdValue && edge.toNodeId !== nodeIdValue) });
+  }
+
+  function removeEdge(edgeIdValue: string) {
+    if (!graph) return;
+    changeGraph({ ...graph, edges: graph.edges.filter((edge) => edge.id !== edgeIdValue) });
+  }
+
   function updateNode(nodeIdValue: string, update: Partial<PdfLearningNode>) {
     if (!graph) return;
     changeGraph({
@@ -139,6 +186,11 @@ export default function PdfLearningGraphReview({
 
   async function save() {
     if (!graph || saving || saved) return;
+    const issues = validatePdfLearningGraph(graph);
+    if (issues.length) {
+      setMessage("تعذر الحفظ: " + issues.slice(0, 3).map((issue) => issue.message).join(" "));
+      return;
+    }
     setSaving(true);
     const graphBeingSaved = graph;
     try {
@@ -170,15 +222,26 @@ export default function PdfLearningGraphReview({
       {expanded && <>
         <div className="pdf-learning-counts" aria-label="ملخص حالات المراجعة">
           <span>مقترحات {counts.proposed}</span><span>مراجعة {counts.reviewed}</span>
-          <span>معتمدة {counts.confirmed}</span><span>مرفوضة {counts.rejected}</span>
+          <span>معتمدة {counts.confirmed}</span><span>مرفوضة {counts.rejected}</span><span>العلاقات {graph?.edges.length ?? 0}</span>
         </div>
         {loading ? <p className="pdf-learning-empty">جارٍ تحميل خريطة المعرفة…</p> : <>
           <div className="pdf-learning-actions">
-            <button type="button" onClick={addSourceProposal} disabled={!sourceText.trim() || !graph}>إنشاء مقترح من نص OCR الحالي</button>
+            <button type="button" onClick={addSourceProposal} disabled={!sourceText.trim() || !graph}>إنشاء مقترح فقرة من OCR</button>
             <button type="button" onClick={undo} disabled={!previousGraph || saving}>تراجع</button>
             <button type="button" onClick={() => void save()} disabled={!graph || saved || saving}>{saving ? "جارٍ الحفظ…" : "حفظ المراجعة"}</button>
           </div>
-          {pageNodes.length === 0 ? <p className="pdf-learning-empty">لا توجد مقاطع معرفة في هذه الصفحة. افحص الصفحة باستخدام OCR، ثم أنشئ مقترحاً من النص المستخرج. لا تُنشأ إجابات أو علاقات تلقائياً.</p> :
+          <section className="pdf-learning-builder" aria-label="إضافة عنصر تعليمي">
+            <strong>إضافة عنصر تعليمي</strong>
+            <div className="pdf-learning-builder-row">
+              <select value={newNodeKind} onChange={(event) => setNewNodeKind(event.target.value as PdfLearningNodeKind)} aria-label="نوع العنصر">
+                <option value="question">سؤال</option><option value="option">اختيار</option><option value="answer">إجابة</option><option value="explanation">شرح</option><option value="term">مصطلح</option><option value="definition">تعريف</option><option value="example">مثال</option><option value="heading">عنوان</option><option value="paragraph">فقرة</option>
+              </select>
+              <input value={newNodeText} onChange={(event) => setNewNodeText(event.target.value)} placeholder="اكتب نص العنصر" aria-label="نص العنصر التعليمي" />
+              <button type="button" onClick={addTypedNode} disabled={!newNodeText.trim() || !sourceText.trim() || !graph}>إضافة كمقترح</button>
+            </div>
+            <small>يرتبط العنصر بدليل OCR للصفحة الحالية ويبدأ بحالة مقترح.</small>
+          </section>
+          {pageNodes.length === 0 ? <p className="pdf-learning-empty">لا توجد عناصر في هذه الصفحة بعد. أنشئ فقرة أو أضف سؤالاً أو مصطلحاً مع دليل الصفحة.</p> :
             <ol className="pdf-learning-node-list">
               {pageNodes.map((node) => <li key={node.id}>
                 <div className="pdf-learning-node-meta">
@@ -196,10 +259,26 @@ export default function PdfLearningGraphReview({
                   <button type="button" onClick={() => updateNode(node.id, { reviewState: "reviewed" })} disabled={node.reviewState === "reviewed"}>تمت المراجعة</button>
                   <button type="button" onClick={() => updateNode(node.id, { reviewState: "confirmed" })} disabled={node.reviewState === "confirmed"}>اعتماد المقطع</button>
                   <button type="button" className="reject" onClick={() => updateNode(node.id, { reviewState: "rejected" })} disabled={node.reviewState === "rejected"}>رفض المقترح</button>
+                  <button type="button" className="reject" onClick={() => removeNode(node.id)}>حذف العنصر</button>
                 </div>
               </li>)}
             </ol>}
         </>}
+        <section className="pdf-learning-builder" aria-label="ربط العناصر التعليمية">
+          <strong>إنشاء علاقة بين عنصرين</strong>
+          <div className="pdf-learning-builder-row">
+            <select value={edgeFrom} onChange={(event) => setEdgeFrom(event.target.value)} aria-label="العنصر الأول"><option value="">العنصر الأول</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{node.kind} — {node.text.slice(0, 55)}</option>)}</select>
+            <select value={edgeRelation} onChange={(event) => setEdgeRelation(event.target.value as PdfLearningRelation)} aria-label="نوع العلاقة"><option value="has-option">له اختيار</option><option value="answers">يجيب عن</option><option value="explains">يشرح</option><option value="defines">يعرّف</option><option value="example-of">مثال على</option><option value="contains">يحتوي</option><option value="illustrates">يوضح</option><option value="cell-of">خلية في جدول</option></select>
+            <select value={edgeTo} onChange={(event) => setEdgeTo(event.target.value)} aria-label="العنصر الثاني"><option value="">العنصر الثاني</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{node.kind} — {node.text.slice(0, 55)}</option>)}</select>
+            <button type="button" onClick={addRelation} disabled={!edgeFrom || !edgeTo || edgeFrom === edgeTo || !sourceText.trim()}>إضافة العلاقة</button>
+          </div>
+          <small>تُفحص توافقات أنواع العلاقات عند الحفظ. العلاقة لا تصبح معتمدة تلقائياً.</small>
+        </section>
+        {pageEdges.length > 0 && <section className="pdf-learning-edge-list" aria-label="العلاقات في الصفحة"><strong>العلاقات</strong>{pageEdges.map((edge) => {
+          const from = graph?.nodes.find((node) => node.id === edge.fromNodeId);
+          const to = graph?.nodes.find((node) => node.id === edge.toNodeId);
+          return <div className="pdf-learning-edge" key={edge.id}><div><span>{from?.text ?? "عنصر غير معروف"}</span><b>{edge.relation}</b><span>{to?.text ?? "عنصر غير معروف"}</span></div><small>{stateLabel(edge.reviewState)} · دليل الصفحة {edge.evidence.pageNumber}</small><div className="pdf-learning-node-actions"><button type="button" onClick={() => updateEdge(edge.id, { reviewState: "reviewed" })} disabled={edge.reviewState === "reviewed"}>مراجعة العلاقة</button><button type="button" onClick={() => updateEdge(edge.id, { reviewState: "confirmed" })} disabled={edge.reviewState === "confirmed"}>اعتماد العلاقة</button><button type="button" className="reject" onClick={() => updateEdge(edge.id, { reviewState: "rejected" })} disabled={edge.reviewState === "rejected"}>رفض العلاقة</button><button type="button" className="reject" onClick={() => removeEdge(edge.id)}>حذف</button></div></div>;
+        })}</section>}
         <p className="pdf-learning-message" role="status" aria-live="polite">{message || "كل المقاطع تبدأ كمقترحات. الاعتماد قرار يدوي، ولا يعني أن النص المستخرج خالٍ من أخطاء OCR."}</p>
       </>}
     </section>
