@@ -875,7 +875,7 @@ export default function HomePage() {
             ))}
             {selectedAnnotation && (selectedAnnotationIds.length > 0 || selectedAnnotationId) && <div className="annotation-context-toolbar" role="toolbar" aria-label="إجراءات العنصر المحدد" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
               <span className="annotation-context-label">{selectedAnnotationIds.length > 1 ? `${selectedAnnotationIds.length} عناصر محددة` : selectedAnnotation.type === "text" ? "نص محدد" : selectedAnnotation.type === "image" ? "صورة محددة" : "شكل محدد"}</span>
-              <button type="button" onClick={() => setMultiSelectMode((value) => !value)} aria-pressed={multiSelectMode}><Icon name="cursor" size={15} /><span>{multiSelectMode ? "إيقاف التحديد المتعدد" : "تحديد متعدد"}</span></button>
+              <button type="button" onClick={() => { if (!multiSelectMode) setSelectedAnnotationIds((ids) => ids.length ? ids : selectedAnnotationId ? [selectedAnnotationId] : []); setMultiSelectMode((value) => !value); }} aria-pressed={multiSelectMode}><Icon name="cursor" size={15} /><span>{multiSelectMode ? "إيقاف التحديد المتعدد" : "تحديد متعدد"}</span></button>
               {selectedAnnotationIds.length === 1 && selectedAnnotation.type === "text" && <button type="button" onClick={editSelectedAnnotation}><Icon name="type" size={15} /><span>تعديل</span></button>}
               <button type="button" onClick={duplicateSelectedAnnotation}><Icon name="plus" size={15} /><span>نسخ</span></button>
               <button type="button" className="annotation-context-danger" onClick={deleteSelectedAnnotation}><Icon name="trash" size={15} /><span>حذف</span></button>
