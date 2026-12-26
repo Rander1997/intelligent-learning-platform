@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 
 export type IconName =
-  | "redo" | "home" | "library" | "book" | "chevron-down" | "chevron-right" | "chevron-left"
+  | "redo" | "copy" | "arrow-up" | "arrow-down" | "home" | "library" | "book" | "chevron-down" | "chevron-right" | "chevron-left"
   | "search" | "file" | "cursor" | "pen" | "highlighter" | "eraser" | "type"
   | "shapes" | "image" | "undo" | "sparkles" | "arrow-up-right" | "arrow-left"
   | "upload" | "minus" | "brand" | "more" | "check" | "trash" | "download" | "plus" | "x" | "rotate-ccw"
@@ -49,6 +49,9 @@ export function Icon({ name, size = 18, strokeWidth = 1.8, ...props }: IconProps
       {name === "image" && <><rect {...common} x="3" y="4" width="18" height="16" rx="2" /><circle {...common} cx="8.5" cy="9" r="1.5" /><path {...common} d="m4 17 5-5 4 4 3-3 4 4" /></>}
       {name === "undo" && <><path {...common} d="M9 14 4 9l5-5" /><path {...common} d="M4 9h9a7 7 0 0 1 0 14h-2" /></>}
       {name === "redo" && <><path {...common} d="m15 14 5-5-5-5" /><path {...common} d="M20 9h-9a7 7 0 0 0 0 14h2" /></>}
+      {name === "copy" && <><rect {...common} x="8" y="8" width="12" height="13" rx="2" /><path {...common} d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" /></>}
+      {name === "arrow-up" && <><path {...common} d="M12 19V5M6 11l6-6 6 6" /></>}
+      {name === "arrow-down" && <><path {...common} d="M12 5v14m-6-6 6 6 6-6" /></>}
       {name === "sparkles" && <><path {...common} d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z" /><path {...common} d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></>}
       {name === "arrow-up-right" && <><path {...common} d="M7 17 17 7M8 7h9v9" /></>}
       {name === "arrow-left" && <><path {...common} d="M19 12H5M12 19l-7-7 7-7" /></>}
