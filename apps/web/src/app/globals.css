@@ -689,3 +689,11 @@ button, input, select, textarea {
 .paper-page .lesson-paragraph{font-size:16px;line-height:1.65;font-weight:400;letter-spacing:0}
 .paper-page .example-panel pre{font-size:16px;line-height:1.65;font-weight:400}
 .paper-page h2{font-size:28px;line-height:1.3;font-weight:700;letter-spacing:0}
+
+/* Accessible, compact pen stabilization control. */
+
+.stroke-smoothing-control{display:grid;grid-template-columns:auto minmax(72px,112px) auto;align-items:center;gap:7px;min-width:150px;padding-inline:8px;color:#69758b;font-size:10px;font-weight:600}
+.stroke-smoothing-control input{width:100%;min-width:64px;accent-color:#315de8;cursor:pointer}
+.stroke-smoothing-control output{min-width:30px;color:#34435e;font-variant-numeric:tabular-nums;text-align:end}
+.stroke-smoothing-control input:focus-visible{outline:2px solid #4169e1;outline-offset:3px;border-radius:4px}
+@media(max-width:760px){.stroke-smoothing-control{grid-template-columns:auto minmax(64px,1fr) auto;min-width:128px;flex:1 1 100%;padding:4px 8px}}
