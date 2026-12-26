@@ -249,3 +249,22 @@ Implemented in `apps/web/src/lib/assessment-feedback.ts`, with regression tests 
 - Added regression tests for evidence sufficiency, competing hypotheses, actionable intervention, review escalation, and hint withdrawal.
 
 This is a reusable validation and intervention-planning foundation, not yet wired into the live student attempt pipeline or a production mastery ledger. It does not itself infer error categories from raw handwriting, audio, or answers.
+
+## December 26, 2026 — learner progress UX and monetization friction
+
+### Recent product and user-feedback signals
+
+- WIRED reported on December 18, 2026 that long-time Duolingo users complained about AI lesson quality, distracting mandatory game elements, ads and upgrade prompts, and the Energy model interrupting free study. The company said it uses AI to expand content and speaking practice. These are reported experiences and do not establish that every learner has the same experience. https://www.wired.com/story/duolingo-went-ai-first-and-some-power-users-are-rage-quitting/
+- Khan Academy's 2026 teacher community feedback on its redesigned experience included difficulty locating student scores, identifying what needs retrying, finding assignments, and seeing course-wide mastery at a glance. https://support.khanacademy.org/hc/en-us/community/posts/48147627629965-Teachers-what-do-you-think-of-the-changes-in-Khan-Academy-Reimagined
+- A Khan Academy community request in August 2026 specifically asked for a course mastery percentage because teachers used it to monitor weekly growth and identify students ready for reassessment. https://support.khanacademy.org/hc/en-us/community/posts/47997843680141-Course-Mastery
+- Duolingo's Google Play reviews also include reports of incorrect grading and bugs, alongside positive reports of vocabulary and language exposure. Individual reviews are anecdotal, not a measured product-wide defect rate. https://play.google.com/store/apps/details?hl=en&id=com.duolingo
+
+### Product decisions applied
+
+1. Keep course-level overview and skill-level evidence visible together; never force teachers to open each skill separately to understand class progress.
+2. Keep the student correction loop uninterrupted. No energy/hearts cap on correcting mistakes, no paywall in the middle of a required lesson, and no forced mini-game detours.
+3. Gamification remains optional; progress is based on evidence of independent learning, not XP, streaks or lesson clicks.
+4. AI feedback must be auditable against criteria and source references. If evidence is incomplete or confidence is low, ask for another response or route to review rather than confidently marking the learner wrong.
+5. Preserve stable navigation and provide search, filters, export and clear retry/next-action states for teachers.
+
+These findings informed the new attempt history and mastery foundation. They do not imply that the learner submission UI, teacher dashboard or production AI verifier has been integrated.
