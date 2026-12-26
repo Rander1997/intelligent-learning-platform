@@ -55,7 +55,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
-type Notebook = { id: string; title: string; subject: string; meta: string; date: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null };
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[] };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
 const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
 const shapeWidthOptions = [1.5, 2.5, 4, 6];
@@ -66,6 +66,7 @@ export default function HomePage() {
   const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
   const [selected, setSelected] = useState("english");
   const [activeTool, setActiveTool] = useState("pen");
   const [penColor, setPenColor] = useState("#315de8");
@@ -708,23 +709,51 @@ export default function HomePage() {
     setCurrentStroke(null);
   };
 
+  const folderDescendants = useCallback((folderId: string): Set<string> => {
+    const found = new Set<string>([folderId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const folder of folders) if (folder.parentId && found.has(folder.parentId) && !found.has(folder.id)) { found.add(folder.id); changed = true; }
+    }
+    return found;
+  }, [folders]);
+
+  const folderRows = useMemo(() => {
+    const rows: Array<{ folder: LocalFolder; depth: number }> = [];
+    const visited = new Set<string>();
+    const walk = (parentId: string | null, depth: number) => {
+      for (const folder of folders.filter((item) => (item.parentId ?? null) === parentId)) {
+        if (visited.has(folder.id)) continue;
+        visited.add(folder.id); rows.push({ folder, depth });
+        if (expandedFolderIds.includes(folder.id)) walk(folder.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    for (const folder of folders) if (!visited.has(folder.id)) rows.push({ folder, depth: 0 });
+    return rows;
+  }, [folders, expandedFolderIds]);
+
   const notes = useMemo(
     () => notebooks.filter((note) => {
-      const inFolder = activeFolderId === "__unfiled__" ? !note.folderId : activeFolderId ? note.folderId === activeFolderId : true;
+      const descendants = activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? folderDescendants(activeFolderId) : null;
+      const inFolder = activeFolderId === "__unfiled__" ? !note.folderId : activeFolderId === "__favorites__" ? Boolean(note.isFavorite) : descendants ? Boolean(note.folderId && descendants.has(note.folderId)) : true;
       const needle = query.trim().toLowerCase();
       const matchesQuery = !needle || (note.title + note.subject + note.meta).toLowerCase().includes(needle) || Object.values(note.pageTitles ?? {}).some((title) => title.toLowerCase().includes(needle));
       return inFolder && matchesQuery;
     }),
-    [query, notebooks, activeFolderId],
+    [query, notebooks, activeFolderId, folderDescendants],
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
   const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 3);
   const createFolder = () => {
     const title = window.prompt("اسم المجلد الجديد:");
     if (!title?.trim()) return;
-    const folder: LocalFolder = { id: `folder-${Date.now()}`, title: title.trim(), color: ["#6c83ed", "#3eaa9b", "#a17be7", "#d59b4a"][folders.length % 4], createdAt: new Date().toISOString() };
+    const parentId = activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null;
+    const folder: LocalFolder = { id: `folder-${Date.now()}`, title: title.trim(), color: ["#6c83ed", "#3eaa9b", "#a17be7", "#d59b4a"][folders.length % 4], createdAt: new Date().toISOString(), parentId };
     setFolders((items) => [...items, folder]);
     setActiveFolderId(folder.id);
+    if (parentId) setExpandedFolderIds((items) => items.includes(parentId) ? items : [...items, parentId]);
   };
 
   const renameActiveFolder = () => {
@@ -737,8 +766,9 @@ export default function HomePage() {
   const deleteActiveFolder = () => {
     const folder = folders.find((item) => item.id === activeFolderId);
     if (!folder || !window.confirm(`حذف مجلد "${folder.title}"؟ ستبقى الدفاتر داخله في المكتبة دون مجلد.`)) return;
-    setFolders((items) => items.filter((item) => item.id !== folder.id));
-    setNotebooks((items) => items.map((item) => item.folderId === folder.id ? { ...item, folderId: null } : item));
+    setFolders((items) => items.filter((item) => item.id !== folder.id).map((item) => item.parentId === folder.id ? { ...item, parentId: folder.parentId ?? null } : item));
+    setNotebooks((items) => items.map((item) => item.folderId === folder.id ? { ...item, folderId: folder.parentId ?? null } : item));
+    setExpandedFolderIds((items) => items.filter((id) => id !== folder.id));
     setActiveFolderId(null);
   };
 
@@ -746,6 +776,9 @@ export default function HomePage() {
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, folderId: folderId || null } : item));
     setActiveFolderId(folderId || "__unfiled__");
   };
+  const toggleNotebookFavorite = () => setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, isFavorite: !item.isFavorite } : item));
+  const togglePageBookmark = () => setNotebooks((items) => items.map((item) => { if (item.id !== selected) return item; const pages = new Set(item.bookmarkedPages ?? []); if (pages.has(page)) pages.delete(page); else pages.add(page); return { ...item, bookmarkedPages: [...pages].sort((a, b) => a - b) }; }));
+  const toggleFolderExpanded = (folderId: string) => setExpandedFolderIds((items) => items.includes(folderId) ? items.filter((id) => id !== folderId) : [...items, folderId]);
 
   const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "دفتر جديد", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "دفتر شخصي", heading: "ملاحظاتي", body: "استخدم هذه الصفحة لتدوين أفكارك وملاحظاتك.", example: "", note: "يمكنك الرسم والكتابة بالقلم على مساحة الصفحة." };
   const toolNames: Record<string, string> = {
@@ -783,7 +816,7 @@ export default function HomePage() {
     if (!window.confirm(`هل تريد حذف الصفحة ${page} وكل ما تحتويه؟ لا يمكن التراجع عن حذف الصفحة بعد إغلاق سجلها.`)) return;
     setDrawings((items) => deleteNotebookPage(items, selected, page));
     setAnnotations((items) => deleteNotebookPage(items, selected, page));
-    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: pageCount - 1, pageTitles: deletePageTitle(item.pageTitles, page) } : item));
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: pageCount - 1, pageTitles: deletePageTitle(item.pageTitles, page), bookmarkedPages: (item.bookmarkedPages ?? []).filter((value) => value !== page).map((value) => value > page ? value - 1 : value) } : item));
     setProgress((items) => {
       const current = items[selected];
       if (!current) return items;
@@ -810,7 +843,7 @@ export default function HomePage() {
     if (target < 1 || target > pageCount) return;
     setDrawings((items) => moveNotebookPage(items, selected, pageCount, page, target));
     setAnnotations((items) => moveNotebookPage(items, selected, pageCount, page, target));
-    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageTitles: movePageTitles(item.pageTitles, pageCount, page, target) } : item));
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageTitles: movePageTitles(item.pageTitles, pageCount, page, target), bookmarkedPages: (item.bookmarkedPages ?? []).map((value) => value === page ? target : direction > 0 && value > page && value <= target ? value - 1 : direction < 0 && value >= target && value < page ? value + 1 : value).sort((a, b) => a - b) } : item));
     setProgress((items) => {
       const current = items[selected];
       if (!current) return items;
@@ -882,7 +915,7 @@ export default function HomePage() {
           <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
-        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن", pageCount: 1, folderId: activeFolderId && activeFolderId !== "__unfiled__" ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
+        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
         <nav className="workspace-nav" aria-label="التنقل الرئيسي">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> الرئيسية</Link>
           <Link className="workspace-nav-link active" href="/"><Icon name="pen" size={17} /> مساحة الدراسة</Link>
@@ -892,14 +925,15 @@ export default function HomePage() {
         <div className="sidebar-section-title"><span>مكتبتي</span><span className="sidebar-section-actions"><button aria-label="إنشاء مجلد" title="إنشاء مجلد" onClick={createFolder}><Icon name="plus" size={14} /></button><button aria-label="إظهار أو إخفاء القائمة" onClick={() => setShowOutline(!showOutline)}><Icon name={showOutline ? "chevron-down" : "chevron-right"} size={16} /></button></span></div>
         {showOutline && <>
           <div className="folder-filter-list">
-             <button className={activeFolderId === null ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId(null)}><Icon name="library" size={14} /><span>كل الدفاتر</span><small>{notebooks.length}</small></button>
-             {folders.map((folder) => <div className="folder-filter-row" key={folder.id}>
-               <button className={activeFolderId === folder.id ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId(folder.id)}><span className="folder-color-dot" style={{ background: folder.color }} /><span>{folder.title}</span><small>{notebooks.filter((note) => note.folderId === folder.id).length}</small></button>
-               {activeFolderId === folder.id && <span className="folder-inline-actions"><button onClick={renameActiveFolder} title="إعادة تسمية المجلد" aria-label="إعادة تسمية المجلد"><Icon name="type" size={12} /></button><button onClick={deleteActiveFolder} title="حذف المجلد" aria-label="حذف المجلد"><Icon name="trash" size={12} /></button></span>}
-             </div>)}
-             <button className={activeFolderId === "__unfiled__" ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId("__unfiled__")}><Icon name="file" size={14} /><span>غير مصنف</span><small>{notebooks.filter((note) => !note.folderId).length}</small></button>
-           </div>
-           <label className="search-box"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في ملاحظاتك" /></label>
+              <button className={activeFolderId === null ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId(null)}><Icon name="library" size={14} /><span>كل الدفاتر</span><small>{notebooks.length}</small></button>
+              <button className={activeFolderId === "__favorites__" ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId("__favorites__")}><Icon name="bookmark" size={14} /><span>المفضلة</span><small>{notebooks.filter((note) => note.isFavorite).length}</small></button>
+              {folderRows.map(({folder,depth}) => <div className="folder-filter-row" key={folder.id}>
+                <button className={activeFolderId === folder.id ? "folder-filter active" : "folder-filter"} style={{ paddingInlineStart: 9 + depth * 13 }} onClick={() => setActiveFolderId(folder.id)}><span className="folder-color-dot" style={{ background: folder.color }} /><span>{folder.title}</span><small>{notebooks.filter((note) => note.folderId === folder.id).length}</small></button>
+                <span className="folder-inline-actions"><button onClick={() => toggleFolderExpanded(folder.id)} title="فتح أو طي المجلد" aria-label="فتح أو طي المجلد"><Icon name={expandedFolderIds.includes(folder.id) ? "chevron-down" : "chevron-right"} size={12} /></button>{activeFolderId === folder.id && <><button onClick={createFolder} title="إنشاء مجلد فرعي" aria-label="إنشاء مجلد فرعي"><Icon name="plus" size={12} /></button><button onClick={renameActiveFolder} title="إعادة تسمية المجلد" aria-label="إعادة تسمية المجلد"><Icon name="type" size={12} /></button><button onClick={deleteActiveFolder} title="حذف المجلد" aria-label="حذف المجلد"><Icon name="trash" size={12} /></button></>}</span>
+              </div>)}
+              <button className={activeFolderId === "__unfiled__" ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId("__unfiled__")}><Icon name="file" size={14} /><span>غير مصنف</span><small>{notebooks.filter((note) => !note.folderId).length}</small></button>
+            </div>
+            <label className="search-box"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في ملاحظاتك" /></label>
           <div className="note-list">
             {notes.map((note) => { const pageMatch = query.trim() ? Object.entries(note.pageTitles ?? {}).find(([, title]) => title.toLowerCase().includes(query.trim().toLowerCase())) : undefined; return <button key={note.id} className={selected === note.id ? "note-item selected" : "note-item"} onClick={() => { setSelected(note.id); setPage(pageMatch ? Number(pageMatch[0]) : 1); }}>
               <span className="note-file-icon"><Icon name="file" size={19} /></span><span className="note-item-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small>{pageMatch && <small className="note-page-match">نتيجة في {pageMatch[1]}</small>}</span><span className="note-date">{note.date}</span>
@@ -918,7 +952,7 @@ export default function HomePage() {
 
         <div className="document-header">
           <div><div className="document-kicker">دفتر الدروس <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
-          <div className="notebook-actions"><label className="notebook-folder-select"><span>المجلد</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">بدون مجلد</option>{folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.title}</option>)}</select></label>
+          <div className="notebook-actions"><label className="notebook-folder-select"><span>المجلد</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">بدون مجلد</option>{folderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="إضافة الدفتر إلى المفضلة"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "في المفضلة" : "إضافة للمفضلة"}</button>
             {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => setSplitView((value) => !value)}><Icon name="library" size={15} /> {isSplitView ? "عرض صفحة الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
             <button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
             <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
@@ -982,7 +1016,7 @@ export default function HomePage() {
               {!linkedPdf && <>
                 <button onClick={addNotebookPage} title="إضافة صفحة" aria-label="إضافة صفحة"><Icon name="plus" size={15} /></button>
                 <button onClick={duplicateCurrentPage} title="نسخ الصفحة الحالية" aria-label="نسخ الصفحة"><Icon name="copy" size={15} /></button>
-                <button onClick={renameCurrentPage} title="إعادة تسمية الصفحة" aria-label="إعادة تسمية الصفحة"><Icon name="type" size={15} /></button>
+                <button onClick={renameCurrentPage} title="إعادة تسمية الصفحة" aria-label="إعادة تسمية الصفحة"><Icon name="type" size={15} /></button><button className={(activeNotebook?.bookmarkedPages ?? []).includes(page) ? "page-bookmark-button active" : "page-bookmark-button"} onClick={togglePageBookmark} aria-pressed={(activeNotebook?.bookmarkedPages ?? []).includes(page)} title="إضافة الصفحة إلى الإشارات المرجعية" aria-label="إضافة الصفحة إلى الإشارات المرجعية"><Icon name="bookmark" size={15} /></button>
                 <button onClick={() => reorderCurrentPage(-1)} disabled={page <= 1} title="نقل الصفحة للأمام" aria-label="نقل الصفحة للأمام"><Icon name="arrow-up" size={15} /></button>
                 <button onClick={() => reorderCurrentPage(1)} disabled={page >= pageCount} title="نقل الصفحة للخلف" aria-label="نقل الصفحة للخلف"><Icon name="arrow-down" size={15} /></button>
                 <button onClick={deleteCurrentPage} disabled={pageCount <= 1} title="حذف الصفحة" aria-label="حذف الصفحة"><Icon name="trash" size={15} /></button>
@@ -996,7 +1030,7 @@ export default function HomePage() {
                 const annotationCount = annotations[key]?.length ?? 0;
                 return <button type="button" key={pageNumber} className={pageNumber === page ? "page-thumbnail active" : "page-thumbnail"} onClick={() => setPage(pageNumber)}>
                   <span className="page-thumbnail-preview"><Icon name="file-text" size={18} /></span>
-                  <strong>{activeNotebook?.pageTitles?.[String(pageNumber)] ?? `صفحة ${pageNumber}`}</strong>
+                  <strong>{(activeNotebook?.bookmarkedPages ?? []).includes(pageNumber) && <Icon name="bookmark" size={11} />} {activeNotebook?.pageTitles?.[String(pageNumber)] ?? `صفحة ${pageNumber}`}</strong>
                   <small>{drawingCount + annotationCount} عنصر · {pageNumber}</small>
                 </button>;
               })}
