@@ -115,3 +115,7 @@
 .pdf-reader-nav a:hover{color:#435fd2;border-bottom-color:#6bd8d0}
 .pdf-library-panel,.pdf-viewer{border-color:#e4e9f2;box-shadow:0 16px 42px #1d2c4b0a,0 2px 8px #1d2c4b05}
 .pdf-ink-toolbar button.active{background:#edf1ff;border-color:#d3ddff;color:#435fd2}
+
+
+.pdf-ink-toolbar button:disabled{opacity:.34;cursor:not-allowed}
+.pdf-ink-toolbar button:not(:disabled):hover{border-color:#cbd5f5;background:#f2f5ff;color:#405bd0}
