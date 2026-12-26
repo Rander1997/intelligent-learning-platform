@@ -96,6 +96,31 @@ function detectArrow(points: ShapePoint[], diagonal: number): { tip: ShapePoint;
   return null;
 }
 
+
+function detectArrowHeadFirst(points: ShapePoint[], diagonal: number): { tip: ShapePoint; start: ShapePoint; firstWing: ShapePoint; secondWing: ShapePoint; confidence: number } | null {
+  // Common stylus gesture: draw both arrowhead wings first, return to the tip,
+  // then pull the shaft away from the tip.
+  if (points.length < 5) return null;
+  const tip = points[0];
+  const repeatedTip = points[2];
+  const firstWing = points[1];
+  const secondWing = points[3];
+  const start = points[points.length - 1];
+  if (distance(tip, repeatedTip) > diagonal * 0.13) return null;
+  const firstLength = distance(tip, firstWing);
+  const secondLength = distance(tip, secondWing);
+  const shaftLength = distance(tip, start);
+  if (firstLength < diagonal * 0.045 || secondLength < diagonal * 0.045 || shaftLength < diagonal * 0.2) return null;
+  const axisX = tip.x - start.x;
+  const axisY = tip.y - start.y;
+  const crossA = axisX * (firstWing.y - tip.y) - axisY * (firstWing.x - tip.x);
+  const crossB = axisX * (secondWing.y - tip.y) - axisY * (secondWing.x - tip.x);
+  if (crossA * crossB >= 0) return null;
+  const ratio = Math.min(firstLength, secondLength) / Math.max(firstLength, secondLength);
+  if (ratio < 0.28) return null;
+  return { tip, start, firstWing, secondWing, confidence: clamp(0.78 + ratio * 0.18, 0.78, 0.96) };
+}
+
 /**
  * Fast, offline geometric recognition for a single freehand stroke.
  * It deliberately returns null for ambiguous scribbles instead of guessing.
@@ -133,7 +158,7 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
 
   if (!closed) {
     // A learner may draw the shaft first or start at the arrowhead; test both stroke directions.
-    const arrow = detectArrow(points, diagonal) ?? detectArrow([...points].reverse(), diagonal);
+    const arrow = detectArrowHeadFirst(points, diagonal) ?? detectArrow(points, diagonal) ?? detectArrow([...points].reverse(), diagonal);
     if (arrow) {
       const normalize = (point: ShapePoint) => ({
         x: ((point.x - minX) / Math.max(1, width)) * 100,
