@@ -14,12 +14,13 @@ import { getNotebookTextStylePatch, NOTEBOOK_TEXT_STYLES } from "@/lib/notebook-
 import { clonePage, createEmptyDocument, createId, createPage, loadDocument, MAX_DOCUMENT_ELEMENTS, MAX_DOCUMENT_POINTS, MAX_DOCUMENT_TEXT_LENGTH, MAX_NOTEBOOK_PAGES, MAX_NOTE_TEXT_LENGTH, MAX_PAGE_ELEMENTS, saveDocument } from "@/lib/notes/editor/storage";
 import { createTextElement, toNormalizedPoint } from "@/lib/notes/editor/geometry";
 import { eraseStrokeAtPoint, isPointNearStroke } from "@/lib/notes-eraser";
+import { duplicateNoteElements, lassoSelectElements, normalizeLasso } from "@/lib/notes-selection";
 import { recognizeInkStroke, restoreShapeSource } from "@/lib/notes/editor/shapes";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import type { InkStroke, NoteDocument, NotePage, PageBackground, ShapeElement, TextElement } from "@/lib/notes/editor/types";
 import styles from "@/components/notes/editor/editor.module.css";
 
-type Tool = "select" | "text" | "pen" | "eraser";
+type Tool = "select" | "lasso" | "text" | "pen" | "eraser";
 type ActiveErase = { pointerId: number; lastX: number; lastY: number };
 type SaveState = "loading" | "saved" | "saving" | "local" | "memory";
 type ActiveStroke = { pointerId: number; stroke: InkStroke };
@@ -33,6 +34,8 @@ export default function NotebookEditorPage() {
   const [saveState, setSaveState] = useState<SaveState>("loading");
   const [tool, setTool] = useState<Tool>("text");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [lassoPoints, setLassoPoints] = useState<Array<{ x: number; y: number }>>([]);
   const [inkColor, setInkColor] = useState("#17243b");
   const [inkWidth, setInkWidth] = useState(3);
   const [eraserSize, setEraserSize] = useState(18);
@@ -47,6 +50,7 @@ export default function NotebookEditorPage() {
   const latestDocument = useRef<NoteDocument | null>(null);
   const strokeRef = useRef<ActiveStroke | null>(null);
   const eraserRef = useRef<ActiveErase | null>(null);
+  const lassoRef = useRef<{ pointerId: number; points: Array<{ x: number; y: number }> } | null>(null);
   useEffect(() => {
     if (tool !== "eraser") {
       eraserRef.current = null;
@@ -224,6 +228,60 @@ export default function NotebookEditorPage() {
       return changed ? { ...current, elements } : current;
     });
     setSelectedId(null);
+  };
+
+  const startLasso = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (tool !== "lasso" || !pageRef.current || event.target !== pageRef.current) return;
+    event.preventDefault();
+    const point = toNormalizedPoint(event.clientX, event.clientY, pageRef.current.getBoundingClientRect());
+    const points = [{ x: point.x * 1000, y: point.y * 1000 }];
+    lassoRef.current = { pointerId: event.pointerId, points };
+    setLassoPoints(points);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveLasso = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const active = lassoRef.current;
+    const page = pageRef.current;
+    if (!active || active.pointerId !== event.pointerId || !page) return;
+    let samples: PointerEvent[] = [];
+    try { samples = event.nativeEvent.getCoalescedEvents?.() ?? []; } catch { samples = []; }
+    if (!samples.length) samples = [event.nativeEvent];
+    for (const sample of samples) {
+      const point = toNormalizedPoint(sample.clientX, sample.clientY, page.getBoundingClientRect());
+      active.points.push({ x: point.x * 1000, y: point.y * 1000 });
+    }
+    active.points = normalizeLasso(active.points, 2);
+    setLassoPoints(active.points);
+  };
+
+  const endLasso = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const active = lassoRef.current;
+    if (!active || active.pointerId !== event.pointerId || !activePage) return;
+    const ids = lassoSelectElements(activePage.elements, active.points);
+    setSelectedIds(ids);
+    setSelectedId(ids.length === 1 ? ids[0] : null);
+    lassoRef.current = null;
+    setLassoPoints([]);
+  };
+
+  const clearSelection = () => { setSelectedId(null); setSelectedIds([]); };
+
+  const deleteSelection = () => {
+    if (!selectedIds.length) return;
+    const ids = new Set(selectedIds);
+    updatePage((page) => ({ ...page, elements: page.elements.filter((element) => !ids.has(element.id)) }));
+    clearSelection();
+  };
+
+  const duplicateSelection = () => {
+    if (!activePage || !selectedIds.length || documentElementCount + selectedIds.length > MAX_DOCUMENT_ELEMENTS || activePage.elements.length + selectedIds.length > MAX_PAGE_ELEMENTS) return;
+    const copies = duplicateNoteElements(activePage.elements, selectedIds, createId);
+    if (!copies.length) return;
+    updatePage((page) => ({ ...page, elements: [...page.elements, ...copies] }));
+    const ids = copies.map((element) => element.id);
+    setSelectedIds(ids);
+    setSelectedId(ids.length === 1 ? ids[0] : null);
   };
 
   const startEraser = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -452,6 +510,7 @@ export default function NotebookEditorPage() {
       <nav className={styles.toolDock} aria-label="أدوات الصفحة">
         <div className={styles.toolGroup}>
           <ToolButton active={tool === "select"} label="تحديد" onClick={() => setTool("select")}><SelectIcon /></ToolButton>
+          <ToolButton active={tool === "lasso"} label="تحديد حر" onClick={() => setTool("lasso")}><LassoIcon /></ToolButton>
           <ToolButton active={tool === "text"} label="نص" onClick={() => setTool("text")}><TextIcon /></ToolButton>
           <ToolButton active={tool === "pen"} label="قلم" onClick={() => setTool("pen")}><PenIcon /></ToolButton>
           <ToolButton active={tool === "eraser"} label="ممحاة ذكية" onClick={() => setTool("eraser")}><EraserIcon /></ToolButton>
@@ -467,6 +526,12 @@ export default function NotebookEditorPage() {
           <label className={styles.miniSetting}>تنعيم<input aria-label="تنعيم الخط" type="range" min="0" max="100" step="5" value={smoothing * 100} onChange={(event) => setSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} /></label>
           <label className={styles.touchSetting}><input type="checkbox" checked={ignoreFingerTouch} onChange={(event) => setIgnoreFingerTouch(event.target.checked)} /> تجاهل الإصبع</label>
           <label className={styles.smartToggle}><input type="checkbox" checked={smartRecognition} onChange={(event) => setSmartRecognition(event.target.checked)} /> تحويل الأشكال الذكي</label>
+        </div>}
+        {selectedIds.length > 1 && <div className={styles.shapeActions}>
+          <span>{selectedIds.length.toLocaleString("ar")} عناصر محددة</span>
+          <button type="button" onClick={duplicateSelection}>نسخ المجموعة</button>
+          <button type="button" className={styles.secondary} onClick={deleteSelection}>حذف المجموعة</button>
+          <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
         </div>}
         {selectedInk && <div className={styles.shapeActions}>
           <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
@@ -510,26 +575,27 @@ export default function NotebookEditorPage() {
           ref={pageRef}
           className={styles.paper + " " + styles["paper_" + activePage.background]}
           data-tool={tool}
-          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (tool === "eraser") startEraser(event); else if (event.target === pageRef.current) setSelectedId(null); }}
-          onPointerMove={(event) => { if (tool === "eraser") moveEraser(event); else incomingSamples(event); }}
-          onPointerUp={(event) => { if (tool === "eraser") endEraser(event); else finishInk(event); }}
-          onPointerCancel={(event) => { if (tool === "eraser") endEraser(event); else cancelInk(event); }}
+          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (tool === "eraser") startEraser(event); else if (tool === "lasso") startLasso(event); else if (event.target === pageRef.current) clearSelection(); }}
+          onPointerMove={(event) => { if (tool === "eraser") moveEraser(event); else if (tool === "lasso") moveLasso(event); else incomingSamples(event); }}
+          onPointerUp={(event) => { if (tool === "eraser") endEraser(event); else if (tool === "lasso") endLasso(event); else finishInk(event); }}
+          onPointerCancel={(event) => { if (tool === "eraser") endEraser(event); else if (tool === "lasso") { lassoRef.current = null; setLassoPoints([]); } else cancelInk(event); }}
         >
           <svg className={styles.inkLayer} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
             {activePage.elements.filter((item): item is InkStroke => item.type === "ink").map(renderStroke)}
           </svg>
           <canvas ref={liveCanvasRef} className={styles.liveInkCanvas} aria-hidden="true" />
+          {tool === "lasso" && lassoPoints.length > 1 && <svg className={styles.lassoOverlay} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline points={lassoPoints.map((point) => point.x + "," + point.y).join(" ")} /></svg>}
           {tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
           {activePage.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
-            <ShapeObject key={element.id} element={element} selected={selectedId === element.id} pageRef={pageRef} onSelect={() => setSelectedId(element.id)} onChange={updateShape} />
+            <ShapeObject key={element.id} element={element} selected={selectedId === element.id || selectedIds.includes(element.id)} pageRef={pageRef} onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }} onChange={updateShape} />
           ))}
           {activePage.elements.filter((item): item is TextElement => item.type === "text").map((element) => (
             <TextBox
               key={element.id}
               element={element}
-              selected={selectedId === element.id}
+              selected={selectedId === element.id || selectedIds.includes(element.id)}
               pageRef={pageRef}
-              onSelect={() => setSelectedId(element.id)}
+              onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }}
               onChange={updateText}
               maxLength={Math.min(MAX_NOTE_TEXT_LENGTH, Math.max(element.text.length, MAX_DOCUMENT_TEXT_LENGTH - (documentTextLength - element.text.length)))}
               onDelete={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== element.id) })); setSelectedId(null); }}
@@ -568,3 +634,4 @@ function SelectIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path
 function TextIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h16v2M12 4v16m-4 0h8" /></svg>; }
 function PenIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16zM14.5 6.5l3 3" /></svg>; }
 function EraserIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 14.5 8.8-9a2 2 0 0 1 2.9 0l3.3 3.3a2 2 0 0 1 0 2.9l-8.8 9H8.2l-3.7-3.7a1.8 1.8 0 0 1 0-2.5ZM8.5 10.5l7 7M12.5 20.7h8" /></svg>; }
+function LassoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9.5c0 4.1-4 7.5-9 7.5S1.5 13.6 1.5 9.5 5.5 2 10.5 2s9 3.4 9 7.5ZM19.5 9.5c0 2.5-2.5 4.5-5.5 4.5M14 14l3 7 2-2 2 1-3-7" /></svg>; }
