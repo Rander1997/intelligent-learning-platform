@@ -711,3 +711,9 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 
 - Added a manual export action for the current validated workspace as JSON. It is disabled while damaged source data awaits export so the fallback workspace cannot be mistaken for the original damaged data.
+
+## PDF page-record overwrite protection — December 26, 2026
+
+- Page ink and annotation updates now validate the existing IndexedDB record inside the same read/write transaction before changing either field.
+- If the stored record is malformed, the transaction is aborted. Saving new strokes can no longer silently erase unreadable annotations, and saving annotations can no longer silently erase unreadable ink.
+- The existing record remains untouched for manual recovery/export or a future explicit repair workflow. This protects against destructive partial updates; it does not automatically repair damaged records or create an external backup.
