@@ -22,7 +22,7 @@ export default function CurriculumPage() {
   const [systemId, setSystemId] = useState(curriculumCatalog[0]?.id ?? "");
   const system = catalog.find((item) => item.id === systemId) ?? catalog[0];
   const [gradeId, setGradeId] = useState(system?.grades[0]?.id ?? "");
-  const grade = system.grades.find((item) => item.id === gradeId) ?? system.grades[0];
+  const grade = system?.grades.find((item) => item.id === gradeId) ?? system?.grades[0];
   const [subjectId, setSubjectId] = useState(grade?.subjects[0]?.id ?? "");
   const subject = grade?.subjects.find((item) => item.id === subjectId) ?? grade?.subjects[0];
   const [bookId, setBookId] = useState(subject?.books[0]?.id ?? "");
