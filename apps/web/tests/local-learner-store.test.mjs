@@ -58,7 +58,8 @@ test("restores a validated backup and preserves the displaced current snapshot",
   store.restoreLocalWorkspaceBackup();
   assert.equal(store.loadLocalLearnerWorkspace([]).notebooks[0].title, "النسخة الأولى");
   assert.equal(JSON.parse(store.getLocalWorkspaceBackup()).notebooks[0].title, "النسخة الثانية");
-});\n
+});
+
 test("persists optional note typography while keeping legacy annotations compatible", () => {
   const draft = workspace();
   draft.annotations = {
