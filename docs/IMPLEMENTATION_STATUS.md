@@ -683,5 +683,6 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - If the safety copy cannot be written (for example, storage quota exhaustion), the save is rejected and the current workspace is not overwritten.
 - If the new workspace write fails, the previous workspace and its safety copy remain available.
 - Added runtime validation for folders, drawings, annotations, progress, learner scope, and the current page before saving. Invalid payloads are rejected with actionable Arabic errors rather than serialized.
-- Exposed the previous snapshot through `getLocalWorkspaceBackup()` so a recovery/export interface can present it to the learner.
+- Exposed the previous snapshot through `getLocalWorkspaceBackup()` and added `restoreLocalWorkspaceBackup()`, which validates the snapshot and preserves the current copy before restoring.
+- Restore rejects malformed snapshots, snapshots belonging to another local learner, and broken notebook/folder references.
 - This is a one-generation, same-browser safety copy, not cloud backup, cross-device sync, a transactional database, or a guarantee against browser data clearing. Large image annotations can still exhaust browser quota; users need an export workflow and external backup before production.
