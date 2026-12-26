@@ -173,3 +173,22 @@ test("rejects malformed editable archives before writing any records", async () 
   })), /ترويسة PDF/);
   assert.equal(await pdfStore.readLocalPdf("bad"), null);
 });
+
+
+test("detects modified backup contents with SHA-256 before importing", async () => {
+  const id = "portable-backup-integrity";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "integrity.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const backup = await pdfStore.exportLocalPdfArchive(id);
+  const parsed = JSON.parse(await backup.text());
+  parsed.document.name = "tampered.pdf";
+  await pdfStore.deleteLocalPdf(id);
+  await assert.rejects(
+    pdfStore.importLocalPdfArchive(JSON.stringify(parsed)),
+    /SHA-256/,
+  );
+  assert.equal(await pdfStore.readLocalPdf(id), null);
+});
