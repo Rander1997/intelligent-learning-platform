@@ -256,3 +256,8 @@ OCR page records retain both the first recognized text (`originalText`) and the 
 The OCR pipeline now requests hOCR from Tesseract.js and persists normalized word boxes (x, y, width, height), optional word confidence and a per-word direction marker. Geometry is kept in the OCR sidecar, validated before storage/import and covered by the existing version-2 backup checksum. The parser strips markup, limits the hOCR payload to 8 MB and the page to 20,000 words, rejects malformed boxes and clips coordinates to page bounds.
 
 A baseline reading order groups tokens by vertical position and sorts majority-Arabic lines right-to-left and other lines left-to-right. This does not solve multi-column layouts, tables, complex mixed-direction lines or mathematical notation. Clickable word overlays and region-level correction remain future work. The implementation and known limits are documented in `docs/OCR_WORD_GEOMETRY_AND_READING_ORDER.md`.
+
+
+## 18. Selectable OCR word overlay
+
+When a page has stored word geometry, the learner can enable a page overlay, select a detected word, inspect its direction and confidence, and copy it. Individual tokens matching the current search query are highlighted. The overlay is opt-in, capped at 5,000 rendered controls per page, and is hidden while pen, annotation or geometry placement tools are active so it does not steal drawing gestures. This is a word-level selection layer, not yet a character-level text editor or a complete paragraph/column reconstruction engine.
