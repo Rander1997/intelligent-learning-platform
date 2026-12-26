@@ -460,3 +460,187 @@ export async function savePdfPageAnnotations(id: string, annotations: PdfPageAnn
   if (ids.size !== annotations.length) throw new Error("توجد معرّفات مكررة للتعليقات؛ لم تُحفظ التعديلات.");
   return commitPdfPageRecord(id, (existing) => ({ ...existing, annotations }));
 }
+
+
+/**
+ * A portable, editable, single-document backup. Unlike PDF export this keeps
+ * the original PDF bytes, current ink/annotations, and page revision history.
+ */
+export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
+  if (!documentId || documentId.length > 200) throw new Error("معرّف الكتاب غير صالح.");
+  const db = await openPdfDatabase();
+  const payload = await new Promise<{
+    document: StoredPdf;
+    pages: PdfPageInk[];
+    snapshots: PdfPageSnapshot[];
+  }>((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE], "readonly");
+    const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
+    const pagesRequest = tx.objectStore(INK_STORE).getAll();
+    const snapshotsRequest = tx.objectStore(PAGE_SNAPSHOT_STORE).getAll();
+    let result: { document?: StoredPdf; pages?: PdfPageInk[]; snapshots?: PdfPageSnapshot[] } = {};
+    let failed = false;
+    const fail = (message: string) => {
+      if (failed) return;
+      failed = true;
+      reject(new Error(message));
+    };
+    documentRequest.onsuccess = () => {
+      const document = documentRequest.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document)) {
+        fail("الكتاب غير موجود أو أن بياناته تالفة؛ لم يتم إنشاء نسخة احتياطية ناقصة.");
+        return;
+      }
+      result.document = document;
+    };
+    pagesRequest.onsuccess = () => {
+      const matching = (pagesRequest.result as unknown[]).filter((item) =>
+        Boolean(item && typeof item === "object" && typeof (item as PdfPageInk).id === "string" &&
+          (item as PdfPageInk).id.startsWith(documentId + ":")));
+      if (matching.some((item) => !isValidPdfPageRecord(item as PdfPageInk))) {
+        fail("توجد صفحة تالفة ضمن هذا الكتاب؛ أُوقف التصدير كي لا تنتج نسخة احتياطية مضللة.");
+        return;
+      }
+      result.pages = matching as PdfPageInk[];
+    };
+    snapshotsRequest.onsuccess = () => {
+      const matching = (snapshotsRequest.result as unknown[]).filter((item) =>
+        Boolean(item && typeof item === "object" && typeof (item as PdfPageSnapshot).pageId === "string" &&
+          (item as PdfPageSnapshot).pageId.startsWith(documentId + ":")));
+      if (matching.some((item) => !isValidPdfPageSnapshot(item))) {
+        fail("توجد نسخة تاريخية تالفة ضمن هذا الكتاب؛ أُوقف التصدير لحماية سلامة النسخة.");
+        return;
+      }
+      result.snapshots = matching as PdfPageSnapshot[];
+    };
+    documentRequest.onerror = () => fail("تعذرت قراءة بيانات الكتاب لإنشاء النسخة الاحتياطية.");
+    pagesRequest.onerror = () => fail("تعذرت قراءة صفحات الكتاب لإنشاء النسخة الاحتياطية.");
+    snapshotsRequest.onerror = () => fail("تعذرت قراءة سجل الإصدارات لإنشاء النسخة الاحتياطية.");
+    tx.oncomplete = () => {
+      db.close();
+      if (!failed && result.document && result.pages && result.snapshots) resolve({
+        document: result.document, pages: result.pages, snapshots: result.snapshots,
+      });
+    };
+    tx.onerror = () => { db.close(); fail("حدث خطأ أثناء تجهيز النسخة الاحتياطية."); };
+    tx.onabort = () => { db.close(); fail("أُلغيت عملية النسخ الاحتياطي؛ لم يتم إنشاء ملف جزئي."); };
+  });
+
+  const bytes = new Uint8Array(payload.document.data);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+  }
+  const dataBase64 = btoa(binary);
+  const archive = {
+    format: "rander-editable-pdf-backup",
+    version: 1,
+    createdAt: new Date().toISOString(),
+    document: {
+      id: payload.document.id,
+      name: payload.document.name,
+      size: payload.document.size,
+      pageCount: payload.document.pageCount,
+      updatedAt: payload.document.updatedAt,
+      ...(payload.document.linkedNotebookId ? { linkedNotebookId: payload.document.linkedNotebookId } : {}),
+      dataBase64,
+    },
+    pages: payload.pages,
+    snapshots: payload.snapshots,
+  };
+  const json = JSON.stringify(archive);
+  if (json.length > 160 * 1024 * 1024) throw new Error("حجم النسخة الاحتياطية أكبر من الحد المدعوم (160 ميغابايت). صدّر الكتاب بعد تقليل المحتوى أو قسّمه.");
+  return new Blob([json], { type: "application/vnd.rander.editable-pdf-backup+json" });
+}
+
+/** Imports an editable backup atomically and refuses to overwrite an existing document ID. */
+export async function importLocalPdfArchive(json: string): Promise<LocalPdfDocument> {
+  if (typeof json !== "string" || json.length === 0 || json.length > 160 * 1024 * 1024) {
+    throw new Error("ملف النسخة الاحتياطية فارغ أو يتجاوز الحد المدعوم (160 ميغابايت).");
+  }
+  let parsed: unknown;
+  try { parsed = JSON.parse(json); }
+  catch { throw new Error("ملف النسخة الاحتياطية ليس JSON صالحاً؛ لم يتم استيراد أي بيانات."); }
+  if (!parsed || typeof parsed !== "object") throw new Error("صيغة النسخة الاحتياطية غير معروفة.");
+  const archive = parsed as {
+    format?: unknown; version?: unknown;
+    document?: Record<string, unknown>;
+    pages?: unknown; snapshots?: unknown;
+  };
+  if (archive.format !== "rander-editable-pdf-backup" || archive.version !== 1 ||
+      !archive.document || typeof archive.document !== "object" ||
+      !Array.isArray(archive.pages) || !Array.isArray(archive.snapshots)) {
+    throw new Error("صيغة النسخة الاحتياطية أو إصدارها غير مدعوم.");
+  }
+  const source = archive.document;
+  const encoded = source.dataBase64;
+  if (typeof encoded !== "string" || encoded.length > 134 * 1024 * 1024 ||
+      encoded.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+    throw new Error("بيانات ملف PDF داخل النسخة الاحتياطية غير صالحة.");
+  }
+  let binary: string;
+  try { binary = atob(encoded); }
+  catch { throw new Error("تعذر فك ترميز ملف PDF داخل النسخة الاحتياطية."); }
+  const data = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) data[index] = binary.charCodeAt(index);
+  const document: StoredPdf = {
+    id: String(source.id ?? ""),
+    name: String(source.name ?? ""),
+    size: Number(source.size),
+    pageCount: Number(source.pageCount),
+    updatedAt: String(source.updatedAt ?? ""),
+    ...(typeof source.linkedNotebookId === "string" ? { linkedNotebookId: source.linkedNotebookId } : {}),
+    data: data.buffer,
+  };
+  if (!isValidPdfDocument(document) || data.length < 5 ||
+      String.fromCharCode(...data.subarray(0, 5)) !== "%PDF-") {
+    throw new Error("بيانات الكتاب أو ترويسة PDF غير سليمة؛ لم يتم استيراد النسخة.");
+  }
+  const pages = archive.pages as PdfPageInk[];
+  const snapshots = archive.snapshots as PdfPageSnapshot[];
+  if (pages.length > 100000 || snapshots.length > 120000 ||
+      pages.some((page) => !isValidPdfPageRecord(page) || !page.id.startsWith(document.id + ":")) ||
+      snapshots.some((snapshot) => !isValidPdfPageSnapshot(snapshot) ||
+        !snapshot.pageId.startsWith(document.id + ":") || snapshot.record.id !== snapshot.pageId)) {
+    throw new Error("تحتوي النسخة الاحتياطية على صفحات أو إصدارات غير صالحة أو لا تخص هذا الكتاب.");
+  }
+  if (new Set(pages.map((page) => page.id)).size !== pages.length ||
+      new Set(snapshots.map((snapshot) => snapshot.id)).size !== snapshots.length) {
+    throw new Error("تحتوي النسخة الاحتياطية على معرّفات مكررة؛ لم يتم استيرادها.");
+  }
+
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE], "readwrite");
+    const documents = tx.objectStore(STORE_NAME);
+    let abortReason: Error | null = null;
+    const existingRequest = documents.get(document.id);
+    existingRequest.onsuccess = () => {
+      if (existingRequest.result !== undefined) {
+        abortReason = new Error("يوجد كتاب بالمعرّف نفسه. لم نستبدل أي ملف أو ملاحظات موجودة.");
+        tx.abort();
+        return;
+      }
+      documents.add(document);
+      const pageStore = tx.objectStore(INK_STORE);
+      for (const page of pages) pageStore.add(page);
+      const snapshotStore = tx.objectStore(PAGE_SNAPSHOT_STORE);
+      for (const snapshot of snapshots) snapshotStore.add(snapshot);
+    };
+    existingRequest.onerror = () => {
+      abortReason = new Error("تعذرت قراءة المكتبة قبل الاستيراد؛ لم يتم تعديلها.");
+      tx.abort();
+    };
+    tx.oncomplete = () => {
+      db.close();
+      const { data: _data, ...metadata } = document;
+      resolve(metadata);
+    };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر استيراد النسخة الاحتياطية.")); };
+    tx.onabort = () => {
+      db.close();
+      reject(abortReason ?? storageError(tx.error, "أُلغيت عملية الاستيراد؛ لم تُعتمد أي بيانات جزئية."));
+    };
+  });
+}
