@@ -230,6 +230,7 @@ test("rejects a correctly checksummed archive whose page ID exceeds the PDF page
     document: archive.document,
     pages: archive.pages,
     snapshots: archive.snapshots,
+    ocrPages: archive.ocrPages,
   };
   const digest = await globalThis.crypto.subtle.digest(
     "SHA-256",
