@@ -1,0 +1,102 @@
+import { validateLearningAttempt, type LearningAttempt } from "./learning-attempts";
+
+const ATTEMPTS_KEY = "rander.learning-attempts.v1";
+const ATTEMPTS_BACKUP_KEY = "rander.learning-attempts.backup.v1";
+const ATTEMPTS_RECOVERY_KEY = "rander.learning-attempts.recovery.v1";
+
+export type LearningAttemptLoadResult = { attempts: LearningAttempt[]; recoveryRequired: boolean };
+
+function parseAttemptList(value: unknown): LearningAttempt[] | null {
+  if (!Array.isArray(value) || !value.every(validateLearningAttempt)) return null;
+  const ids = value.map((attempt) => attempt.attemptId);
+  return new Set(ids).size === ids.length ? value : null;
+}
+
+function preserveRecovery(raw: string): void {
+  try {
+    if (window.localStorage.getItem(ATTEMPTS_RECOVERY_KEY) === null) {
+      window.localStorage.setItem(ATTEMPTS_RECOVERY_KEY, raw);
+    }
+  } catch { /* Never overwrite the source snapshot during recovery. */ }
+}
+
+function writeSnapshot(attempts: LearningAttempt[]): void {
+  const serialized = JSON.stringify(attempts);
+  const current = window.localStorage.getItem(ATTEMPTS_KEY);
+  if (current !== null) {
+    try { window.localStorage.setItem(ATTEMPTS_BACKUP_KEY, current); }
+    catch { throw new Error("تعذر إنشاء نسخة أمان لسجل المحاولات؛ لم يتم تغيير السجل الحالي."); }
+  }
+  try { window.localStorage.setItem(ATTEMPTS_KEY, serialized); }
+  catch { throw new Error("تعذر حفظ المحاولة بسبب مساحة التخزين؛ بقي السجل السابق دون تغيير."); }
+}
+
+/** Reads device-local history without silently discarding malformed data. */
+export function loadLocalLearningAttempts(): LearningAttemptLoadResult {
+  const raw = window.localStorage.getItem(ATTEMPTS_KEY);
+  if (raw === null) return { attempts: [], recoveryRequired: false };
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); }
+  catch {
+    preserveRecovery(raw);
+    return { attempts: [], recoveryRequired: true };
+  }
+  const attempts = parseAttemptList(parsed);
+  if (!attempts) {
+    preserveRecovery(raw);
+    return { attempts: [], recoveryRequired: true };
+  }
+  return { attempts, recoveryRequired: false };
+}
+
+/** Appends once by attemptId; retrying the same submission is idempotent. */
+export function appendLocalLearningAttempt(
+  attempt: LearningAttempt,
+): { status: "saved" | "already-exists"; attempts: LearningAttempt[] } {
+  if (!validateLearningAttempt(attempt)) {
+    throw new Error("لم تُحفظ المحاولة: بيانات الإجابة أو التقييم أو الأدلة غير مكتملة.");
+  }
+  const loaded = loadLocalLearningAttempts();
+  if (loaded.recoveryRequired) {
+    throw new Error("سجل المحاولات يحتاج إلى استعادة أو تصدير قبل إضافة محاولات جديدة.");
+  }
+  if (loaded.attempts.some((item) => item.attemptId === attempt.attemptId)) {
+    return { status: "already-exists", attempts: loaded.attempts };
+  }
+  const next = [...loaded.attempts, attempt].sort((a, b) =>
+    Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
+  writeSnapshot(next);
+  return { status: "saved", attempts: next };
+}
+
+export function readLocalLearningAttemptsBackup(): LearningAttempt[] | null {
+  const raw = window.localStorage.getItem(ATTEMPTS_BACKUP_KEY);
+  if (!raw) return null;
+  try { return parseAttemptList(JSON.parse(raw)); }
+  catch { return null; }
+}
+
+/** Restore only after validating the backup and preserving the current snapshot. */
+export function restoreLocalLearningAttemptsBackup(): void {
+  const backup = readLocalLearningAttemptsBackup();
+  if (!backup) throw new Error("لا توجد نسخة أمان صالحة لسجل المحاولات.");
+  const current = window.localStorage.getItem(ATTEMPTS_KEY);
+  if (current !== null) {
+    try {
+      if (!parseAttemptList(JSON.parse(current))) throw new Error("invalid");
+      window.localStorage.setItem(ATTEMPTS_BACKUP_KEY, current);
+    } catch {
+      throw new Error("السجل الحالي غير صالح؛ لم تتم الاستعادة حتى لا تُستبدل بيانات غير مفهومة.");
+    }
+  }
+  writeSnapshot(backup);
+}
+
+export function readLocalLearningAttemptsRecovery(): string | null {
+  try { return window.localStorage.getItem(ATTEMPTS_RECOVERY_KEY); }
+  catch { return null; }
+}
+
+export function clearLocalLearningAttemptsRecovery(): void {
+  window.localStorage.removeItem(ATTEMPTS_RECOVERY_KEY);
+}
