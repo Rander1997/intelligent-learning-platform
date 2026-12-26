@@ -575,7 +575,7 @@ export default function NotebookEditorPage() {
         {selectedInk && <div className={styles.shapeActions}>
           <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
           <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); clearSelection(); }}>حذف الرسم</button>
-          <button type="button" className={styles.secondary} onClick={() => setSelectedId(null)}>إلغاء التحديد</button>
+          <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
         </div>}
         {selectedShape && <div className={styles.shapeActions}>
           <span title="درجة ملاءمة المحرك الهندسي، وليست احتمالاً إحصائياً">تعرّف {Math.round(selectedShape.confidence * 100)}٪</span>
