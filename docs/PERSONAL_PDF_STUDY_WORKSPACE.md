@@ -261,3 +261,12 @@ A baseline reading order groups tokens by vertical position and sorts majority-A
 ## 18. Selectable OCR word overlay
 
 When a page has stored word geometry, the learner can enable a page overlay, select a detected word, inspect its direction and confidence, and copy it. Individual tokens matching the current search query are highlighted. The overlay is opt-in, capped at 5,000 rendered controls per page, and is hidden while pen, annotation or geometry placement tools are active so it does not steal drawing gestures. This is a word-level selection layer, not yet a character-level text editor or a complete paragraph/column reconstruction engine.
+
+
+## 19. Exact OCR phrase highlighting and page-safe overlays
+
+OCR search highlighting now matches complete normalized words in contiguous reading order instead of highlighting any token that merely contains a query substring. Multi-word queries highlight every word participating in the phrase. Search normalization applies Unicode NFKC, case folding, Arabic tatweel/diacritic removal and edge-punctuation trimming; it does not rewrite the learner's stored OCR text. Unit cases cover English phrases, false partial matches, Arabic diacritics/punctuation, empty queries and word-order mismatches.
+
+The word-geometry layer is now associated with an explicit document/page key. Rendering and word selection are permitted only when that key matches the currently displayed page, preventing a previous page's OCR rectangles from briefly appearing over a newly selected page while asynchronous storage reads are pending. OCR overlay remains opt-in and yields pointer interaction to handwriting, annotation and geometry tools.
+
+Known limits: phrase matching follows the parser's current reading-order sequence and may still be imperfect on multi-column pages, tables or complex bidirectional lines. Search results remain based on OCR tokens, not character-level text ranges. The new unit tests are committed but have not been executed in this environment.
