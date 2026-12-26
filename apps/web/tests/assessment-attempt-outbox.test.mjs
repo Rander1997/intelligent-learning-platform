@@ -43,7 +43,7 @@ test("reusing a command ID with changed content is an idempotency conflict", asy
   await queue.enqueue(command());
   const conflict = await queue.enqueue(command({ payload: { questionId: "q-1", value: "changed" } }));
   assert.equal(conflict.status, "idempotency-conflict");
-  const snapshot = await queue.snapshot("attempt-a");
+  const snapshot = await queue.snapshot("learner-a", "attempt-a");
   assert.equal(snapshot.entries.length, 1);
   assert.equal(snapshot.entries[0].payload.value, "choice-b");
   await queue.close();
@@ -55,9 +55,9 @@ test("only the queue head can be dispatched and acknowledgement advances exactly
   await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1 }));
   assert.equal((await queue.next("learner-a", "attempt-a")).commandId, "command-a");
   await assert.rejects(() => queue.acknowledge("learner-a", "attempt-a", "command-a", 2));
-  assert.equal((await queue.snapshot("attempt-a")).entries.length, 2);
-  assert.equal(await queue.acknowledge("attempt-a", "command-a", 1), true);
-  assert.equal((await queue.next("attempt-a")).commandId, "command-b");
+  assert.equal((await queue.snapshot("learner-a", "attempt-a")).entries.length, 2);
+  assert.equal(await queue.acknowledge("learner-a", "attempt-a", "command-a", 1), true);
+  assert.equal((await queue.next("learner-a", "attempt-a")).commandId, "command-b");
   await queue.close();
 });
 
@@ -67,12 +67,12 @@ test("revision conflict blocks the conflicting command and every later command",
   await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1 }));
   await queue.enqueue(command({ commandId: "command-c", expectedRevision: 2 }));
   await queue.markConflict("learner-a", "attempt-a", "command-b", "revision conflict");
-  const snapshot = await queue.snapshot("attempt-a");
+  const snapshot = await queue.snapshot("learner-a", "attempt-a");
   assert.deepEqual(snapshot.entries.map((entry) => entry.status), ["pending", "conflict", "blocked"]);
   assert.equal(snapshot.blocked, true);
-  assert.equal((await queue.next("attempt-a")).commandId, "command-a");
-  await queue.acknowledge("attempt-a", "command-a", 1);
-  assert.equal(await queue.next("attempt-a"), null);
+  assert.equal((await queue.next("learner-a", "attempt-a")).commandId, "command-a");
+  await queue.acknowledge("learner-a", "attempt-a", "command-a", 1);
+  assert.equal(await queue.next("learner-a", "attempt-a"), null);
   await queue.close();
 });
 
@@ -80,7 +80,7 @@ test("transient failures increment retry metadata without deleting the command",
   const queue = makeQueue();
   await queue.enqueue(command());
   await queue.markRetry("learner-a", "attempt-a", "command-a", "network unavailable");
-  const snapshot = await queue.snapshot("attempt-a");
+  const snapshot = await queue.snapshot("learner-a", "attempt-a");
   assert.equal(snapshot.entries[0].retryCount, 1);
   assert.equal(snapshot.entries[0].lastError, "network unavailable");
   assert.equal(snapshot.pendingCount, 1);
@@ -100,7 +100,7 @@ test("different attempts have isolated queues and preserve independent ordering"
   const queue = makeQueue();
   await queue.enqueue(command());
   await queue.enqueue(command({ attemptId: "attempt-b", commandId: "other" }));
-  assert.equal((await queue.snapshot("attempt-a")).entries.length, 1);
+  assert.equal((await queue.snapshot("learner-a", "attempt-a")).entries.length, 1);
   assert.equal((await queue.snapshot("learner-a", "attempt-b")).entries.length, 1);
   await queue.close();
 });
