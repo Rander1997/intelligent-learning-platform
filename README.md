@@ -130,12 +130,12 @@ The next implementation stages are OCR with per-page quality review, structured 
 GitHub Actions is not a required development dependency. Commits on the active feature branch use the `[skip ci]` marker to avoid push-triggered workflows. Run unit tests, TypeScript, lint and production builds in a local development environment when available; report which checks were actually executed. Direct GitHub code commits and review do not, by themselves, prove a build or deployment is healthy.
 
 
-The personal PDF reader now includes an on-demand Arabic + English, page-scoped OCR preview for scanned pages. OCR is processed in the browser after PDF.js renders the selected page; the original file and annotations remain unchanged. Confidence is shown as a review signal, not a correctness guarantee. Full-document OCR, persisted OCR layers, visual correction, and source-grounded AI study generation remain future work.
+The personal PDF reader includes on-demand Arabic + English OCR and resumable whole-book indexing in the browser. Per-page OCR text and manual corrections are persisted in a private local index and included in portable backups. Word-level hOCR geometry and a baseline Arabic/English reading order are also stored as a sidecar; clickable visual word overlays, full multi-column reconstruction, cloud sync, and source-grounded AI study generation remain future work.
 
 
 ### OCR review and correction
 
-The personal PDF reader now exposes page-level Arabic/English OCR text for manual correction and copying before rebuilding the page study preview. Corrections are session-only and do not alter the original PDF; persistent OCR indexing and coordinate-aware text selection remain future work.
+The personal PDF reader exposes page-level Arabic/English OCR text for manual correction and copying before rebuilding the page study preview. Corrections are saved in the local OCR sidecar while preserving the original recognition text and never altering the original PDF. Word coordinates are persisted, while direct coordinate-aware selection remains future work.
 
 
 Personal PDF OCR now has a persistent per-page text index, editable corrections, page-level OCR search, and portable version 2 backups that include OCR records. Version 1 backups remain importable. The index covers only pages that the learner has explicitly OCR-processed.
