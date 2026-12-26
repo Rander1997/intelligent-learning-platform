@@ -909,3 +909,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Research basis: UCL/Eedi's 2026 correct-answer-trap study; EMNLP 2026 SafeTutors benchmark; BEA 2026 evidence that valid-but-suboptimal reasoning and incorrect reasoning are often misclassified.
 - These rules validate the completeness and consistency of assessment feedback. They do not independently prove factual correctness; subject validators and teacher-labelled evaluation are still required.
 - CI for the newest code commits must be checked before declaring the current branch green.
+
+
+## Learner error diagnosis foundation — December 26, 2026
+
+- Added `apps/web/src/lib/learner-error-diagnosis.ts`: a subject-neutral contract for observable evidence, skill-linked diagnosis, confidence, alternative hypotheses, human-review gates, and targeted intervention.
+- Added categories spanning conceptual, procedural, calculation, reading, representation, units, recall, language, strategy, omission, and other errors.
+- Added safe intervention routing and progressive hint withdrawal; only independently correct attempts reduce the hint level, and maximum hinting requires an independent retry.
+- Added `apps/web/tests/learner-error-diagnosis.test.mjs` for valid evidence-backed diagnosis, missing evidence, low confidence, competing explanations, unsupported alternatives, over-scaffolding, and intervention routing.
+- Research notes added from the 2026 LLM feedback benchmark, scaffolded correction experiment, OECD Digital Education Outlook, and negative homework-app review sample.
+- Scope limitation: this module is not yet connected to live answer capture, OCR/handwriting interpretation, subject-specific verifiers, or longitudinal mastery storage. Those integrations are required before describing it as an active adaptive tutoring feature.
