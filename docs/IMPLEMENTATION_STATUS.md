@@ -851,3 +851,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added learner-facing export and restore controls in the PDF library, with local-storage disclosure and size limits.
 - The archive includes a SHA-256 checksum over its canonical JSON payload; altered or truncated content is rejected before database writes. This is corruption/tampering detection, not encryption or a signature proving who created the file.
 - This is a portable per-document archive, not cloud backup, background backup, account sync, or conflict resolution. Large archives are memory-intensive because the current JSON/base64 representation temporarily holds encoded and decoded data in memory.
+
+## PDF archive memory and page-integrity hardening — December 26, 2026
+
+- Changed single-document backup export from `getAll()` over the complete page-ink and snapshot stores to cursor-based traversal. The exporter now retains only records belonging to the selected document instead of materializing every other book's potentially large image/ink payload in memory.
+- Export now verifies that each included page and snapshot has a canonical `<documentId>:<1-based-page-number>` identifier within the source PDF's declared page count. Corrupt/out-of-range page records stop export rather than being silently packaged.
+- Import applies the same page-number ownership check after checksum validation and before opening the write transaction. A correctly checksummed but structurally inconsistent archive is rejected.
+- Added regression tests for export and import rejection of out-of-range page identifiers.
+- This reduces unnecessary peak memory from unrelated library records; it does not yet make the archive streaming. The selected document's PDF bytes, its own annotations/revisions, JSON payload, and final Blob still require memory. The 160 MB archive ceiling and 100 MB source-PDF ceiling remain.
+- No cloud backup or sync is implied. Real Safari/iPadOS memory, quota, and suspension behavior still requires physical-device validation.
