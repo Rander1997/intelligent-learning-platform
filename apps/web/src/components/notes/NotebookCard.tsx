@@ -1,10 +1,11 @@
+import type { CSSProperties } from "react";
 import type { NotebookSubject, NotesView } from "@/lib/notes/types";
 import { SubjectIcon } from "./SubjectIcon";
 import styles from "@/app/notes/notes.module.css";
 
 type Props = { subject: NotebookSubject; index: number; view: NotesView };
 
-type CardStyle = React.CSSProperties & { [key: `--${string}`]: string | number };
+type CardStyle = CSSProperties & { [key: `--${string}`]: string | number };
 
 export function NotebookCard({ subject, index, view }: Props) {
   const style: CardStyle = {
