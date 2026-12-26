@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const bank = await loadTypeScriptModule(new URL("../src/lib/pdf-learning-activity-bank.ts", import.meta.url));
+const activity = {
+  id: "activity-1", documentId: "personal-pdf-1", kind: "flashcard",
+  prompt: "Cell", options: [], expectedAnswer: "Basic unit of life.",
+  explanation: null, reviewState: "proposed",
+  evidence: [{
+    documentId: "personal-pdf-1", pageNumber: 1, evidenceText: "The cell is the basic unit of life.",
+    sourceWordIndexes: [0, 1, 2], confidence: 0.98, nodeIds: ["term-1", "definition-1"], edgeIds: ["defines-1"],
+  }],
+};
+
+test("creates a proposed record with an immediate first-review due date", () => {
+  const record = bank.createStoredPdfLearningActivity(activity, "2026-12-26T12:00:00.000Z");
+  assert.equal(record.status, "proposed");
+  assert.equal(record.dueAt, "2026-12-26T12:00:00.000Z");
+  assert.equal(bank.isValidStoredPdfLearningActivity(record), true);
+});
+
+test("requires manual approval before scheduling", () => {
+  const record = bank.createStoredPdfLearningActivity(activity);
+  assert.throws(() => bank.schedulePdfLearningReview(record, "good"), /اعتماد النشاط/);
+});
+
+test("uses transparent intervals and preserves a bounded review history", () => {
+  let record = { ...bank.createStoredPdfLearningActivity(activity, "2026-12-26T12:00:00.000Z"), status: "approved" };
+  record = bank.schedulePdfLearningReview(record, "good", new Date("2026-12-26T12:00:00.000Z"));
+  assert.equal(record.intervalDays, 1);
+  record = bank.schedulePdfLearningReview(record, "good", new Date("2026-12-27T12:00:00.000Z"));
+  assert.equal(record.intervalDays, 3);
+  record = bank.schedulePdfLearningReview(record, "again", new Date("2026-12-30T12:00:00.000Z"));
+  assert.equal(record.repetitions, 0);
+  assert.equal(record.lapses, 1);
+  assert.ok(Date.parse(record.dueAt) - Date.parse(record.lastReviewedAt) <= 10 * 60 * 1000);
+  assert.equal(record.reviewHistory.length, 3);
+});
+
+test("rejects corrupted provenance and invalid schedule values", () => {
+  const record = bank.createStoredPdfLearningActivity(activity);
+  assert.equal(bank.isValidStoredPdfLearningActivity({ ...record, evidence: [{ ...record.evidence[0], documentId: "other-pdf" }] }), false);
+  assert.equal(bank.isValidStoredPdfLearningActivity({ ...record, easeFactor: 0.5 }), false);
+});
