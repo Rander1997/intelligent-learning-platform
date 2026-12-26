@@ -158,3 +158,15 @@ export function inspectLessonQuality(lesson: UniversalLesson): LessonQualityIssu
   }
   return issues;
 }
+
+
+/** Issues that must be resolved before a teacher can approve a lesson. */
+export function getLessonApprovalBlockers(lesson: UniversalLesson): LessonQualityIssue[] {
+  return inspectLessonQuality(lesson).filter((issue) =>
+    issue.code === "no-objectives" ||
+    issue.code === "no-content" ||
+    issue.code === "uncited-content" ||
+    issue.code === "low-source-confidence" ||
+    issue.code === "unknown-source-confidence",
+  );
+}
