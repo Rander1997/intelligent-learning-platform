@@ -432,3 +432,21 @@ Rander now supports a portable, versioned, editable archive for an individual PD
 - Test real Safari/iPadOS quota, app suspension, low-storage conditions, import cancellation, and large-document memory pressure. Node/fake-indexeddb tests do not establish those behaviors.
 
 The product reports cited above are official vendor documentation, not independent proof of defect rates. They are used to derive explicit failure scenarios and product requirements.
+
+## Backup integrity research and engineering follow-up — December 26, 2026
+
+Additional current user reports reinforce two distinct failure classes: (1) notes that appear missing after account changes, interrupted migration, or sync conflicts; and (2) exports that fail or become impractical for very large libraries. Notability's current support guidance explicitly identifies account mismatch, incomplete cloud migration, interrupted sync, storage pressure, and conflict handling as troubleshooting areas. Goodnotes community reports describe long handwritten documents crashing during export or requiring manual splitting. These are qualitative reports and vendor troubleshooting statements, not measured defect rates.
+
+Sources reviewed:
+- Notability: notes missing after signing in, September 3, 2026: https://support.gingerlabs.com/en-us/articles/16810282-notes-missing-after-signing-in-to-your-notability-account
+- Notability: missing notes during Notability Cloud migration: https://support.gingerlabs.com/en-us/articles/16300031-troubleshooting-missing-notes-in-notability-cloud
+- Notability: missing notes after iCloud sync: https://support.gingerlabs.com/en-us/articles/16635808-troubleshooting-missing-notes-after-icloud-symbol-appears
+- Goodnotes user report of a 450-page handwritten export that repeatedly crashed and had to be split: https://www.reddit.com/r/GoodNotes/comments/1v9g19y
+- Goodnotes user report describing hours of notes lost after a backup event: https://www.reddit.com/r/GoodNotes/comments/1x0glwd
+
+Rander response in this iteration:
+- Single-document export now walks IndexedDB page and revision records with cursors rather than cloning all records from the complete library with `getAll()`. This avoids loading unrelated books' large image/ink records into the export's working set.
+- Export and import both enforce page IDs against the PDF's declared page-count metadata. A page 2 record cannot be smuggled into a one-page archive merely by recomputing its checksum.
+- Regression tests cover out-of-range records at both export and import boundaries.
+
+Remaining limitations are explicit: export still constructs a complete JSON/base64 archive for the selected document in memory; batch-library backup, resumable transfer, remote backup, account identity, and multi-device conflict resolution are not implemented. Never treat the SHA-256 checksum as encryption or authenticated authorship.
