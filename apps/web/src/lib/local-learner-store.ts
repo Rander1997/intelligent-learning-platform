@@ -332,7 +332,7 @@ function isValidWorkspaceSnapshot(value: unknown, learnerId: string): value is L
         (progress.lastPage > notebook.pageCount || progress.visitedPages.some((page) => page > notebook.pageCount!)))) return false;
   }
   const activeNotebook = notebookById.get(value.activeNotebookId);
-  if (activeNotebook?.pageCount !== undefined && value.currentPage > activeNotebook.pageCount) return false;
+  if (activeNotebook?.pageCount !== undefined && Number(value.currentPage) > activeNotebook.pageCount) return false;
   return true;
 }
 
