@@ -1059,3 +1059,15 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 
 - Follow-up compatibility fix: the exercise runtime emits page-level source references as `sourceId:page:pageNumber`; the resolver now recognizes that exact form and rejects incorrect page numbers. Added regression tests for both cases.
 - The resolver remains an explicit validation API and is not yet invoked by the existing browser-local `submitLearningExercise` path; integration into a trusted server-side grading/finalization boundary is future work.
+
+
+## Subject-neutral question bank foundation — December 26, 2026
+
+- Added `apps/web/src/lib/question-bank.ts` with a versioned question contract, lifecycle states (draft / needs-review / approved / retired), subject/curriculum/edition/grade/lesson alignment, skill and objective mapping, difficulty and cognitive-demand labels, source references, tags, and optional estimated time.
+- Added strict validation for supported interaction/scoring combinations. Choice items require unique option IDs and normalized option text plus an answer key that points to an existing option. Numeric items require finite accepted values and nonnegative tolerance. Short-text items require accepted answers. Essay, drawing, matching and ordering are manual-scored unless a future specialized engine is explicitly introduced.
+- Added Arabic-aware Unicode normalization and a content fingerprint scoped to subject, curriculum, grade and textbook edition.
+- Added a pure bulk-transfer planner: multi-select approved questions, report missing and unapproved IDs, and prevent duplicates in the destination bank. It does not mutate persistence.
+- Added `apps/web/tests/question-bank.test.mjs` covering validation, scoring contracts, Arabic normalization, edition isolation, bulk transfer and duplicate detection.
+- Added `docs/QUESTION_BANK_RESEARCH_AND_DESIGN.md` based on 1EdTech QTI 3.0 guidance and public Canvas/Moodle user reports. Reports are anecdotal, not prevalence estimates.
+- Boundaries: no live bank UI, database persistence, server authorization, QTI importer/exporter or psychometric calibration is implemented in this slice. Official bank owner-only permissions must be enforced by a trusted server boundary; student personal content remains separate. Cross-curriculum transfer requires explicit re-alignment/re-review.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
