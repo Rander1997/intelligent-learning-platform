@@ -7,18 +7,18 @@ type Instrument = "ruler" | "protractor" | "compass";
 
 type GeometryInstrumentsProps = {
   onDrawCircle: (radiusPercent: number) => void;
-  onDrawLine: () => void;
+  onDrawLine: () => void;\n  onDrawPolygon: (shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") => void;
   onMeasureAngle: () => void;
   onCancelPlacement: () => void;
-  placementMode: "line" | "circle" | null;
+  placementMode: "line" | "circle" | "polygon" | null;
   measuringAngle?: boolean;
 };
 
-export default function GeometryInstruments({ onDrawCircle, onDrawLine, onMeasureAngle, onCancelPlacement, placementMode, measuringAngle = false }: GeometryInstrumentsProps) {
+export default function GeometryInstruments({ onDrawCircle, onDrawLine, onDrawPolygon, onMeasureAngle, onCancelPlacement, placementMode, measuringAngle = false }: GeometryInstrumentsProps) {
   const [instrument, setInstrument] = useState<Instrument>("ruler");
   const [open, setOpen] = useState(false);
   const [rotation, setRotation] = useState(0);
-  const [radius, setRadius] = useState(14);
+  const [radius, setRadius] = useState(14);\n  const [polygonShape, setPolygonShape] = useState<"triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square">("triangle");
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState<{ pointerId: number; x: number; y: number; originX: number; originY: number } | null>(null);
 
@@ -98,10 +98,10 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine, onMeasur
           <button type="button" onClick={() => setRotation((value) => (value + 15) % 360)} aria-label="تدوير الأداة 15 درجة">تدوير 15°</button>
           <button type="button" onClick={() => { setRotation(0); setPosition({ x: 0, y: 0 }); }}>إعادة ضبط</button>
         </div>
-        {instrument === "ruler" && <button type="button" className={`geometry-primary-action ${placementMode === "line" ? "active" : ""}`} onClick={placementMode === "line" ? onCancelPlacement : onDrawLine}>{placementMode === "line" ? "إلغاء رسم الخط" : "تحديد الخط بالسحب على الصفحة"}</button>}
+        {instrument === "ruler" && <><button type="button" className={`geometry-primary-action ${placementMode === "line" ? "active" : ""}`} onClick={placementMode === "line" ? onCancelPlacement : onDrawLine}>{placementMode === "line" ? "إلغاء رسم الخط" : "تحديد الخط بالسحب على الصفحة"}</button><div className="geometry-polygon-controls"><label htmlFor="geometry-polygon-shape">إنشاء شكل هندسي</label><select id="geometry-polygon-shape" value={polygonShape} onChange={(event) => setPolygonShape(event.target.value as typeof polygonShape)}><option value="triangle">مثلث</option><option value="rectangle">مستطيل</option><option value="square">مربع</option><option value="diamond">معين</option><option value="pentagon">خماسي</option><option value="hexagon">سداسي</option></select><button type="button" className={`geometry-primary-action ${placementMode === "polygon" ? "active" : ""}`} onClick={() => placementMode === "polygon" ? onCancelPlacement() : onDrawPolygon(polygonShape)}>{placementMode === "polygon" ? "إلغاء إنشاء الشكل" : "ارسم الشكل بالسحب على الصفحة"}</button></div></>}
         <button type="button" className="geometry-primary-action" onClick={onMeasureAngle}>{measuringAngle ? "إلغاء قياس الزاوية" : "قياس زاوية بثلاث نقاط"}</button>
         {measuringAngle && <p className="geometry-instrument-hint">انقر على طرف الضلع الأول، ثم رأس الزاوية، ثم طرف الضلع الثاني على الصفحة.</p>}
-        {placementMode && <p className="geometry-instrument-hint">{placementMode === "line" ? "المسطرة: اضغط على الصفحة واسحب لتحديد طول الخط واتجاهه." : "الفرجار: اضغط لتحديد المركز ثم اسحب لتحديد نصف القطر. الشريط يحدد نصف القطر الافتراضي عند النقر فقط."}</p>}
+        {placementMode && <p className="geometry-instrument-hint">{placementMode === "line" ? "المسطرة: اضغط على الصفحة واسحب لتحديد طول الخط واتجاهه." : placementMode === "polygon" ? "الشكل الهندسي: اسحب على الصفحة لتحديد مساحة الشكل وحجمه." : "الفرجار: اضغط لتحديد المركز ثم اسحب لتحديد نصف القطر. الشريط يحدد نصف القطر الافتراضي عند النقر فقط."}</p>}
         {instrument === "compass" && <div className="geometry-compass-controls">
           <label htmlFor="compass-radius">نصف قطر الدائرة</label>
           <input id="compass-radius" type="range" min="5" max="24" value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
