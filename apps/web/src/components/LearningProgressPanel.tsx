@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { loadLocalLearningAttempts } from "@/lib/local-learning-attempt-store";
+import { exportLocalLearningAttemptsArchive, loadLocalLearningAttempts, readLocalLearningAttemptsBackup, restoreLocalLearningAttemptsFromBackupSafely } from "@/lib/local-learning-attempt-store";
 import {
   buildLearningProgressOverview,
   type LearningProgressOverview,
@@ -28,10 +28,13 @@ function statusLabel(skill: SkillProgressCard): string {
 export default function LearningProgressPanel() {
   const [overview, setOverview] = useState<LearningProgressOverview | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [hasBackup, setHasBackup] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState("");
 
   const refresh = useCallback(() => {
     try {
       const stored = loadLocalLearningAttempts();
+      setHasBackup(Boolean(readLocalLearningAttemptsBackup()));
       setOverview(buildLearningProgressOverview(
         stored.attempts, new Date().toISOString(), stored.recoveryRequired,
       ));
@@ -40,6 +43,36 @@ export default function LearningProgressPanel() {
       setLoadError("تعذر قراءة سجل التعلّم من هذا الجهاز.");
     }
   }, []);
+
+  const downloadArchive = useCallback(() => {
+    try {
+      const archive = exportLocalLearningAttemptsArchive();
+      const blob = new Blob([archive], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "rander-learning-history-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setRecoveryMessage("تم تجهيز نسخة التصدير على جهازك.");
+    } catch {
+      setRecoveryMessage("تعذر إنشاء ملف التصدير؛ تحقق من مساحة التخزين وحاول مجدداً.");
+    }
+  }, []);
+
+  const restoreBackup = useCallback(() => {
+    try {
+      const result = restoreLocalLearningAttemptsFromBackupSafely();
+      setRecoveryMessage(result.preservedCorruptSnapshot
+        ? "استُعيدت آخر نسخة سليمة، واحتُفظ بالسجل التالف في مساحة الاسترداد."
+        : "استُعيدت آخر نسخة سليمة بنجاح.");
+      refresh();
+    } catch (error) {
+      setRecoveryMessage(error instanceof Error ? error.message : "تعذرت استعادة النسخة.");
+    }
+  }, [refresh]);
 
   useEffect(() => {
     refresh();
@@ -61,16 +94,21 @@ export default function LearningProgressPanel() {
           <h2 id="learning-progress-title">ما الذي أتقنته؟</h2>
           <p>نقيس الفهم من المحاولات المستقلة المتكررة، لا من إجابة صحيحة واحدة.</p>
         </div>
-        <button className={styles.refresh} type="button" onClick={refresh}>تحديث السجل</button>
+        <div className={styles.actions}><button className={styles.export} type="button" onClick={downloadArchive}>تنزيل نسخة احتياطية</button><button className={styles.refresh} type="button" onClick={refresh}>تحديث السجل</button></div>
       </div>
 
       {loadError && <p className={styles.warning} role="alert">{loadError}</p>}
+      {recoveryMessage && <p className={styles.recoveryMessage} role="status">{recoveryMessage}</p>}
       {!overview ? (
         <p className={styles.muted}>جارٍ قراءة سجل التعلّم...</p>
       ) : overview.recoveryRequired ? (
         <div className={styles.warning} role="alert">
           <strong>سجل المحاولات يحتاج إلى استعادة.</strong>
           <p>لم نغيّر البيانات المتضررة أو نستبدلها. أوقفنا إضافة محاولات جديدة حتى تُراجع نسخة الاستعادة.</p>
+          <div className={styles.recoveryActions}>
+            {hasBackup && <button className={styles.restore} type="button" onClick={restoreBackup}>استعادة آخر نسخة سليمة</button>}
+            <button className={styles.export} type="button" onClick={downloadArchive}>تنزيل السجل وبيانات الاسترداد</button>
+          </div>
         </div>
       ) : overview.totalAttempts === 0 ? (
         <div className={styles.empty}>
