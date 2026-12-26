@@ -286,6 +286,16 @@ export default function HomePage() {
     window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   };
 
+  const exportCurrentWorkspace = () => {
+    if (!learnerId) return;
+    const snapshot = {
+      learnerId, notebooks, folders, drawings, annotations, progress,
+      activeNotebookId: selected, currentPage: page, updatedAt: new Date().toISOString(),
+    };
+    downloadWorkspaceSnapshot(JSON.stringify(snapshot, null, 2), `rander-workspace-${new Date().toISOString().slice(0, 10)}.json`);
+    setSaveStatus("تم تجهيز نسخة من مساحة الدراسة الحالية للتنزيل.");
+  };
+
   const exportDamagedWorkspace = () => {
     if (!recoveryRaw) return;
     downloadWorkspaceSnapshot(recoveryRaw, `rander-workspace-recovery-${new Date().toISOString().slice(0, 10)}.json`);
@@ -1071,8 +1081,9 @@ export default function HomePage() {
           <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
-        {(recoveryRaw || backupRaw) && <section className="workspace-recovery" aria-label="استرداد بيانات مساحة الدراسة">
+        {hydrated && <section className="workspace-recovery" aria-label="استرداد بيانات مساحة الدراسة">
           <strong>حماية بياناتك</strong>
+          <button type="button" onClick={exportCurrentWorkspace} disabled={!learnerId}>تصدير مساحة الدراسة الحالية</button>
           {recoveryRaw && <div className="workspace-recovery-warning">
             <p>عُثر على بيانات مساحة دراسة تحتاج إلى مراجعة. صدّر النسخة المتضررة قبل مسحها أو محاولة إصلاحها.</p>
             <button type="button" onClick={exportDamagedWorkspace}>تصدير نسخة الاسترداد</button>
