@@ -119,19 +119,18 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
   // indentation or a large word space. Require the same gutter on at least
   // two distinct baselines before assigning column lanes.
   const gutterTolerance = Math.max(0.018, medianLineHeight * 1.8);
-  const gutterClusters: Array<{ x: number; baselines: number[] }> = [];
+  const gutterClusters: Array<{ x: number; xs: number[]; baselines: number[] }> = [];
   for (const sample of gutterSamples.sort((a, b) => a.x - b.x)) {
     let cluster = gutterClusters.find((candidate) => Math.abs(candidate.x - sample.x) <= gutterTolerance);
     if (!cluster) {
-      cluster = { x: sample.x, baselines: [] };
+      cluster = { x: sample.x, xs: [], baselines: [] };
       gutterClusters.push(cluster);
     }
     if (!cluster.baselines.some((baseline) => Math.abs(baseline - sample.y) <= tolerance)) {
       cluster.baselines.push(sample.y);
     }
-    cluster.x = cluster.baselines.length === 1
-      ? sample.x
-      : cluster.baselines.reduce((sum, baseline) => sum + baseline, 0) / cluster.baselines.length;
+    cluster.xs.push(sample.x);
+    cluster.x = cluster.xs.reduce((sum, value) => sum + value, 0) / cluster.xs.length;
   }
   const gutters = gutterClusters
     .filter((cluster) => cluster.baselines.length >= 2)
