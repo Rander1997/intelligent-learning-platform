@@ -164,3 +164,42 @@ Before calling the PDF study workflow production-ready, test at minimum:
 - AI answers with correct citations, deliberately misleading citations, unsupported claims, conflicting passages and insufficient evidence.
 - Quiz distractors that are plausible but wrong, ambiguous questions, invalid answer keys and subject-specific calculation errors.
 - Permission tests proving a student cannot read, overwrite, publish or enumerate another student's PDF, and cannot insert a personal file into the official curriculum catalogue.
+
+## 11. OCR implementation update — 26 December 2026
+
+The reader now offers on-demand Arabic + English OCR for the currently open page:
+- PDF.js rasterizes the selected page into an in-memory canvas at a bounded scale; Tesseract.js recognizes that image in the browser.
+- OCR is opt-in per page, not downloaded or initialized on every reader visit.
+- The OCR result is passed through the existing page text inspection and extractive preview.
+- Tesseract's 0–100 confidence is normalized to the platform's 0–1 scale. Missing, invalid, low and medium confidence are explicitly distinguished.
+- Page changes invalidate the active OCR request and terminate its worker so an old page result cannot overwrite the current page's state.
+- The original PDF bytes and its annotation layer are not modified by OCR.
+
+Important limitations:
+- This is single-page OCR initiated by the learner, not automatic whole-document OCR or a searchable OCR text layer saved into the PDF.
+- Tesseract.js processes images, not PDF files directly; PDF.js must render a page image first.
+- OCR output is plain extracted text with page-level provenance at this stage; stable word/region bounding boxes and visual correction UI are not yet implemented.
+- Arabic/English recognition quality varies with scan quality, fonts, skew, tables, mathematics and reading order. A high engine confidence is only a screening signal, never proof of correctness.
+- The first OCR use may download the OCR engine and Arabic/English language data. The page image is processed in the browser; the PDF itself is not uploaded to an OCR service by this feature. Hosting and pinning worker/language assets locally is a later deployment-hardening task.
+
+### Research notes informing this implementation
+
+- Tesseract.js documentation explicitly says it wraps an OCR engine for images and does not parse PDF files; its guidance recommends reusing a worker for multiple images and lazy-loading OCR when only a subset of users need it. We therefore render a PDF page to a bounded image and only load OCR after an explicit action.
+- Tesseract.js documentation notes language data can be a significant download and should remain cached; OCR is not initialized on normal page load.
+- Adobe community support responses in 2025 stated Acrobat's built-in OCR did not officially support Arabic at that time, and users were still asking about Arabic OCR in 2026. This highlights the importance of Arabic-first testing rather than assuming global PDF OCR tools cover Arabic adequately.
+- Goodnotes user reports in December 2026 describe disappearing/glitching strokes, sync/export failures and battery drain. This reinforces the rule that OCR runs as a separate operation and must never alter or replace the learner's original document or handwriting.
+
+References:
+1. Tesseract.js scope and worker lifecycle: https://github.com/naptha/tesseract.js/blob/master/README.md
+2. Tesseract.js performance and lazy-loading guidance: https://github.com/naptha/tesseract.js/blob/master/docs/performance.md
+3. Tesseract.js worker reuse guidance: https://github.com/naptha/tesseract.js/blob/master/docs/workers_vs_schedulers.md
+4. Adobe community Arabic OCR support discussion: https://community.adobe.com/questions-9/ocr-for-arabic-text-1301988
+5. Goodnotes user report about disappearing strokes, sync/export and battery issues (anecdotal): https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/this_app_has_become_unusable/
+
+### Next OCR acceptance gates
+
+- Verify Arabic and English separately and mixed on actual Iraqi schoolbook scans, including Arabic-Indic digits, tashkeel, punctuation, equations and RTL/LTR mixed lines.
+- Store the recognized text with OCR engine/version, language set, confidence, document version and page number.
+- Add word/line bounding boxes and a visual review/correction layer before exposing text as a source for AI answers.
+- Compare OCR against manually transcribed samples and report character error rate by script and content type; do not use one global confidence score as the only quality measure.
+- Test low-memory devices, first-use download cost, worker termination, page switching, repeated OCR and interrupted sessions.
