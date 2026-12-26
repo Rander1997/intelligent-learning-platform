@@ -678,7 +678,10 @@ button, input, select, textarea {
   line-height: var(--rander-line-note);
   font-weight: 400;
   letter-spacing: 0;
-}\n\n/* Compact, predictable text controls for notebook annotations. */\n
+}
+
+/* Compact, predictable text controls for notebook annotations. */
+
 .annotation-type-control{display:inline-grid;gap:3px;min-width:82px;color:#748096;font-size:9px;font-weight:600}
 .annotation-type-control select{max-width:132px;height:30px;padding:0 7px;border:1px solid #e2e7f0;border-radius:8px;background:#fff;color:#33415a;font:inherit;font-size:10px}
 .annotation-type-control select:focus-visible{outline:2px solid #4169e1;outline-offset:2px}
