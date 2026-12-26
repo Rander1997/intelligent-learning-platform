@@ -138,10 +138,22 @@ export function isIndependentAttempt(attempt: LearningAttempt): boolean {
  * Derives a conservative, explainable skill state.
  * Defaults are provisional product policy, not validated psychometric cut scores.
  */
+export type LearningAttemptScope = {
+  learnerId?: string;
+  subjectId?: string;
+  curriculumId?: string;
+  textbookEditionId?: string;
+};
+
+/**
+ * Optional scope prevents identical skill IDs from different learners,
+ * subjects, curricula, or textbook editions from contaminating each other.
+ */
 export function deriveSkillProgress(
   attempts: LearningAttempt[],
   skillId: string,
   policy: MasteryPolicy = DEFAULT_MASTERY_POLICY,
+  scope: LearningAttemptScope = {},
 ): SkillProgress {
   if (!isText(skillId) || !Number.isInteger(policy.minIndependentCorrect) ||
       policy.minIndependentCorrect < 1 || !Number.isInteger(policy.minDistinctStudyDays) ||
@@ -151,7 +163,12 @@ export function deriveSkillProgress(
   }
 
   const relevant = attempts.filter((attempt) => validateLearningAttempt(attempt) &&
-    attempt.skillIds.includes(skillId)).sort((a, b) =>
+    attempt.skillIds.includes(skillId) &&
+    (scope.learnerId === undefined || attempt.learnerId === scope.learnerId) &&
+    (scope.subjectId === undefined || attempt.subjectId === scope.subjectId) &&
+    (scope.curriculumId === undefined || attempt.curriculumId === scope.curriculumId) &&
+    (scope.textbookEditionId === undefined || attempt.textbookEditionId === scope.textbookEditionId)
+  ).sort((a, b) =>
       Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
   const independent = relevant.filter(isIndependentAttempt);
   const independentCorrect = independent.filter((attempt) => attempt.assessment.verdict === "correct");
