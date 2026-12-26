@@ -142,7 +142,8 @@ export default function HomePage() {
   useEffect(() => {
     try {
       const saved = loadLocalLearnerWorkspace(initialNotes);
-      setRecoveryRaw(getLocalWorkspaceRecovery());
+      const recoveredPayload = getLocalWorkspaceRecovery();
+      setRecoveryRaw(recoveredPayload);
       setBackupRaw(getLocalWorkspaceBackup());
       setLearnerId(saved.learnerId);
       setNotebooks(saved.notebooks);
@@ -152,7 +153,9 @@ export default function HomePage() {
       setAnnotations(saved.annotations ?? {});
       setSelected(saved.activeNotebookId);
       setPage(saved.currentPage);
-      setSaveStatus("تم تحميل مساحة الطالب من هذا الجهاز");
+      setSaveStatus(recoveredPayload
+        ? "عُثر على بيانات تحتاج إلى استرداد؛ أوقفنا الحفظ التلقائي لحماية النسخة الأصلية. صدّر نسخة الاسترداد أولاً."
+        : "تم تحميل مساحة الطالب من هذا الجهاز");
       try {
         const rawToolSettings = window.localStorage.getItem("rander.drawing-tools.v1");
         if (rawToolSettings) {
@@ -189,7 +192,7 @@ export default function HomePage() {
   }, [penColor, penWidth, highlighterColor, highlighterWidth, smartShapes, hydrated]);
 
   useEffect(() => {
-    if (!hydrated || !learnerId) return;
+    if (!hydrated || !learnerId || recoveryRaw) return;
     setSaveStatus("جارٍ الحفظ…");
     const timeout = window.setTimeout(() => {
       try {
@@ -209,7 +212,7 @@ export default function HomePage() {
       }
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [notebooks, folders, drawings, annotations, progress, selected, page, learnerId, hydrated]);
+  }, [notebooks, folders, drawings, annotations, progress, selected, page, learnerId, hydrated, recoveryRaw]);
 
   useEffect(() => {
     if (!hydrated || !selected) return;
@@ -292,7 +295,8 @@ export default function HomePage() {
   const clearExportedRecovery = () => {
     if (!recoveryRaw || !recoveryExported) return;
     if (!window.confirm("هل صدّرت نسخة الاسترداد وتريد مسح النسخة المحلية؟ لا يمكن التراجع عن هذا الإجراء.")) return;
-    clearLocalWorkspaceRecovery();
+    try { clearLocalWorkspaceRecovery(); }
+    catch { setSaveStatus("تعذر مسح نسخة الاسترداد؛ بقيت محفوظة على الجهاز."); return; }
     setRecoveryRaw(null);
     setRecoveryExported(false);
     setSaveStatus("تم مسح نسخة الاسترداد المحلية بعد التصدير.");
