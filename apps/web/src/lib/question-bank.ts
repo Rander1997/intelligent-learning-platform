@@ -255,3 +255,245 @@ export function canTransitionQuestionLifecycle(
   };
   return allowed[from].includes(to);
 }
+
+
+export type AssessmentBlueprint = {
+  id: string;
+  title: string;
+  context: QuestionBankContext;
+  questionCount: number;
+  /** Exact number of items to assess each learning objective. Must sum to questionCount. */
+  objectiveTargets: Record<string, number>;
+  /** Optional exact difficulty distribution. When supplied, totals must equal questionCount. */
+  difficultyTargets?: Partial<Record<QuestionDifficulty, number>>;
+  allowedInteractions?: QuestionInteraction[];
+  excludedQuestionIds?: string[];
+  seed: string;
+};
+
+export type AssessmentAssemblyResult = {
+  validBlueprint: boolean;
+  complete: boolean;
+  selected: Array<{ question: QuestionBankItem; objectiveId: string }>;
+  requestedCount: number;
+  selectedCount: number;
+  missingCount: number;
+  rejected: {
+    unapprovedOrInvalid: number;
+    contextMismatch: number;
+    excluded: number;
+    interactionMismatch: number;
+    duplicateContent: number;
+  };
+  shortages: Array<{ objectiveId: string; requested: number; selected: number }>;
+  message: string;
+};
+
+function stableHash(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Builds an assessment with exact objective and (optionally) difficulty quotas.
+ * Uses a capacitated bipartite flow network so a greedy early choice cannot
+ * consume the only item capable of satisfying a later objective/difficulty slot.
+ * This is a planner only; it never persists, publishes or starts an assessment.
+ */
+export function assembleAssessmentFromBlueprint(
+  bankItems: QuestionBankItem[],
+  blueprint: AssessmentBlueprint,
+): AssessmentAssemblyResult {
+  const empty = (message: string, validBlueprint = false): AssessmentAssemblyResult => ({
+    validBlueprint, complete: false, selected: [], requestedCount: blueprint.questionCount,
+    selectedCount: 0, missingCount: blueprint.questionCount,
+    rejected: { unapprovedOrInvalid: 0, contextMismatch: 0, excluded: 0, interactionMismatch: 0, duplicateContent: 0 },
+    shortages: Object.entries(blueprint.objectiveTargets ?? {}).map(([objectiveId, requested]) => ({ objectiveId, requested, selected: 0 })),
+    message,
+  });
+  if (!blueprint || !Number.isInteger(blueprint.questionCount) || blueprint.questionCount < 1 ||
+      blueprint.questionCount > 200 || !isText(blueprint.id) || !isText(blueprint.seed) ||
+      !isRecord(blueprint.context) || !Array.isArray(blueprint.allowedInteractions ?? []) ||
+      !isRecord(blueprint.objectiveTargets) || !Object.keys(blueprint.objectiveTargets).length) {
+    return empty("مواصفات الاختبار غير مكتملة أو تتجاوز الحد المسموح.");
+  }
+  const objectives = Object.entries(blueprint.objectiveTargets);
+  if (objectives.some(([id, count]) => !isText(id) || !Number.isInteger(count) || count < 0) ||
+      objectives.reduce((sum, [, count]) => sum + count, 0) !== blueprint.questionCount) {
+    return empty("مجموع حصص الأهداف التعليمية يجب أن يساوي عدد أسئلة الاختبار.");
+  }
+  const difficultyEntries = Object.entries(blueprint.difficultyTargets ?? {}).filter(([, count]) => count !== undefined) as Array<[QuestionDifficulty, number]>;
+  if (difficultyEntries.some(([difficulty, count]) => !difficulties.includes(difficulty) || !Number.isInteger(count) || count < 0) ||
+      (difficultyEntries.length > 0 && difficultyEntries.reduce((sum, [, count]) => sum + count, 0) !== blueprint.questionCount)) {
+    return empty("مجموع حصص الصعوبة يجب أن يساوي عدد أسئلة الاختبار.");
+  }
+  if ((blueprint.allowedInteractions ?? []).some((type) => !interactions.includes(type))) {
+    return empty("تحتوي مواصفات الاختبار على نوع سؤال غير مدعوم.");
+  }
+
+  const excluded = new Set(blueprint.excludedQuestionIds ?? []);
+  const rejected = { unapprovedOrInvalid: 0, contextMismatch: 0, excluded: 0, interactionMismatch: 0, duplicateContent: 0 };
+  const candidates: QuestionBankItem[] = [];
+  const fingerprints = new Set<string>();
+  for (const item of bankItems) {
+    if (item.lifecycle !== "approved" || !validateQuestionBankItem(item)) { rejected.unapprovedOrInvalid += 1; continue; }
+    if (item.subjectId !== blueprint.context.subjectId || item.curriculumId !== blueprint.context.curriculumId ||
+        item.textbookEditionId !== blueprint.context.textbookEditionId || item.gradeId !== blueprint.context.gradeId) {
+      rejected.contextMismatch += 1; continue;
+    }
+    if (excluded.has(item.id)) { rejected.excluded += 1; continue; }
+    if (blueprint.allowedInteractions?.length && !blueprint.allowedInteractions.includes(item.interaction)) {
+      rejected.interactionMismatch += 1; continue;
+    }
+    const fingerprint = questionFingerprint(item);
+    if (fingerprints.has(fingerprint)) { rejected.duplicateContent += 1; continue; }
+    fingerprints.add(fingerprint);
+    candidates.push(item);
+  }
+  candidates.sort((a, b) =>
+    stableHash(blueprint.seed + ":" + a.id) - stableHash(blueprint.seed + ":" + b.id) || a.id.localeCompare(b.id));
+
+  const objectiveIds = objectives.map(([id]) => id);
+  const difficultyIds = difficultyEntries.length ? difficultyEntries.map(([id]) => id) : ["any"];
+  const source = 0;
+  const objectiveStart = 1;
+  const itemInStart = objectiveStart + objectiveIds.length;
+  const itemOutStart = itemInStart + candidates.length;
+  const difficultyStart = itemOutStart + candidates.length;
+  const sink = difficultyStart + difficultyIds.length;
+  type Edge = { to: number; rev: number; cap: number; original: number };
+  const graph: Edge[][] = Array.from({ length: sink + 1 }, () => []);
+  const addEdge = (from: number, to: number, cap: number): Edge => {
+    const forward: Edge = { to, rev: graph[to].length, cap, original: cap };
+    const reverse: Edge = { to: from, rev: graph[from].length, cap: 0, original: 0 };
+    graph[from].push(forward); graph[to].push(reverse);
+    return forward;
+  };
+  const objectiveEdges: Array<{ objectiveId: string; itemIndex: number; edge: Edge }> = [];
+  const difficultyEdges: Array<{ itemIndex: number; difficultyId: string; edge: Edge }> = [];
+  objectives.forEach(([objectiveId, count], index) => addEdge(source, objectiveStart + index, count));
+  candidates.forEach((item, index) => {
+    addEdge(itemInStart + index, itemOutStart + index, 1);
+    for (const objectiveId of objectiveIds) {
+      if (item.learningObjectiveIds.includes(objectiveId)) {
+        const objectiveIndex = objectiveIds.indexOf(objectiveId);
+        objectiveEdges.push({ objectiveId, itemIndex: index, edge: addEdge(objectiveStart + objectiveIndex, itemInStart + index, 1) });
+      }
+    }
+    for (const difficultyId of difficultyIds) {
+      if (difficultyId === "any" || item.difficulty === difficultyId) {
+        difficultyEdges.push({ itemIndex: index, difficultyId, edge: addEdge(itemOutStart + index, difficultyStart + difficultyIds.indexOf(difficultyId), 1) });
+      }
+    }
+  });
+  difficultyIds.forEach((difficultyId, index) => {
+    const quota = difficultyId === "any" ? blueprint.questionCount :
+      (blueprint.difficultyTargets?.[difficultyId as QuestionDifficulty] ?? 0);
+    addEdge(difficultyStart + index, sink, quota);
+  });
+
+  let flow = 0;
+  while (true) {
+    const parentNode = Array(graph.length).fill(-1) as number[];
+    const parentEdge = Array(graph.length).fill(-1) as number[];
+    const queue = [source]; parentNode[source] = source;
+    for (let cursor = 0; cursor < queue.length && parentNode[sink] === -1; cursor += 1) {
+      const node = queue[cursor];
+      graph[node].forEach((edge, edgeIndex) => {
+        if (edge.cap > 0 && parentNode[edge.to] === -1) {
+          parentNode[edge.to] = node; parentEdge[edge.to] = edgeIndex; queue.push(edge.to);
+        }
+      });
+    }
+    if (parentNode[sink] === -1) break;
+    let node = sink;
+    while (node !== source) {
+      const previous = parentNode[node], edge = graph[previous][parentEdge[node]];
+      edge.cap -= 1; graph[node][edge.rev].cap += 1; node = previous;
+    }
+    flow += 1;
+  }
+
+  const objectiveByItem = new Map<number, string>();
+  objectiveEdges.forEach(({ objectiveId, itemIndex, edge }) => { if (edge.original - edge.cap === 1) objectiveByItem.set(itemIndex, objectiveId); });
+  const selectedDifficulty = new Set<number>();
+  difficultyEdges.forEach(({ itemIndex, edge }) => { if (edge.original - edge.cap === 1) selectedDifficulty.add(itemIndex); });
+  const selected = [...objectiveByItem.entries()]
+    .filter(([itemIndex]) => selectedDifficulty.has(itemIndex))
+    .map(([itemIndex, objectiveId]) => ({ question: candidates[itemIndex], objectiveId }));
+  const selectedByObjective = new Map<string, number>();
+  selected.forEach(({ objectiveId }) => selectedByObjective.set(objectiveId, (selectedByObjective.get(objectiveId) ?? 0) + 1));
+  const shortages = objectives.map(([objectiveId, requested]) => ({
+    objectiveId, requested, selected: selectedByObjective.get(objectiveId) ?? 0,
+  })).filter((entry) => entry.selected < entry.requested);
+  const complete = flow === blueprint.questionCount;
+  return {
+    validBlueprint: true, complete, selected, requestedCount: blueprint.questionCount,
+    selectedCount: selected.length, missingCount: blueprint.questionCount - selected.length,
+    rejected, shortages,
+    message: complete ? "اكتمل الاختبار مع احترام حصص الأهداف والصعوبة وسياق المنهج."
+      : "لا توجد أسئلة معتمدة كافية لتحقيق جميع شروط الاختبار؛ لم تُخفّف أي حصة تلقائياً.",
+  };
+}
+
+export type ItemResponseObservation = {
+  learnerId: string;
+  isCorrect: boolean;
+  totalScore: number;
+};
+
+export type QuestionItemAnalysis = {
+  responseCount: number;
+  correctCount: number;
+  difficultyIndex: number | null;
+  discriminationIndex: number | null;
+  pointBiserial: number | null;
+  warnings: Array<"small-sample" | "too-easy" | "too-hard" | "negative-discrimination" | "no-score-variance" | "duplicate-learner">;
+};
+
+/**
+ * Classical item analysis. Results are diagnostic signals, not automatic
+ * approval/rejection; low sample sizes and multidimensional tests need human review.
+ */
+export function analyzeQuestionResponses(observations: ItemResponseObservation[]): QuestionItemAnalysis {
+  const warnings: QuestionItemAnalysis["warnings"] = [];
+  const seen = new Set<string>();
+  const rows: ItemResponseObservation[] = [];
+  let duplicateLearner = false;
+  for (const row of observations) {
+    if (!isText(row.learnerId) || typeof row.isCorrect !== "boolean" ||
+        typeof row.totalScore !== "number" || !Number.isFinite(row.totalScore)) continue;
+    if (seen.has(row.learnerId)) { duplicateLearner = true; continue; }
+    seen.add(row.learnerId); rows.push(row);
+  }
+  if (duplicateLearner) warnings.push("duplicate-learner");
+  const n = rows.length;
+  if (n < 30) warnings.push("small-sample");
+  const correctCount = rows.filter((row) => row.isCorrect).length;
+  const difficultyIndex = n ? correctCount / n : null;
+  if (difficultyIndex !== null && difficultyIndex >= 0.9) warnings.push("too-easy");
+  if (difficultyIndex !== null && difficultyIndex <= 0.2) warnings.push("too-hard");
+  const ordered = [...rows].sort((a, b) => a.totalScore - b.totalScore || a.learnerId.localeCompare(b.learnerId));
+  const groupSize = Math.floor(n * 0.27);
+  const meanCorrect = (group: ItemResponseObservation[]) => group.length
+    ? group.filter((row) => row.isCorrect).length / group.length : null;
+  const lower = groupSize ? meanCorrect(ordered.slice(0, groupSize)) : null;
+  const upper = groupSize ? meanCorrect(ordered.slice(n - groupSize)) : null;
+  const discriminationIndex = lower === null || upper === null ? null : upper - lower;
+  if (discriminationIndex !== null && discriminationIndex < 0) warnings.push("negative-discrimination");
+
+  const meanScore = n ? rows.reduce((sum, row) => sum + row.totalScore, 0) / n : 0;
+  const meanBinary = n ? correctCount / n : 0;
+  const covariance = n ? rows.reduce((sum, row) =>
+    sum + ((row.isCorrect ? 1 : 0) - meanBinary) * (row.totalScore - meanScore), 0) / n : 0;
+  const varianceBinary = meanBinary * (1 - meanBinary);
+  const varianceScore = n ? rows.reduce((sum, row) => sum + (row.totalScore - meanScore) ** 2, 0) / n : 0;
+  const pointBiserial = varianceBinary > 0 && varianceScore > 0
+    ? covariance / Math.sqrt(varianceBinary * varianceScore) : null;
+  if (n > 0 && pointBiserial === null) warnings.push("no-score-variance");
+  return { responseCount: n, correctCount, difficultyIndex, discriminationIndex, pointBiserial, warnings };
+}
