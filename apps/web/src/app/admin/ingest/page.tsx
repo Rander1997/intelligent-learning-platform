@@ -17,6 +17,9 @@ export default function TextbookIngestionPage() {
   const [bookTitle, setBookTitle] = useState("");
   const [subject, setSubject] = useState("اللغة الإنجليزية");
   const [grade, setGrade] = useState("الثالث المتوسط");
+  const [country, setCountry] = useState("العراق");
+  const [curriculum, setCurriculum] = useState("المنهج العراقي");
+  const [edition, setEdition] = useState("");
   const [bookRole, setBookRole] = useState("student");
   const [pages, setPages] = useState<ExtractedPage[]>([]);
   const [pageCount, setPageCount] = useState(0);
@@ -196,7 +199,7 @@ export default function TextbookIngestionPage() {
     const payload = {
       schemaVersion: "1.0",
       importedAt: new Date().toISOString(),
-      source: { fileName, title: bookTitle || fileName, subject, grade, bookRole, pageCount },
+      source: { fileName, title: bookTitle || fileName, subject, grade, country, curriculum, ...(edition.trim() ? { edition: edition.trim() } : {}), bookRole, pageCount },
       extraction: { method: "PDF.js native text layer with optional Tesseract.js OCR", note: "OCR results are machine-generated and require human review; OCR language data is downloaded by the browser when first used.", pages },
       candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),
       reviewStatus: "draft-not-reviewed",
@@ -227,6 +230,9 @@ export default function TextbookIngestionPage() {
         <div className="ingest-form-grid">
           <label>اسم الكتاب<input value={bookTitle} onChange={(event) => setBookTitle(event.target.value)} placeholder="مثال: English Student Book" /></label>
           <label>الصف<input value={grade} onChange={(event) => setGrade(event.target.value)} /></label>
+          <label>الدولة<input value={country} onChange={(event) => setCountry(event.target.value)} placeholder="مثال: العراق" /></label>
+          <label>المنهج الدراسي<input value={curriculum} onChange={(event) => setCurriculum(event.target.value)} placeholder="اسم المنهج أو النظام التعليمي" /></label>
+          <label>الطبعة / سنة الإصدار<input value={edition} onChange={(event) => setEdition(event.target.value)} placeholder="اختياري — مثال: 2026" /></label>
           <label>المادة الدراسية<input value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="اكتب اسم أي مادة دراسية" list="curriculum-subject-suggestions" /><datalist id="curriculum-subject-suggestions"><option value="اللغة الإنجليزية" /><option value="الرياضيات" /><option value="اللغة العربية" /><option value="الفيزياء" /><option value="الكيمياء" /><option value="الأحياء" /><option value="التاريخ" /><option value="الجغرافيا" /><option value="الحاسوب" /><option value="التربية الإسلامية" /><option value="الاقتصاد" /></datalist></label>
           <label>نوع الكتاب<select value={bookRole} onChange={(event) => setBookRole(event.target.value)}><option value="student">كتاب الطالب</option><option value="activity">كتاب النشاط</option><option value="workbook">كتاب التمارين</option><option value="reference">مصدر إضافي</option></select></label>
         </div>
