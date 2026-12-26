@@ -1,7 +1,7 @@
 export type WordEquationKind = "add" | "subtract" | "multiply" | "double-add";
 export type WordProblemParse =
   | { status: "matched"; kind: WordEquationKind; amount: number; result: number; coefficient: number; equation: string; explanation: string }
-  | { status: "computed"; equation: string; answer: string; label: string; steps: string[]; explanation: string }
+  | { status: "computed"; equation: string; answer: string; label: string; steps: string[]; explanation: string; givens?: string[]; unknowns?: string[]; equations?: string[] }
   | { status: "ambiguous"; message: string }
   | { status: "unsupported"; message: string };
 
@@ -70,6 +70,18 @@ export function parseArabicWordProblem(input: string): WordProblemParse {
     if (total < 0 || difference < 0 || difference > total) return { status: "ambiguous", message: "تحقق من أن مجموع العمرين موجب وأن الفرق لا يتجاوز المجموع." };
     const older = (total + difference) / 2, younger = (total - difference) / 2;
     return { status: "computed", equation: "الكبير + الصغير = المجموع، والكبير − الصغير = الفرق", answer: `الأكبر = ${fmtNumber(older)}، الأصغر = ${fmtNumber(younger)}`, label: "العمران", steps: [`مجموع العمرين = ${total}، والفرق = ${difference}.`, `العمر الأكبر = (المجموع + الفرق) ÷ ٢ = (${total} + ${difference}) ÷ ٢ = ${fmtNumber(older)}.`, `العمر الأصغر = (المجموع − الفرق) ÷ ٢ = (${total} − ${difference}) ÷ ٢ = ${fmtNumber(younger)}.`, `التحقق: المجموع ${fmtNumber(older + younger)}، والفرق ${fmtNumber(older - younger)}.`], explanation: "تم استخدام مجموع العمرين والفرق بينهما لإيجاد القيمتين." };
+  }
+  if (/مجموع عددين|مجموعهما|مجموع العددين/.test(text) && /فرق|الفرق/.test(text) && nums.length >= 2 && !/عمر|العمر/.test(text)) {
+    const total = nums[0], difference = nums[1];
+    if (total <= 0 || difference < 0 || difference > total) return { status: "ambiguous", message: "تحقق من أن المجموع موجب وأن الفرق لا يتجاوز المجموع." };
+    const x = (total + difference) / 2, y = (total - difference) / 2;
+    return { status: "computed", equation: "س + ص = المجموع\nس − ص = الفرق", equations: [`س + ص = ${total}`, `س − ص = ${difference}`], givens: [`مجموع العددين = ${total}`, `الفرق بين العددين = ${difference}`], unknowns: ["س: العدد الأكبر", "ص: العدد الأصغر"], answer: `س = ${fmtNumber(x)}، ص = ${fmtNumber(y)}`, label: "العددان", steps: [`نفرض أن س هو العدد الأكبر، وص هو العدد الأصغر.`, `نكتب المعادلتين: س + ص = ${total}، وس − ص = ${difference}.`, `نجمع المعادلتين: ٢س = ${total + difference}.`, `إذن س = (${total} + ${difference}) ÷ ٢ = ${fmtNumber(x)}.`, `نعوض في معادلة المجموع: ص = ${total} − ${fmtNumber(x)} = ${fmtNumber(y)}.`, `التحقق: المجموع = ${fmtNumber(x + y)}، والفرق = ${fmtNumber(x - y)}.`], explanation: "استخرج المحلل المجموع والفرق، ثم بنى نظام معادلتين بمجهولين وحله بطريقة الحذف." };
+  }
+  if (/مجموع عددين|مجموعهما|مجموع العددين/.test(text) && /ضعف|مثلا|مرتين/.test(text) && nums.length >= 1) {
+    const total = nums.at(-1)!;
+    if (total <= 0) return { status: "ambiguous", message: "يجب أن يكون مجموع العددين موجباً." };
+    const smaller = total / 3, larger = 2 * smaller;
+    return { status: "computed", equation: "س + ص = المجموع\nس = ٢ص", equations: [`س + ص = ${total}`, "س = ٢ص"], givens: [`مجموع العددين = ${total}`, "أحد العددين ضعف الآخر"], unknowns: ["س: العدد الأكبر", "ص: العدد الأصغر"], answer: `س = ${fmtNumber(larger)}، ص = ${fmtNumber(smaller)}`, label: "العددان", steps: [`نفرض أن العدد الأكبر س، والأصغر ص.`, `بما أن الأكبر ضعف الأصغر: س = ٢ص.`, `ومن المجموع: س + ص = ${total}.`, `نعوض: ٢ص + ص = ${total}، أي ٣ص = ${total}.`, `إذن ص = ${fmtNumber(smaller)}، وس = ٢ × ${fmtNumber(smaller)} = ${fmtNumber(larger)}.`, `التحقق: ${fmtNumber(larger)} + ${fmtNumber(smaller)} = ${total}.`], explanation: "حوّل المحلل علاقة الضعف والمجموع إلى نظام معادلتين بمجهولين." };
   }
   if (/نسبه|نسبة|بنسبه|الى/.test(text) && /مجموع/.test(text) && nums.length >= 3) {
     const firstPart = nums[0], secondPart = nums[1], total = nums[2];
