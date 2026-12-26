@@ -234,11 +234,15 @@ export function createAssessmentAttemptSnapshot(input: {
  * This is intentional: a later approved revision must not rewrite an attempt.
  */
 export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAttemptSnapshotIssue[] {
-  if (!isRecord(value) || value.schemaVersion !== "rander-assessment-attempt/1.0" ||
+  if (!isRecord(value)) return [{ code: "invalid-snapshot", message: "بنية نسخة المحاولة غير صالحة." }];
+  if (!isCanonicalUtc(value.createdAt)) {
+    return [{ code: "invalid-timestamp", message: "تاريخ بدء المحاولة ليس بتوقيت UTC قياسي صالح." }];
+  }
+  if (value.schemaVersion !== "rander-assessment-attempt/1.0" ||
       !isText(value.attemptId) || !isText(value.blueprintId) || !isText(value.seed) ||
-      !isCanonicalUtc(value.createdAt) || !Number.isInteger(value.requestedCount) ||
-      (value.requestedCount as number) < 1 || !Array.isArray(value.items) ||
-      value.items.length !== value.requestedCount || !isText(value.integrityDigest)) {
+      !Number.isInteger(value.requestedCount) || (value.requestedCount as number) < 1 ||
+      !Array.isArray(value.items) || value.items.length !== value.requestedCount ||
+      !isText(value.integrityDigest)) {
     return [{ code: "invalid-snapshot", message: "بنية نسخة المحاولة غير صالحة." }];
   }
   const issues: AssessmentAttemptSnapshotIssue[] = [];
@@ -248,8 +252,15 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
   }
   const seen = new Set<string>();
   value.items.forEach((entry, index) => {
-    if (!isRecord(entry) || !Number.isInteger(entry.order) || entry.order !== index + 1 ||
-        !isText(entry.objectiveId) || !isText(entry.questionId) ||
+    if (!isRecord(entry)) {
+      issues.push({ code: "invalid-item", message: "أحد عناصر نسخة المحاولة غير صالح." });
+      return;
+    }
+    if (!Number.isInteger(entry.order) || entry.order !== index + 1) {
+      issues.push({ code: "order-mismatch", message: "ترتيب الأسئلة داخل نسخة المحاولة غير متسق." });
+      return;
+    }
+    if (!isText(entry.objectiveId) || !isText(entry.questionId) ||
         !Number.isInteger(entry.questionVersion) || !isText(entry.questionFingerprint) ||
         !isText(entry.contentDigest) || !validatePinnedQuestion(entry.question) ||
         entry.question.lifecycle !== "approved") {
