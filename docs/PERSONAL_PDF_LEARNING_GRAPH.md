@@ -1,0 +1,46 @@
+# Personal PDF learning graph: provenance-first foundation
+
+## Why this slice exists
+
+The personal PDF reader already stores OCR text, normalized word geometry, confidence signals, page structure and provisional table candidates. Those are useful extraction artifacts, but they do not yet express educational meaning. A question, its options, the correct answer, its explanation, a term and its definition must be connected explicitly before a learning workflow can safely consume them.
+
+## Comparative product research
+
+- Microsoft Azure AI Document Intelligence represents layout as pages, paragraphs, words, figures, selection marks and tables. Table cells retain row/column indexes, spans, bounding polygons, header flags and references to text spans. Its documentation also calls out post-processing for tables split across pages. This is a useful data-contract benchmark, not evidence that a local geometry heuristic achieves the same accuracy: https://learn.microsoft.com/azure/ai-services/document-intelligence/prebuilt/layout
+- Google Document AI keeps OCR text anchors and page-level layout objects, including tokens, paragraphs and bounding polygons. This reinforces that extracted text and its visual evidence should remain linked instead of being flattened into one string: https://docs.cloud.google.com/document-ai/docs/handle-response
+- Public practitioner discussions report OCR transcription errors in tables and the need to review extracted values before using them. These are anecdotal experiences rather than representative benchmark results: https://www.reddit.com/r/computervision/comments/1ctf0jh/2024_review_of_ocr_tools_extracting_text_from/
+
+## Implemented foundation
+
+Added `apps/web/src/lib/pdf-learning-graph.ts` as a pure, typed model for one student's private PDF:
+
+- Typed educational nodes: document, section, lesson, paragraph, heading, question, option, answer, explanation, term, definition, example, figure, table and table-cell.
+- Typed relationships: contains, has-option, answers, explains, defines, example-of, illustrates and cell-of.
+- Every node and relationship carries page provenance, exact source excerpt, source OCR word indexes, optional normalized page bounds, confidence and a review state.
+- The graph is explicitly scoped to `personal-pdf` and a single `documentId`; cross-document links are rejected.
+- Validation rejects malformed identifiers, duplicate IDs, missing endpoints, self-links, incompatible relation types, invalid confidence, invalid page geometry, invalid OCR indexes and cycles in the contains hierarchy.
+- AI-created content can remain `proposed`. Validation does not promote, persist, publish or certify any claim.
+
+Added `apps/web/tests/pdf-learning-graph.test.mjs` with regression cases for valid question/option/answer/explanation links, document isolation, missing endpoints, incompatible relation types, provenance bounds, hierarchy cycles, duplicate IDs, self-links and review-state preservation.
+
+## Deliberate non-goals and safeguards
+
+- This is a data contract and validator, not yet an extraction model, graph database, user interface, question generator or answer engine.
+- No node or edge is saved to IndexedDB in this change. No student content is uploaded or shared.
+- It is not connected to the official curriculum library. The scope guard is intentional: private student documents must not become official curriculum.
+- A confidence score is a review signal, not a calibrated probability of correctness.
+- A relation can be visually plausible and still be semantically wrong. Proposed links must be reviewed against the page image before being used as a confirmed learning fact.
+- The current schema records one source page per evidence item. Cross-page relations can be represented by separate evidence-bearing nodes/edges, but automatic multi-page table or question reconstruction is not implemented.
+- Review-state metadata is not yet an authenticated audit trail. A future persistence/UI layer must record who reviewed a fact, when, and what source evidence was changed.
+
+## Next engineering gates
+
+1. Build a labelled Arabic/English dataset from real textbook pages: question/options/answers, vocabulary/definitions/examples, diagrams/captions, tables, mixed RTL/LTR text and multi-page exercises.
+2. Measure node extraction precision/recall and relation precision/recall separately; do not hide relation mistakes inside a single OCR score.
+3. Add a review UI that shows source page evidence beside each proposed relation and supports confirm, reject and correction with undo.
+4. Persist graph records in a dedicated personal-PDF store keyed by document ID, with deletion and backup behavior tested independently from official curriculum.
+5. Require explicit provenance and review policy before any confirmed graph can drive generated explanations, quizzes or answer keys.
+
+## Verification status
+
+Regression tests were authored but not executed in this environment. No local typecheck, lint, build or deployment was run. This commit is source work only.
