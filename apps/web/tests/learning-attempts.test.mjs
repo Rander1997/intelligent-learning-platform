@@ -198,6 +198,7 @@ test("idempotency comparison ignores object property insertion order", () => {
 test("conflicting retry leaves the last valid backup and current snapshot unchanged", () => {
   const original = attempt();
   store.appendLocalLearningAttempt(original);
+  store.appendLocalLearningAttempt(attempt({ attemptId: "attempt-2", submittedAt: "2026-12-21T10:00:00.000Z" }));
   const currentBefore = window.localStorage.getItem("rander.learning-attempts.v1");
   const backupBefore = window.localStorage.getItem("rander.learning-attempts.backup.v1");
   assert.throws(() => store.appendLocalLearningAttempt({
