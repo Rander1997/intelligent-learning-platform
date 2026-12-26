@@ -1,5 +1,8 @@
 import { validatePdfLearningGraph } from "./pdf-learning-graph";
 import type { PdfLearningGraph } from "./pdf-learning-graph";
+import { isValidStoredPdfLearningActivity, schedulePdfLearningReview } from "./pdf-learning-activity-bank";
+import type { PdfLearningActivityReview, PdfLearningReviewRating, PdfLearningActivityStatus, StoredPdfLearningActivity } from "./pdf-learning-activity-bank";
+import type { PdfLearningActivity } from "./pdf-learning-activities";
 
 export type LocalPdfDocument = { id: string; name: string; size: number; pageCount: number; updatedAt: string; linkedNotebookId?: string };
 type StoredPdfLearningGraph = { documentId: string; graph: PdfLearningGraph; updatedAt: string };
@@ -9,6 +12,7 @@ const STORE_NAME = "documents";
 const PAGE_SNAPSHOT_STORE = "page-snapshots";
 const OCR_PAGE_STORE = "ocr-pages";
 const LEARNING_GRAPH_STORE = "learning-graphs";
+const LEARNING_ACTIVITY_STORE = "learning-activities";
 export function isValidPdfDocument(document: unknown): document is StoredPdf {
   if (!document || typeof document !== "object") return false;
   const candidate = document as Partial<StoredPdf>;
@@ -28,7 +32,7 @@ function storageError(error: unknown, fallback: string): Error {
 }
 function openPdfDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 5);
+    const request = indexedDB.open(DB_NAME, 6);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
@@ -120,6 +124,156 @@ export async function readPdfLearningGraph(documentId: string): Promise<PdfLearn
     tx.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
     tx.onerror = () => { db.close(); reject(failure ?? tx.error ?? new Error("حدث خطأ أثناء قراءة خريطة المعرفة.")); };
     tx.onabort = () => { db.close(); reject(failure ?? tx.error ?? new Error("أُلغيت قراءة خريطة المعرفة.")); };
+  });
+}
+
+/** Persist generated candidates in the owning student's personal PDF activity bank. */
+export async function savePdfLearningActivities(activities: PdfLearningActivity[]): Promise<number> {
+  if (!Array.isArray(activities) || activities.length === 0 || activities.length > 500) {
+    throw new Error("لا توجد أنشطة صالحة للحفظ أو تجاوز العدد الحد المسموح.");
+  }
+  if (activities.some((activity) => !activity || activity.reviewState !== "proposed" ||
+      !activity.documentId || !activity.id || !Array.isArray(activity.evidence) ||
+      activity.evidence.some((source) => source.documentId !== activity.documentId))) {
+    throw new Error("تحتوي قائمة الأنشطة على نشاط غير مقترح أو دليل لا يطابق الملف الشخصي.");
+  }
+  const documentId = activities[0].documentId;
+  if (activities.some((activity) => activity.documentId !== documentId)) {
+    throw new Error("لا يمكن دمج أنشطة ملفات PDF شخصية مختلفة في عملية حفظ واحدة.");
+  }
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, LEARNING_ACTIVITY_STORE], "readwrite");
+    const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
+    const activityStore = tx.objectStore(LEARNING_ACTIVITY_STORE);
+    let abortReason: Error | null = null;
+    let inserted = 0;
+    documentRequest.onsuccess = () => {
+      const document = documentRequest.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document)) {
+        abortReason = new Error("ملف PDF الأصلي غير موجود أو تالف؛ لم تُحفظ الأنشطة.");
+        tx.abort(); return;
+      }
+      if (activities.some((activity) => activity.evidence.some((source) => source.pageNumber > document.pageCount))) {
+        abortReason = new Error("يتضمن أحد الأنشطة دليلاً خارج صفحات ملف PDF الأصلي؛ أُوقفت العملية.");
+        tx.abort(); return;
+      }
+      const now = new Date().toISOString();
+      for (const activity of activities) {
+        const record = {
+          ...activity, options: [...activity.options],
+          evidence: activity.evidence.map((source) => ({
+            ...source, sourceWordIndexes: [...source.sourceWordIndexes],
+            nodeIds: [...source.nodeIds], edgeIds: [...source.edgeIds],
+          })),
+          status: "proposed" as const, createdAt: now, updatedAt: now, dueAt: now,
+          intervalDays: 0, easeFactor: 2.5, repetitions: 0, lapses: 0,
+          lastReviewedAt: null, reviewHistory: [] as PdfLearningActivityReview[],
+        } satisfies StoredPdfLearningActivity;
+        if (!isValidStoredPdfLearningActivity(record)) {
+          abortReason = new Error("أحد الأنشطة لا يطابق مخطط بنك الأنشطة؛ لم تُحفظ الدفعة.");
+          tx.abort(); return;
+        }
+        const existingRequest = activityStore.get(activity.id);
+        existingRequest.onsuccess = () => {
+          if (existingRequest.result) return; // Idempotent: never reset a student's existing review progress.
+          activityStore.put(record);
+          inserted++;
+        };
+        existingRequest.onerror = () => { abortReason = new Error("تعذر التحقق من تكرار النشاط قبل الحفظ."); tx.abort(); };
+      }
+    };
+    documentRequest.onerror = () => { abortReason = new Error("تعذرت قراءة ملف PDF قبل حفظ الأنشطة."); tx.abort(); };
+    tx.oncomplete = () => { db.close(); resolve(inserted); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ بنك الأنشطة التعليمية.")); };
+    tx.onabort = () => { db.close(); reject(abortReason ?? storageError(tx.error, "أُلغيت عملية حفظ بنك الأنشطة.")); };
+  });
+}
+
+/** Read activities only while their original personal PDF still exists. */
+export async function listPdfLearningActivities(documentId: string): Promise<StoredPdfLearningActivity[]> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, LEARNING_ACTIVITY_STORE], "readonly");
+    const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
+    const activityRequest = tx.objectStore(LEARNING_ACTIVITY_STORE).index("documentId").getAll(IDBKeyRange.only(documentId));
+    let result: StoredPdfLearningActivity[] = [];
+    let failure: Error | null = null;
+    activityRequest.onsuccess = () => {
+      const document = documentRequest.result as StoredPdf | undefined;
+      const records = activityRequest.result as StoredPdfLearningActivity[];
+      if (records.length && (!document || !isValidPdfDocument(document))) {
+        failure = new Error("ملف PDF الأصلي غير موجود أو تالف؛ لم يتم عرض أنشطته.");
+        return;
+      }
+      if (records.some((record) => !isValidStoredPdfLearningActivity(record) ||
+          record.documentId !== documentId ||
+          record.evidence.some((source) => source.pageNumber > (document?.pageCount ?? 0)))) {
+        failure = new Error("يحتوي بنك الأنشطة على بيانات تالفة أو مراجع صفحات غير مطابقة؛ لم يتم عرضها.");
+        return;
+      }
+      result = records.sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
+    };
+    tx.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
+    tx.onerror = () => { db.close(); reject(failure ?? tx.error ?? new Error("تعذرت قراءة بنك الأنشطة.")); };
+    tx.onabort = () => { db.close(); reject(failure ?? tx.error ?? new Error("أُلغيت قراءة بنك الأنشطة.")); };
+  });
+}
+
+/** One-way moderation decision; generated candidates never self-approve. */
+export async function setPdfLearningActivityStatus(
+  id: string, status: Exclude<PdfLearningActivityStatus, "proposed">,
+): Promise<void> {
+  if (status !== "approved" && status !== "rejected") throw new Error("قرار المراجعة غير صالح.");
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(LEARNING_ACTIVITY_STORE, "readwrite");
+    const store = tx.objectStore(LEARNING_ACTIVITY_STORE);
+    const request = store.get(id);
+    let abortReason: Error | null = null;
+    request.onsuccess = () => {
+      const activity = request.result as StoredPdfLearningActivity | undefined;
+      if (!activity || !isValidStoredPdfLearningActivity(activity)) {
+        abortReason = new Error("النشاط غير موجود أو بياناته تالفة."); tx.abort(); return;
+      }
+      if (activity.status !== "proposed") {
+        abortReason = new Error("تم اتخاذ قرار نهائي بشأن هذا النشاط مسبقاً؛ لا يمكن تغييره بصمت."); tx.abort(); return;
+      }
+      store.put({ ...activity, status, updatedAt: new Date().toISOString() });
+    };
+    request.onerror = () => { abortReason = new Error("تعذر قراءة النشاط قبل اتخاذ القرار."); tx.abort(); };
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر تحديث حالة النشاط.")); };
+    tx.onabort = () => { db.close(); reject(abortReason ?? storageError(tx.error, "أُلغيت مراجعة النشاط.")); };
+  });
+}
+
+/** Record a learner's recall rating and compute the next review date. */
+export async function recordPdfLearningActivityReview(id: string, rating: PdfLearningReviewRating, now = new Date()): Promise<StoredPdfLearningActivity> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(LEARNING_ACTIVITY_STORE, "readwrite");
+    const store = tx.objectStore(LEARNING_ACTIVITY_STORE);
+    const request = store.get(id);
+    let result: StoredPdfLearningActivity | null = null;
+    let abortReason: Error | null = null;
+    request.onsuccess = () => {
+      const activity = request.result as StoredPdfLearningActivity | undefined;
+      if (!activity || !isValidStoredPdfLearningActivity(activity)) {
+        abortReason = new Error("النشاط غير موجود أو بياناته تالفة."); tx.abort(); return;
+      }
+      try {
+        result = schedulePdfLearningReview(activity, rating, now);
+        store.put(result);
+      } catch (error) {
+        abortReason = error instanceof Error ? error : new Error("تعذرت جدولة مراجعة النشاط.");
+        tx.abort();
+      }
+    };
+    request.onerror = () => { abortReason = new Error("تعذرت قراءة النشاط قبل جدولة المراجعة."); tx.abort(); };
+    tx.oncomplete = () => { db.close(); if (result) resolve(result); else reject(new Error("لم تُحفظ نتيجة المراجعة.")); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ موعد المراجعة.")); };
+    tx.onabort = () => { db.close(); reject(abortReason ?? storageError(tx.error, "أُلغيت جدولة المراجعة.")); };
   });
 }
 
@@ -221,9 +375,9 @@ export async function deleteLocalPdf(id: string): Promise<void> {
   return new Promise((resolve, reject) => {
     // Remove the document and its page ink in one transaction so a deleted
     // source cannot leave orphaned annotations or partially deleted pages.
-    const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE], "readwrite");
+    const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE, LEARNING_ACTIVITY_STORE], "readwrite");
     transaction.objectStore(STORE_NAME).delete(id);
-    transaction.objectStore(LEARNING_GRAPH_STORE).delete(id);
+    transaction.objectStore(LEARNING_GRAPH_STORE).delete(id);\n    const activityCursorRequest = transaction.objectStore(LEARNING_ACTIVITY_STORE).index("documentId").openCursor(IDBKeyRange.only(id));\n    activityCursorRequest.onsuccess = () => { const cursor = activityCursorRequest.result; if (cursor) { cursor.delete(); cursor.continue(); } };
     const ocrCursorRequest = transaction.objectStore(OCR_PAGE_STORE).index("documentId").openCursor(IDBKeyRange.only(id));
     ocrCursorRequest.onsuccess = () => { const cursor = ocrCursorRequest.result; if (cursor) { cursor.delete(); cursor.continue(); } };
     const cursorRequest = transaction.objectStore(INK_STORE).openCursor();
