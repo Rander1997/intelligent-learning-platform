@@ -189,3 +189,96 @@ export function parsePolygonCalibration(input: string, referenceLength: number):
 export function formatPolygonMeasure(value: number): string {
   return Number(value.toFixed(2)).toString();
 }
+
+
+export type PolygonAnalysis = {
+  classification: string;
+  sidePattern: string;
+  anglePattern: string;
+  steps: string[];
+  perimeter: number;
+  area: number;
+  angles: number[];
+  sideLengths: number[];
+};
+
+/** Classifies a closed polygon using its rendered proportions, then explains the measurements. */
+export function analyzePolygon(
+  points: PolygonPoint[],
+  aspectRatio = 1,
+  calibration?: { scale: number; unit: PolygonMeasurementUnit },
+): PolygonAnalysis | null {
+  if (points.length < 3 || !Number.isFinite(aspectRatio) || aspectRatio <= 0) return null;
+  const renderedPoints = points.map((point) => ({ x: point.x * aspectRatio, y: point.y }));
+  const geometry = measurePolygonGeometry(points, aspectRatio);
+  const angles = measurePolygonAngles(renderedPoints).map((angle) => angle.degrees);
+  if (!geometry || angles.length !== points.length) return null;
+
+  const rawSides = geometry.sides.map((side) => side.length);
+  const maxSide = Math.max(...rawSides);
+  const tolerance = Math.max(maxSide * 0.018, 0.15);
+  const equal = (a: number, b: number) => Math.abs(a - b) <= tolerance;
+  const sideGroups: number[][] = [];
+  rawSides.forEach((side, index) => {
+    const group = sideGroups.find((members) => equal(rawSides[members[0]], side));
+    if (group) group.push(index);
+    else sideGroups.push([index]);
+  });
+  const allEqual = sideGroups.length === 1;
+  const hasEqualPair = sideGroups.some((group) => group.length >= 2);
+  const rightAngles = angles.filter((angle) => Math.abs(angle - 90) <= 2.5).length;
+  const acuteAngles = angles.filter((angle) => angle < 87.5).length;
+  const obtuseAngles = angles.filter((angle) => angle > 92.5).length;
+  const parallel = (first: number, second: number) => {
+    const a = renderedPoints[first];
+    const b = renderedPoints[(first + 1) % renderedPoints.length];
+    const c = renderedPoints[second];
+    const d = renderedPoints[(second + 1) % renderedPoints.length];
+    const ax = b.x - a.x;
+    const ay = b.y - a.y;
+    const bx = d.x - c.x;
+    const by = d.y - c.y;
+    return Math.abs(ax * by - ay * bx) <= Math.hypot(ax, ay) * Math.hypot(bx, by) * 0.025;
+  };
+
+  let classification = "مضلع غير منتظم";
+  let sidePattern = allEqual ? "جميع الأضلاع متساوية تقريباً" : hasEqualPair ? "يوجد ضلعان متساويان على الأقل" : "الأضلاع مختلفة";
+  let anglePattern = rightAngles === angles.length ? "جميع الزوايا قائمة تقريباً" : rightAngles > 0 ? `${rightAngles} زاوية قائمة` : acuteAngles === angles.length ? "جميع الزوايا حادة" : obtuseAngles > 0 ? "يحتوي زوايا منفرجة" : "زواياه غير قائمة";
+  if (points.length === 3) {
+    const sideClass = allEqual ? "متساوي الأضلاع" : hasEqualPair ? "متساوي الساقين" : "مختلف الأضلاع";
+    const angleClass = rightAngles > 0 ? "قائم الزاوية" : obtuseAngles > 0 ? "منفرج الزاوية" : "حاد الزوايا";
+    classification = `مثلث ${sideClass} ${angleClass}`;
+  } else if (points.length === 4) {
+    const oppositePairsParallel = parallel(0, 2) && parallel(1, 3);
+    const onePairParallel = parallel(0, 2) || parallel(1, 3);
+    if (rightAngles === 4 && allEqual) classification = "مربع";
+    else if (rightAngles === 4) classification = "مستطيل";
+    else if (allEqual && oppositePairsParallel) classification = "معيّن";
+    else if (oppositePairsParallel) classification = "متوازي أضلاع";
+    else if (onePairParallel) classification = "شبه منحرف";
+    else classification = "رباعي غير منتظم";
+  } else if (points.length === 5) classification = allEqual ? "خماسي متساوي الأضلاع تقريباً" : "خماسي";
+  else if (points.length === 6) classification = allEqual ? "سداسي متساوي الأضلاع تقريباً" : "سداسي";
+  else classification = `مضلع ذو ${points.length} أضلاع`;
+
+  const scale = calibration?.scale ?? 1;
+  const unit = calibration?.unit ?? "وحدة رسم";
+  const sideValues = rawSides.map((side) => side * scale);
+  const perimeter = geometry.perimeter * scale;
+  const area = geometry.area * scale * scale;
+  const length = (value: number) => `${formatPolygonMeasure(value)} ${unit}`;
+  const areaUnit = calibration ? `${unit}²` : "وحدة رسم²";
+  const sideSummary = sideValues.map((value, index) => `ضلع ${index + 1}: ${length(value)}`).join("، ");
+  const angleSummary = angles.map((value, index) => `∠${index + 1} = ${Math.round(value)}°`).join("، ");
+  const expectedAngleSum = (points.length - 2) * 180;
+  const steps = [
+    `الخطوة ١: عدد الأضلاع والرؤوس = ${points.length}.`,
+    `الخطوة ٢: فحص الأطوال: ${sideSummary}.`,
+    `الخطوة ٣: فحص الزوايا: ${angleSummary}.`,
+    `الخطوة ٤: مجموع الزوايا الداخلية المتوقع = (${points.length} − 2) × 180° = ${expectedAngleSum}°.`,
+    `الخطوة ٥: التصنيف الهندسي: ${classification}؛ ${sidePattern}، و${anglePattern}.`,
+    `الخطوة ٦: المحيط = مجموع أطوال الأضلاع = ${length(perimeter)}.`,
+    `الخطوة ٧: المساحة المحسوبة هندسياً = ${formatPolygonMeasure(area)} ${areaUnit}.`,
+  ];
+  return { classification, sidePattern, anglePattern, steps, perimeter, area, angles, sideLengths: sideValues };
+}
