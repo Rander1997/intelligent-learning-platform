@@ -23,6 +23,7 @@ export type PdfOcrRegion = {
   direction: "rtl" | "ltr";
   reviewSuggested: boolean;
   /** Logical reading-order column; 0 is read first. */
+  columnIndex: number;
 };
 
 export type PdfOcrPageStructure = {
