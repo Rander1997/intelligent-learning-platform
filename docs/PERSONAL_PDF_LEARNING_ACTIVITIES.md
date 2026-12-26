@@ -18,6 +18,8 @@ Implemented in `apps/web/src/lib/pdf-learning-activities.ts`:
 - Source evidence remains separate from the display text and includes page number, exact excerpt, OCR word indexes, confidence, and graph provenance IDs.
 - Invalid graphs and invalid confidence thresholds produce no activities.
 
+The personal PDF review panel now offers an on-demand, temporary preview of generated candidates, displays answer keys and source evidence behind a disclosure, and resets the preview when the selected document changes. The preview is intentionally not persisted or published in this slice; a durable review decision and activity bank require a separate storage/audit design. The preview never writes to the official curriculum.
+
 True/false generation is intentionally withheld in this schema version: there is no explicit assertion/negation or verified-false relationship. Converting arbitrary statements into false statements would require inventing or mutating facts. Add a dedicated, reviewed proposition model before supporting that activity type.
 
 ## Competitive research translated into safeguards
@@ -33,4 +35,4 @@ Rander's response in this slice is deliberately conservative: no answer inferenc
 
 ## Verification status
 
-Nine regression tests were authored in `apps/web/tests/pdf-learning-activities.test.mjs`. They cover confirmed-only inputs, missing and ambiguous answers, option matching, low-confidence evidence, manually confirmed evidence without a confidence score, duplicate suppression, stable IDs, invalid graph scope, and provenance. Tests, typecheck, lint, build, browser testing and deployment have not been run in this environment.
+Eleven regression tests were authored in `apps/web/tests/pdf-learning-activities.test.mjs`. They cover confirmed-only inputs, missing and ambiguous answers, option matching, low-confidence evidence, manually confirmed evidence without a confidence score, duplicate suppression, stable IDs, invalid graph scope, provenance, exclusion of unconfirmed options, and ambiguous short-answer rejection. Tests, typecheck, lint, build, browser testing and deployment have not been run in this environment.
