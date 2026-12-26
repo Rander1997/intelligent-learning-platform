@@ -93,3 +93,24 @@ test("shape conversion ignores malformed samples for geometry but retains the ex
   assert.deepEqual(shape.sourceStroke, malformed);
   assert.ok(shape.controlPoints.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)));
 });
+
+test("shape conversion falls back from invalid control points and normalizes unsafe metadata", () => {
+  const unsafeGeometry = {
+    ...geometry,
+    controlPoints: [{ x: Number.NaN, y: 50 }, { x: 95, y: Number.POSITIVE_INFINITY }],
+    confidence: Number.NaN,
+  };
+  const unsafeStroke = { ...stroke, width: Number.NaN };
+  const shape = shapes.shapeElementFromRecognition(unsafeStroke, unsafeGeometry);
+  assert.equal(shape.controlPoints.length, 2);
+  assert.ok(shape.controlPoints.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)));
+  assert.equal(shape.confidence, 0);
+  assert.equal(shape.strokeWidth, 2);
+});
+
+test("invalid confidence thresholds use the safe default instead of bypassing the gate", () => {
+  shapes.setTestGeometry({ ...geometry, confidence: 0.84 });
+  assert.equal(shapes.recognizeInkStroke(stroke, Number.NaN), null);
+  assert.equal(shapes.recognizeInkStroke(stroke, Number.POSITIVE_INFINITY), null);
+  assert.equal(shapes.recognizeInkStroke(stroke, 0.8)?.shape, "arrow");
+});
