@@ -58,4 +58,33 @@ test("restores a validated backup and preserves the displaced current snapshot",
   store.restoreLocalWorkspaceBackup();
   assert.equal(store.loadLocalLearnerWorkspace([]).notebooks[0].title, "النسخة الأولى");
   assert.equal(JSON.parse(store.getLocalWorkspaceBackup()).notebooks[0].title, "النسخة الثانية");
+});\n
+test("persists optional note typography while keeping legacy annotations compatible", () => {
+  const draft = workspace();
+  draft.annotations = {
+    "notebook-1:page:1": [
+      { id: "legacy", type: "text", x: 10, y: 12, text: "نص قديم", fontSize: 16, color: "#26334d" },
+      { id: "styled", type: "text", x: 20, y: 24, text: "عنوان", fontSize: 24, color: "#26334d", stylePreset: "heading", lineHeight: 1.4, fontWeight: 600 },
+    ],
+  };
+  store.saveLocalLearnerWorkspace(draft);
+  const loaded = store.loadLocalLearnerWorkspace([]);
+  const annotations = loaded.annotations["notebook-1:page:1"];
+  assert.equal(annotations.length, 2);
+  assert.equal(annotations[0].fontSize, 16);
+  assert.equal(annotations[1].stylePreset, "heading");
+  assert.equal(annotations[1].lineHeight, 1.4);
+  assert.equal(annotations[1].fontWeight, 600);
+});
+test("rejects unsafe typography metadata without replacing saved workspace", () => {
+  const valid = workspace("سجل سليم");
+  store.saveLocalLearnerWorkspace(valid);
+  const invalid = workspace("سجل غير صالح");
+  invalid.annotations = {
+    "notebook-1:page:1": [
+      { id: "bad", type: "text", x: 10, y: 10, text: "نص", fontSize: 16, color: "#000", lineHeight: 8 },
+    ],
+  };
+  assert.throws(() => store.saveLocalLearnerWorkspace(invalid), /لم تُحفظ مساحة الدراسة/);
+  assert.equal(store.loadLocalLearnerWorkspace([]).notebooks[0].title, "سجل سليم");
 });
