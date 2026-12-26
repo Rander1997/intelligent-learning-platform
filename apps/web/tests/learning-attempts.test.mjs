@@ -175,3 +175,35 @@ test("does not overwrite a damaged log when its recovery copy cannot be preserve
   assert.throws(() => store.restoreLocalLearningAttemptsFromBackupSafely(), /حماية البيانات الأصلية/);
   assert.equal(window.localStorage.getItem("rander.learning-attempts.v1"), damaged);
 });
+
+test("same attempt ID with changed response or grading is a conflict, never a silent success", () => {
+  const original = attempt();
+  store.appendLocalLearningAttempt(original);
+  assert.throws(
+    () => store.appendLocalLearningAttempt({ ...original, response: { ...original.response, value: "A different answer" } }),
+    (error) => error.code === "LEARNING_ATTEMPT_IDEMPOTENCY_CONFLICT",
+  );
+  assert.equal(store.loadLocalLearningAttempts().attempts[0].response.value, original.response.value);
+  assert.equal(store.loadLocalLearningAttempts().attempts.length, 1);
+});
+
+test("idempotency comparison ignores object property insertion order", () => {
+  const original = attempt();
+  store.appendLocalLearningAttempt(original);
+  const reordered = Object.fromEntries(Object.entries(original).reverse());
+  assert.equal(store.appendLocalLearningAttempt(reordered).status, "already-exists");
+  assert.equal(store.loadLocalLearningAttempts().attempts.length, 1);
+});
+
+test("conflicting retry leaves the last valid backup and current snapshot unchanged", () => {
+  const original = attempt();
+  store.appendLocalLearningAttempt(original);
+  const currentBefore = window.localStorage.getItem("rander.learning-attempts.v1");
+  const backupBefore = window.localStorage.getItem("rander.learning-attempts.backup.v1");
+  assert.throws(() => store.appendLocalLearningAttempt({
+    ...original, assessment: { ...original.assessment, score: 0.5, verdict: "partially-correct",
+      criteria: [{ criterionId: "meaning", outcome: "partially-met", expected: "Explain", observed: "Partly explained" }] },
+  }), (error) => error.code === "LEARNING_ATTEMPT_IDEMPOTENCY_CONFLICT");
+  assert.equal(window.localStorage.getItem("rander.learning-attempts.v1"), currentBefore);
+  assert.equal(window.localStorage.getItem("rander.learning-attempts.backup.v1"), backupBefore);
+});
