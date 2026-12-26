@@ -176,7 +176,21 @@ export async function savePdfLearningActivities(activities: PdfLearningActivity[
         }
         const existingRequest = activityStore.get(activity.id);
         existingRequest.onsuccess = () => {
-          if (existingRequest.result) return; // Idempotent: never reset a student's existing review progress.
+          const existing = existingRequest.result as StoredPdfLearningActivity | undefined;
+          if (existing) {
+            const sameSource = isValidStoredPdfLearningActivity(existing) &&
+              existing.documentId === record.documentId &&
+              existing.kind === record.kind &&
+              existing.prompt === record.prompt &&
+              existing.expectedAnswer === record.expectedAnswer &&
+              JSON.stringify(existing.options) === JSON.stringify(record.options) &&
+              JSON.stringify(existing.evidence) === JSON.stringify(record.evidence);
+            if (!sameSource) {
+              abortReason = new Error("تعارض معرّف نشاط مع محتوى أو مصدر مختلف؛ أُوقفت العملية لحماية سجل المراجعة الحالي.");
+              tx.abort();
+            }
+            return; // Idempotent: never reset a student's existing review progress.
+          }
           activityStore.put(record);
           inserted++;
         };
