@@ -211,3 +211,27 @@ export function createLearningAttemptFromExercise(
   if (!validateLearningAttempt(attempt)) throw new Error("بيانات المحاولة الناتجة لا تجتاز التحقق؛ لم تُحفظ.");
   return attempt;
 }
+
+
+export type ExerciseSubmissionResult = {
+  grading: ExerciseGradingResult;
+  attempt: LearningAttempt;
+  persistence: "saved" | "already-exists";
+};
+
+/**
+ * End-to-end local submission path: grade conservatively, create an evidence
+ * record, then append it idempotently. This function is browser-only because
+ * its persistence adapter uses localStorage.
+ */
+export function submitLearningExercise(
+  exercise: Extract<LearningBlock, { type: "exercise" }>,
+  response: string,
+  context: ExerciseAttemptContext,
+  attemptId: string,
+): ExerciseSubmissionResult {
+  const grading = gradeLearningExercise(exercise, response);
+  const attempt = createLearningAttemptFromExercise(exercise, response, grading, context, attemptId);
+  const saved = appendLocalLearningAttempt(attempt);
+  return { grading, attempt, persistence: saved.status };
+}
