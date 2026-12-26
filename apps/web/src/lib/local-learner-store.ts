@@ -8,7 +8,10 @@ export type LocalNotebook = {
   date: string;
   pageCount?: number;
   pageTitles?: Record<string, string>;
+  folderId?: string | null;
 };
+
+export type LocalFolder = { id: string; title: string; color: string; createdAt: string };
 
 export type LocalStroke = {
   points: Array<{ x: number; y: number }>;
@@ -46,6 +49,7 @@ export type NotebookProgress = {
 export type LocalLearnerWorkspace = {
   learnerId: LearnerId;
   notebooks: LocalNotebook[];
+  folders: LocalFolder[];
   drawings: LocalDrawingMap;
   annotations: LocalAnnotationMap;
   progress: Record<string, NotebookProgress>;
@@ -113,6 +117,7 @@ export function loadLocalLearnerWorkspace(
           return {
             learnerId,
             notebooks: value.notebooks,
+            folders: Array.isArray(value.folders) ? value.folders.filter((folder): folder is LocalFolder => Boolean(folder && typeof folder.id === "string" && typeof folder.title === "string" && typeof folder.color === "string" && typeof folder.createdAt === "string")) : [],
             drawings: value.drawings,
             annotations: isAnnotationMap(value.annotations) ? value.annotations : {},
             progress: value.progress && typeof value.progress === "object" ? value.progress : {},
@@ -141,6 +146,7 @@ export function loadLocalLearnerWorkspace(
   return {
     learnerId,
     notebooks,
+    folders: [],
     drawings,
     annotations: {},
     progress: {},
@@ -152,11 +158,12 @@ export function loadLocalLearnerWorkspace(
 
 /** Saves all workspace data under the local learner scope, without cloud sync. */
 export function saveLocalLearnerWorkspace(
-  workspace: Omit<LocalLearnerWorkspace, "updatedAt" | "annotations"> & { annotations?: LocalAnnotationMap },
+  workspace: Omit<LocalLearnerWorkspace, "updatedAt" | "annotations" | "folders"> & { annotations?: LocalAnnotationMap; folders?: LocalFolder[] },
 ): void {
   const snapshot: LocalLearnerWorkspace = {
     ...workspace,
     annotations: workspace.annotations ?? {},
+    folders: workspace.folders ?? [],
     updatedAt: new Date().toISOString(),
   };
   window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(snapshot));
