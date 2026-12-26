@@ -47,6 +47,7 @@ export default function PdfReaderPage() {
   const [pageOcrText, setPageOcrText] = useState("");
   const [ocrEditedText, setOcrEditedText] = useState("");
   const [ocrSavedAt, setOcrSavedAt] = useState<string | null>(null);
+  const [ocrPersistedText, setOcrPersistedText] = useState("");
   const [ocrSaving, setOcrSaving] = useState(false);
   const [ocrIndexCount, setOcrIndexCount] = useState(0);
   const [ocrProgress, setOcrProgress] = useState<{ completed: number; total: number } | null>(null);
@@ -95,6 +96,7 @@ export default function PdfReaderPage() {
     setPageOcrText("");
     setOcrEditedText("");
     setOcrSavedAt(null);
+    setOcrPersistedText("");
     setOcrProgress(null);
     setPageStudyAnalysis(null);
   }, [activeId, pageNumber]);
@@ -115,6 +117,7 @@ export default function PdfReaderPage() {
       setOcrEditedText(record.text);
       setPageOcrQuality({ confidence: record.confidence, band: record.band, wordCount: record.wordCount, warnings: record.warnings });
       setOcrSavedAt(record.updatedAt);
+      setOcrPersistedText(record.text);
       setPageStudyAnalysis(analyzePdfPageText(pageNumber, record.text));
     }).catch((error) => { if (!cancelled) setStatus(error instanceof Error ? error.message : "تعذر تحميل نص OCR المحفوظ."); });
     return () => { cancelled = true; };
@@ -347,6 +350,7 @@ export default function PdfReaderPage() {
         await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, originalText: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
         if (requestId !== ocrRequestRef.current) return;
         setOcrSavedAt(savedAt);
+        setOcrPersistedText(recognizedText);
         setOcrIndexCount((await listPdfOcrPages(activeId)).length);
         if (requestId !== ocrRequestRef.current) return;
         setStatus(quality.band === "high" ? "اكتمل التعرف الضوئي وحُفظ النص محلياً. راجعه قبل الاعتماد عليه." : "اكتمل التعرف الضوئي وحُفظ محلياً مع تحذيرات؛ راجع النص يدوياً.");
@@ -420,6 +424,7 @@ export default function PdfReaderPage() {
       if (worker) { try { await worker.terminate(); } catch { /* Keep saved OCR records even if worker cleanup fails. */ } }
       if (ocrWorkerRef.current === worker) ocrWorkerRef.current = null;
       if (requestId === ocrRequestRef.current) {
+        try { setOcrIndexCount((await listPdfOcrPages(activeId)).length); } catch { /* Keep the last known index count. */ }
         setOcrBusy(false);
         setOcrProgress(null);
       }
@@ -434,6 +439,7 @@ export default function PdfReaderPage() {
     if (worker) void worker.terminate().catch(() => undefined);
     setOcrBusy(false);
     setOcrProgress(null);
+    void listPdfOcrPages(activeId).then((records) => setOcrIndexCount(records.length)).catch(() => undefined);
     setStatus("أوقفت الفهرسة. الصفحات التي اكتمل حفظها باقية، ويمكنك متابعة الباقي لاحقاً.");
   }
 
@@ -453,6 +459,7 @@ export default function PdfReaderPage() {
       if (requestId !== ocrRequestRef.current) return;
       setPageOcrQuality(correctedQuality);
       setOcrSavedAt(savedAt);
+      setOcrPersistedText(corrected);
       setStatus("تم حفظ النص المصحح محلياً لهذا الكتاب والصفحة. ملف PDF الأصلي لم يتغير.");
     } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر حفظ تصحيح OCR."); }
     finally { setOcrSaving(false); }
@@ -1080,7 +1087,7 @@ export default function PdfReaderPage() {
             {pageOcrQuality && <section className="pdf-ocr-text-review" aria-label="مراجعة نص التعرف الضوئي">
               <div className="pdf-ocr-text-review-heading"><div><strong>النص المستخرج من الصفحة</strong><small>راجع الكلمات والأرقام والرموز. تُحفظ التصحيحات محلياً مع الكتاب ولا تغيّر ملف PDF الأصلي.</small></div><span>{pageOcrText.length.toLocaleString("ar-IQ")} حرفاً</span></div>
               <textarea dir="auto" value={ocrEditedText} onChange={(event) => setOcrEditedText(event.target.value)} rows={8} spellCheck={false} aria-label="النص المستخرج القابل للتصحيح" />
-              <div className="pdf-ocr-text-actions"><button type="button" onClick={() => void analyzeCorrectedOcrText()} disabled={!ocrEditedText.trim() || ocrSaving}>{ocrSaving ? "جارٍ حفظ التصحيح…" : "حفظ التصحيح وتحديث نقاط المذاكرة"}</button><button type="button" onClick={() => void copyOcrText()} disabled={!ocrEditedText}>نسخ النص</button><button type="button" onClick={() => setOcrEditedText(pageOcrText)} disabled={ocrEditedText === pageOcrText}>استعادة نص OCR الأصلي</button></div><small className="pdf-ocr-saved-state">{ocrSavedAt ? `آخر حفظ محلي: ${new Date(ocrSavedAt).toLocaleString("ar-IQ")}` : "التعديلات غير محفوظة بعد"}</small>
+              <div className="pdf-ocr-text-actions"><button type="button" onClick={() => void analyzeCorrectedOcrText()} disabled={!ocrEditedText.trim() || ocrSaving}>{ocrSaving ? "جارٍ حفظ التصحيح…" : "حفظ التصحيح وتحديث نقاط المذاكرة"}</button><button type="button" onClick={() => void copyOcrText()} disabled={!ocrEditedText}>نسخ النص</button><button type="button" onClick={() => setOcrEditedText(pageOcrText)} disabled={ocrEditedText === pageOcrText}>استعادة نص OCR الأصلي</button></div><small className="pdf-ocr-saved-state">{ocrEditedText === ocrPersistedText && ocrSavedAt ? `محفوظ محلياً: ${new Date(ocrSavedAt).toLocaleString("ar-IQ")}` : "توجد تعديلات غير محفوظة"}</small>
             </section>}
             {pageStudyAnalysis.quality === "usable" ? <p className="pdf-study-quality">النص المستخرج مناسب لمعاينة نقاط المذاكرة، مع ضرورة مراجعته بصرياً.</p> : <p className="pdf-study-quality warning">{pageStudyAnalysis.quality === "scanned-or-empty" ? "لم يظهر نص قابل للاستخراج. قد تحتاج الصفحة إلى OCR؛ لم نخترع نصاً بديلاً." : "جودة الاستخراج محدودة. راجع الصفحة الأصلية قبل الاعتماد على أي نقطة."}</p>}
             {pageStudyAnalysis.warnings.length > 0 && <ul className="pdf-study-warnings">{pageStudyAnalysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
