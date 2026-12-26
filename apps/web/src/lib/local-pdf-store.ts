@@ -222,6 +222,12 @@ export type PdfPageSnapshot = {
 const MAX_PAGE_SNAPSHOTS = 12;
 let lastSnapshotTimestamp = 0;
 
+async function sha256Hex(value: string): Promise<string> {
+  if (!globalThis.crypto?.subtle) throw new Error("يتطلب التحقق من سلامة النسخة الاحتياطية دعماً آمناً لـ SHA-256 في هذا المتصفح.");
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function isValidPdfPageSnapshot(value: unknown): value is PdfPageSnapshot {
   if (!value || typeof value !== "object") return false;
   const snapshot = value as Partial<PdfPageSnapshot>;
@@ -549,7 +555,8 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
     pages: payload.pages,
     snapshots: payload.snapshots,
   };
-  const json = JSON.stringify(archive);
+  const payloadJson = JSON.stringify(archive);
+  const json = JSON.stringify({ ...archive, checksum: { algorithm: "SHA-256", value: await sha256Hex(payloadJson) } });
   if (json.length > 160 * 1024 * 1024) throw new Error("حجم النسخة الاحتياطية أكبر من الحد المدعوم (160 ميغابايت). صدّر الكتاب بعد تقليل المحتوى أو قسّمه.");
   const blob = new Blob([json], { type: "application/vnd.rander.editable-pdf-backup+json" });
   if (blob.size > 160 * 1024 * 1024) throw new Error("حجم النسخة الاحتياطية بعد الترميز يتجاوز الحد المدعوم (160 ميغابايت).");
@@ -566,14 +573,25 @@ export async function importLocalPdfArchive(json: string): Promise<LocalPdfDocum
   catch { throw new Error("ملف النسخة الاحتياطية ليس JSON صالحاً؛ لم يتم استيراد أي بيانات."); }
   if (!parsed || typeof parsed !== "object") throw new Error("صيغة النسخة الاحتياطية غير معروفة.");
   const archive = parsed as {
-    format?: unknown; version?: unknown;
+    format?: unknown; version?: unknown; createdAt?: unknown;
+    checksum?: { algorithm?: unknown; value?: unknown };
     document?: Record<string, unknown>;
     pages?: unknown; snapshots?: unknown;
   };
   if (archive.format !== "rander-editable-pdf-backup" || archive.version !== 1 ||
+      typeof archive.createdAt !== "string" || !Number.isFinite(Date.parse(archive.createdAt)) ||
+      archive.checksum?.algorithm !== "SHA-256" || typeof archive.checksum.value !== "string" ||
+      !/^[a-f0-9]{64}$/.test(archive.checksum.value) ||
       !archive.document || typeof archive.document !== "object" ||
       !Array.isArray(archive.pages) || !Array.isArray(archive.snapshots)) {
-    throw new Error("صيغة النسخة الاحتياطية أو إصدارها غير مدعوم.");
+    throw new Error("صيغة النسخة الاحتياطية أو إصدارها أو بيانات سلامتها غير مدعومة.");
+  }
+  const payloadJson = JSON.stringify({
+    format: archive.format, version: archive.version, createdAt: archive.createdAt,
+    document: archive.document, pages: archive.pages, snapshots: archive.snapshots,
+  });
+  if (await sha256Hex(payloadJson) !== archive.checksum.value) {
+    throw new Error("فشل التحقق من سلامة النسخة الاحتياطية (SHA-256). قد يكون الملف ناقصاً أو تم تغييره؛ لم يتم استيراد أي بيانات.");
   }
   const source = archive.document;
   const encoded = source.dataBase64;
