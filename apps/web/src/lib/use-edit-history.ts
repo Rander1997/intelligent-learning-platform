@@ -44,7 +44,16 @@ export function useEditHistory<T>(
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      const current = historyRef.current;
+      if (current) {
+        if (current.timer) clearTimeout(current.timer);
+        historyRef.current = null;
+        setCanUndo(false);
+        setCanRedo(false);
+      }
+      return;
+    }
     const current = historyRef.current;
     if (!current || current.key !== key) {
       if (current?.timer) clearTimeout(current.timer);
