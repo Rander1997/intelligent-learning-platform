@@ -868,3 +868,14 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Existing PDF reader, annotation, archive, and local notebook code remains prototype code in the branch; its presence does not make it the core product direction or production-ready functionality. Do not expand this work as the default next step.
 - PDF tooling may continue only where it supports textbook ingestion, OCR, source verification, or an explicitly requested secondary workflow. Student notes and practice attempts remain separate from official textbook source content.
 - The next product-critical vertical slice is one approved multi-block lesson, with page-level provenance, teacher review, linked Activity Book exercises, student practice, and persisted mastery evidence.
+
+
+## Source provenance and OCR approval hardening — December 26, 2026
+
+- Lesson citations now retain source book role, edition, page number, extraction method, and normalized OCR confidence.
+- Tesseract confidence is normalized from its 0–100 percentage scale into the lesson contract's 0–1 scale at the ingestion boundary; the reviewer UI converts it back to a percentage for display.
+- Missing OCR confidence is treated as unknown. OCR confidence below 0.85 or missing confidence blocks teacher approval until the extracted content is corrected and re-imported as manually verified.
+- Approval blockers are centralized in `getLessonApprovalBlockers` so the editor and lifecycle share the same readiness policy.
+- Added regression coverage for source metadata preservation, invalid confidence values, missing/low confidence, manual verification, and confidence normalization.
+- Added a December 2026 evidence update to the competitive research register, including documented concerns about wrong AI answers, source mismatch, adaptive-feature discoverability, and tutor hallucinations/latency.
+- CI runs triggered by the latest commits were still queued at the time of this update. Do not treat the changes as fully validated or deployed until the final branch run completes successfully.
