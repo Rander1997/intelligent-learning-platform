@@ -6,6 +6,7 @@ import type { PdfOcrWordBox } from "../lib/local-pdf-store";
 import { validatePdfLearningGraph } from "../lib/pdf-learning-graph";
 import { generatePdfLearningActivities } from "../lib/pdf-learning-activities";
 import type { PdfLearningActivity } from "../lib/pdf-learning-activities";
+import { selectDuePdfLearningActivities } from "../lib/pdf-learning-activity-bank";
 import type { StoredPdfLearningActivity, PdfLearningReviewRating } from "../lib/pdf-learning-activity-bank";
 import type { PdfLearningEdge, PdfLearningGraph, PdfLearningNode, PdfLearningNodeKind, PdfLearningRelation } from "../lib/pdf-learning-graph";
 
@@ -123,6 +124,16 @@ export default function PdfLearningGraphReview({
     window.addEventListener("beforeunload", warnBeforeLeaving);
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
   }, [saved]);
+
+  const dueActivities = useMemo(
+    () => selectDuePdfLearningActivities(activityBank, new Date(), 20),
+    [activityBank],
+  );
+  const dueActivityIds = useMemo(() => new Set(dueActivities.map((activity) => activity.id)), [dueActivities]);
+  const dueTotal = useMemo(
+    () => activityBank.filter((activity) => activity.status === "approved" && Date.parse(activity.dueAt) <= Date.now()).length,
+    [activityBank],
+  );
 
   const counts = useMemo(() => ({
     proposed: graph?.nodes.filter((node) => node.reviewState === "proposed").length ?? 0,
@@ -359,7 +370,7 @@ export default function PdfLearningGraphReview({
             <strong>بنك أنشطة هذا الملف</strong>
             <small>الأنشطة خاصة بهذا الملف وحده. الاعتماد قرار يدوي، والجدولة لا تعمل إلا بعد الاعتماد.</small>
             {activityBankMessage && <p role="status">{activityBankMessage}</p>}
-            <p>الإجمالي: {activityBank.length} · المقترحة: {activityBank.filter((item) => item.status === "proposed").length} · المعتمدة: {activityBank.filter((item) => item.status === "approved").length} · المرفوضة: {activityBank.filter((item) => item.status === "rejected").length}</p>
+            <small>جلسة اليوم: {dueActivities.length} من {dueTotal} نشاط مستحق، بحد افتراضي 20 نشاطاً لتقليل تراكم المراجعات.</small>\n            <p>الإجمالي: {activityBank.length} · المقترحة: {activityBank.filter((item) => item.status === "proposed").length} · المعتمدة: {activityBank.filter((item) => item.status === "approved").length} · المرفوضة: {activityBank.filter((item) => item.status === "rejected").length}</p>
             {activityBank.length === 0 ? <p className="pdf-learning-empty">لا توجد أنشطة محفوظة لهذا الملف بعد.</p> :
               <ol className="pdf-learning-node-list">
                 {activityBank.map((activity) => <li key={activity.id}>
