@@ -12,7 +12,7 @@ function makeQueue() {
 }
 function command(overrides = {}) {
   return {
-    attemptId: "attempt-a",
+    accountScope: "learner-a", attemptId: "attempt-a",
     commandId: "command-a",
     commandType: "answer",
     expectedRevision: 0,
@@ -32,7 +32,7 @@ test("enqueue is durable, ordered, and exact retries are idempotent", async () =
   const second = await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1,
     payload: { questionId: "q-2", value: "answer" } }));
   assert.equal(second.status, "queued");
-  const snapshot = await queue.snapshot("attempt-a");
+  const snapshot = await queue.snapshot("learner-a", "attempt-a");
   assert.deepEqual(snapshot.entries.map((entry) => entry.commandId), ["command-a", "command-b"]);
   assert.equal(snapshot.pendingCount, 2);
   await queue.close();
@@ -53,8 +53,8 @@ test("only the queue head can be dispatched and acknowledgement advances exactly
   const queue = makeQueue();
   await queue.enqueue(command());
   await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1 }));
-  assert.equal((await queue.next("attempt-a")).commandId, "command-a");
-  await assert.rejects(() => queue.acknowledge("attempt-a", "command-a", 2));
+  assert.equal((await queue.next("learner-a", "attempt-a")).commandId, "command-a");
+  await assert.rejects(() => queue.acknowledge("learner-a", "attempt-a", "command-a", 2));
   assert.equal((await queue.snapshot("attempt-a")).entries.length, 2);
   assert.equal(await queue.acknowledge("attempt-a", "command-a", 1), true);
   assert.equal((await queue.next("attempt-a")).commandId, "command-b");
@@ -66,7 +66,7 @@ test("revision conflict blocks the conflicting command and every later command",
   await queue.enqueue(command());
   await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1 }));
   await queue.enqueue(command({ commandId: "command-c", expectedRevision: 2 }));
-  await queue.markConflict("attempt-a", "command-b", "revision conflict");
+  await queue.markConflict("learner-a", "attempt-a", "command-b", "revision conflict");
   const snapshot = await queue.snapshot("attempt-a");
   assert.deepEqual(snapshot.entries.map((entry) => entry.status), ["pending", "conflict", "blocked"]);
   assert.equal(snapshot.blocked, true);
@@ -79,7 +79,7 @@ test("revision conflict blocks the conflicting command and every later command",
 test("transient failures increment retry metadata without deleting the command", async () => {
   const queue = makeQueue();
   await queue.enqueue(command());
-  await queue.markRetry("attempt-a", "command-a", "network unavailable");
+  await queue.markRetry("learner-a", "attempt-a", "command-a", "network unavailable");
   const snapshot = await queue.snapshot("attempt-a");
   assert.equal(snapshot.entries[0].retryCount, 1);
   assert.equal(snapshot.entries[0].lastError, "network unavailable");
@@ -101,7 +101,7 @@ test("different attempts have isolated queues and preserve independent ordering"
   await queue.enqueue(command());
   await queue.enqueue(command({ attemptId: "attempt-b", commandId: "other" }));
   assert.equal((await queue.snapshot("attempt-a")).entries.length, 1);
-  assert.equal((await queue.snapshot("attempt-b")).entries.length, 1);
+  assert.equal((await queue.snapshot("learner-a", "attempt-b")).entries.length, 1);
   await queue.close();
 });
 
