@@ -1124,7 +1124,7 @@ export default function PdfReaderPage() {
           </button>
           {selectedOcrWord && <>
             <span className="pdf-ocr-word-selected" dir="auto" aria-live="polite">{selectedOcrWord.text}</span>
-            <button type="button" onClick={() => { const word = selectedOcrWord; if (word) void navigator.clipboard.writeText(word.text).then(() => setStatus("تم نسخ الكلمة المحددة."), () => setStatus("تعذر نسخ الكلمة؛ تحقق من إذن الحافظة.")); }}>نسخ الكلمة</button>
+            <button type="button" onClick={() => { const word = selectedOcrWord; if (!word) return; if (!navigator.clipboard?.writeText) { setStatus("النسخ غير متاح في هذا السياق؛ حدد الكلمة وانسخها يدوياً."); return; } void navigator.clipboard.writeText(word.text).then(() => setStatus("تم نسخ الكلمة المحددة."), () => setStatus("تعذر نسخ الكلمة؛ تحقق من إذن الحافظة.")); }}>نسخ الكلمة</button>
             <small>اتجاه {selectedOcrWord.direction === "rtl" ? "من اليمين إلى اليسار" : "من اليسار إلى اليمين"} · ثقة {selectedOcrWord.confidence === null ? "غير متاحة" : Math.round(selectedOcrWord.confidence * 100) + "٪"}</small>
           </>}
           {ocrWordOverlayEnabled && <small>انقر على كلمة لتحديدها ونسخها؛ الكلمات المطابقة لعبارات البحث تُبرز على الصفحة.</small>}
