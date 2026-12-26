@@ -1083,7 +1083,7 @@ export default function HomePage() {
         </div>
         {hydrated && <section className="workspace-recovery" aria-label="استرداد بيانات مساحة الدراسة">
           <strong>حماية بياناتك</strong>
-          <button type="button" onClick={exportCurrentWorkspace} disabled={!learnerId}>تصدير مساحة الدراسة الحالية</button>
+          <button type="button" onClick={exportCurrentWorkspace} disabled={!learnerId || Boolean(recoveryRaw)}>تصدير مساحة الدراسة الحالية</button>
           {recoveryRaw && <div className="workspace-recovery-warning">
             <p>عُثر على بيانات مساحة دراسة تحتاج إلى مراجعة. صدّر النسخة المتضررة قبل مسحها أو محاولة إصلاحها.</p>
             <button type="button" onClick={exportDamagedWorkspace}>تصدير نسخة الاسترداد</button>
