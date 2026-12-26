@@ -33,7 +33,15 @@ The graph now has a dedicated IndexedDB object store, `learning-graphs`, in the 
 - Editable backup format version 3 includes the graph in the SHA-256 protected payload. Import validates the graph before writing and commits the graph and document together.
 - Version 1 and 2 backups remain supported; those older formats simply contain no learning graph.
 
-Four additional storage regression cases cover private-document lifecycle, page-range rejection, version-3 backup round-trip, and tamper rejection. The existing IndexedDB tests that open the database directly were updated to schema version 5.
+Five additional storage regression cases cover private-document lifecycle, page-range rejection, version-3 backup round-trip, and tamper rejection. The existing IndexedDB tests that open the database directly were updated to schema version 5.
+
+
+## Additional product feedback incorporated
+
+- Goodnotes' public feedback forum contains requests for integrated OCR on imported scanned PDFs, because exporting to an external OCR tool and re-importing interrupts the study workflow and creates version confusion. This supports keeping OCR and its learning graph inside the student's local PDF workspace: https://feedback.goodnotes.com/forums/191274-customer-suggestions-for-goodnotes/filters/hot?page=4
+- A recent Capterra review describes slow handling of large PDFs and imperfect handwritten search as areas for improvement. This is one review, not a representative measurement; it motivates bounded processing and explicit review rather than claiming perfect recognition: https://www.capterra.com/p/233930/GoodNotes/reviews/
+- Google Document AI's response model links extracted text to layout objects through text anchors, page numbers and normalized bounding polygons. The graph follows the same provenance-first principle while keeping all data local: https://docs.cloud.google.com/document-ai/docs/handle-response
+- Microsoft Document Intelligence documents row/column indexes, row and column spans, header recognition, bounding polygons and source word references for table cells. Rander's current table detection is still heuristic and should not be described as equivalent; these fields are a future benchmark for richer table extraction: https://learn.microsoft.com/azure/ai-services/document-intelligence/prebuilt/layout
 
 ## Deliberate non-goals and safeguards
 
