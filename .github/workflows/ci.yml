@@ -2,7 +2,7 @@ name: Web app checks
 
 on:
   push:
-    branches: ["main", "feat/mvp-foundation"]
+    branches: ["main", "feat/mvp-foundation", "feat/notes-home-mvp"]
   pull_request:
     branches: ["main"]
 
