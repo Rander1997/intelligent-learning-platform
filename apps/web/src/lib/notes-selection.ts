@@ -99,14 +99,18 @@ function translateStroke(stroke: InkStroke, dx: number, dy: number): InkStroke {
 
 export function duplicateNoteElements(elements: NoteElement[], selectedIds: string[], createId: () => string, offset = 24): NoteElement[] {
   const selected = new Set(selectedIds);
-  const copies = elements.filter((element) => selected.has(element.id)).map((element) => {
+  const source = elements.filter((element) => selected.has(element.id));
+  const bounds = getSelectionBounds(source, selectedIds);
+  const requestedOffset = Number.isFinite(offset) ? offset : 24;
+  const dx = bounds ? Math.max(-bounds.x, Math.min(1000 - bounds.x - bounds.width, requestedOffset)) : 0;
+  const dy = bounds ? Math.max(-bounds.y, Math.min(1000 - bounds.y - bounds.height, requestedOffset)) : 0;
+  return source.map((element) => {
     const copyId = createId();
-    if (element.type === "ink") return { ...translateNoteElement({ ...element, id: copyId }, { x: offset, y: offset }), id: copyId };
-    if (element.type === "text") return { ...translateNoteElement({ ...element, id: copyId }, { x: offset, y: offset }), id: copyId };
+    if (element.type === "ink") return { ...translateNoteElement({ ...element, id: copyId }, { x: dx, y: dy }), id: copyId };
+    if (element.type === "text") return { ...translateNoteElement({ ...element, id: copyId }, { x: dx, y: dy }), id: copyId };
     const sourceStroke = { ...element.sourceStroke, id: createId() };
-    return { ...translateNoteElement({ ...element, id: copyId, sourceStroke }, { x: offset, y: offset }), id: copyId };
+    return { ...translateNoteElement({ ...element, id: copyId, sourceStroke }, { x: dx, y: dy }), id: copyId };
   });
-  return copies;
 }
 
 export function isSelectionWithinDocumentBudget(currentCount: number, requestedCount: number, maximum: number): boolean {
