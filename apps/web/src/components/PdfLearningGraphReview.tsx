@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { readPdfLearningGraph, savePdfLearningGraph, savePdfLearningActivities, listPdfLearningActivities, setPdfLearningActivityStatus, recordPdfLearningActivityReview } from "../lib/local-pdf-store";
+import { readPdfLearningGraph, savePdfLearningGraph, savePdfLearningActivities, listPdfLearningActivities, setPdfLearningActivityStatus, updatePdfLearningActivityDraft, recordPdfLearningActivityReview } from "../lib/local-pdf-store";
 import type { PdfOcrWordBox } from "../lib/local-pdf-store";
 import { validatePdfLearningGraph } from "../lib/pdf-learning-graph";
 import { generatePdfLearningActivities } from "../lib/pdf-learning-activities";
@@ -68,6 +68,8 @@ export default function PdfLearningGraphReview({
   const [activityBank, setActivityBank] = useState<StoredPdfLearningActivity[]>([]);
   const [activityBankMessage, setActivityBankMessage] = useState("");
   const [activityBankBusy, setActivityBankBusy] = useState(false);
+  const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
+  const [activityDraft, setActivityDraft] = useState({ prompt: "", optionsText: "", expectedAnswer: "", explanation: "" });
   const [newNodeKind, setNewNodeKind] = useState<PdfLearningNodeKind>("question");
   const [newNodeText, setNewNodeText] = useState("");
   const [edgeFrom, setEdgeFrom] = useState("");
@@ -175,6 +177,38 @@ export default function PdfLearningGraphReview({
       setActivityBankMessage(status === "approved" ? "اعتمدت النشاط وأصبح مؤهلاً للمراجعة المتباعدة." : "رُفض النشاط ولن يدخل جدول المراجعة.");
     } catch (error) {
       setActivityBankMessage(error instanceof Error ? error.message : "تعذر حفظ قرار المراجعة.");
+    } finally {
+      setActivityBankBusy(false);
+    }
+  }
+
+  function beginEditActivity(activity: StoredPdfLearningActivity) {
+    setEditingActivityId(activity.id);
+    setActivityDraft({
+      prompt: activity.prompt,
+      optionsText: activity.options.join("\n"),
+      expectedAnswer: activity.expectedAnswer,
+      explanation: activity.explanation ?? "",
+    });
+  }
+
+  async function saveActivityDraft(activity: StoredPdfLearningActivity) {
+    if (activityBankBusy || editingActivityId !== activity.id) return;
+    setActivityBankBusy(true);
+    try {
+      await updatePdfLearningActivityDraft(activity.id, {
+        prompt: activityDraft.prompt,
+        options: activity.kind === "multiple-choice"
+          ? activityDraft.optionsText.split("\n").map((option) => option.trim()).filter(Boolean)
+          : [],
+        expectedAnswer: activityDraft.expectedAnswer,
+        explanation: activityDraft.explanation.trim() || null,
+      });
+      setActivityBank(await listPdfLearningActivities(documentId));
+      setEditingActivityId(null);
+      setActivityBankMessage("حُفظ تعديل النشاط. بقي دليل المصدر كما هو، ولن يدخل المراجعة حتى تعتمد النسخة المعدلة.");
+    } catch (error) {
+      setActivityBankMessage(error instanceof Error ? error.message : "تعذر حفظ تعديل النشاط.");
     } finally {
       setActivityBankBusy(false);
     }
@@ -388,8 +422,30 @@ export default function PdfLearningGraphReview({
                     {activity.explanation && <p dir="auto"><strong>الشرح:</strong> {activity.explanation}</p>}
                     {activity.evidence.map((item, index) => <blockquote key={index} dir="auto">الصفحة {item.pageNumber}: {item.evidenceText}</blockquote>)}
                   </details>
+                  {activity.status === "proposed" && editingActivityId === activity.id && <div className="pdf-learning-builder">
+                    <label>نص السؤال أو وجه البطاقة
+                      <textarea dir="auto" rows={3} value={activityDraft.prompt} onChange={(event) => setActivityDraft((current) => ({ ...current, prompt: event.target.value }))} />
+                    </label>
+                    {activity.kind === "multiple-choice" && <label>الاختيارات — كل اختيار في سطر مستقل
+                      <textarea dir="auto" rows={4} value={activityDraft.optionsText} onChange={(event) => setActivityDraft((current) => ({ ...current, optionsText: event.target.value }))} />
+                    </label>}
+                    <label>الإجابة الصحيحة
+                      <textarea dir="auto" rows={2} value={activityDraft.expectedAnswer} onChange={(event) => setActivityDraft((current) => ({ ...current, expectedAnswer: event.target.value }))} />
+                    </label>
+                    <label>الشرح (اختياري)
+                      <textarea dir="auto" rows={3} value={activityDraft.explanation} onChange={(event) => setActivityDraft((current) => ({ ...current, explanation: event.target.value }))} />
+                    </label>
+                    <small>تعديل النص لا يغيّر الصفحة أو مقتطف الدليل أو روابط المصدر. في أسئلة الاختيار يجب أن تطابق الإجابة خياراً واحداً فقط.</small>
+                    <div className="pdf-learning-builder-row">
+                      <button type="button" disabled={activityBankBusy} onClick={() => void saveActivityDraft(activity)}>حفظ التعديل</button>
+                      <button type="button" className="reject" disabled={activityBankBusy} onClick={() => setEditingActivityId(null)}>إلغاء</button>
+                    </div>
+                  </div>}
+                  {activity.status === "proposed" && editingActivityId !== activity.id && <div className="pdf-learning-builder-row">
+                    <button type="button" disabled={activityBankBusy} onClick={() => beginEditActivity(activity)}>تعديل المقترح</button>
+                  </div>}
                   {activity.status === "proposed" && <div className="pdf-learning-builder-row">
-                    <button type="button" disabled={activityBankBusy} onClick={() => void decideActivity(activity.id, "approved")}>اعتماد وإدخال للمراجعة</button>
+                    <button type="button" disabled={activityBankBusy || editingActivityId === activity.id} onClick={() => void decideActivity(activity.id, "approved")}>اعتماد وإدخال للمراجعة</button>
                     <button type="button" disabled={activityBankBusy} onClick={() => void decideActivity(activity.id, "rejected")}>رفض</button>
                   </div>}
                   {activity.status === "approved" && <div className="pdf-learning-builder-row">
