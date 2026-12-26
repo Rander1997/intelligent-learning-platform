@@ -80,6 +80,7 @@ function validateEvidence(evidence: PdfLearningEvidence, path: string, issues: P
       typeof evidence.evidenceText !== "string" || !evidence.evidenceText.trim() || !Array.isArray(evidence.sourceWordIndexes) ||
       !(evidence.confidence === null || typeof evidence.confidence === "number")) {
     issues.push({ code: "invalid-evidence", path, message: "Evidence must include a positive page, exact text, word indexes and a numeric or null confidence value." });
+    if (evidence && typeof evidence === "object" && typeof evidence.evidenceText === "string" && !evidence.evidenceText.trim()) issues.push({ code: "empty-evidence", path: path + ".evidenceText", message: "Evidence text must not be empty." });
     return;
   }
   if (evidence.confidence !== null && (!Number.isFinite(evidence.confidence) ||
@@ -88,6 +89,9 @@ function validateEvidence(evidence: PdfLearningEvidence, path: string, issues: P
   }
   if (evidence.sourceWordIndexes.some((index) => !Number.isInteger(index) || index < 0)) {
     issues.push({ code: "invalid-word-index", path: path + ".sourceWordIndexes", message: "OCR word indexes must be non-negative integers." });
+  }
+  if (new Set(evidence.sourceWordIndexes).size !== evidence.sourceWordIndexes.length) {
+    issues.push({ code: "duplicate-word-index", path: path + ".sourceWordIndexes", message: "OCR word indexes must not repeat within one evidence span." });
   }
   if (evidence.bounds) {
     const { x, y, width, height } = evidence.bounds;
