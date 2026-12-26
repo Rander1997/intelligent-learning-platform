@@ -113,3 +113,12 @@ test("final submission receipt is bound to the frozen revision and timestamp", (
   tampered.commandReceipts["submit-1"] = "forged-receipt";
   assert.ok(runtime.inspectAssessmentAttemptRuntime(tampered).length > 0);
 });
+
+test("expiry transition is idempotent for the same trusted server timestamp", () => {
+  const timestamp = "2026-12-26T11:00:00.000Z";
+  const expired = runtime.expireAssessmentAttempt(initial, timestamp);
+  assert.equal(runtime.expireAssessmentAttempt(expired.runtime, timestamp).status, "already-applied");
+  const conflicting = runtime.expireAssessmentAttempt(expired.runtime, "2026-12-26T11:00:01.000Z");
+  assert.equal(conflicting.status, "conflict");
+  assert.equal(conflicting.runtime.expiredAt, timestamp);
+});
