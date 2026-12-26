@@ -257,6 +257,10 @@ test("runtime validators reject null and malformed records without throwing", as
 });
 
 test("library listing and single-document reads reject malformed stored values safely", async () => {
+  await pdfStore.saveLocalPdf({
+    id: "seed-library", name: "seed.pdf", size: 1, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: new Uint8Array([1]).buffer,
+  });
   const db = await openDatabase();
   try {
     const transaction = db.transaction("documents", "readwrite");
