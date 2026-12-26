@@ -521,3 +521,23 @@ test("deleting a personal PDF atomically removes its activity bank", async () =>
   await pdfStore.deleteLocalPdf(documentId);
   assert.deepEqual(await pdfStore.listPdfLearningActivities(documentId), []);
 });
+
+test("rejects an activity ID collision across personal PDF documents", async () => {
+  const firstId = "activity-owner-one";
+  const secondId = "activity-owner-two";
+  for (const id of [firstId, secondId]) {
+    await pdfStore.saveLocalPdf({
+      id, name: "private.pdf", size: 2, pageCount: 1,
+      updatedAt: new Date().toISOString(), data: new ArrayBuffer(2),
+    });
+  }
+  const source = (documentId) => ({
+    id: "same-activity-id", documentId, kind: "flashcard", prompt: "Term",
+    options: [], expectedAnswer: "Definition", explanation: null, reviewState: "proposed",
+    evidence: [{ documentId, pageNumber: 1, evidenceText: "Evidence", sourceWordIndexes: [0], confidence: 0.9, nodeIds: ["n1"], edgeIds: ["e1"] }],
+  });
+  await pdfStore.savePdfLearningActivities([source(firstId)]);
+  await assert.rejects(() => pdfStore.savePdfLearningActivities([source(secondId)]), /تعارض معرّف نشاط/);
+  assert.equal((await pdfStore.listPdfLearningActivities(firstId)).length, 1);
+  assert.deepEqual(await pdfStore.listPdfLearningActivities(secondId), []);
+});
