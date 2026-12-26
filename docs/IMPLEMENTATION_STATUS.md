@@ -802,3 +802,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added an explicit empty publication state that directs administrators to review and approve content rather than presenting unapproved material as a finished lesson.
 - Added regression coverage for rights gates, lesson review gates, and source-page traceability.
 - This remains a same-browser local registry integration. It does not yet provide authenticated multi-user publishing, server-side authorization, or cross-device distribution.
+
+
+## Learner publication wiring and administrator recovery controls — December 26, 2026
+
+- Replaced the learner catalogue's permanent demo-only source with the managed local registry when one exists. Multiple education systems can now be selected, and downstream selections reset with their parent.
+- Learner-facing data is projected through strict publication gates: only rights-approved books and lessons marked approved with a source-page range are displayed. If a managed registry exists but contains no publishable lesson, the learner sees an explicit empty state linking back to curriculum administration rather than a misleading demo lesson.
+- Added administrator controls to download a preserved recovery payload and separately delete that copy only after an explicit confirmation. The recovery copy is no longer silently hidden behind a library helper.
+- Added an 8 MB file-size guard before reading imported curriculum files into memory, in addition to the serialized-character guard in the parser.
+- Local browser storage remains a single-device editing store. These changes do not implement server authorization, shared publication, or cloud synchronization.
