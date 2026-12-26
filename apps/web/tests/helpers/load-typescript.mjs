@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { Buffer } from "node:buffer";
 import ts from "typescript";
 
 export async function loadTypeScriptModule(sourceUrl) {
