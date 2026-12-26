@@ -126,3 +126,105 @@ test("question lifecycle only advances through explicit review and retirement st
   assert.equal(bank.canTransitionQuestionLifecycle("approved", "retired"), true);
   assert.equal(bank.canTransitionQuestionLifecycle("retired", "approved"), false);
 });
+
+
+test("assessment blueprint uses global matching to satisfy overlapping objective coverage", () => {
+  const onlyA = question({ id: "only-a", stem: "Question for objective A", learningObjectiveIds: ["objective-a"] });
+  const shared = question({ id: "shared", stem: "Question for both objectives", learningObjectiveIds: ["objective-a", "objective-b"] });
+  const plan = bank.assembleAssessmentFromBlueprint([onlyA, shared], {
+    id: "blueprint-1", title: "Balanced test", context: destination, questionCount: 2,
+    objectiveTargets: { "objective-a": 1, "objective-b": 1 }, seed: "stable-seed",
+  });
+  assert.equal(plan.complete, true);
+  assert.equal(plan.selectedCount, 2);
+  assert.deepEqual(plan.selected.map((entry) => entry.objectiveId).sort(), ["objective-a", "objective-b"]);
+});
+
+test("assessment blueprint satisfies exact difficulty quotas", () => {
+  const items = [
+    question({ id: "intro", stem: "Intro question", difficulty: "introductory" }),
+    question({ id: "advanced", stem: "Advanced question", difficulty: "advanced" }),
+  ];
+  const plan = bank.assembleAssessmentFromBlueprint(items, {
+    id: "difficulty-blueprint", title: "Difficulty balance", context: destination, questionCount: 2,
+    objectiveTargets: { "present-simple-third-person": 2 },
+    difficultyTargets: { introductory: 1, advanced: 1 }, seed: "difficulty-seed",
+  });
+  assert.equal(plan.complete, true);
+  assert.deepEqual(plan.selected.map((entry) => entry.question.difficulty).sort(), ["advanced", "introductory"]);
+});
+
+test("assessment assembly is deterministic for the same seed", () => {
+  const items = Array.from({ length: 6 }, (_, index) =>
+    question({ id: `q-${index}`, stem: `Question variant ${index}` }));
+  const blueprint = {
+    id: "seeded", title: "Seeded test", context: destination, questionCount: 3,
+    objectiveTargets: { "present-simple-third-person": 3 }, seed: "same-seed",
+  };
+  const first = bank.assembleAssessmentFromBlueprint(items, blueprint);
+  const second = bank.assembleAssessmentFromBlueprint(items, blueprint);
+  assert.deepEqual(first.selected.map((entry) => entry.question.id), second.selected.map((entry) => entry.question.id));
+});
+
+test("assessment assembly excludes unapproved, wrong-context, excluded and duplicate items", () => {
+  const items = [
+    question({ id: "approved", stem: "Approved unique" }),
+    question({ id: "draft", lifecycle: "draft", stem: "Draft unique" }),
+    question({ id: "other-edition", textbookEditionId: "edition-b", stem: "Other edition" }),
+    question({ id: "excluded", stem: "Previously used" }),
+    question({ id: "duplicate-copy", stem: "Approved unique" }),
+  ];
+  const plan = bank.assembleAssessmentFromBlueprint(items, {
+    id: "filters", title: "Filtered test", context: destination, questionCount: 1,
+    objectiveTargets: { "present-simple-third-person": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
+  });
+  assert.equal(plan.complete, true);
+  assert.equal(plan.selected[0].question.id, "approved");
+  assert.equal(plan.rejected.unapprovedOrInvalid, 1);
+  assert.equal(plan.rejected.contextMismatch, 1);
+  assert.equal(plan.rejected.excluded, 1);
+  assert.equal(plan.rejected.duplicateContent, 1);
+});
+
+test("assessment assembly never silently relaxes unmet blueprint quotas", () => {
+  const plan = bank.assembleAssessmentFromBlueprint([question()], {
+    id: "shortage", title: "Insufficient bank", context: destination, questionCount: 2,
+    objectiveTargets: { "present-simple-third-person": 1, "unavailable-objective": 1 }, seed: "shortage-seed",
+  });
+  assert.equal(plan.validBlueprint, true);
+  assert.equal(plan.complete, false);
+  assert.equal(plan.selectedCount, 1);
+  assert.equal(plan.missingCount, 1);
+  assert.deepEqual(plan.shortages, [{ objectiveId: "unavailable-objective", requested: 1, selected: 0 }]);
+});
+
+test("assessment blueprint rejects inconsistent quota totals and invalid context", () => {
+  const invalid = bank.assembleAssessmentFromBlueprint([], {
+    id: "invalid", title: "Invalid", context: destination, questionCount: 2,
+    objectiveTargets: { "objective-a": 1 }, seed: "invalid",
+  });
+  assert.equal(invalid.validBlueprint, false);
+});
+
+test("item analysis reports difficulty and discrimination signals without auto-deciding approval", () => {
+  const observations = Array.from({ length: 40 }, (_, index) => ({
+    learnerId: `learner-${index}`, isCorrect: index >= 20, totalScore: index >= 20 ? 10 : 0,
+  }));
+  const analysis = bank.analyzeQuestionResponses(observations);
+  assert.equal(analysis.responseCount, 40);
+  assert.equal(analysis.correctCount, 20);
+  assert.equal(analysis.difficultyIndex, 0.5);
+  assert.equal(analysis.discriminationIndex, 1);
+  assert.ok((analysis.pointBiserial ?? 0) > 0.9);
+  assert.deepEqual(analysis.warnings, []);
+});
+
+test("item analysis flags small samples and duplicate learners", () => {
+  const analysis = bank.analyzeQuestionResponses([
+    { learnerId: "learner-1", isCorrect: true, totalScore: 5 },
+    { learnerId: "learner-1", isCorrect: false, totalScore: 1 },
+  ]);
+  assert.equal(analysis.responseCount, 1);
+  assert.ok(analysis.warnings.includes("small-sample"));
+  assert.ok(analysis.warnings.includes("duplicate-learner"));
+});
