@@ -80,3 +80,20 @@ test("rejects malformed nested evidence and review-history entries without throw
     ...record, reviewHistory: [null],
   }), false);
 });
+
+
+test("keeps future reviews out of a learner-selected session and preserves the remaining due queue", () => {
+  const base = bank.createStoredPdfLearningActivity(activity, "2026-12-26T12:00:00.000Z");
+  const approved = (id, dueAt) => ({ ...base, id, status: "approved", dueAt });
+  const items = [
+    approved("due-1", "2026-12-25T12:00:00.000Z"),
+    approved("due-2", "2026-12-26T11:00:00.000Z"),
+    approved("due-3", "2026-12-26T11:30:00.000Z"),
+    approved("future", "2026-12-27T12:00:00.000Z"),
+  ];
+  const now = new Date("2026-12-26T12:00:00.000Z");
+  assert.deepEqual(bank.selectDuePdfLearningActivities(items, now, 1).map((item) => item.id), ["due-1"]);
+  assert.deepEqual(bank.selectDuePdfLearningActivities(items, now, 2).map((item) => item.id), ["due-1", "due-2"]);
+  assert.deepEqual(bank.selectDuePdfLearningActivities(items, now, 20).map((item) => item.id), ["due-1", "due-2", "due-3"]);
+  assert.equal(items.filter((item) => item.status === "approved" && Date.parse(item.dueAt) <= now.getTime()).length, 3);
+});
