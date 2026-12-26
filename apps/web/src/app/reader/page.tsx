@@ -21,6 +21,7 @@ import { analyzePdfPageText } from "../../lib/pdf-page-study-analysis";
 import type { PdfPageStudyAnalysis } from "../../lib/pdf-page-study-analysis";
 import { assessPdfOcr, normalizeOcrText } from "../../lib/pdf-ocr-quality";
 import type { PdfOcrQuality } from "../../lib/pdf-ocr-quality";
+import { parsePdfOcrHocr } from "../../lib/pdf-ocr-layout";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
@@ -336,10 +337,11 @@ export default function PdfReaderPage() {
       ocrWorkerRef.current = worker;
       if (requestId !== ocrRequestRef.current) return;
       setStatus("جارٍ التعرف على النص في الصفحة؛ قد يستغرق ذلك وقتاً بحسب دقة الصورة والجهاز…");
-      const result = await worker.recognize(canvas);
+      const result = await worker.recognize(canvas, {}, { hocr: true });
       if (requestId !== ocrRequestRef.current) return;
       const recognizedText = normalizeOcrText(result.data.text);
       const quality = assessPdfOcr(recognizedText, result.data.confidence);
+      const layout = parsePdfOcrHocr(result.data.hocr ?? "", canvas.width, canvas.height);
       const analysis = analyzePdfPageText(pageNumber, recognizedText);
       setPageOcrText(recognizedText);
       setOcrEditedText(recognizedText);
@@ -347,7 +349,7 @@ export default function PdfReaderPage() {
       setPageStudyAnalysis(analysis);
       if (activeDocument) {
         const savedAt = new Date().toISOString();
-        await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, originalText: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
+        await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, originalText: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt, layout });
         if (requestId !== ocrRequestRef.current) return;
         setOcrSavedAt(savedAt);
         setOcrPersistedText(recognizedText);
@@ -402,12 +404,13 @@ export default function PdfReaderPage() {
         await page.render({ canvasContext: context, viewport }).promise;
         if (requestId !== ocrRequestRef.current) { canvas.width = 0; canvas.height = 0; break; }
         setStatus("جارٍ فهرسة الصفحة " + pageNumberToScan + " من " + total + "…");
-        const result = await worker.recognize(canvas);
+        const result = await worker.recognize(canvas, {}, { hocr: true });
         canvas.width = 0;
         canvas.height = 0;
         if (requestId !== ocrRequestRef.current) break;
         const text = normalizeOcrText(result.data.text);
         const quality = assessPdfOcr(text, result.data.confidence);
+        const layout = parsePdfOcrHocr(result.data.hocr ?? "", canvas.width, canvas.height);
         const savedAt = new Date().toISOString();
         await savePdfOcrPage({ id: activeId + ":" + pageNumberToScan, documentId: activeId, pageNumber: pageNumberToScan, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text, originalText: text, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
         completed += 1;
@@ -455,7 +458,8 @@ export default function PdfReaderPage() {
     try {
       const correctedQuality = assessPdfOcr(corrected, pageOcrQuality.confidence === null ? null : pageOcrQuality.confidence * 100);
       const savedAt = new Date().toISOString();
-      await savePdfOcrPage({ id: `${documentId}:${page}`, documentId, pageNumber: page, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: corrected, originalText: pageOcrText, confidence: correctedQuality.confidence, band: correctedQuality.band, wordCount: correctedQuality.wordCount, warnings: correctedQuality.warnings, updatedAt: savedAt });
+      const previousRecord = await readPdfOcrPage(documentId, page, activeDocument.size, activeDocument.pageCount);
+      await savePdfOcrPage({ id: `${documentId}:${page}`, documentId, pageNumber: page, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: corrected, originalText: pageOcrText, confidence: correctedQuality.confidence, band: correctedQuality.band, wordCount: correctedQuality.wordCount, warnings: correctedQuality.warnings, updatedAt: savedAt, ...(previousRecord?.layout ? { layout: previousRecord.layout } : {}) });
       if (requestId !== ocrRequestRef.current) return;
       setPageOcrQuality(correctedQuality);
       setOcrSavedAt(savedAt);
