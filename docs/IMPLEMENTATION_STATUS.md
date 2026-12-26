@@ -1006,3 +1006,5 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Pointer ownership now binds every stroke to its initiating pointer ID; secondary pointers cannot hijack or end the active stroke. Optional touch filtering lets users ignore finger contacts while retaining pen/mouse input. This is not a substitute for OS-level palm rejection.
 
 - The optional ignore-touch-during-drawing preference is saved locally and remains available after reload; storage failure does not disable drawing.
+
+- Pen strokes now preserve PointerEvent pressure metadata and replay bounded variable-width segments on live and committed canvases. Neutral/missing pressure preserves the chosen base width, so pressure-insensitive styluses remain legible; legacy strokes retain their original renderer.
