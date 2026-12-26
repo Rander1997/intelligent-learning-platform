@@ -68,6 +68,7 @@ export default function PdfLearningGraphReview({
   const [activityBank, setActivityBank] = useState<StoredPdfLearningActivity[]>([]);
   const [activityBankMessage, setActivityBankMessage] = useState("");
   const [activityBankBusy, setActivityBankBusy] = useState(false);
+  const [reviewSessionLimit, setReviewSessionLimit] = useState(20);
   const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
   const [activityDraft, setActivityDraft] = useState({ prompt: "", optionsText: "", expectedAnswer: "", explanation: "" });
   const [newNodeKind, setNewNodeKind] = useState<PdfLearningNodeKind>("question");
@@ -128,8 +129,8 @@ export default function PdfLearningGraphReview({
   }, [saved]);
 
   const dueActivities = useMemo(
-    () => selectDuePdfLearningActivities(activityBank, new Date(), 20),
-    [activityBank],
+    () => selectDuePdfLearningActivities(activityBank, new Date(), reviewSessionLimit),
+    [activityBank, reviewSessionLimit],
   );
   const dueActivityIds = useMemo(() => new Set(dueActivities.map((activity) => activity.id)), [dueActivities]);
   const dueTotal = useMemo(
@@ -405,7 +406,16 @@ export default function PdfLearningGraphReview({
             <strong>بنك أنشطة هذا الملف</strong>
             <small>الأنشطة خاصة بهذا الملف وحده. الاعتماد قرار يدوي، والجدولة لا تعمل إلا بعد الاعتماد.</small>
             {activityBankMessage && <p role="status">{activityBankMessage}</p>}
-            <small>جلسة اليوم: {dueActivities.length} من {dueTotal} نشاط مستحق، بحد افتراضي 20 نشاطاً لتقليل تراكم المراجعات.</small>
+            <div className="pdf-learning-builder-row pdf-learning-session-controls">
+              <label htmlFor="pdf-learning-session-limit">حجم جلسة المراجعة</label>
+              <select id="pdf-learning-session-limit" value={reviewSessionLimit} onChange={(event) => setReviewSessionLimit(Number(event.target.value))}>
+                <option value={5}>5 أنشطة</option>
+                <option value={10}>10 أنشطة</option>
+                <option value={20}>20 نشاطاً</option>
+                <option value={40}>40 نشاطاً</option>
+              </select>
+            </div>
+            <small>الجلسة الحالية: {dueActivities.length} من {dueTotal} نشاط مستحق. يمكنك تقليل العدد أو زيادته؛ لا تُحذف الأنشطة المتبقية ولا تتغير مواعيدها.</small>
             <p>الإجمالي: {activityBank.length} · المقترحة: {activityBank.filter((item) => item.status === "proposed").length} · المعتمدة: {activityBank.filter((item) => item.status === "approved").length} · المرفوضة: {activityBank.filter((item) => item.status === "rejected").length}</p>
             {activityBank.length === 0 ? <p className="pdf-learning-empty">لا توجد أنشطة محفوظة لهذا الملف بعد.</p> :
               <ol className="pdf-learning-node-list">
@@ -448,12 +458,17 @@ export default function PdfLearningGraphReview({
                     <button type="button" disabled={activityBankBusy || editingActivityId === activity.id} onClick={() => void decideActivity(activity.id, "approved")}>اعتماد وإدخال للمراجعة</button>
                     <button type="button" disabled={activityBankBusy} onClick={() => void decideActivity(activity.id, "rejected")}>رفض</button>
                   </div>}
-                  {activity.status === "approved" && <div className="pdf-learning-builder-row">
-                    <span>موعد المراجعة: {new Date(activity.dueAt).toLocaleString()}</span>
-                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "again")}>لم أتذكر</button>
-                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "hard")}>صعب</button>
-                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "good")}>جيد</button>
-                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "easy")}>سهل</button>
+                  {activity.status === "approved" && <div className="pdf-learning-builder">
+                    <small>موعد المراجعة: {new Date(activity.dueAt).toLocaleString()}</small>
+                    {dueActivityIds.has(activity.id) ? <>
+                      <strong>هذا النشاط ضمن جلسة المراجعة الحالية</strong>
+                      <div className="pdf-learning-builder-row">
+                        <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "again")}>لم أتذكر</button>
+                        <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "hard")}>صعب</button>
+                        <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "good")}>جيد</button>
+                        <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "easy")}>سهل</button>
+                      </div>
+                    </> : <small>{Date.parse(activity.dueAt) <= Date.now() ? "مستحق، لكنه ضمن الأنشطة المتبقية خارج حجم الجلسة المختار." : "لم يحن موعد مراجعته بعد؛ لن يظهر ضمن جلسة اليوم."}</small>}
                   </div>}
                 </li>)}
               </ol>}
