@@ -828,7 +828,7 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 - These revisions are local to the current browser profile/device. They are not cloud backups, do not sync across devices, and can still be lost if browser site data is cleared or the device is lost.
 - The 12-version cap is per page; large image annotations can still consume substantial browser quota. A quota failure intentionally aborts the page write and leaves the prior committed version intact.
-- The snapshot APIs are storage primitives; a dedicated learner-facing revision-history panel and exportable full-notebook archive remain to be built.
+- A learner-facing revision-history panel is now available in the PDF reader; an exportable full-notebook editable archive remains to be built.
 - fake-indexeddb tests validate IndexedDB transaction logic in Node, not Safari/WebKit lifecycle behavior, real iPadOS quota pressure, crashes, battery impact, or Apple Pencil latency. Those require physical-device testing.
 
 
