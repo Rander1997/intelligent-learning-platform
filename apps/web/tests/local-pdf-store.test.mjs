@@ -418,3 +418,33 @@ test("rejects tampered learning graph backup data before importing", async () =>
   await assert.rejects(pdfStore.importLocalPdfArchive(JSON.stringify(archive)), /SHA-256/);
   assert.equal(await pdfStore.readLocalPdf(id), null);
 });
+
+
+test("continues to import version 2 editable backups without a learning graph", async () => {
+  const id = "learning-graph-legacy-v2";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "legacy.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const exported = await pdfStore.exportLocalPdfArchive(id);
+  const archive = JSON.parse(await exported.text());
+  archive.version = 2;
+  delete archive.learningGraph;
+  const legacyPayload = {
+    format: archive.format, version: archive.version, createdAt: archive.createdAt,
+    document: archive.document, pages: archive.pages, snapshots: archive.snapshots,
+    ocrPages: archive.ocrPages,
+  };
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(JSON.stringify(legacyPayload)),
+  );
+  archive.checksum = {
+    algorithm: "SHA-256",
+    value: Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+  };
+  await pdfStore.deleteLocalPdf(id);
+  const restored = await pdfStore.importLocalPdfArchive(JSON.stringify(archive));
+  assert.equal(restored.id, id);
+  assert.equal(await pdfStore.readPdfLearningGraph(id), null);
+});
