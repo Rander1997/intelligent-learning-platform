@@ -546,8 +546,13 @@ export default function PdfReaderPage() {
   function moveInk(event: React.PointerEvent<HTMLCanvasElement>) {
     if (!currentInk) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const point = { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
-    setCurrentInk((stroke) => stroke ? { ...stroke, points: [...stroke.points, point] } : null);
+    const nativeEvent = event.nativeEvent;
+    const samples = typeof nativeEvent.getCoalescedEvents === "function" ? nativeEvent.getCoalescedEvents() : [nativeEvent];
+    const points = samples.map((sample) => ({
+      x: Math.max(0, Math.min(1, (sample.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (sample.clientY - rect.top) / rect.height)),
+    }));
+    setCurrentInk((stroke) => stroke ? { ...stroke, points: [...stroke.points, ...points] } : null);
   }
   function finishInk() {
     if (currentInk) {
@@ -600,6 +605,24 @@ export default function PdfReaderPage() {
     setRedoInk((existing) => existing.slice(0, -1));
     setInk((existing) => [...existing, restored]);
   }
+
+  useEffect(() => {
+    const handleInkHistoryKeys = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [contenteditable='true']"))) return;
+      if (!(event.metaKey || event.ctrlKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && event.shiftKey || key === "y") {
+        event.preventDefault();
+        redoInkStroke();
+      } else if (key === "z") {
+        event.preventDefault();
+        undoInk();
+      }
+    };
+    window.addEventListener("keydown", handleInkHistoryKeys);
+    return () => window.removeEventListener("keydown", handleInkHistoryKeys);
+  }, [ink, redoInk]);
 
   const activeDocument = documents.find((item) => item.id === activeId);
   const selectedPdfAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotation);
