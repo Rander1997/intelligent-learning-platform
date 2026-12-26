@@ -19,6 +19,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import LinkedPdfPage from "./LinkedPdfPage";
 import { drawSmoothStroke } from "../lib/smooth-stroke";
 import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-processing";
+import { collectPointerPoints, drawLiveStrokeSamples } from "../lib/drawing-input";
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
@@ -98,7 +99,11 @@ export default function HomePage() {
   const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | { kind: "polygon"; shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square" } | null>(null);
   const geometryPlacementStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const [learnerId, setLearnerId] = useState<LearnerId | null>(null);
-  const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
+  const activeStrokeRef = useRef<Stroke | null>(null);
+  const liveCanvasRef = useRef<HTMLCanvasElement>(null);
+  const livePendingPointsRef = useRef<Point[]>([]);
+  const lastLivePointRef = useRef<Point | null>(null);
+  const liveFrameRef = useRef<number | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
   const [recoveryRaw, setRecoveryRaw] = useState<string | null>(null);
@@ -250,17 +255,35 @@ export default function HomePage() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    const liveCanvas = liveCanvasRef.current;
     if (!canvas) return;
     const context = canvas.getContext("2d");
     if (!context) return;
+    const syncLiveCanvas = () => {
+      if (!liveCanvas) return;
+      const rect = liveCanvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.round(rect.width * ratio));
+      const height = Math.max(1, Math.round(rect.height * ratio));
+      if (liveCanvas.width !== width || liveCanvas.height !== height) {
+        liveCanvas.width = width;
+        liveCanvas.height = height;
+      }
+      const liveContext = liveCanvas.getContext("2d");
+      liveContext?.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
       const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(rect.width * ratio));
-      canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      const width = Math.max(1, Math.round(rect.width * ratio));
+      const height = Math.max(1, Math.round(rect.height * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, rect.width, rect.height);
-      [...strokes, ...(currentStroke ? [currentStroke] : [])].forEach((stroke) => {
+      strokes.forEach((stroke) => {
         if (!stroke.points.length) return;
         context.save();
         context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
@@ -271,12 +294,17 @@ export default function HomePage() {
         drawSmoothStroke(context, stroke.points, strokeSmoothing);
         context.restore();
       });
+      syncLiveCanvas();
     };
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [strokes, currentStroke, strokeSmoothing]);
+  }, [strokes, strokeSmoothing]);
+
+  useEffect(() => () => {
+    if (liveFrameRef.current !== null) window.cancelAnimationFrame(liveFrameRef.current);
+  }, []);
 
   const downloadWorkspaceSnapshot = (raw: string, filename: string) => {
     const blob = new Blob([raw], { type: "application/json;charset=utf-8" });
@@ -742,13 +770,72 @@ export default function HomePage() {
     shapeRotationDrag.current = null;
   };
 
-  const pointFromEvent = (event: PointerEvent<HTMLCanvasElement>): Point => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  const clearLiveCanvas = () => {
+    const canvas = liveCanvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (context) context.clearRect(0, 0, canvas.width, canvas.height);
+    livePendingPointsRef.current = [];
+    lastLivePointRef.current = null;
+    if (liveFrameRef.current !== null) {
+      window.cancelAnimationFrame(liveFrameRef.current);
+      liveFrameRef.current = null;
+    }
+  };
+
+  const flushLiveInk = () => {
+    liveFrameRef.current = null;
+    const stroke = activeStrokeRef.current;
+    const canvas = liveCanvasRef.current;
+    if (!stroke || !canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const rect = canvas.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    const width = Math.max(1, Math.round(rect.width * ratio));
+    const height = Math.max(1, Math.round(rect.height * ratio));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      lastLivePointRef.current = null;
+    }
+    const points = livePendingPointsRef.current;
+    if (!points.length) return;
+    if (stroke.erase) {
+      const last = points[points.length - 1];
+      context.clearRect(0, 0, rect.width, rect.height);
+      context.save();
+      context.strokeStyle = "rgba(92, 105, 126, 0.8)";
+      context.lineWidth = 1.25;
+      context.setLineDash([3, 3]);
+      context.beginPath();
+      context.arc(last.x, last.y, stroke.width / 2, 0, Math.PI * 2);
+      context.stroke();
+      context.restore();
+    } else {
+      context.save();
+      context.globalCompositeOperation = "source-over";
+      context.strokeStyle = stroke.color;
+      context.fillStyle = stroke.color;
+      context.globalAlpha = stroke.color.toLowerCase() === "#fff59d" ? 0.52 : 1;
+      context.lineWidth = stroke.width;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      lastLivePointRef.current = drawLiveStrokeSamples(context, lastLivePointRef.current, points);
+      context.restore();
+    }
+    livePendingPointsRef.current = [];
+  };
+
+  const scheduleLiveInk = () => {
+    if (liveFrameRef.current !== null) return;
+    liveFrameRef.current = window.requestAnimationFrame(flushLiveInk);
   };
 
   const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawing || !hydrated) return;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const color = activeTool === "highlighter" || activeTool === "yellow-highlight"
       ? highlighterColor
@@ -758,27 +845,46 @@ export default function HomePage() {
     const width = activeTool === "eraser" ? 22
       : activeTool === "highlighter" || activeTool === "yellow-highlight" ? highlighterWidth
       : penWidth;
-    setCurrentStroke({ points: [pointFromEvent(event)], color, width, erase: activeTool === "eraser" });
+    const rect = event.currentTarget.getBoundingClientRect();
+    const points = collectPointerPoints(event.nativeEvent, rect);
+    const first = points[0] ?? { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    activeStrokeRef.current = { points: [first], color, width, erase: activeTool === "eraser" };
+    clearLiveCanvas();
+    livePendingPointsRef.current = [first];
+    scheduleLiveInk();
   };
 
   const continueDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!currentStroke) return;
-    const nativeEvent = event.nativeEvent;
-    const samples = typeof nativeEvent.getCoalescedEvents === "function" ? nativeEvent.getCoalescedEvents() : [nativeEvent];
-    const rect = event.currentTarget.getBoundingClientRect();
-    const points = samples.map((sample) => ({ x: sample.clientX - rect.left, y: sample.clientY - rect.top }));
-    setCurrentStroke((stroke) => stroke ? { ...stroke, points: appendStrokeSamples(stroke.points, points) } : null);
+    const stroke = activeStrokeRef.current;
+    if (!stroke) return;
+    const points = collectPointerPoints(event.nativeEvent, event.currentTarget.getBoundingClientRect());
+    const appended = appendStrokeSamples([stroke.points[stroke.points.length - 1]], points);
+    if (appended.length < 2) return;
+    const freshPoints = appended.slice(1);
+    stroke.points.push(...freshPoints);
+    livePendingPointsRef.current.push(...freshPoints);
+    scheduleLiveInk();
   };
 
-  const cancelDrawing = () => {
-    setCurrentStroke(null);
+  const cancelDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    activeStrokeRef.current = null;
+    clearLiveCanvas();
     setSaveStatus("أُلغي الرسم غير المكتمل.");
   };
 
-  const finishDrawing = () => {
-    if (currentStroke) {
-      const canRecognize = smartShapes && !currentStroke.erase && activeTool !== "highlighter" && activeTool !== "yellow-highlight";
-      const recognized = canRecognize ? recognizeGeometry(currentStroke.points) : null;
+  const finishDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    const completedStroke = activeStrokeRef.current;
+    if (completedStroke) {
+      if (liveFrameRef.current !== null) {
+        window.cancelAnimationFrame(liveFrameRef.current);
+        liveFrameRef.current = null;
+      }
+      flushLiveInk();
+      const committedStroke = { ...completedStroke, points: [...completedStroke.points] };
+      const canRecognize = smartShapes && !committedStroke.erase && activeTool !== "highlighter" && activeTool !== "yellow-highlight";
+      const recognized = canRecognize ? recognizeGeometry(committedStroke.points) : null;
       const canvasBounds = canvasRef.current?.getBoundingClientRect();
       const paperBounds = paperRef.current?.getBoundingClientRect();
       if (recognized && recognized.confidence >= 0.82 && canvasBounds && paperBounds && paperBounds.width > 0 && paperBounds.height > 0) {
@@ -790,8 +896,8 @@ export default function HomePage() {
           y: ((canvasBounds.top - paperBounds.top + recognized.centerY) / paperBounds.height) * 100,
           width: Math.max(2, (recognized.width / paperBounds.width) * 100),
           height: Math.max(1.5, (recognized.height / paperBounds.height) * 100),
-          color: currentStroke.color,
-          strokeWidth: Math.max(1.5, currentStroke.width),
+          color: committedStroke.color,
+          strokeWidth: Math.max(1.5, committedStroke.width),
           rotation: recognized.rotation,
           ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
         };
@@ -805,14 +911,15 @@ export default function HomePage() {
         setSelectedAnnotationId(item.id);
         setActiveTool("cursor");
         setSaveStatus(`حوّل الذكاء الرسم إلى ${shapeNames[recognized.shape] ?? "شكل هندسي"} قابل للتعديل.`);
+        clearLiveCanvas();
       } else {
         setDrawings((existing) => ({
           ...existing,
-          [activeKey]: [...(existing[activeKey] ?? []), currentStroke],
+          [activeKey]: [...(existing[activeKey] ?? []), committedStroke],
         }));
       }
     }
-    setCurrentStroke(null);
+    activeStrokeRef.current = null;
   };
 
   const folderDescendants = useCallback((folderId: string): Set<string> => {
@@ -1282,6 +1389,7 @@ export default function HomePage() {
               <button type="button" className="annotation-context-close" onClick={() => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); }} aria-label="إغلاق أدوات العنصر"><Icon name="x" size={15} /></button>
             </div>}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
+            <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
               <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
               <div className="lesson-tag">{lesson.subtitle}</div>
