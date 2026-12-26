@@ -136,3 +136,6 @@ The personal PDF reader now includes an on-demand Arabic + English, page-scoped 
 ### OCR review and correction
 
 The personal PDF reader now exposes page-level Arabic/English OCR text for manual correction and copying before rebuilding the page study preview. Corrections are session-only and do not alter the original PDF; persistent OCR indexing and coordinate-aware text selection remain future work.
+
+
+Personal PDF OCR now has a persistent per-page text index, editable corrections, page-level OCR search, and portable version 2 backups that include OCR records. Version 1 backups remain importable. The index covers only pages that the learner has explicitly OCR-processed.
