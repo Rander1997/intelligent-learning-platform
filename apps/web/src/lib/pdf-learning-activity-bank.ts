@@ -62,7 +62,7 @@ export function isValidStoredPdfLearningActivity(value: unknown): value is Store
       !item.options.every((option) => typeof option === "string" && option.trim().length > 0 && option.length <= 5000) ||
       (item.kind === "multiple-choice" && item.options.length < 2) ||
       !Array.isArray(item.evidence) || item.evidence.length < 1 || item.evidence.length > 100 ||
-      !item.evidence.every((source) => source.documentId === item.documentId &&
+      !item.evidence.every((source) => !!source && typeof source === "object" && source.documentId === item.documentId &&
         Number.isInteger(source.pageNumber) && source.pageNumber > 0 &&
         typeof source.evidenceText === "string" && source.evidenceText.trim().length > 0 &&
         source.evidenceText.length <= 20000 && Array.isArray(source.sourceWordIndexes) &&
@@ -82,7 +82,7 @@ export function isValidStoredPdfLearningActivity(value: unknown): value is Store
       !Array.isArray(item.reviewHistory) || item.reviewHistory.length > 100 ||
       new Set(item.options.map(normalizeActivityText)).size !== item.options.length ||
       (item.kind === "multiple-choice" && item.options.filter((option) => normalizeActivityText(option) === normalizeActivityText(item.expectedAnswer)).length !== 1)) return false;
-  return item.reviewHistory.every((entry) =>
+  return item.reviewHistory.every((entry) => !!entry && typeof entry === "object" &&
     ["again", "hard", "good", "easy"].includes(entry.rating) &&
     Number.isFinite(Date.parse(entry.reviewedAt)) &&
     Number.isFinite(entry.previousIntervalDays) && entry.previousIntervalDays >= 0 &&
