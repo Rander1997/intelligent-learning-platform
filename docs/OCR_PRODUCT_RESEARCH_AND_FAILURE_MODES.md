@@ -120,3 +120,24 @@ Known limitation:
 Next quality gate:
 - Add labelled Iraqi textbook pages with Arabic paragraphs, English examples embedded in Arabic explanations, side-by-side exercises, tables with RTL headers, and rotated/scanned pages.
 - Score column assignment, logical reading order, and header-to-cell association separately. Do not use a single overall OCR confidence score to hide layout failures.
+
+
+## 21. Repeated-gutter column ordering safeguard
+
+Research reviewed for this iteration:
+- Google's Gemini layout parser preserves document hierarchy and can identify paragraphs, tables, figures, lists and headings; its documentation explicitly notes that PDF tables spanning pages may be split. This demonstrates why OCR token order alone is not document structure: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk
+- Public issue reports in MarkItDown and PDF parsing libraries describe Arabic RTL text being emitted in visual rather than logical order, including table header/value reassociation risks. These are concrete bug reports, not representative benchmarks: https://github.com/microsoft/markitdown/issues/2336 and https://github.com/jsvine/pdfplumber/issues/794
+- A Tesseract issue reports inconsistent Arabic word ordering, particularly around numerals, reinforcing that engine confidence alone cannot validate sequence: https://github.com/tesseract-ocr/tesseract/issues/4544
+
+Implemented safeguard:
+- The structure analyzer now records unusually wide horizontal gaps between same-baseline text segments.
+- A gutter is treated as a column boundary only when it recurs across at least two distinct baselines; one-off gaps are not sufficient evidence.
+- Lines are assigned a logical column index and emitted column-major: left-to-right for majority-LTR pages and right-to-left for majority-RTL pages.
+- Region grouping now breaks at column transitions, allowing adjacent lines within a column to remain together instead of interleaving both columns row by row.
+- Regression cases cover two-column English and Arabic examples and assert the expected first column and column-major order.
+
+Limitations and safeguards:
+- This is a deterministic geometric heuristic, not a general layout model. Irregular columns, sidebars, spanning headings, tables, marginal notes, mixed-direction columns and pages with sparse text can still defeat it.
+- A two-baseline recurrence is a conservative minimum, not a calibrated confidence threshold. The output remains provisional and should be checked against the rendered page.
+- No table cells, row/column headers, merged cells, footnotes, equations or semantic relationships are inferred by this change.
+- The tests are committed as regression coverage but have not been executed in a local checkout in this environment. Do not treat them as passing until run.
