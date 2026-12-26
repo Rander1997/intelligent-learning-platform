@@ -317,7 +317,11 @@ export function assembleAssessmentFromBlueprint(
   });
   if (!blueprint || !Number.isInteger(blueprint.questionCount) || blueprint.questionCount < 1 ||
       blueprint.questionCount > 200 || !isText(blueprint.id) || !isText(blueprint.seed) ||
-      !isRecord(blueprint.context) || !Array.isArray(blueprint.allowedInteractions ?? []) ||
+      !isRecord(blueprint.context) || !isText(blueprint.context.subjectId) ||
+      !isText(blueprint.context.curriculumId) || !isText(blueprint.context.textbookEditionId) ||
+      !isText(blueprint.context.gradeId) || !Array.isArray(blueprint.allowedInteractions ?? []) ||
+      (blueprint.difficultyTargets !== undefined && !isRecord(blueprint.difficultyTargets)) ||
+      (blueprint.excludedQuestionIds !== undefined && (!Array.isArray(blueprint.excludedQuestionIds) || !blueprint.excludedQuestionIds.every(isText))) ||
       !isRecord(blueprint.objectiveTargets) || !Object.keys(blueprint.objectiveTargets).length) {
     return empty("مواصفات الاختبار غير مكتملة أو تتجاوز الحد المسموح.");
   }
