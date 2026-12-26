@@ -109,3 +109,17 @@ test("does not turn an ordinary V-shaped mark into an arrow", () => {
   ]);
   assert.notEqual(result?.shape, "arrow");
 });
+
+test("recognizes an arrow when the learner draws the arrowhead before the shaft", () => {
+  const result = recognition.recognizeGeometry([
+    { x: 90, y: 50 },
+    { x: 72, y: 30 },
+    { x: 90, y: 50 },
+    { x: 72, y: 70 },
+    { x: 10, y: 50 },
+  ]);
+  assert.equal(result?.shape, "arrow");
+  assert.equal(result?.controlPoints?.length, 4);
+  const path = recognition.editableShapePath("arrow", result.controlPoints);
+  assert.match(path, /M 0 50 L 100 50/);
+});
