@@ -228,6 +228,52 @@ export function formatPolygonMeasure(value: number): string {
 }
 
 
+export type PolygonTriangle = [number, number, number];
+
+/** Ear-clipping triangulation for a validated simple polygon; indices refer to the original point array. */
+export function triangulatePolygon(points: PolygonPoint[], aspectRatio = 1): PolygonTriangle[] | null {
+  if (validatePolygon(points) || !Number.isFinite(aspectRatio) || aspectRatio <= 0) return null;
+  const vertices = points.map((point) => ({ x: point.x * aspectRatio, y: point.y }));
+  const remaining = points.map((_, index) => index);
+  const signedArea = vertices.reduce((sum, point, index) => {
+    const next = vertices[(index + 1) % vertices.length];
+    return sum + point.x * next.y - next.x * point.y;
+  }, 0);
+  const orientation = signedArea > 0 ? 1 : -1;
+  const cross = (a: PolygonPoint, b: PolygonPoint, c: PolygonPoint) =>
+    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const insideTriangle = (p: PolygonPoint, a: PolygonPoint, b: PolygonPoint, c: PolygonPoint) => {
+    const first = cross(a, b, p) * orientation;
+    const second = cross(b, c, p) * orientation;
+    const third = cross(c, a, p) * orientation;
+    return first >= -1e-7 && second >= -1e-7 && third >= -1e-7;
+  };
+  const triangles: PolygonTriangle[] = [];
+  let guard = points.length * points.length;
+  while (remaining.length > 3 && guard > 0) {
+    guard -= 1;
+    let clipped = false;
+    for (let cursor = 0; cursor < remaining.length; cursor += 1) {
+      const previous = remaining[(cursor - 1 + remaining.length) % remaining.length];
+      const current = remaining[cursor];
+      const next = remaining[(cursor + 1) % remaining.length];
+      const a = vertices[previous], b = vertices[current], c = vertices[next];
+      if (cross(a, b, c) * orientation <= 1e-7) continue;
+      const containsVertex = remaining.some((candidate) =>
+        candidate !== previous && candidate !== current && candidate !== next &&
+        insideTriangle(vertices[candidate], a, b, c));
+      if (containsVertex) continue;
+      triangles.push([previous, current, next]);
+      remaining.splice(cursor, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) return null;
+  }
+  if (remaining.length === 3) triangles.push([remaining[0], remaining[1], remaining[2]]);
+  return triangles.length === points.length - 2 ? triangles : null;
+}
+
 export type PolygonAnalysis = {
   classification: string;
   sidePattern: string;
@@ -337,27 +383,28 @@ export function analyzePolygon(
     steps.push(`المساحة من الإحداثيات = ${formatPolygonMeasure(area)} ${areaUnit} (للمقارنة مع قانون هيرون).`);
   } else {
     steps.push(`الخطوة ٧: المساحة المحسوبة هندسياً = ${formatPolygonMeasure(area)} ${areaUnit}.`);
-    if (points.length === 4) {
-      const turns = renderedPoints.map((point, index) => {
-        const next = renderedPoints[(index + 1) % 4];
-        const after = renderedPoints[(index + 2) % 4];
-        return (next.x - point.x) * (after.y - next.y) - (next.y - point.y) * (after.x - next.x);
+    const triangles = triangulatePolygon(points, aspectRatio);
+    if (triangles) {
+      const heron = (a: number, b: number, c: number) => {
+        const half = (a + b + c) / 2;
+        return Math.sqrt(Math.max(0, half * (half - a) * (half - b) * (half - c)));
+      };
+      const triangleAreas = triangles.map(([a, b, c]) => {
+        const distance = (first: PolygonPoint, second: PolygonPoint) => Math.hypot(second.x - first.x, second.y - first.y) * scale;
+        return heron(distance(renderedPoints[a], renderedPoints[b]), distance(renderedPoints[b], renderedPoints[c]), distance(renderedPoints[c], renderedPoints[a]));
       });
-      const isConvex = turns.every((turn) => turn > 1e-5) || turns.every((turn) => turn < -1e-5);
-      if (isConvex) {
-        const diagonal = Math.hypot(renderedPoints[2].x - renderedPoints[0].x, renderedPoints[2].y - renderedPoints[0].y) * scale;
-        const heron = (a: number, b: number, c: number) => {
-          const half = (a + b + c) / 2;
-          return Math.sqrt(Math.max(0, half * (half - a) * (half - b) * (half - c)));
-        };
-        const firstTriangleArea = heron(sideValues[0], sideValues[1], diagonal);
-        const secondTriangleArea = heron(diagonal, sideValues[2], sideValues[3]);
-        steps.push(`التحقق بالتقسيم: القطر الأول = ${formatPolygonMeasure(diagonal)} ${unit}.`);
-        steps.push(`مساحة المثلث الأول = ${formatPolygonMeasure(firstTriangleArea)} ${areaUnit}، ومساحة الثاني = ${formatPolygonMeasure(secondTriangleArea)} ${areaUnit}.`);
-        steps.push(`مساحة الرباعي = مجموع مساحتي المثلثين = ${formatPolygonMeasure(firstTriangleArea + secondTriangleArea)} ${areaUnit}.`);
-      } else {
-        steps.push("الشكل الرباعي مقعّر؛ نستخدم صيغة المساحة بالإحداثيات لتجنب اختيار قطر يقع خارج الشكل.");
-      }
+      const decomposedArea = triangleAreas.reduce((sum, value) => sum + value, 0);
+      steps.push(`تقسيم المضلع: يمكن تقسيمه إلى ${triangles.length} مثلثات دون تداخل.`);
+      triangleAreas.forEach((triangleArea, index) => {
+        const [a, b, c] = triangles[index];
+        steps.push(`المثلث ${index + 1} (الرؤوس ${a + 1}، ${b + 1}، ${c + 1}): المساحة بقانون هيرون = ${formatPolygonMeasure(triangleArea)} ${areaUnit}.`);
+      });
+      steps.push(`مجموع مساحات المثلثات = ${formatPolygonMeasure(decomposedArea)} ${areaUnit}.`);
+      steps.push(Math.abs(decomposedArea - area) <= Math.max(area * 0.025, 0.001)
+        ? "التحقق: مجموع المثلثات متوافق مع مساحة المضلع."
+        : "تعذر التحقق من التقسيم بدقة كافية؛ اعتمد مساحة الإحداثيات مؤقتاً وراجع الرسم.");
+    } else {
+      steps.push("تعذر تقسيم المضلع إلى مثلثات موثوقة؛ اعتمد مساحة الإحداثيات بعد التحقق من الرؤوس.");
     }
   }
   return { classification, sidePattern, anglePattern, steps, perimeter, area, angles, sideLengths: sideValues };
