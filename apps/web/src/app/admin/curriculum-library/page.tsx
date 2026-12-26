@@ -119,6 +119,8 @@ export default function CurriculumLibraryPage() {
     const endRaw=start!==undefined?window.prompt("آخر صفحة PDF للدرس (اختياري):",String(start)):null;
     const end=endRaw?.trim()?Number(endRaw):start;
     if(end!==undefined&&(!Number.isInteger(end)||end<1||(start!==undefined&&end<start))){setStatus("نطاق صفحات المصدر غير صالح.");return;}
+    const sourcePdf=pdfs.find(item=>item.id===book.sourceDocumentId);
+    if(end!==undefined&&sourcePdf&&end>sourcePdf.pageCount){setStatus(`الصفحة ${end} تتجاوز عدد صفحات ملف PDF المرتبط (${sourcePdf.pageCount}).`);return;}
     const item:RegistryLesson=createRegistryItem({title:title.trim(),order:unit.lessons.length+1,sourceStartPage:start,sourceEndPage:end,reviewStatus:"pending"});
     const next={...registry,systems:registry.systems.map(s=>s.id!==system.id?s:{...s,grades:s.grades.map(g=>g.id!==grade.id?g:{...g,subjects:g.subjects.map(sub=>sub.id!==subject.id?sub:{...sub,books:sub.books.map(b=>b.id!==book.id?b:{...b,units:b.units.map(u=>u.id===unit.id?{...u,lessons:[...u.lessons,item]}:u)})})})})};
     commit(next,"أُضيف الدرس مع مرجع صفحاته.");setLessonId(item.id);
