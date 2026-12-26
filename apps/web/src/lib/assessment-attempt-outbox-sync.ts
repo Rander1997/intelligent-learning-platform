@@ -72,6 +72,13 @@ export async function flushAssessmentAttemptOutbox(input: {
         stoppedAtCommandId: entry.commandId };
     }
     if (receipt.outcome === "conflict" || receipt.outcome === "rejected") {
+      if (typeof receipt.reason !== "string" || !receipt.reason.trim()) {
+        await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
+          "Server conflict receipt did not include a valid reason.");
+        const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
+        return { status: "invalid-receipt", acknowledged, remaining: state.entries.length,
+          stoppedAtCommandId: entry.commandId };
+      }
       await input.outbox.markConflict(input.accountScope, input.attemptId, entry.commandId, receipt.reason);
       const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
       return { status: "blocked", acknowledged, remaining: state.entries.length,
