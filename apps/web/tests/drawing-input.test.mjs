@@ -62,3 +62,30 @@ test("live segment renderer draws a visible tap", () => {
   input.drawLiveStrokeSamples(context, null, [{ x: 7, y: 9 }]);
   assert.deepEqual(calls, ["begin", "move", "arc", "fill"]);
 });
+
+test("eraser preview composites committed ink then cuts the full active path", () => {
+  const calls = [];
+  const context = {
+    clearRect: (...args) => calls.push(["clear", ...args]),
+    drawImage: (...args) => calls.push(["image", ...args]),
+    save: () => calls.push(["save"]),
+    restore: () => calls.push(["restore"]),
+    beginPath: () => calls.push(["begin"]),
+    moveTo: (...args) => calls.push(["move", ...args]),
+    lineTo: (...args) => calls.push(["line", ...args]),
+    stroke: () => calls.push(["stroke"]),
+    arc: (...args) => calls.push(["arc", ...args]),
+    setLineDash: (...args) => calls.push(["dash", ...args]),
+    globalCompositeOperation: "source-over",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    lineJoin: "miter",
+  };
+  const base = { width: 400, height: 300 };
+  input.drawEraserPreview(context, base, [{ x: 2, y: 3 }, { x: 8, y: 9 }], 22, 200, 150);
+  assert.deepEqual(calls.slice(0, 2), [["clear", 0, 0, 200, 150], ["image", base, 0, 0, 200, 150]]);
+  assert.equal(context.globalCompositeOperation, "source-over");
+  assert.ok(calls.some((call) => call[0] === "line" && call[1] === 8 && call[2] === 9));
+  assert.ok(calls.some((call) => call[0] === "dash" && call[1][0] === 3));
+});
