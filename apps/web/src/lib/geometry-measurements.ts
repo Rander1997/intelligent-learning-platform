@@ -165,3 +165,27 @@ export function measurePolygonGeometry(points: PolygonPoint[], aspectRatio = 1):
   else { centroidX = transformed.reduce((sum, point) => sum + point.x, 0) / points.length; centroidY = transformed.reduce((sum, point) => sum + point.y, 0) / points.length; }
   return { sides, perimeter: sides.reduce((sum, side) => sum + side.length, 0), area, areaLabelX: centroidX / aspectRatio, areaLabelY: centroidY };
 }
+
+
+export type PolygonMeasurementUnit = "mm" | "cm" | "m";
+
+export type PolygonCalibration = {
+  scale: number;
+  unit: PolygonMeasurementUnit;
+  referenceValue: number;
+};
+
+/** Parses a teacher-entered known side length, e.g. "5 cm" or "120mm". */
+export function parsePolygonCalibration(input: string, referenceLength: number): PolygonCalibration | null {
+  const match = input.trim().match(/^(\\d+(?:[.,]\\d+)?)\\s*(mm|cm|m)$/i);
+  if (!match || !Number.isFinite(referenceLength) || referenceLength <= 0) return null;
+  const referenceValue = Number(match[1].replace(",", "."));
+  const unit = match[2].toLowerCase() as PolygonMeasurementUnit;
+  if (!Number.isFinite(referenceValue) || referenceValue <= 0) return null;
+  return { scale: referenceValue / referenceLength, unit, referenceValue };
+}
+
+/** Compact, locale-independent numeric label for SVG measurement overlays. */
+export function formatPolygonMeasure(value: number): string {
+  return Number(value.toFixed(2)).toString();
+}
