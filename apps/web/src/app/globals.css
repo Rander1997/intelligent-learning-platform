@@ -533,3 +533,22 @@ a{color:inherit}
   .notebook-folder-select{max-width:135px}
   .notebook-folder-select select{max-width:90px}
 }
+
+
+/* Nested folders and durable study shortcuts. */
+.folder-filter-row{align-items:center}
+.folder-filter-row>.folder-filter{transition:background .16s ease,border-color .16s ease}
+.folder-inline-actions{flex:none}
+.folder-inline-actions button{width:22px;height:24px}
+.favorite-action{display:inline-flex;align-items:center;gap:5px}
+.favorite-action.active,.page-bookmark-button.active{border-color:#e8d9a4;background:#fff9e8;color:#9b7625}
+.page-bookmark-button.active svg{fill:#f4d77a}
+.page-bookmark-button{display:inline-flex;align-items:center;justify-content:center}
+.page-thumbnail strong{display:flex;align-items:center;gap:4px}
+.page-thumbnail strong svg{flex:none;color:#b58a2f}
+.page-thumbnail .page-thumbnail-preview{position:relative}
+@media(max-width:760px){
+  .folder-filter-row{flex:none;max-width:220px}
+  .folder-filter-row>.folder-filter{min-width:100px}
+  .folder-filter-row .folder-inline-actions{display:flex}
+}
