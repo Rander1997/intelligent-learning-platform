@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const assessment = await loadTypeScriptModule(new URL("../src/lib/assessment-feedback.ts", import.meta.url));
+const factory = await loadTypeScriptModule(new URL("../src/lib/lesson-factory.ts", import.meta.url));
+const lessonValidation = await loadTypeScriptModule(new URL("../src/lib/lesson-validation.ts", import.meta.url));
 
 function feedback(overrides = {}) {
   return {
@@ -86,6 +88,26 @@ test("duplicate criteria and unassessed criteria are flagged", () => {
 });
 
 test("choice exercises cannot pass approval without a matching answer key", () => {
-  const lessonValidation = await loadTypeScriptModule(new URL("../src/lib/lesson-validation.ts", import.meta.url));
-  assert.equal(typeof lessonValidation.inspectLessonQuality, "function");
+  const source = {
+    schemaVersion: "textbook-extraction/1.0",
+    reviewStatus: "reviewed",
+    source: { title: "Science Student Book", subject: "Science", grade: "Grade 7", bookRole: "student", edition: "2026" },
+    extraction: { pages: [{ pageNumber: 12, text: "Photosynthesis is the process by which green plants make food.", extractionMethod: "native" }] },
+  };
+  const draft = factory.buildLessonDraft(source);
+  const lesson = factory.convertGeneratedDraftToUniversalLesson(draft, {
+    subjectId: "science",
+    language: "en",
+    learningObjectives: ["Explain photosynthesis."],
+  });
+  lesson.blocks.push({
+    id: "choice-1",
+    type: "exercise",
+    prompt: "Which option is correct?",
+    responseType: "choice",
+    choices: ["A", "B"],
+    citations: lesson.blocks[0].citations,
+  });
+  const blockers = lessonValidation.getLessonApprovalBlockers(lesson);
+  assert.ok(blockers.some((issue) => issue.code === "unanswered-exercise"));
 });
