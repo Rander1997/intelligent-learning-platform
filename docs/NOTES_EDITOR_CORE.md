@@ -109,3 +109,9 @@ A duplicated recognized shape receives two independent stable identifiers: one f
 - Shape conversion now derives its editable bounds and fallback endpoints from the same finite coordinate samples accepted by the recognizer. A malformed pointer sample can no longer turn otherwise valid shape geometry into non-finite coordinates.
 - The retained source-ink payload remains an exact copy of the original stroke, including samples excluded from geometric fitting, so restoration does not silently rewrite the learner's original input.
 - Regression coverage verifies finite editable control points and exact source-payload retention when interrupted or malformed samples are present.
+
+### Shape conversion metadata guards
+
+- Recognized control points are accepted only as a complete finite set; partial or malformed geometry falls back to safe endpoints rather than leaking invalid coordinates into the editor.
+- Recognition confidence thresholds are bounded to the supported range, and non-finite thresholds revert to the conservative default so malformed settings cannot bypass the automatic-conversion gate.
+- Stroke width and confidence metadata are normalized before the shape is persisted.
