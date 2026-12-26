@@ -97,3 +97,10 @@ test("touch policy can reject finger contacts without blocking pen or mouse", ()
   assert.equal(input.shouldAcceptDrawingPointer("mouse", true), true);
   assert.equal(input.shouldAcceptDrawingPointer("touch", false), true);
 });
+
+
+test("only the initiating pointer can continue, cancel, or finish a drawing gesture", () => {
+  assert.equal(input.isActiveDrawingPointer(7, 7), true);
+  assert.equal(input.isActiveDrawingPointer(7, 8), false);
+  assert.equal(input.isActiveDrawingPointer(null, 7), false);
+});
