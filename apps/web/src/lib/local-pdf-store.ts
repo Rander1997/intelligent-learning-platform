@@ -1,9 +1,14 @@
+import { validatePdfLearningGraph } from "./pdf-learning-graph";
+import type { PdfLearningGraph } from "./pdf-learning-graph";
+
 export type LocalPdfDocument = { id: string; name: string; size: number; pageCount: number; updatedAt: string; linkedNotebookId?: string };
+type StoredPdfLearningGraph = { documentId: string; graph: PdfLearningGraph; updatedAt: string };
 type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
 const STORE_NAME = "documents";
 const PAGE_SNAPSHOT_STORE = "page-snapshots";
 const OCR_PAGE_STORE = "ocr-pages";
+const LEARNING_GRAPH_STORE = "learning-graphs";
 export function isValidPdfDocument(document: unknown): document is StoredPdf {
   if (!document || typeof document !== "object") return false;
   const candidate = document as Partial<StoredPdf>;
@@ -23,7 +28,7 @@ function storageError(error: unknown, fallback: string): Error {
 }
 function openPdfDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 4);
+    const request = indexedDB.open(DB_NAME, 5);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
@@ -36,6 +41,9 @@ function openPdfDatabase(): Promise<IDBDatabase> {
         const ocrPages = db.createObjectStore(OCR_PAGE_STORE, { keyPath: "id" });
         ocrPages.createIndex("documentId", "documentId", { unique: false });
       }
+      if (!db.objectStoreNames.contains(LEARNING_GRAPH_STORE)) {
+        db.createObjectStore(LEARNING_GRAPH_STORE, { keyPath: "documentId" });
+      }
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -46,6 +54,75 @@ function openPdfDatabase(): Promise<IDBDatabase> {
     request.onblocked = () => reject(new Error("تحديث مخزن الملفات متوقف لأن تبويباً آخر ما زال يستخدم إصداراً قديماً. أغلق التبويبات الأخرى ثم أعد المحاولة."));
   });
 }
+
+function isValidStoredPdfLearningGraph(stored: StoredPdfLearningGraph, documentId: string, pageCount: number): boolean {
+  if (!stored || typeof stored !== "object" || stored.documentId !== documentId ||
+      typeof stored.updatedAt !== "string" || !Number.isFinite(Date.parse(stored.updatedAt)) ||
+      !stored.graph || stored.graph.documentId !== documentId || stored.graph.scope !== "personal-pdf" ||
+      validatePdfLearningGraph(stored.graph).length > 0) return false;
+  return [...stored.graph.nodes, ...stored.graph.edges].every((item) =>
+    item.documentId === documentId && item.evidence.pageNumber <= pageCount);
+}
+
+/** Save a proposed or reviewed knowledge graph only inside its owning personal PDF. */
+export async function savePdfLearningGraph(graph: PdfLearningGraph): Promise<void> {
+  if (!graph || validatePdfLearningGraph(graph).length > 0) {
+    throw new Error("خريطة المعرفة غير صالحة؛ لم يتم حفظ أي علاقة تعليمية.");
+  }
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, LEARNING_GRAPH_STORE], "readwrite");
+    const request = tx.objectStore(STORE_NAME).get(graph.documentId);
+    let abortReason: Error | null = null;
+    request.onsuccess = () => {
+      const document = request.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document)) {
+        abortReason = new Error("ملف PDF الأصلي غير موجود أو تالف؛ لا يمكن حفظ خريطة معرفة منفصلة عنه.");
+        tx.abort(); return;
+      }
+      if (![...graph.nodes, ...graph.edges].every((item) => item.evidence.pageNumber <= document.pageCount)) {
+        abortReason = new Error("تحتوي خريطة المعرفة على مرجع لصفحة خارج نطاق الكتاب؛ لم يتم حفظها.");
+        tx.abort(); return;
+      }
+      tx.objectStore(LEARNING_GRAPH_STORE).put({
+        documentId: graph.documentId, graph, updatedAt: new Date().toISOString(),
+      } satisfies StoredPdfLearningGraph);
+    };
+    request.onerror = () => { abortReason = new Error("تعذرت قراءة ملف PDF قبل حفظ خريطة المعرفة."); tx.abort(); };
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ خريطة المعرفة التعليمية.")); };
+    tx.onabort = () => { db.close(); reject(abortReason ?? storageError(tx.error, "أُلغيت عملية حفظ خريطة المعرفة.")); };
+  });
+}
+
+/** Read a graph only while its original personal PDF exists and provenance remains in range. */
+export async function readPdfLearningGraph(documentId: string): Promise<PdfLearningGraph | null> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, LEARNING_GRAPH_STORE], "readonly");
+    const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
+    const graphRequest = tx.objectStore(LEARNING_GRAPH_STORE).get(documentId);
+    let result: PdfLearningGraph | null = null;
+    let failure: Error | null = null;
+    graphRequest.onsuccess = () => {
+      const stored = graphRequest.result as StoredPdfLearningGraph | undefined;
+      if (!stored) return;
+      const document = documentRequest.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document) ||
+          !isValidStoredPdfLearningGraph(stored, documentId, document.pageCount)) {
+        failure = new Error("خريطة المعرفة لا تطابق ملف PDF الأصلي أو تحتوي على بيانات تالفة؛ لم يتم عرضها.");
+        return;
+      }
+      result = stored.graph;
+    };
+    graphRequest.onerror = () => { failure = new Error("تعذرت قراءة خريطة المعرفة التعليمية."); };
+    documentRequest.onerror = () => { failure = new Error("تعذرت قراءة ملف PDF المرتبط بخريطة المعرفة."); };
+    tx.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
+    tx.onerror = () => { db.close(); reject(failure ?? tx.error ?? new Error("حدث خطأ أثناء قراءة خريطة المعرفة.")); };
+    tx.onabort = () => { db.close(); reject(failure ?? tx.error ?? new Error("أُلغيت قراءة خريطة المعرفة.")); };
+  });
+}
+
 export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
@@ -144,8 +221,9 @@ export async function deleteLocalPdf(id: string): Promise<void> {
   return new Promise((resolve, reject) => {
     // Remove the document and its page ink in one transaction so a deleted
     // source cannot leave orphaned annotations or partially deleted pages.
-    const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE], "readwrite");
+    const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE], "readwrite");
     transaction.objectStore(STORE_NAME).delete(id);
+    transaction.objectStore(LEARNING_GRAPH_STORE).delete(id);
     const ocrCursorRequest = transaction.objectStore(OCR_PAGE_STORE).index("documentId").openCursor(IDBKeyRange.only(id));
     ocrCursorRequest.onsuccess = () => { const cursor = ocrCursorRequest.result; if (cursor) { cursor.delete(); cursor.continue(); } };
     const cursorRequest = transaction.objectStore(INK_STORE).openCursor();
