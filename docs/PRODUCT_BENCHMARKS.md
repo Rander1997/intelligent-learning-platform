@@ -189,3 +189,26 @@ References:
 - A textbook cannot be used in a published lesson unless its rights status is explicitly approved.
 - The registry remains local-only; this is data-integrity hardening, not a claim of central storage, server authorization, or guaranteed backup.
 - Pencil latency remains a measured release gate, not a feature checkbox. The current browser implementation must not be described as equivalent to native PencilKit or as hardware-validated.
+
+
+## Additional user-signal review — December 2026
+
+Recent public reports add recurring failure modes to the existing benchmark:
+
+- Goodnotes users describe strokes disappearing or glitching, sync/export failures, high battery use, and entire recent work being lost after cross-device use.
+- Notability users describe notes disappearing during reload/download, cloud-only access delays, missing pages after crashes, and support flows that fail to resolve recovery.
+- These are anecdotal reports and should guide failure-mode testing, not be presented as prevalence estimates.
+
+New Rander safeguards derived from these reports:
+
+1. Never replace the last known-good local workspace unless a previous snapshot can first be preserved.
+2. Reject malformed saves before serialization; do not silently sanitize the outgoing user-authored snapshot.
+3. Make local-save, backup, and future sync distinct states in both code and UI.
+4. Add tests for quota errors, interrupted saves, malformed nested drawing data, and restore/export integrity before claiming production-grade durability.
+
+Additional public evidence:
+- https://www.reddit.com/r/GoodNotes/comments/1x0glwd/this_is_the_worst_note_app_i_have_ever_used_in_my/
+- https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/this_app_has_become_unusable/
+- https://appshunter.io/ios/app/notability-ai-notes-and-study/id360593530/reviews
+- https://apps.apple.com/in/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
+- https://www.reddit.com/r/notabilityapp/comments/1rctaca/all_my_notes_are_gone/
