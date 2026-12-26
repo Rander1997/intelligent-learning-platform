@@ -26,3 +26,5 @@
 - Keep correct answers and scoring keys server-side when the assessment policy requires secrecy. This snapshot is a domain model and must not be serialized wholesale into an untrusted learner response without a server-side projection.
 - Accessibility, QTI XML import/export, accommodations, autosave, resume, offline conflict resolution and the live submission/finalization path remain separate integration work.
 - Tests were authored but not executed; typecheck, lint and build were not run.
+
+- The snapshot also stores the blueprint's exact objective quotas and optional difficulty quotas. Creation and later validation recount the pinned items and reject any distribution that does not satisfy those exact targets.
