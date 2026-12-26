@@ -168,19 +168,24 @@ export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promi
     const transaction = db.transaction(INK_STORE, "readwrite");
     const store = transaction.objectStore(INK_STORE);
     const request = store.get(id);
+    let abortReason: Error | null = null;
     request.onsuccess = () => {
       const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
       // Never let a normal save silently replace a damaged record and erase
       // annotations that the caller did not load or understand.
       if (!isValidPdfPageRecord(existing)) {
+        abortReason = new Error("سجل الصفحة المحفوظ تالف؛ أُلغيت الكتابة لحماية الحبر والتعليقات الأصلية.");
         transaction.abort();
         return;
       }
       store.put({ ...existing, strokes });
     };
     transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => { db.close(); reject(transaction.error); };
-    transaction.onabort = () => { db.close(); reject(transaction.error); };
+    transaction.onerror = () => { db.close(); reject(storageError(transaction.error, "تعذر حفظ حبر الصفحة.")); };
+    transaction.onabort = () => {
+      db.close();
+      reject(abortReason ?? storageError(transaction.error, "أُلغيت معاملة حفظ حبر الصفحة؛ لم تُعتمد التغييرات."));
+    };
   });
 }
 export async function deletePdfInkForDocument(documentId: string): Promise<void> {
@@ -224,17 +229,23 @@ export async function savePdfPageAnnotations(id: string, annotations: PdfPageAnn
     const tx = db.transaction(INK_STORE, "readwrite");
     const store = tx.objectStore(INK_STORE);
     const request = store.get(id);
+    let abortReason: Error | null = null;
     request.onsuccess = () => {
       const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
       // Preserve the original record on corruption; annotation writes must not
       // turn unreadable ink into an apparently healthy, partially empty page.
       if (!isValidPdfPageRecord(existing)) {
+        abortReason = new Error("سجل الصفحة المحفوظ تالف؛ أُلغيت الكتابة لحماية الحبر والتعليقات الأصلية.");
         tx.abort();
         return;
       }
       store.put({ ...existing, annotations });
     };
     tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ تعليقات الصفحة.")); };
+    tx.onabort = () => {
+      db.close();
+      reject(abortReason ?? storageError(tx.error, "أُلغيت معاملة حفظ تعليقات الصفحة؛ لم تُعتمد التغييرات."));
+    };
   });
 }
