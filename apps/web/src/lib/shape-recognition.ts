@@ -119,7 +119,8 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   const points = simplify(sampled, Math.max(2.2, diagonal * 0.035));
   const first = points[0];
   const last = points[points.length - 1];
-  const closed = distance(first, last) <= diagonal * 0.19;
+  const rawPathLength = points.slice(1).reduce((sum, point, index) => sum + distance(points[index], point), 0);
+  const closed = distance(first, last) <= Math.max(10, diagonal * 0.12) && rawPathLength >= diagonal * 1.9;
   const minX = rawMinX;
   const maxX = rawMaxX;
   const minY = rawMinY;
@@ -212,26 +213,44 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   const openPoints = points.slice(0, -1);
   const angles = polygonCornerAngles(openPoints);
   const corners = angles.length;
+  const sideLengths = openPoints.map((point, index) => distance(point, openPoints[(index + 1) % openPoints.length]));
+  const meanSide = sideLengths.reduce((sum, value) => sum + value, 0) / Math.max(1, sideLengths.length);
+  const sideSpread = Math.sqrt(sideLengths.reduce((sum, value) => sum + (value - meanSide) ** 2, 0) / Math.max(1, sideLengths.length)) / Math.max(1, meanSide);
+  const radialFitError = (() => {
+    const rx = Math.max(1, width / 2);
+    const ry = Math.max(1, height / 2);
+    const errors = openPoints.map((point) => Math.abs(Math.hypot((point.x - centerX) / rx, (point.y - centerY) / ry) - 1));
+    return Math.sqrt(errors.reduce((sum, value) => sum + value * value, 0) / Math.max(1, errors.length));
+  })();
   let shape: RecognizedGeometry["shape"] | null = null;
   let confidence = 0.76;
   if (corners === 3) {
-    shape = "triangle";
-    confidence = 0.88;
+    const validTriangle = angles.every((angle) => angle > 0.12 && angle < Math.PI - 0.12);
+    if (validTriangle) {
+      shape = "triangle";
+      confidence = 0.88;
+    }
   } else if (corners === 4) {
     const rightAngled = angles.every((angle) => Math.abs(angle - Math.PI / 2) < 0.28);
-    if (!rightAngled) shape = "diamond";
-    else if (ratio < 1.13) shape = "square";
-    else shape = "rectangle";
-    confidence = 0.89;
-  } else if (corners === 5) {
+    const oppositeSidesMatch =
+      Math.abs(sideLengths[0] - sideLengths[2]) / Math.max(1, Math.max(sideLengths[0], sideLengths[2])) < 0.35 &&
+      Math.abs(sideLengths[1] - sideLengths[3]) / Math.max(1, Math.max(sideLengths[1], sideLengths[3])) < 0.35;
+    if (rightAngled && oppositeSidesMatch) {
+      shape = ratio < 1.13 ? "square" : "rectangle";
+      confidence = 0.89;
+    } else if (!rightAngled && sideSpread < 0.2) {
+      shape = "diamond";
+      confidence = 0.84;
+    }
+  } else if (corners === 5 && radialFitError < 0.22 && sideSpread < 0.38) {
     shape = "pentagon";
-    confidence = 0.82;
-  } else if (corners === 6) {
+    confidence = 0.84;
+  } else if (corners === 6 && radialFitError < 0.22 && sideSpread < 0.38) {
     shape = "hexagon";
-    confidence = 0.82;
-  } else if (corners >= 7) {
-    shape = ratio > 3.2 ? null : ratio < 1.13 ? "circle" : "ellipse";
-    confidence = 0.86;
+    confidence = 0.84;
+  } else if (corners >= 7 && ratio <= 3.2 && radialFitError < 0.2) {
+    shape = ratio < 1.16 ? "circle" : "ellipse";
+    confidence = clamp(0.91 - radialFitError * 0.35, 0.82, 0.91);
   }
   if (!shape) return null;
   return { shape, centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0, confidence };
