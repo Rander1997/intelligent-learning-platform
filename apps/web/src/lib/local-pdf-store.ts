@@ -7,9 +7,9 @@ export function isValidPdfDocument(document: unknown): document is StoredPdf {
   const candidate = document as Partial<StoredPdf>;
   return typeof candidate.id === "string" && candidate.id.length > 0 && candidate.id.length <= 200 &&
     typeof candidate.name === "string" && candidate.name.length > 0 && candidate.name.length <= 512 &&
-    Number.isSafeInteger(candidate.size) && Number(candidate.size) > 0 && Number(candidate.size) <= 100 * 1024 * 1024 &&
+    typeof candidate.size === "number" && Number.isSafeInteger(candidate.size) && candidate.size > 0 && candidate.size <= 100 * 1024 * 1024 &&
     candidate.data instanceof ArrayBuffer && candidate.data.byteLength === candidate.size &&
-    Number.isInteger(candidate.pageCount) && Number(candidate.pageCount) > 0 && Number(candidate.pageCount) <= 100000 &&
+    typeof candidate.pageCount === "number" && Number.isInteger(candidate.pageCount) && candidate.pageCount > 0 && candidate.pageCount <= 100000 &&
     typeof candidate.updatedAt === "string" && Number.isFinite(Date.parse(candidate.updatedAt)) &&
     (candidate.linkedNotebookId === undefined || (typeof candidate.linkedNotebookId === "string" && candidate.linkedNotebookId.length <= 200));
 }
