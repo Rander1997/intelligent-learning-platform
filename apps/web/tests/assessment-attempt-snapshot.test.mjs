@@ -21,7 +21,7 @@ function question(overrides = {}) {
 const selected = [{ question: question(), objectiveId: "objective-a" }];
 const input = {
   attemptId: "attempt-1", blueprintId: "blueprint-1", seed: "seed-1",
-  createdAt: "2026-12-26T12:00:00.000Z", context, requestedCount: 1, selected,
+  createdAt: "2026-12-26T12:00:00.000Z", context, requestedCount: 1, objectiveTargets: { "objective-a": 1 }, selected,
 };
 
 test("creates a self-contained immutable snapshot with stable identity and order", () => {
@@ -122,4 +122,18 @@ test("snapshot validator enforces objective mapping even after snapshot creation
   changed.items[0].objectiveId = "not-mapped";
   assert.ok(snapshots.inspectAssessmentAttemptSnapshot(changed)
     .some((issue) => issue.code === "objective-mismatch"));
+});
+
+test("snapshot requires exact objective quotas and optional difficulty quotas", () => {
+  assert.equal(snapshots.createAssessmentAttemptSnapshot({
+    ...input, objectiveTargets: { "objective-a": 0, "objective-b": 1 },
+  }).ok, false);
+  assert.equal(snapshots.createAssessmentAttemptSnapshot({
+    ...input, difficultyTargets: { advanced: 1 },
+  }).ok, false);
+  const result = snapshots.createAssessmentAttemptSnapshot({
+    ...input, difficultyTargets: { developing: 1 },
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(snapshots.inspectAssessmentAttemptSnapshot(result.snapshot), []);
 });
