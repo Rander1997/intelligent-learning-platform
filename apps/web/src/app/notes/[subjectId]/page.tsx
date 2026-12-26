@@ -119,7 +119,8 @@ export default function NotebookEditorPage() {
   const historyFallback = useMemo(() => createEmptyDocument(subject?.id ?? "missing", subject?.name ?? "دفتر"), [subject]);
   const restoreHistory = useCallback((snapshot: NoteDocument) => {
     setDocument(snapshot);
-    clearSelection();
+    setSelectedId(null);
+    setSelectedIds([]);
   }, []);
   const history = useEditHistory(subject?.id ?? "missing", document ?? historyFallback, restoreHistory, ready && document !== null);
   const activePage = useMemo(() => {
