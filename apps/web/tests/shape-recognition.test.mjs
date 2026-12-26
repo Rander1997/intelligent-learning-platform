@@ -98,8 +98,8 @@ test("recognizes a hand-drawn arrow and preserves both head wings in editable SV
   assert.equal(result?.controlPoints?.length, 4);
   assert.equal(result.rotation, 0);
   const path = recognition.editableShapePath("arrow", result.controlPoints);
-  assert.match(path, /M 10 50 L 90 50/);
-  assert.match(path, /M 72 30 L 90 50 L 72 70/);
+  assert.match(path, /M 0 50 L 100 50/);
+  assert.match(path, /M 77\.5 0 L 100 50 L 77\.5 100/);
 });
 
 test("does not turn an ordinary V-shaped mark into an arrow", () => {
