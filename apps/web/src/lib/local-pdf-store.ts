@@ -564,7 +564,10 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
 }
 
 /** Imports an editable backup atomically and refuses to overwrite an existing document ID. */
-export async function importLocalPdfArchive(json: string): Promise<LocalPdfDocument> {
+export async function importLocalPdfArchive(
+  json: string,
+  validatePdf?: (document: LocalPdfDocument & { data: ArrayBuffer }) => Promise<void>,
+): Promise<LocalPdfDocument> {
   if (typeof json !== "string" || json.length === 0 || json.length > 160 * 1024 * 1024) {
     throw new Error("ملف النسخة الاحتياطية فارغ أو يتجاوز الحد المدعوم (160 ميغابايت).");
   }
@@ -622,6 +625,14 @@ export async function importLocalPdfArchive(json: string): Promise<LocalPdfDocum
   if (!isValidPdfDocument(document) || data.length < 5 ||
       String.fromCharCode(...data.subarray(0, 5)) !== "%PDF-") {
     throw new Error("بيانات الكتاب أو ترويسة PDF غير سليمة؛ لم يتم استيراد النسخة.");
+  }
+  if (validatePdf) {
+    try { await validatePdf(document); }
+    catch (error) {
+      throw new Error(error instanceof Error
+        ? `تعذر التحقق من ملف PDF قبل الاستعادة: ${error.message}`
+        : "تعذر التحقق من ملف PDF قبل الاستعادة؛ لم يتم حفظ النسخة.");
+    }
   }
   const pages = archive.pages as PdfPageInk[];
   const snapshots = archive.snapshots as PdfPageSnapshot[];
