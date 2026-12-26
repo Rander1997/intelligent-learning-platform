@@ -1,0 +1,137 @@
+# Personal PDF Study Workspace
+
+**Decision date:** 26 December 2026  
+**Status:** Binding product requirement
+
+## 1. Two independent content domains
+
+### Official curriculum catalogue — platform-owner managed
+- Only the platform owner and explicitly authorized editorial administrators can create, upload, classify, edit, approve, publish, archive or replace official curriculum records and textbook sources.
+- Students can browse and study published curriculum content. They cannot add or alter official curricula, textbooks, units or lessons.
+- Official content is organized by country/curriculum, academic year, grade, subject, book role/edition, unit and lesson. Student Book and Activity Book remain distinct linked sources.
+- Official textbooks are source material for structured lessons and the future virtual teacher, not the student's personal annotation canvas.
+- Student uploads must never enter the official catalogue automatically.
+
+### Personal PDF workspace — student managed
+- Students can upload personal PDF files into a private library.
+- They can read, navigate, zoom, search where supported, write, draw, highlight, erase, add typed text and comments, create shapes and arrows, select/lasso and transform objects, manage pages, undo/redo, autosave, recover work and export annotated copies.
+- Page operations include insertion, reordering, rotation, deletion, duplication and bookmarks.
+- The original PDF remains immutable. Edits are stored as versioned, non-destructive annotation overlays.
+- Personal documents, annotations and AI-derived materials remain private by default.
+- Students can rename, organize, replace, export and delete their own files under clear recovery and retention rules.
+
+## 2. AI study engine for personal PDFs
+
+The AI can analyze the whole document, a selected page, a selected page region, a text selection or a student-selected range. The student can request:
+- Explain this page in simple language, step by step.
+- Explain a selected paragraph, diagram, table, equation or concept.
+- Summarize one page, a range, a chapter or the whole document.
+- Extract key ideas, definitions, terms, formulas, dates and relationships.
+- Generate multiple-choice, true/false, short-answer, fill-in-the-blank and structured questions.
+- Build flashcards, revision sheets, glossaries, concept maps and practice tests.
+- Give hints, explain why an answer is wrong and generate a similar practice question.
+- Compare sections or connect concepts across multiple PDFs owned by the same student, only when explicitly selected.
+
+### Source-grounding contract
+Every document-specific explanation, summary claim and generated answer must carry provenance to the source page and, when available, a text span or page region. The student can jump directly to the cited location.
+
+If extraction is uncertain, the system must say so, show the affected page and request a clearer scan or confirmation. It must not invent missing text, formulas, labels, diagram details or page references. Clearly distinguish:
+1. What the PDF explicitly says.
+2. A simplified explanation derived from it.
+3. Supplementary background knowledge not stated in the PDF.
+
+Questions must be answerable from the selected source scope unless the student explicitly asks for outside knowledge. Generated quizzes retain source evidence and a short answer rationale; do not reveal answers before the student attempts the question.
+
+## 3. Robust document-understanding pipeline
+
+1. Validate file signature, size, page count, encryption state and resource limits; scan uploads before processing.
+2. Store the original privately and immutably, with checksum, owner, access policy and version.
+3. Render pages into safe, device-appropriate derivatives without modifying the original.
+4. Extract embedded text and layout; detect scanned/image-only pages and route them through OCR.
+5. Preserve page coordinates, reading order, text spans, tables, figures, captions and region references.
+6. Detect language and script per page/region; support Arabic RTL, English LTR and mixed-language pages.
+7. Use specialized extraction/verification for mathematics, chemistry notation, tables, charts and diagrams. Keep the page image available as visual evidence.
+8. Assign confidence at page and region level; flag skew, blur, low resolution, missing pages, OCR disagreement and uncertain symbols.
+9. Build a permission-scoped search index and document structure.
+10. Generate requested study artifacts asynchronously, validate them against retrieved evidence, and store source references and model/prompt version.
+11. Allow students to report incorrect extraction or answers; preserve original evidence and create reviewable corrections.
+
+## 4. Annotation and editing reliability
+
+- Use non-destructive overlays with stable document-version and page-coordinate references.
+- Preserve original stroke points and pressure/timing where available; smoothing must not destroy source strokes.
+- Autosave with visible state, debouncing, retry, conflict detection and recovery from interrupted sessions.
+- Undo/redo must cover all object and page operations, not just pen strokes.
+- Support stylus, touch and mouse; prevent accidental page movement while drawing and provide palm rejection where platform APIs permit.
+- Use virtualization/lazy rendering for large PDFs without losing annotations when pages unload.
+- Provide keyboard and screen-reader alternatives; never communicate tool state by color alone.
+- Export a flattened annotated PDF and, where feasible, a portable editable project/sidecar. Explain which elements remain editable after export.
+
+## 5. Failure modes and mitigations
+
+| Failure mode | Required mitigation |
+|---|---|
+| Scanned PDF appears blank to text extraction | Per-page image detection, OCR fallback, visible OCR status and rescan guidance |
+| Arabic or mixed RTL/LTR text is scrambled | Script-aware layout reconstruction and page-image verification |
+| Math signs, exponents or chemical subscripts are misread | Preserve visual crop, confidence scoring, domain-aware parsing and explicit uncertainty |
+| AI invents answers not supported by the file | Retrieval restricted to selected document scope, evidence validation and citations |
+| Summary misses an exception or footnote | Coverage checks against headings, tables, captions and page regions |
+| Generated questions have ambiguous or wrong answers | Answer-key validation, source rationale, ambiguity rejection and student feedback |
+| Annotations disappear after refresh or network loss | Durable local draft, sync queue, visible save state, retry and recovery |
+| Undo reverses only part of an action | Transactional command history with atomic undo/redo |
+| Large files freeze mobile devices | Page virtualization, thumbnails, background processing and resource limits |
+| Student file leaks into public curriculum | Separate ownership/storage boundaries, authorization checks and negative access tests |
+| File is malicious, malformed or oversized | Signature validation, malware scanning, sandboxed parsing and quotas |
+| AI output becomes stale after PDF replacement | Immutable document versions; derived artifacts bind to exact version and become stale when replaced |
+
+## 6. Privacy, ownership and lifecycle
+
+- Personal PDFs, annotations, chat history and AI-generated study artifacts are private to the owner by default.
+- Authorization is enforced server-side for every upload, page, annotation, export, search result and AI job—not only hidden in the UI.
+- Use short-lived signed URLs, encryption in transit and at rest, least-privilege workers, audit events for sensitive access, and clear retention/deletion controls.
+- Never use private student files to train models by default. Any future optional data use requires separate informed consent and policy review.
+- Deletion must define what happens to annotations, extracted text, embeddings, generated questions and backups; provide clear confirmation and retention disclosure.
+- Do not log raw PDF content or student prompts by default.
+
+## 7. Architecture boundaries
+
+Recommended modules:
+- official-curriculum: owner/editor-only writes; published read access for students.
+- personal-documents: student-owned PDF metadata, versions and private storage.
+- document-processing: isolated extraction, OCR, rendering and quality-assessment workers.
+- document-understanding: page structure, region provenance and permission-scoped retrieval.
+- study-generation: summaries, explanations, questions, flashcards and answer validation.
+- pdf-annotations: versioned overlay objects, page operations and history.
+- document-access: centralized ownership and role checks.
+
+Conceptual endpoints (not implemented by this document):
+- POST /v1/me/documents
+- GET /v1/me/documents
+- GET /v1/me/documents/{documentId}/pages/{pageNumber}
+- POST /v1/me/documents/{documentId}/processing-jobs
+- POST /v1/me/documents/{documentId}/study-jobs
+- GET /v1/me/study-jobs/{jobId}
+- PUT /v1/me/documents/{documentId}/pages/{pageId}/annotations
+- POST /v1/me/documents/{documentId}/exports
+- POST /v1/admin/curricula (admin authorization only)
+
+These are design contracts, not claims that endpoints or services currently exist.
+
+## 8. Delivery sequence and acceptance gates
+
+1. Identity, role enforcement and private document storage.
+2. Reliable PDF upload, validation, rendering and page navigation.
+3. Non-destructive annotation overlays, autosave, undo/redo and export.
+4. Text extraction, OCR, Arabic/English layout handling and confidence review.
+5. Grounded page-level explanations and summaries with clickable citations.
+6. Quiz generation with answer validation, source rationale and attempt feedback.
+7. Flashcards, revision plans, multi-document study and advanced subject-specific parsing.
+
+A phase is complete only when tested on native-text and scanned PDFs, Arabic RTL and mixed-language pages, tables, diagrams and formulas, large documents, interrupted connections, mobile touch/stylus, privacy boundaries and document-version changes. Measure extraction accuracy, citation correctness, unsupported-claim rate, save/recovery success, annotation latency, processing time and cost per page. Do not present mock or local-only behavior as production functionality.
+
+## 9. Competitive product lessons
+
+- NotebookLM demonstrates source-grounded study guides, quizzes and explanations; Rander should add explicit page/region navigation, private document ownership and robust editing.
+- Adobe Acrobat AI demonstrates citations back to exact document locations; Rander should make verification a mandatory part of document-specific AI answers.
+- Goodnotes demonstrates fluid annotation and asking AI about selected canvas content; Rander should combine this with durable versioned overlays, Arabic-first document understanding and stronger recovery.
+- Do not optimize for one impressive AI response. Optimize for repeatable correctness, visible uncertainty, source coverage, low-friction editing and recovery from failure.
