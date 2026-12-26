@@ -274,3 +274,22 @@ test("includes OCR records in portable version 2 backup and restores them atomic
   await pdfStore.importLocalPdfArchive(archiveText);
   assert.equal((await pdfStore.readPdfOcrPage(id, 1, bytes.length, 1)).text, "درس محفوظ");
 });
+
+
+test("continues to import legacy version 1 backups without OCR records", async () => {
+  const id = "legacy-v1-backup";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({ id, name: "legacy.pdf", size: bytes.length, pageCount: 1, updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer });
+  const exported = JSON.parse(await (await pdfStore.exportLocalPdfArchive(id)).text());
+  const legacy = { ...exported, version: 1 };
+  delete legacy.ocrPages;
+  delete legacy.checksum;
+  const payload = JSON.stringify({ format: legacy.format, version: legacy.version, createdAt: legacy.createdAt, document: legacy.document, pages: legacy.pages, snapshots: legacy.snapshots });
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+  const checksum = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  legacy.checksum = { algorithm: "SHA-256", value: checksum };
+  await pdfStore.deleteLocalPdf(id);
+  const restored = await pdfStore.importLocalPdfArchive(JSON.stringify(legacy));
+  assert.equal(restored.id, id);
+  assert.deepEqual(await pdfStore.listPdfOcrPages(id), []);
+});
