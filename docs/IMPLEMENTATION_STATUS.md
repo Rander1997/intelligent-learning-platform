@@ -413,3 +413,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Each recognized template produces a displayed equation/law, extracted values, arithmetic steps, and a result in the algebra panel.
 - The parser rejects missing or invalid values and reports ambiguity rather than guessing. These are phrase-pattern templates, not general natural-language understanding. Word order and explicit cue words matter; unsupported phrasings should be reworded or solved with the manual tools.
 - All processing remains local in the browser; no external AI or server upload is involved.
+
+## Multi-unknown Arabic word problems
+- Expanded the local word-problem parser to recognize two bounded relationship patterns involving two unknown values:
+  - the sum and difference of two numbers;
+  - the sum of two numbers when one is explicitly twice the other.
+- For these patterns, the parser extracts and displays the known data, names the unknowns, writes the two-equation system, solves by elimination/substitution, and verifies the resulting values against the original relationships.
+- The result view separates givens, unknowns, equation system, worked steps, and final values.
+- Ambiguous, invalid, or unsupported wording is rejected with a clarification message. This remains a deterministic phrase-pattern parser; it does not infer arbitrary relationships or claim unrestricted multi-step language understanding.
+- The parser and solver run locally in the browser without external AI calls or uploading student text.
