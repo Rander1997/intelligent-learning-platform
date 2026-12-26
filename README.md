@@ -107,3 +107,7 @@ See [Learning Attempts, Feedback and Mastery](docs/LEARNING_ATTEMPTS_AND_MASTERY
 ## Safe exercise runtime
 
 See [Exercise Runtime and Safe Grading](docs/EXERCISE_RUNTIME_AND_SAFE_GRADING.md) for deterministic choice/numeric/accepted-answer grading, source-linked attempt creation, skill mapping metadata, and explicit review routing for unsupported response formats.
+
+## Learner progress and mastery
+
+See [Learner Progress and Mastery](docs/LEARNER_PROGRESS_AND_MASTERY.md). The dashboard now reads validated local attempt records and distinguishes independent mastery, assisted success, review-needed skills, and due review. It explicitly labels device-local storage and preserves recovery warnings.
