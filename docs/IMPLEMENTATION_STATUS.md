@@ -981,3 +981,13 @@ Limits: current skill labels are derived from IDs until a localized skill regist
 - Research and limitations are documented in `docs/NOTEBOOK_TYPOGRAPHY_STANDARD.md`.
 
 Limits: font metrics vary by OS/browser; no proprietary Notability font assets are copied; text annotations remain plain text rather than rich-text spans; local workspace remains device-only; cross-device synchronization and ink/text coordinate parity are not implemented.
+
+### Ink rendering and pen quality — 26 Dec 2026
+
+- Added display-only corner-aware stroke smoothing; raw samples remain unchanged for recognition, history and persistence.
+- Added adjustable smoothing (0–100%, default 25%) and fine pen-width control (1.0–8.0 in 0.2 increments); both preferences persist locally and old settings remain compatible.
+- Added finite/duplicate sample filtering and a 12,000-point cap for long gestures.
+- Added unit coverage for endpoint preservation, corner preservation, raw mode, invalid samples, bounded samples and preference normalization.
+- Competitive findings and limitations: docs/INK_RENDERING_AND_PEN_QUALITY.md.
+
+Limits: browser digitizer latency, Apple Pencil pressure/tilt and palm rejection are outside this geometric renderer; the current canvas still redraws its annotation layer when React stroke state changes. Dedicated live-ink rendering and iPad Safari hardware testing remain necessary.
