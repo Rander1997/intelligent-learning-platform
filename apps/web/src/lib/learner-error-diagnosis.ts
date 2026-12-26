@@ -168,7 +168,8 @@ export function canAutoAssignIntervention(value: unknown): boolean {
     value.status !== "insufficient-evidence" &&
     !value.reviewRequired &&
     inspectLearnerErrorDiagnosis(value).length === 0 &&
-    value.intervention.kind !== "teacher-review";
+    value.intervention.kind !== "teacher-review" &&
+    (value.status === "confirmed" || value.intervention.kind === "clarifying-question");
 }
 
 /** Gradually withdraw hints after success; never treats hints as mastery evidence. */
