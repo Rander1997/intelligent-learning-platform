@@ -410,8 +410,14 @@ export default function PdfReaderPage() {
   function startObjectDrag(event: React.PointerEvent<HTMLButtonElement>, item: PdfPageAnnotation) {
     if ((event.target as HTMLElement).closest(".pdf-object-resize")) return;
     event.stopPropagation();
+    if (event.shiftKey && selectedAnnotationIds.includes(item.id)) {
+      const remaining = selectedAnnotationIds.filter((id) => id !== item.id);
+      setSelectedAnnotationIds(remaining);
+      setSelectedAnnotation(remaining.at(-1) ?? null);
+      return;
+    }
     const ids = event.shiftKey
-      ? selectedAnnotationIds.includes(item.id) ? selectedAnnotationIds.filter((id) => id !== item.id) : [...selectedAnnotationIds, item.id]
+      ? [...selectedAnnotationIds, item.id]
       : selectedAnnotationIds.includes(item.id) ? selectedAnnotationIds : [item.id];
     setSelectedAnnotationIds(ids);
     setSelectedAnnotation(ids.includes(item.id) ? item.id : ids.at(-1) ?? null);
