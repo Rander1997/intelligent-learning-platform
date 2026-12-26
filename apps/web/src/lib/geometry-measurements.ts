@@ -15,7 +15,7 @@ export type PolygonAngleMeasurement = {
 const clampUnit = (value: number) => Math.max(-1, Math.min(1, value));
 
 export function measurePolygonAngles(points: PolygonPoint[]): PolygonAngleMeasurement[] {
-  if (points.length < 3) return [];
+  if (points.length < 3 || validatePolygon(points)) return [];
   let signedTwiceArea = 0;
   points.forEach((point, index) => { const next = points[(index + 1) % points.length]; signedTwiceArea += point.x * next.y - next.x * point.y; });
   const angles = points.map((point, index) => {
@@ -36,16 +36,18 @@ export function measurePolygonAngles(points: PolygonPoint[]): PolygonAngleMeasur
     const bisectorX = ux + vx;
     const bisectorY = uy + vy;
     const bisectorLength = Math.hypot(bisectorX, bisectorY) || 1;
-    const labelX = point.x + (bisectorX / bisectorLength) * 16;
-    const labelY = point.y + (bisectorY / bisectorLength) * 16;
+    const isReflex = degrees > 180;
+    const labelDirection = isReflex ? -1 : 1;
+    const labelX = point.x + (bisectorX / bisectorLength) * 16 * labelDirection;
+    const labelY = point.y + (bisectorY / bisectorLength) * 16 * labelDirection;
     const cross = ux * vy - uy * vx;
-    const sweep = cross > 0 ? 1 : 0;
+    const sweep = (cross > 0) !== isReflex ? 1 : 0;
     const arcForRadius = (radius: number) => {
       const startX = point.x + ux * radius;
       const startY = point.y + uy * radius;
       const endX = point.x + vx * radius;
       const endY = point.y + vy * radius;
-      return `M ${startX} ${startY} A ${radius} ${radius} 0 0 ${sweep} ${endX} ${endY}`;
+      return `M ${startX} ${startY} A ${radius} ${radius} 0 ${isReflex ? 1 : 0} ${sweep} ${endX} ${endY}`;
     };
     const arcPath = arcForRadius(8);
     const equalArcPath = arcForRadius(11);
