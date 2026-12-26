@@ -6,11 +6,12 @@ import NextImage from "next/image";
 import { Icon } from "../components/icon";
 import GeometryInstruments from "../components/GeometryInstruments";
 import GeometryProblemBuilder from "../components/GeometryProblemBuilder";
+import CurriculumContextEditor from "../components/CurriculumContextEditor";
 import AlgebraProblemBuilder from "../components/AlgebraProblemBuilder";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
-import type { LocalAnnotation, LocalAnnotationMap, LocalFolder, NotebookProgress } from "../lib/local-learner-store";
+import type { LocalAnnotation, LocalAnnotationMap, LocalFolder, NotebookProgress, NotebookCurriculumLink } from "../lib/local-learner-store";
 import { listLocalPdfs } from "../lib/local-pdf-store";
 import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from "../lib/shape-recognition";
 import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape, measurePolygonAngles, measurePolygonGeometry, measureThreePointAngle, parsePolygonCalibration, formatPolygonMeasure } from "../lib/geometry-measurements";
@@ -55,7 +56,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
-type Notebook = { id: string; title: string; subject: string; meta: string; date: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[] };
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
 const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
 const shapeWidthOptions = [1.5, 2.5, 4, 6];
@@ -76,6 +77,7 @@ export default function HomePage() {
   const [smartShapes, setSmartShapes] = useState(true);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
+  const [showCurriculumEditor, setShowCurriculumEditor] = useState(false);
   const [showPageNavigator, setShowPageNavigator] = useState(false);
   const [pageSelectMode, setPageSelectMode] = useState(false);
   const [selectedPageNumbers, setSelectedPageNumbers] = useState<number[]>([]);
@@ -797,6 +799,16 @@ export default function HomePage() {
     if (folderId) setExpandedFolderIds(allFolderRows.map((row) => row.folder.id));
   };
   const toggleNotebookFavorite = () => setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, isFavorite: !item.isFavorite } : item));
+  const saveCurriculumLink = (curriculumLink: NotebookCurriculumLink) => {
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, curriculumLink } : item));
+    setShowCurriculumEditor(false);
+    setSaveStatus("تم حفظ ارتباط الدفتر بالمنهج ومصدر الدرس.");
+  };
+  const clearCurriculumLink = () => {
+    if (!window.confirm("إزالة ارتباط هذا الدفتر بالمنهج؟ لن تُحذف الملاحظات أو الصفحات.")) return;
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, curriculumLink: undefined } : item));
+    setShowCurriculumEditor(false);
+  };
   const togglePageBookmark = () => setNotebooks((items) => items.map((item) => { if (item.id !== selected) return item; const pages = new Set(item.bookmarkedPages ?? []); if (pages.has(page)) pages.delete(page); else pages.add(page); return { ...item, bookmarkedPages: [...pages].sort((a, b) => a - b) }; }));
   const toggleFolderExpanded = (folderId: string) => setExpandedFolderIds((items) => items.includes(folderId) ? items.filter((id) => id !== folderId) : [...items, folderId]);
 
@@ -1010,10 +1022,12 @@ export default function HomePage() {
           <div><div className="document-kicker">دفتر الدروس <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
           <div className="notebook-actions"><label className="notebook-folder-select"><span>المجلد</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">بدون مجلد</option>{allFolderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="إضافة الدفتر إلى المفضلة"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "في المفضلة" : "إضافة للمفضلة"}</button>
             {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => setSplitView((value) => !value)}><Icon name="library" size={15} /> {isSplitView ? "عرض صفحة الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
-            <button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
+            <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "تعديل ارتباط المنهج" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
             <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
           </div>
         </div>
+        {showCurriculumEditor && activeNotebook && <CurriculumContextEditor value={activeNotebook.curriculumLink} defaultSubject={activeNotebook.subject} defaultGrade={activeNotebook.meta} onSave={saveCurriculumLink} onCancel={() => setShowCurriculumEditor(false)} />}
+        {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "منهج غير محدد"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "صف غير محدد"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>صفحات المصدر: {activeNotebook.curriculumLink.sourcePages}</span>}<button type="button" onClick={clearCurriculumLink} aria-label="إزالة ارتباط المنهج" title="إزالة الارتباط"><Icon name="x" size={14} /></button></div>}
 
         <nav className="tool-ribbon" aria-label="أدوات تدوين الملاحظات">
           <div className="tool-group">
