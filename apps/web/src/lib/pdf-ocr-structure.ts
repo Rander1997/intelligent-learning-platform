@@ -8,6 +8,8 @@ export type PdfOcrLine = {
   width: number;
   height: number;
   direction: "rtl" | "ltr";
+  /** Logical reading-order column; 0 is read first. */
+  columnIndex: number;
 };
 
 export type PdfOcrRegion = {
@@ -20,6 +22,7 @@ export type PdfOcrRegion = {
   height: number;
   direction: "rtl" | "ltr";
   reviewSuggested: boolean;
+  /** Logical reading-order column; 0 is read first. */
 };
 
 export type PdfOcrPageStructure = {
@@ -71,6 +74,7 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
   }
 
   const lines: PdfOcrLine[] = [];
+  const gutterSamples: Array<{ x: number; y: number }> = [];
   // Split a same-baseline cluster at unusually wide horizontal gutters. This
   // avoids joining text from two newspaper/book columns into one false sentence.
   const columnGapThreshold = Math.max(0.035, medianLineHeight * 2.5);
@@ -84,6 +88,8 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
     for (const entry of visualOrder) {
       const gap = segment.length ? entry.word.x - segmentRight : 0;
       if (segment.length && gap > columnGapThreshold) {
+        gutterSamples.push({ x: (segmentRight + entry.word.x) / 2,
+          y: entry.word.y + entry.word.height / 2 });
         segments.push(segment);
         segment = [];
       }
@@ -105,10 +111,42 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
         wordIndexes: ordered.map(({ index }) => index),
         text: ordered.map(({ word }) => word.text).join(" "),
         x: left, y: top, width: right - left, height: bottom - top, direction,
+        columnIndex: 0,
       });
     }
   }
-  lines.sort((a, b) => a.y - b.y || a.x - b.x);
+  // A single wide gap is not enough to declare columns: it may be a title,
+  // indentation or a large word space. Require the same gutter on at least
+  // two distinct baselines before assigning column lanes.
+  const gutterTolerance = Math.max(0.018, medianLineHeight * 1.8);
+  const gutterClusters: Array<{ x: number; baselines: number[] }> = [];
+  for (const sample of gutterSamples.sort((a, b) => a.x - b.x)) {
+    let cluster = gutterClusters.find((candidate) => Math.abs(candidate.x - sample.x) <= gutterTolerance);
+    if (!cluster) {
+      cluster = { x: sample.x, baselines: [] };
+      gutterClusters.push(cluster);
+    }
+    if (!cluster.baselines.some((baseline) => Math.abs(baseline - sample.y) <= tolerance)) {
+      cluster.baselines.push(sample.y);
+    }
+    cluster.x = cluster.baselines.length === 1
+      ? sample.x
+      : cluster.baselines.reduce((sum, baseline) => sum + baseline, 0) / cluster.baselines.length;
+  }
+  const gutters = gutterClusters
+    .filter((cluster) => cluster.baselines.length >= 2)
+    .map((cluster) => cluster.x)
+    .sort((a, b) => a - b);
+  const rtlPage = valid.filter(({ word }) => word.direction === "rtl").length >
+    valid.filter(({ word }) => word.direction === "ltr").length;
+  for (const line of lines) {
+    const center = line.x + line.width / 2;
+    const visualColumn = gutters.filter((gutter) => center > gutter).length;
+    line.columnIndex = rtlPage ? gutters.length - visualColumn : visualColumn;
+  }
+  // Column-major order prevents interleaving two columns row by row.
+  lines.sort((a, b) => a.columnIndex - b.columnIndex || a.y - b.y ||
+    (a.direction === "rtl" ? b.x - a.x : a.x - b.x));
 
   const typicalHeight = medianLineHeight || lines.reduce((sum, line) => sum + line.height, 0) / lines.length;
   const regions: PdfOcrRegion[] = [];
@@ -128,6 +166,7 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
       kind: isHeading ? "heading" : selected.length === 1 && wordCount <= 3 ? "short-line" : "paragraph",
       lineIndexes: [...current], text, x: left, y: top, width: right - left,
       height: bottom - top, direction: selected[0].direction,
+      columnIndex: selected[0].columnIndex,
       reviewSuggested: selected.some((line) => line.wordIndexes.length > 0 &&
         line.wordIndexes.some((wordIndex) => {
           const confidence = words[wordIndex]?.confidence;
@@ -142,6 +181,7 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
     const previous = current.length ? lines[current[current.length - 1]] : null;
     const gap = previous ? line.y - (previous.y + previous.height) : 0;
     const directionChanged = previous && previous.direction !== line.direction;
+    const columnChanged = previous && previous.columnIndex !== line.columnIndex;
     const horizontalOverlap = previous
       ? Math.max(0, Math.min(previous.x + previous.width, line.x + line.width) - Math.max(previous.x, line.x))
       : 0;
@@ -152,7 +192,7 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
       Math.abs((previous.x + previous.width / 2) - (line.x + line.width / 2)) > typicalHeight * 3);
     const likelyNewHeading = line.height >= typicalHeight * 1.28 &&
       line.wordIndexes.length <= 18;
-    if (previous && (gap > typicalHeight * 1.85 || directionChanged || likelyNewHeading || likelySeparateColumn)) flush();
+    if (previous && (columnChanged || gap > typicalHeight * 1.85 || directionChanged || likelyNewHeading || likelySeparateColumn)) flush();
     current.push(index);
   }
   flush();
