@@ -278,3 +278,9 @@ a{color:inherit}
 .algebra-problem-panel footer button{padding:6px 9px;border:1px solid #dfe5ef;border-radius:7px;background:#fff;color:#5a6780;font-size:10px}
 .algebra-problem-panel footer small{color:#8b95a7;font-size:9px;line-height:1.5}
 @media(max-width:640px){.algebra-problem-builder{left:8px;bottom:54px}.algebra-problem-panel{width:min(370px,calc(100vw - 28px));max-height:70vh;padding:12px}}
+
+.algebra-problem-panel textarea{width:100%;min-width:0;resize:vertical;padding:8px 9px;border:1px solid #e0e5ef;border-radius:8px;background:#fbfcff;color:#27344c;font:inherit;font-size:12px;line-height:1.7;outline:none}
+.algebra-problem-panel textarea:focus{border-color:#a697dc;box-shadow:0 0 0 3px #8068c017}
+.algebra-analyze-button{min-height:34px;padding:7px 10px;border:1px solid #d9d2f7;border-radius:8px;background:#f7f5ff;color:#5e49a5;font:inherit;font-size:11px;font-weight:700}
+.algebra-analyze-button:hover{background:#efebff}
+.algebra-parse-feedback{margin:0;padding:8px 10px;border:1px solid #e7e1f7;border-radius:8px;background:#faf9ff;color:#625887;font-size:10px;line-height:1.7}
