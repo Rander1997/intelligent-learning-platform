@@ -428,3 +428,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The parser extracts all three ratio parts and the total, calculates the unit share, derives each of the three unknown values, and verifies their sum.
 - The result panel identifies three unknowns and displays the ratio and total equations before the worked arithmetic.
 - The accepted format is deliberately explicit; other wordings are not silently interpreted.
+
+## Subject-agnostic multi-curriculum architecture
+- The platform's core learning-content model is no longer designed around mathematics or a fixed list of school subjects.
+- Added `apps/web/src/lib/learning-content.ts` with a versioned `UniversalLesson` envelope and extensible typed learning blocks for explanations, vocabulary, formulas, worked examples, experiments, timelines, maps, diagrams, tables, exercises, media, source analysis, and custom renderers.
+- Learning capabilities are independent of subject names. A curriculum subject can declare an open `domain` identifier and any combination of capabilities; new subject identifiers do not require changing a closed subject enum.
+- Added capability profiles for language learning, mathematical reasoning, experimental sciences, humanities, and a general fallback. These are reusable teaching/assessment capabilities, not a closed catalogue of subjects. A subject may combine multiple profiles or use custom blocks.
+- Curriculum ingestion now accepts a free-form subject name with suggestions rather than restricting the editor to a hardcoded dropdown. This allows entering any current or future school subject.
+- The existing curriculum browser still contains only clearly marked Iraqi demo seed data; this change does not claim that all countries, grades, subjects, textbooks, or official lesson content have already been imported. Full coverage requires loading and verifying the relevant curricula and editions.
+- The intended hierarchy remains country/curriculum → stage/grade → subject → textbook/edition → unit/chapter → lesson, with page-level source citations and teacher review across every subject.
