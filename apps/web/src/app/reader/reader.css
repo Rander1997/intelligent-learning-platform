@@ -430,3 +430,59 @@
   outline: 2px solid var(--accent, #315de8);
   outline-offset: 2px;
 }
+
+
+/* Provisional OCR table preview: never style or label inferred headers as facts. */
+.pdf-ocr-table-review {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 14px;
+  padding: 13px;
+  border: 1px solid var(--line, #d9deea);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--foreground, #202535);
+}
+.pdf-ocr-table-review-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.pdf-ocr-table-review-heading > div { display: grid; gap: 4px; }
+.pdf-ocr-table-review-heading small,
+.pdf-ocr-table-review-heading > span,
+.pdf-ocr-table-review > p,
+.pdf-ocr-table-warnings {
+  color: var(--muted, #697386);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.pdf-ocr-table-review-heading > span {
+  padding: 3px 8px;
+  border: 1px solid #c28a26;
+  border-radius: 6px;
+  color: #8b5b0c;
+}
+.pdf-ocr-table-review > p { margin: 0; }
+.pdf-ocr-table-candidate { display: grid; gap: 8px; }
+.pdf-ocr-table-meta { display: flex; flex-wrap: wrap; gap: 7px 12px; color: var(--muted, #697386); font-size: 11px; }
+.pdf-ocr-table-scroll { max-width: 100%; overflow: auto; border: 1px solid var(--line, #e2e6ee); border-radius: 9px; }
+.pdf-ocr-table-scroll table { width: 100%; min-width: 360px; border-collapse: collapse; table-layout: auto; }
+.pdf-ocr-table-scroll th,
+.pdf-ocr-table-scroll td { padding: 9px 10px; border-bottom: 1px solid var(--line, #e6e9ef); border-inline-end: 1px solid var(--line, #e6e9ef); text-align: start; vertical-align: top; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.pdf-ocr-table-scroll thead th { background: var(--surface-subtle, #f5f7fb); font-weight: 700; }
+.pdf-ocr-table-scroll tbody th { color: var(--muted, #697386); font-weight: 600; }
+.pdf-ocr-table-scroll tr:last-child th,
+.pdf-ocr-table-scroll tr:last-child td { border-bottom: 0; }
+.pdf-ocr-table-scroll th:last-child,
+.pdf-ocr-table-scroll td:last-child { border-inline-end: 0; }
+.pdf-ocr-table-empty { color: var(--muted, #9aa2af); }
+.pdf-ocr-table-warnings { margin: 0; padding-inline-start: 20px; }
+.pdf-ocr-table-scroll:focus-visible { outline: 2px solid var(--accent, #315de8); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .pdf-ocr-table-review { padding: 10px; }
+  .pdf-ocr-table-review-heading { display: grid; }
+  .pdf-ocr-table-scroll table { min-width: 320px; }
+}
