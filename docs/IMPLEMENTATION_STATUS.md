@@ -667,3 +667,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Damaged or invalid local registry JSON is now copied untouched to a separate recovery key before the loader falls back to an empty working registry. Added APIs to retrieve and clear the recovery payload after an administrator exports or reviews it. The original key is not overwritten by the loader.
 - Import errors now include the first actionable validation findings rather than a generic schema mismatch.
 - This remains browser-local storage, not a central authoritative curriculum service. Recovery storage is subject to browser quota and may not be writable when storage is full; the loader never claims a cloud backup exists.
+
+
+## Learner workspace recovery safeguard
+
+- The device-local learner workspace loader now preserves the untouched raw snapshot under a separate recovery key when JSON parsing or structural validation fails, before falling back to legacy or starter data.
+- Added read and clear functions for the recovery payload so a future recovery UI can let the learner export the original bytes before attempting repair.
+- Valid workspace snapshots are not copied into the recovery slot. The original workspace key is not overwritten by the loader.
+- This is a best-effort browser-local recovery safeguard. If browser storage is full or unavailable, the recovery copy may not be writable; it is not a substitute for tested external backup or cloud replication.
