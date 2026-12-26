@@ -53,7 +53,7 @@ export type PdfLearningGraphIssue = {
     | "invalid-graph" | "invalid-document-id" | "duplicate-node-id" | "duplicate-edge-id"
     | "invalid-node" | "invalid-edge" | "missing-endpoint" | "cross-document-link"
     | "self-link" | "incompatible-relation" | "invalid-evidence" | "invalid-confidence"
-    | "invalid-bounds" | "invalid-word-index" | "hierarchy-cycle";
+    | "invalid-bounds" | "invalid-word-index" | "duplicate-word-index" | "empty-evidence" | "empty-node-text" | "hierarchy-cycle";
   path: string;
   message: string;
 };
@@ -77,7 +77,7 @@ function validId(value: unknown): value is string {
 
 function validateEvidence(evidence: PdfLearningEvidence, path: string, issues: PdfLearningGraphIssue[]) {
   if (!evidence || typeof evidence !== "object" || !Number.isInteger(evidence.pageNumber) || evidence.pageNumber < 1 ||
-      typeof evidence.evidenceText !== "string" || !Array.isArray(evidence.sourceWordIndexes) ||
+      typeof evidence.evidenceText !== "string" || !evidence.evidenceText.trim() || !Array.isArray(evidence.sourceWordIndexes) ||
       !(evidence.confidence === null || typeof evidence.confidence === "number")) {
     issues.push({ code: "invalid-evidence", path, message: "Evidence must include a positive page, exact text, word indexes and a numeric or null confidence value." });
     return;
@@ -152,9 +152,10 @@ export function validatePdfLearningGraph(graph: PdfLearningGraph): PdfLearningGr
   graph.nodes.forEach((node, index) => {
     const path = "nodes[" + index + "]";
     if (!node || typeof node !== "object" || !validId(node.id) || !validId(node.documentId) ||
-        !NODE_KINDS.has(node.kind) || typeof node.text !== "string" ||
+        !NODE_KINDS.has(node.kind) || typeof node.text !== "string" || !node.text.trim() ||
         !["proposed", "reviewed", "confirmed", "rejected"].includes(node.reviewState)) {
       issues.push({ code: "invalid-node", path, message: "Node identity, kind, text or review state is invalid." });
+      if (node && typeof node === "object" && typeof node.text === "string" && !node.text.trim()) issues.push({ code: "empty-node-text", path: path + ".text", message: "A learning node must contain text." });
       return;
     }
     if (nodeById.has(node.id)) issues.push({ code: "duplicate-node-id", path: path + ".id", message: "Node IDs must be unique within the graph." });
