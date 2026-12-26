@@ -94,5 +94,8 @@ This change adds a PostgreSQL schema migration and a documented transaction cont
 - [Moodle quiz attempts](https://docs.moodle.org/501/en/mod/quiz/attempt)
 - [Moodle quiz usage and autosave guidance](https://docs.moodle.org/503/en/Using_Quiz)
 - [PostgreSQL MVCC and transaction isolation](https://www.postgresql.org/docs/15/mvcc-intro.html)
+- [MDN IndexedDB transaction model and limitations](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Basic_Terminology)
+- [MDN storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+- [web.dev persistent storage guidance](https://web.dev/articles/persistent-storage)
 
 Review findings are qualitative and product-specific. Rander should validate the proposed flows with Iraqi students and teachers across low-bandwidth mobile networks before claiming production reliability.
