@@ -302,6 +302,7 @@ export default function NotebookEditorPage() {
       : event.key === "ArrowLeft" || event.key === "ArrowUp" ? 1 / factor : null;
     if (scale === null || !activePage || selectedIds.length < 2) return;
     event.preventDefault();
+    event.stopPropagation();
     const result = resizeNoteElements(activePage.elements, selectedIds, scale, scale, true);
     if (!result) return;
     const transformed = new Map(result.elements.filter((element) => selectedIds.includes(element.id)).map((element) => [element.id, element] as const));
