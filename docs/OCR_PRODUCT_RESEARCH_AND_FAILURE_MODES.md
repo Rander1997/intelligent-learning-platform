@@ -62,3 +62,18 @@ The following public discussions are examples of individual reports, not represe
 - A recent PDF workflow discussion highlights the practical difficulty of combining OCR, cross-device annotation sync and large-file storage; participants recommend testing smaller files and maintaining a single canonical file: https://www.reddit.com/r/pdf/comments/1yjtqa3
 
 Product implications: make OCR status visible, preserve word geometry independently from the source PDF, keep annotation data separate, and avoid implying that device-local data is automatically synchronized. Rander's current personal PDF workspace remains local to the browser profile; cross-device synchronization is a separate future architecture decision.
+
+
+## 4. Product response: safer OCR overlays and phrase matching
+
+A 2026 Goodnotes feedback report describes oversized automatic text-recognition regions blocking manual text-box and hyperlink interactions. This is a single user report, not a prevalence estimate: https://feedback.goodnotes.com/forums/191274-customer-suggestions-for-goodnotes-apple/suggestions/51696460-bug-report-faulty-pdf-text-data-recognition-block
+
+A 2026 Adobe community thread similarly records user frustration with inaccurate or abstract text boundaries in PDF editing: https://community.adobe.com/questions-9/bounding-boxes-1272720
+
+Rander response implemented in the personal reader:
+- OCR geometry is a separate, opt-in overlay; it is not injected into or used to rewrite the source PDF.
+- Empty overlay space does not capture pointer events, and the overlay is hidden while pen, annotation or geometry tools are active.
+- Overlay geometry is keyed to the active document and page, so asynchronous page changes cannot display stale word boxes on the new page.
+- Search highlights exact normalized contiguous words and all words in a matched phrase, rather than substring matches that can highlight unrelated tokens.
+
+This reduces interaction conflicts and obvious false-positive highlights, but it does not guarantee perfect OCR geometry or reading order. Multi-column, table, formula and complex mixed-direction pages still require specialized segmentation and validation against the page image.
