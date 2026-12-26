@@ -881,6 +881,13 @@ export default function HomePage() {
         window.cancelAnimationFrame(liveFrameRef.current);
         liveFrameRef.current = null;
       }
+      const finalPoints = collectPointerPoints(event.nativeEvent, event.currentTarget.getBoundingClientRect());
+      const finalAppended = appendStrokeSamples([completedStroke.points[completedStroke.points.length - 1]], finalPoints);
+      if (finalAppended.length > 1) {
+        const finalSamples = finalAppended.slice(1);
+        completedStroke.points.push(...finalSamples);
+        livePendingPointsRef.current.push(...finalSamples);
+      }
       flushLiveInk();
       const committedStroke = { ...completedStroke, points: [...completedStroke.points] };
       const canRecognize = smartShapes && !committedStroke.erase && activeTool !== "highlighter" && activeTool !== "yellow-highlight";
@@ -921,6 +928,10 @@ export default function HomePage() {
     }
     activeStrokeRef.current = null;
   };
+
+  useEffect(() => {
+    if (!activeStrokeRef.current) clearLiveCanvas();
+  }, [strokes]);
 
   const folderDescendants = useCallback((folderId: string): Set<string> => {
     const found = new Set<string>([folderId]);
