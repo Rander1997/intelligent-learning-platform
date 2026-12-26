@@ -51,3 +51,14 @@ Not yet implemented:
 ## Evidence quality
 
 Vendor documentation is used for documented product behavior and limitations. User complaints should be treated as anecdotal unless supported by representative measurements. No claim is made that the listed limitations occur for every user or that Rander has benchmarked OCR accuracy against these products.
+
+
+## Community-reported pain points considered
+
+The following public discussions are examples of individual reports, not representative measurements:
+- Goodnotes users describe missing search results for some text-based PDFs and indexing settings that are difficult to discover: https://www.reddit.com/r/GoodNotes/comments/rep0ls
+- Users report search snippets that do not align with the visible word location, often in documents with problematic OCR layers: https://www.reddit.com/r/GoodNotes/comments/1676nax
+- Users describe imported annotations becoming flattened or non-editable across PDF applications: https://www.reddit.com/r/GoodNotes/comments/1e33fyk
+- A recent PDF workflow discussion highlights the practical difficulty of combining OCR, cross-device annotation sync and large-file storage; participants recommend testing smaller files and maintaining a single canonical file: https://www.reddit.com/r/pdf/comments/1yjtqa3
+
+Product implications: make OCR status visible, preserve word geometry independently from the source PDF, keep annotation data separate, and avoid implying that device-local data is automatically synchronized. Rander's current personal PDF workspace remains local to the browser profile; cross-device synchronization is a separate future architecture decision.
