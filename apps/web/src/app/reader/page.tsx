@@ -423,6 +423,10 @@ export default function PdfReaderPage() {
         const text = normalizeOcrText(result.data.text);
         const quality = assessPdfOcr(text, result.data.confidence);
         const layout = parsePdfOcrHocr(result.data.hocr ?? "", renderedWidth, renderedHeight);
+        if (pageNumberToScan === pageNumber) {
+          setOcrWordLayout(layout);
+          setSelectedOcrWordIndex(null);
+        }
         const savedAt = new Date().toISOString();
         await savePdfOcrPage({ id: activeId + ":" + pageNumberToScan, documentId: activeId, pageNumber: pageNumberToScan, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text, originalText: text, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt, layout });
         completed += 1;
@@ -1038,6 +1042,7 @@ export default function PdfReaderPage() {
   const activeDocument = documents.find((item) => item.id === activeId);
   const selectedPdfAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotation);
   const selectedPdfShape = pageAnnotations.find((item) => item.id === selectedAnnotation && item.type === "shape");
+  const selectedOcrWord = selectedOcrWordIndex === null ? null : ocrWordLayout[selectedOcrWordIndex] ?? null;
   return (
     <main className="pdf-reader" dir="rtl">
       <header className="pdf-reader-header">
@@ -1116,10 +1121,10 @@ export default function PdfReaderPage() {
           <button type="button" disabled={!ocrWordLayout.length} className={ocrWordOverlayEnabled ? "active" : ""} aria-pressed={ocrWordOverlayEnabled} onClick={() => { setOcrWordOverlayEnabled((value) => !value); setSelectedOcrWordIndex(null); }}>
             {ocrWordOverlayEnabled ? "إخفاء مواضع الكلمات" : "إظهار مواضع الكلمات"}{ocrWordLayout.length ? ` · ${ocrWordLayout.length.toLocaleString("ar-IQ")}` : ""}
           </button>
-          {selectedOcrWordIndex !== null && ocrWordLayout[selectedOcrWordIndex] && <>
-            <span className="pdf-ocr-word-selected" dir="auto">{ocrWordLayout[selectedOcrWordIndex].text}</span>
-            <button type="button" onClick={() => { const word = ocrWordLayout[selectedOcrWordIndex]; if (word) void navigator.clipboard.writeText(word.text).then(() => setStatus("تم نسخ الكلمة المحددة."), () => setStatus("تعذر نسخ الكلمة؛ تحقق من إذن الحافظة.")); }}>نسخ الكلمة</button>
-            <small>اتجاه {ocrWordLayout[selectedOcrWordIndex].direction === "rtl" ? "من اليمين إلى اليسار" : "من اليسار إلى اليمين"} · ثقة {ocrWordLayout[selectedOcrWordIndex].confidence === null ? "غير متاحة" : Math.round(ocrWordLayout[selectedOcrWordIndex].confidence * 100) + "٪"}</small>
+          {selectedOcrWord && <>
+            <span className="pdf-ocr-word-selected" dir="auto">{selectedOcrWord.text}</span>
+            <button type="button" onClick={() => { const word = selectedOcrWord; if (word) void navigator.clipboard.writeText(word.text).then(() => setStatus("تم نسخ الكلمة المحددة."), () => setStatus("تعذر نسخ الكلمة؛ تحقق من إذن الحافظة.")); }}>نسخ الكلمة</button>
+            <small>اتجاه {selectedOcrWord.direction === "rtl" ? "من اليمين إلى اليسار" : "من اليسار إلى اليمين"} · ثقة {selectedOcrWord.confidence === null ? "غير متاحة" : Math.round(selectedOcrWord.confidence * 100) + "٪"}</small>
           </>}
           {ocrWordOverlayEnabled && ocrWordLayout.length > 5000 && <small>يُعرض أول 5,000 موضع للحفاظ على سرعة الصفحة.</small>}
         </div>
