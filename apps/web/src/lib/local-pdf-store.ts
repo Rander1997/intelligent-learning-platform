@@ -37,10 +37,20 @@ function openPdfDatabase(): Promise<IDBDatabase> {
 export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
-    request.onsuccess = () => resolve((request.result as StoredPdf[]).map(({ id, name, size, pageCount, updatedAt, linkedNotebookId }) => ({ id, name, size, pageCount, updatedAt, linkedNotebookId })));
-    request.onerror = () => reject(request.error);
-    request.transaction?.addEventListener("complete", () => db.close());
+    const transaction = db.transaction(STORE_NAME, "readonly");
+    const request = transaction.objectStore(STORE_NAME).getAll();
+    request.onsuccess = () => {
+      const documents = request.result as StoredPdf[];
+      if (documents.some((document) => !isValidPdfDocument(document))) {
+        reject(new Error("تحتوي مكتبة PDF على سجل ملف تالف؛ لم يتم عرضه كملف سليم أو تجاهله بصمت."));
+        return;
+      }
+      resolve(documents.map(({ id, name, size, pageCount, updatedAt, linkedNotebookId }) => ({ id, name, size, pageCount, updatedAt, linkedNotebookId })));
+    };
+    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة مكتبة ملفات PDF."));
+    transaction.oncomplete = () => db.close();
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("أُلغيت قراءة مكتبة ملفات PDF.")); };
   });
 }
 export async function saveLocalPdf(document: StoredPdf): Promise<void> {
@@ -60,15 +70,28 @@ export async function updateLocalPdfNotebookLink(id: string, linkedNotebookId: s
     const transaction = db.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
     const request = store.get(id);
+    let abortReason: Error | null = null;
     request.onsuccess = () => {
       const document = request.result as StoredPdf | undefined;
-      if (!document) { transaction.abort(); return; }
+      if (!document) {
+        abortReason = new Error("ملف PDF المطلوب ربطه غير موجود.");
+        transaction.abort();
+        return;
+      }
+      if (!isValidPdfDocument(document)) {
+        abortReason = new Error("سجل ملف PDF تالف؛ لم يتم تغيير ارتباطه بالدفتر.");
+        transaction.abort();
+        return;
+      }
       if (linkedNotebookId) store.put({ ...document, linkedNotebookId, updatedAt: new Date().toISOString() });
       else { const next = { ...document, updatedAt: new Date().toISOString() }; delete next.linkedNotebookId; store.put(next); }
     };
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث ارتباط الكتاب.")); };
-    transaction.onabort = () => { db.close(); reject(new Error("لم يتم تحديث ارتباط الكتاب لأن المعاملة أُلغيت.")); };
+    transaction.onabort = () => {
+      db.close();
+      reject(abortReason ?? transaction.error ?? new Error("لم يتم تحديث ارتباط الكتاب لأن المعاملة أُلغيت."));
+    };
   });
 }
 export async function readLocalPdf(id: string): Promise<StoredPdf | null> {
@@ -88,10 +111,20 @@ export async function readLocalPdf(id: string): Promise<StoredPdf | null> {
 export async function deleteLocalPdf(id: string): Promise<void> {
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, "readwrite");
+    // Remove the document and its page ink in one transaction so a deleted
+    // source cannot leave orphaned annotations or partially deleted pages.
+    const transaction = db.transaction([STORE_NAME, INK_STORE], "readwrite");
     transaction.objectStore(STORE_NAME).delete(id);
+    const cursorRequest = transaction.objectStore(INK_STORE).openCursor();
+    cursorRequest.onsuccess = () => {
+      const cursor = cursorRequest.result;
+      if (!cursor) return;
+      if (typeof cursor.key === "string" && cursor.key.startsWith(id + ":")) cursor.delete();
+      cursor.continue();
+    };
     transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر حذف ملف PDF وبيانات صفحاته.")); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("أُلغيت عملية حذف ملف PDF؛ لم تُعتمد التغييرات.")); };
   });
 }
 
