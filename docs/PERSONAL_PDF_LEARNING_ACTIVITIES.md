@@ -61,3 +61,14 @@ Six bank-domain tests and six storage and archive lifecycle tests were added, in
 A repository audit found that the activity store was referenced by persistence, export, import and deletion paths but was not created during IndexedDB upgrades. The database schema now advances to version 7 and creates the dedicated activity object store with document-ownership and due-date indexes. This allows existing version-6 installations to migrate without clearing their PDF, OCR, annotation or knowledge-graph stores. The audit also corrected literal escaped-newline sequences that had entered TypeScript source and fixed Unicode normalization so Arabic diacritics, whitespace and punctuation are normalized as intended.
 
 A regression test now mutates an activity answer after export and verifies that the archive checksum rejects the tampered backup before importing any document or activity. These changes are authored but have not yet been executed in this environment.
+
+
+## Additional competitor findings and learning-flow implications
+
+A 2026 study of medical students using Anki reported that some learners experienced the cards as fragmented revision rather than a complete way to understand a topic; other non-users described the daily review obligation as stressful or overwhelming. This is a specific educational cohort and qualitative feedback, not a universal result: https://pmc.ncbi.nlm.nih.gov/articles/PMC12961065/. A separate systematic review of Anki in medical education found mixed results across university assessments and noted that deck quality, consistency and context varied between studies: https://pmc.ncbi.nlm.nih.gov/articles/PMC13197492/.
+
+Product implications for Rander:
+- Keep source lesson context and explanation accessible alongside practice; flashcards should reinforce an understood topic, not replace the lesson.
+- Make review workload visible and bounded by default, with an explicit way to see the full backlog rather than hiding it.
+- Treat generated questions as drafts until reviewed against their cited source; AI output must never be treated as its own evidence.
+- Evaluate learning outcomes and usability separately. A smooth interface or high completion rate is not proof of better retention.
