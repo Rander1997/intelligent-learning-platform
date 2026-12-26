@@ -77,6 +77,9 @@ export function validateLearningBlock(value: unknown): value is LearningBlock {
         (value.responseType === undefined || ["text", "choice", "numeric", "drawing", "oral", "custom"].includes(String(value.responseType))) &&
         (value.choices === undefined || isTextArray(value.choices)) &&
         (value.answerKey === undefined || typeof value.answerKey === "string") &&
+        (value.acceptedAnswers === undefined || (isTextArray(value.acceptedAnswers) && value.acceptedAnswers.length > 0)) &&
+        (value.numericTolerance === undefined || (typeof value.numericTolerance === "number" && Number.isFinite(value.numericTolerance) && value.numericTolerance >= 0 && value.numericTolerance <= 1000000)) &&
+        (value.skillIds === undefined || (isTextArray(value.skillIds) && new Set(value.skillIds).size === value.skillIds.length)) &&
         (value.responseType !== "choice" || (Array.isArray(value.choices) && value.choices.length >= 2));
     case "media":
       return ["image", "audio", "video", "document"].includes(String(value.mediaType)) &&
