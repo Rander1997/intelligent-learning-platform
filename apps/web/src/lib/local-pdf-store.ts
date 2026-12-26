@@ -220,6 +220,7 @@ export type PdfPageSnapshot = {
 };
 
 const MAX_PAGE_SNAPSHOTS = 12;
+let lastSnapshotTimestamp = 0;
 
 function isValidPdfPageSnapshot(value: unknown): value is PdfPageSnapshot {
   if (!value || typeof value !== "object") return false;
@@ -231,7 +232,8 @@ function isValidPdfPageSnapshot(value: unknown): value is PdfPageSnapshot {
 }
 
 function createPageSnapshot(pageId: string, record: PdfPageInk): PdfPageSnapshot {
-  const createdAt = new Date().toISOString();
+  lastSnapshotTimestamp = Math.max(Date.now(), lastSnapshotTimestamp + 1);
+  const createdAt = new Date(lastSnapshotTimestamp).toISOString();
   const nonce = typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2);
@@ -266,9 +268,14 @@ function commitPdfPageRecord(
       if (JSON.stringify(existing) === JSON.stringify(next)) return;
       const historyRequest = snapshots.index("pageId").getAll(id);
       historyRequest.onsuccess = () => {
-        const history = (historyRequest.result as PdfPageSnapshot[])
-          .filter(isValidPdfPageSnapshot)
-          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        const rawHistory = historyRequest.result as unknown[];
+        if (rawHistory.some((item) => !isValidPdfPageSnapshot(item))) {
+          abortReason = new Error("يحتوي سجل إصدارات الصفحة على بيانات تالفة؛ أُوقف الحفظ لحماية النسخ السابقة.");
+          tx.abort();
+          return;
+        }
+        const history = (rawHistory as PdfPageSnapshot[])
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
         if (currentRequest.result) snapshots.put(createPageSnapshot(id, existing));
         const overflow = Math.max(0, history.length + (currentRequest.result ? 1 : 0) - MAX_PAGE_SNAPSHOTS);
         for (const old of history.slice(0, overflow)) snapshots.delete(old.id);
@@ -342,9 +349,14 @@ export async function restorePdfPageSnapshot(snapshotId: string): Promise<void> 
         if (current) {
           const historyRequest = snapshots.index("pageId").getAll(target.pageId);
           historyRequest.onsuccess = () => {
-            const history = (historyRequest.result as PdfPageSnapshot[])
-              .filter(isValidPdfPageSnapshot)
-              .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+            const rawHistory = historyRequest.result as unknown[];
+            if (rawHistory.some((item) => !isValidPdfPageSnapshot(item))) {
+              abortReason = new Error("يحتوي سجل إصدارات الصفحة على بيانات تالفة؛ أُوقفت الاستعادة لحماية النسخ.");
+              tx.abort();
+              return;
+            }
+            const history = (rawHistory as PdfPageSnapshot[])
+              .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
             snapshots.put(createPageSnapshot(target.pageId, current));
             const overflow = Math.max(0, history.length + 1 - MAX_PAGE_SNAPSHOTS);
             for (const old of history.slice(0, overflow)) snapshots.delete(old.id);
