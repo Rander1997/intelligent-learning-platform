@@ -338,7 +338,26 @@ export function analyzePolygon(
   } else {
     steps.push(`الخطوة ٧: المساحة المحسوبة هندسياً = ${formatPolygonMeasure(area)} ${areaUnit}.`);
     if (points.length === 4) {
-      steps.push(`طريقة التحقق: قسّم الشكل الرباعي إلى مثلثين، ثم اجمع مساحتيهما؛ يجب أن يساوي المجموع ${formatPolygonMeasure(area)} ${areaUnit}.`);
+      const turns = renderedPoints.map((point, index) => {
+        const next = renderedPoints[(index + 1) % 4];
+        const after = renderedPoints[(index + 2) % 4];
+        return (next.x - point.x) * (after.y - next.y) - (next.y - point.y) * (after.x - next.x);
+      });
+      const isConvex = turns.every((turn) => turn > 1e-5) || turns.every((turn) => turn < -1e-5);
+      if (isConvex) {
+        const diagonal = Math.hypot(renderedPoints[2].x - renderedPoints[0].x, renderedPoints[2].y - renderedPoints[0].y) * scale;
+        const heron = (a: number, b: number, c: number) => {
+          const half = (a + b + c) / 2;
+          return Math.sqrt(Math.max(0, half * (half - a) * (half - b) * (half - c)));
+        };
+        const firstTriangleArea = heron(sideValues[0], sideValues[1], diagonal);
+        const secondTriangleArea = heron(diagonal, sideValues[2], sideValues[3]);
+        steps.push(`التحقق بالتقسيم: القطر الأول = ${formatPolygonMeasure(diagonal)} ${unit}.`);
+        steps.push(`مساحة المثلث الأول = ${formatPolygonMeasure(firstTriangleArea)} ${areaUnit}، ومساحة الثاني = ${formatPolygonMeasure(secondTriangleArea)} ${areaUnit}.`);
+        steps.push(`مساحة الرباعي = مجموع مساحتي المثلثين = ${formatPolygonMeasure(firstTriangleArea + secondTriangleArea)} ${areaUnit}.`);
+      } else {
+        steps.push("الشكل الرباعي مقعّر؛ نستخدم صيغة المساحة بالإحداثيات لتجنب اختيار قطر يقع خارج الشكل.");
+      }
     }
   }
   return { classification, sidePattern, anglePattern, steps, perimeter, area, angles, sideLengths: sideValues };
