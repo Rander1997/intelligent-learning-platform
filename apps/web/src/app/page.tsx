@@ -683,13 +683,18 @@ export default function HomePage() {
     setCurrentStroke((stroke) => stroke ? { ...stroke, points: [...stroke.points, ...points] } : null);
   };
 
+  const cancelDrawing = () => {
+    setCurrentStroke(null);
+    setSaveStatus("أُلغي الرسم غير المكتمل.");
+  };
+
   const finishDrawing = () => {
     if (currentStroke) {
       const canRecognize = smartShapes && !currentStroke.erase && activeTool !== "highlighter" && activeTool !== "yellow-highlight";
       const recognized = canRecognize ? recognizeGeometry(currentStroke.points) : null;
       const canvasBounds = canvasRef.current?.getBoundingClientRect();
       const paperBounds = paperRef.current?.getBoundingClientRect();
-      if (recognized && canvasBounds && paperBounds && paperBounds.width > 0 && paperBounds.height > 0) {
+      if (recognized && recognized.confidence >= 0.82 && canvasBounds && paperBounds && paperBounds.width > 0 && paperBounds.height > 0) {
         const item: LocalAnnotation = {
           id: crypto.randomUUID(),
           type: "shape",
@@ -703,9 +708,16 @@ export default function HomePage() {
           rotation: recognized.rotation,
           ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
         };
+        const shapeNames: Record<string, string> = {
+          line: "خط مستقيم", arrow: "سهم", arc: "قوس", curve: "منحنى",
+          ellipse: "قطع ناقص", circle: "دائرة", rectangle: "مستطيل",
+          square: "مربع", triangle: "مثلث", diamond: "معيّن",
+          pentagon: "خماسي الأضلاع", hexagon: "سداسي الأضلاع",
+        };
         setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
         setSelectedAnnotationId(item.id);
         setActiveTool("cursor");
+        setSaveStatus(`حوّل الذكاء الرسم إلى ${shapeNames[recognized.shape] ?? "شكل هندسي"} قابل للتعديل.`);
       } else {
         setDrawings((existing) => ({
           ...existing,
@@ -1149,7 +1161,7 @@ export default function HomePage() {
               <button type="button" className="annotation-context-danger" onClick={deleteSelectedAnnotation}><Icon name="trash" size={15} /><span>حذف</span></button>
               <button type="button" className="annotation-context-close" onClick={() => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); }} aria-label="إغلاق أدوات العنصر"><Icon name="x" size={15} /></button>
             </div>}
-            <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
+            <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
             {(!linkedPdf || isSplitView) && <>
               <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
               <div className="lesson-tag">{lesson.subtitle}</div>
