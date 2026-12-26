@@ -242,8 +242,8 @@ export function analyzePolygon(
   };
 
   let classification = "مضلع غير منتظم";
-  let sidePattern = allEqual ? "جميع الأضلاع متساوية تقريباً" : hasEqualPair ? "يوجد ضلعان متساويان على الأقل" : "الأضلاع مختلفة";
-  let anglePattern = rightAngles === angles.length ? "جميع الزوايا قائمة تقريباً" : rightAngles > 0 ? `${rightAngles} زاوية قائمة` : acuteAngles === angles.length ? "جميع الزوايا حادة" : obtuseAngles > 0 ? "يحتوي زوايا منفرجة" : "زواياه غير قائمة";
+  const sidePattern = allEqual ? "جميع الأضلاع متساوية تقريباً" : hasEqualPair ? "يوجد ضلعان متساويان على الأقل" : "الأضلاع مختلفة";
+  const anglePattern = rightAngles === angles.length ? "جميع الزوايا قائمة تقريباً" : rightAngles > 0 ? `${rightAngles} زاوية قائمة` : acuteAngles === angles.length ? "جميع الزوايا حادة" : obtuseAngles > 0 ? "يحتوي زوايا منفرجة" : "زواياه غير قائمة";
   if (points.length === 3) {
     const sideClass = allEqual ? "متساوي الأضلاع" : hasEqualPair ? "متساوي الساقين" : "مختلف الأضلاع";
     const angleClass = rightAngles > 0 ? "قائم الزاوية" : obtuseAngles > 0 ? "منفرج الزاوية" : "حاد الزوايا";
