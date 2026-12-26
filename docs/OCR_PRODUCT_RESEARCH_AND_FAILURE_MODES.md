@@ -98,3 +98,25 @@ Quality gate before expanding structural claims:
 2. Measure line grouping precision/recall, reading-order accuracy and region boundary overlap separately.
 3. Report failure rates by layout and script; do not collapse them into a single OCR confidence value.
 4. Require visual confirmation for low-confidence or structurally ambiguous regions before they feed authoritative learning answers.
+
+
+## 6. Multi-column and Arabic reading-order safeguards
+
+Recent comparative review:
+- Google Document AI's layout parser preserves hierarchy and table context for retrieval, but its documentation explicitly notes that tables spanning multiple PDF pages may be split. Its language documentation lists Arabic support, while some form/key-value extraction features can have lower quality for certain languages than Latin-script documents. These are documented product constraints, not a general claim that Arabic OCR is poor: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk and https://docs.cloud.google.com/document-ai/docs/form-parser
+- Microsoft Azure Document Intelligence exposes separate page, paragraph, line, word, table, figure, selection-mark and section structures. Table cells can include row/column spans, bounding regions and references to recognized words: https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept-layout
+- A public MarkItDown issue reports reversed Arabic reading order and incorrect associations between RTL table headers and values. This is an individual reproducible issue report, not a broad benchmark: https://github.com/microsoft/markitdown/issues/2336
+
+Rander change:
+- Same-baseline OCR words are now split into separate visual line fragments when a wide horizontal gutter indicates a likely column boundary.
+- Region grouping refuses to combine adjacent lines with strongly disjoint horizontal footprints. This intentionally favors separate reviewable fragments over a plausible-looking but incorrect cross-column sentence.
+- The change is a conservative geometric guard, not a full column detector. It does not yet determine the correct top-to-bottom order within each column, reconstruct tables, or associate RTL table headers with values.
+- The structure tests now include a two-column fixture to prevent distant columns from being merged into one false line/paragraph.
+
+Known limitation:
+- A two-column page may currently appear as several separate fragments in visual row order rather than two complete column reading streams. This is safer than silently merging content, but it is not yet the desired final reading order.
+- Arabic word boxes are ordered using the OCR word direction and x-coordinates. Mixed Arabic/Latin runs inside one sentence and RTL tables require more sophisticated Unicode bidi and cell-relationship handling.
+
+Next quality gate:
+- Add labelled Iraqi textbook pages with Arabic paragraphs, English examples embedded in Arabic explanations, side-by-side exercises, tables with RTL headers, and rotated/scanned pages.
+- Score column assignment, logical reading order, and header-to-cell association separately. Do not use a single overall OCR confidence score to hide layout failures.
