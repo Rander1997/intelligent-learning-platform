@@ -2,7 +2,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const store = await loadTypeScriptModule(new URL("../../src/lib/local-learner-store.ts", import.meta.url));
+const store = await loadTypeScriptModule(new URL("../src/lib/local-learner-store.ts", import.meta.url));
 
 class MemoryStorage {
   values = new Map();
