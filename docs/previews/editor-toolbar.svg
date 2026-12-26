@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="190" viewBox="0 0 1120 190">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#17243b"/><stop offset="1" stop-color="#0b1222"/></linearGradient><linearGradient id="active" x2="1" y2="1"><stop stop-color="#5ef2e0"/><stop offset="1" stop-color="#8b7bff"/></linearGradient></defs>
+<rect x="8" y="8" width="1104" height="174" rx="26" fill="url(#bg)" stroke="#52627a" stroke-width="2"/>
+<rect x="24" y="29" width="154" height="132" rx="18" fill="#1e304b" stroke="#5ef2e0" stroke-width="2"/>
+<g fill="none" stroke="#e7efff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M58 66H39m0 0 11-11M39 66l11 11"/>
+<path d="M111 57a21 21 0 1 0 5 31M111 57v14H97"/>
+<path d="M145 57a21 21 0 1 1-5 31M145 57v14h14"/>
+</g><g fill="#cbd8ed" font-family="Arial,sans-serif" font-size="15" text-anchor="middle"><text x="58" y="119">رجوع</text><text x="111" y="119">تراجع</text><text x="145" y="139">إعادة</text></g>
+<rect x="196" y="29" width="900" height="132" rx="18" fill="#111c2f" stroke="#64748b" stroke-width="2"/>
+<g fill="none" stroke="#dce8fa" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M240 57l-19 27 8 7 22-25zM236 91l-8 8"/>
+<path d="M309 55l-22 34 9 5 22-34zM290 94l-7 8"/>
+<path d="M369 58l-25 31m-3-5 10 8"/>
+<path d="M414 58l-23 29 10 6 23-29zM396 91h15"/>
+<path d="M479 58l-22 31m-4-4 10 8"/>
+<path d="M536 58v37m-14-18h28"/>
+<path d="M592 58l-25 35m18-39 14 10"/>
+<rect x="625" y="60" width="34" height="30" rx="4"/>
+<path d="M693 58h36M711 58v36"/>
+<path d="M765 58l28 31m0-31-28 31"/>
+<path d="M842 59l-27 31m10-36 20 13"/>
+<path d="M898 58h38M917 58v36"/>
+<path d="M974 58l-24 30m9-34 20 9"/>
+<circle cx="1032" cy="76" r="17"/><path d="M1032 48v-8m0 72v-8m-28-28h-8m72 0h-8"/>
+</g>
+<g fill="#cbd8ed" font-family="Arial,sans-serif" font-size="13" text-anchor="middle">
+<text x="240" y="125">قلم</text><text x="309" y="125">رصاص</text><text x="369" y="125">فرشاة</text><text x="414" y="145">تظليل</text><text x="479" y="125">ممحاة</text><text x="536" y="125">أشكال</text><text x="592" y="125">سهم</text><text x="642" y="125">مربع</text><text x="711" y="125">نص</text><text x="779" y="125">تحديد</text><text x="842" y="125">مسطرة</text><text x="917" y="125">قص</text><text x="974" y="125">ملصق</text><text x="1032" y="125">مؤشر</text>
+</g><path d="M217 151h855" stroke="#53657e" stroke-width="2" stroke-dasharray="5 8"/><path d="M1060 145l13 6-13 6" fill="none" stroke="#8fa3bf" stroke-width="2"/>
+</svg>
