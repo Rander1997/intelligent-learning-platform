@@ -111,3 +111,22 @@ test("choice exercises cannot pass approval without a matching answer key", () =
   const blockers = lessonValidation.getLessonApprovalBlockers(lesson);
   assert.ok(blockers.some((issue) => issue.code === "unanswered-exercise"));
 });
+
+test("partially-correct verdict requires actual partial or mixed evidence", () => {
+  const allWrong = feedback({
+    verdict: "partially-correct",
+    criteria: [
+      { criterionId: "a", expectedEvidence: "Correct concept.", observedEvidence: "Wrong concept.", outcome: "not-met" },
+      { criterionId: "b", expectedEvidence: "Valid method.", observedEvidence: "Invalid method.", outcome: "not-met" },
+    ],
+  });
+  assert.ok(assessment.inspectAssessmentFeedback(allWrong).some((issue) => issue.code === "verdict-evidence-conflict"));
+  const mixed = feedback({
+    verdict: "partially-correct",
+    criteria: [
+      { criterionId: "a", expectedEvidence: "Correct concept.", observedEvidence: "Correct concept.", outcome: "met" },
+      { criterionId: "b", expectedEvidence: "Valid method.", observedEvidence: "Invalid method.", outcome: "not-met" },
+    ],
+  });
+  assert.equal(assessment.inspectAssessmentFeedback(mixed).length, 0);
+});
