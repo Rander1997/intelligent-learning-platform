@@ -774,3 +774,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Subject capability lists are limited to 100 unique, non-empty values; source page references are limited to a documented safe upper bound of 1,000,000; ordering values must be safe positive integers.
 - Added regression tests for oversized collections, excessive metadata, unsafe page references, and imprecise numeric order values.
 - These are input-integrity and resource-bound safeguards, not a claim that localStorage is secure, that the registry is centrally administered, or that official curriculum content has been ingested.
+
+
+## Curriculum import and persistence resource safeguards — December 26, 2026
+
+- Capped serialized curriculum-registry payloads at 2,000,000 JavaScript characters before JSON parsing, import acceptance, or local persistence. Oversized imports fail with an actionable Arabic message; oversized locally stored data is copied to the recovery key when possible and the original key is left untouched.
+- Added a pre-parse guard to local registry loading so an unexpectedly large payload is not parsed and traversed on the main thread.
+- Refused oversized local saves before calling localStorage.setItem; browser quota errors remain visible to the caller rather than being represented as a successful save.
+- Fixed companion-book validation bookkeeping so it only retains the bounded subset of books that can actually be traversed under the remaining registry item budget. This avoids a multiplicative allocation pattern when many subjects each contain a large book list.
+- Added regression tests for oversized imports, preservation of oversized local data, and rejection of oversized saves without mutating storage.
+- The local recovery key is best-effort browser storage, not a durable backup: it can still be unavailable when quota is exhausted, browser data is cleared, or the device is lost. A versioned export/restore system and server-side durable backup remain separate work.
