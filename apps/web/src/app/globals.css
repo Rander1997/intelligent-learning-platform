@@ -472,3 +472,8 @@ a{color:inherit}
   .annotation-context-label{font-size:9px;padding:0 4px}
   .annotation-context-toolbar button{min-height:34px;padding:0 7px;font-size:9px}
 }
+
+
+/* Undo and redo controls remain visually quiet until they are available. */
+.undo-button:disabled{opacity:.34;cursor:not-allowed;transform:none}
+.undo-button:not(:disabled):hover{background:#eef2ff;color:#405bd0}
