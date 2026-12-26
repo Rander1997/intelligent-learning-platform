@@ -162,3 +162,18 @@ test("unversioned attempts do not inherit mastery from a named curriculum editio
   assert.equal(unversioned.progress.status, "provisional");
   assert.equal(unversioned.progress.independentCorrect, 1);
 });
+
+
+test("same skill IDs from different learners never share progress", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("student-a1", "past-tense", "2026-12-20T10:00:00.000Z"),
+    attempt("student-a2", "past-tense", "2026-12-21T10:00:00.000Z"),
+    attempt("student-a3", "past-tense", "2026-12-22T10:00:00.000Z"),
+    attempt("student-b1", "past-tense", "2026-12-22T11:00:00.000Z", {
+      learnerId: "learner-2",
+    }),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.skills.length, 2);
+  assert.equal(result.skills.find((skill) => skill.progress.independentCorrect === 3).progress.status, "mastered");
+  assert.equal(result.skills.find((skill) => skill.progress.independentCorrect === 1).progress.status, "provisional");
+});
