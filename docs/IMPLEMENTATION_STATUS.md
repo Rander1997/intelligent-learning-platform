@@ -658,3 +658,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Publishing the draft appends a new snapshot; it never edits or replaces the earlier published release. The series validator checks ordered unique version progression, lesson identity, publication metadata, and draft/lifecycle consistency.
 - Tightened lifecycle audit validation: only an explicit `revised` event may increment the workflow version, and it must increment it by exactly one. All other transitions must retain the current version. Optional event notes are type-checked.
 - This is a domain-layer versioning capability. It is not yet wired to a database, authenticated permissions, concurrent-write protection, or the student-facing release API. The series must be persisted atomically by a future server-side repository before production use.
+
+
+## Curriculum registry integrity and recovery hardening
+
+- Strengthened `apps/web/src/lib/curriculum-registry.ts` with actionable registry issue reporting, globally unique stable IDs, positive and unique ordering at each hierarchy level, strict country-code and timestamp checks, capability validation, source-page range validation, and linked-book consistency checks.
+- Added a publishing gate helper: a textbook source is eligible for published lessons only when its rights status is explicitly approved. Pending and restricted sources are surfaced as warnings during registry inspection.
+- Damaged or invalid local registry JSON is now copied untouched to a separate recovery key before the loader falls back to an empty working registry. Added APIs to retrieve and clear the recovery payload after an administrator exports or reviews it. The original key is not overwritten by the loader.
+- Import errors now include the first actionable validation findings rather than a generic schema mismatch.
+- This remains browser-local storage, not a central authoritative curriculum service. Recovery storage is subject to browser quota and may not be writable when storage is full; the loader never claims a cloud backup exists.
