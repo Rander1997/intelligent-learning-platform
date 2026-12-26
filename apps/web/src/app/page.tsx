@@ -73,7 +73,7 @@ export default function HomePage() {
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [measuringAngle, setMeasuringAngle] = useState(false);
   const [anglePoints, setAnglePoints] = useState<Array<{ x: number; y: number }>>([]);
-  const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | null>(null);
+  const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | { kind: "polygon"; shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square" } | null>(null);
   const geometryPlacementStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const [learnerId, setLearnerId] = useState<LearnerId | null>(null);
   const [currentStroke, setCurrentStroke] = useState<Stroke | null>(null);
@@ -289,7 +289,7 @@ export default function HomePage() {
     setSaveStatus("المسطرة جاهزة: اسحب على الصفحة من نقطة البداية إلى النهاية.");
   };
 
-  const addCompassCircle = (radiusPercent: number) => {
+  const addGeometryPolygon = (shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") => {\n    setMeasuringAngle(false);\n    setAnglePoints([]);\n    setActiveTool("cursor");\n    setGeometryPlacement({ kind: "polygon", shape });\n    setSaveStatus("اسحب على الصفحة لتحديد حجم ومكان الشكل الهندسي.");\n  };\n\n  const addCompassCircle = (radiusPercent: number) => {
     setMeasuringAngle(false);
     setAnglePoints([]);
     setActiveTool("cursor");
@@ -696,7 +696,7 @@ export default function HomePage() {
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
-            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
+            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={selectedAnnotationId === item.id ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: item.fontSize }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => moveAnnotation(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }} title="تحديد النص أو اسحبه لتحريكه">{item.text}</button>
             ) : item.type === "shape" ? (
