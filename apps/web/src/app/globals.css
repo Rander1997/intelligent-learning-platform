@@ -562,3 +562,29 @@ a{color:inherit}
 .page-thumbnail-tools button{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #e5eaf2;border-radius:8px;background:#fff;color:#6f7d96;font:inherit;cursor:pointer}
 .page-thumbnail-tools button.active{border-color:#e8d9a4;background:#fff9e8;color:#9b7625}
 .page-thumbnail-strip:empty::after{content:"لا توجد صفحات محفوظة في الإشارات المرجعية";padding:14px;color:#8a96aa;font-size:10px}
+
+
+/* Curriculum-linked study context */
+.curriculum-context-editor{margin:0 24px 16px;padding:20px 22px;border:1px solid #dce4f3;border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(245,248,255,.94));box-shadow:0 12px 32px rgba(31,49,91,.07)}
+.curriculum-context-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.curriculum-context-eyebrow{display:block;color:#536ef0;font-size:11px;font-weight:800;letter-spacing:.04em}
+.curriculum-context-heading h2{margin:4px 0 5px;color:#1b2943;font-size:18px}
+.curriculum-context-heading p{margin:0;color:#8490a6;font-size:12px;line-height:1.7}
+.curriculum-context-count{flex:none;padding:6px 10px;border-radius:999px;background:#edf1ff;color:#536ef0;font-size:12px;font-weight:800}
+.curriculum-context-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.curriculum-context-fields label{display:grid;gap:6px;color:#52617c;font-size:11px;font-weight:700}
+.curriculum-context-fields input{width:100%;min-width:0;height:38px;padding:0 11px;border:1px solid #e1e7f1;border-radius:10px;background:#fff;color:#1b2943;font:inherit;font-size:12px;outline:none}
+.curriculum-context-fields input:focus{border-color:#7185f3;box-shadow:0 0 0 3px rgba(83,110,240,.12)}
+.curriculum-context-fields input::placeholder{color:#a1aabc;font-weight:400}
+.curriculum-context-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.curriculum-context-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 13px;border-radius:10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.curriculum-context-cancel{border:1px solid #e1e7f1;background:#fff;color:#65728a}
+.curriculum-context-save{border:1px solid #536ef0;background:#536ef0;color:#fff}
+.curriculum-link-action.active{border-color:#d7defe;background:#f1f4ff;color:#435fdf}
+.curriculum-link-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 24px 14px;padding:10px 14px;border:1px solid #dfe7f5;border-radius:12px;background:#f7f9ff;color:#52617c;font-size:11px}
+.curriculum-link-summary span{display:inline-flex;align-items:center;gap:6px}
+.curriculum-link-summary span:first-child{color:#344d9d;font-weight:800}
+.curriculum-link-summary button{display:grid;place-items:center;width:26px;height:26px;margin-inline-start:auto;border:0;border-radius:8px;background:transparent;color:#7a879d;cursor:pointer}
+.curriculum-link-summary button:hover{background:#e9eefb;color:#344d9d}
+@media(max-width:900px){.curriculum-context-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.curriculum-context-editor{margin:0 10px 12px;padding:15px}.curriculum-context-fields{grid-template-columns:1fr 1fr;gap:9px}.curriculum-context-fields input{height:36px;font-size:11px}.curriculum-context-summary{margin-inline:10px}}
