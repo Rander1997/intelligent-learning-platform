@@ -365,3 +365,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Invalid, self-intersecting, or degenerate polygons display an Arabic explanation instead of a potentially misleading classification in both the notebook and PDF reader.
 - Interior-angle measurement now distinguishes reflex angles on simple concave polygons using polygon winding, while preserving ordinary convex-angle results.
 - Validation runs against the current editable control points, so moving a vertex immediately updates whether analysis is safe to display.
+
+## Worked triangle and quadrilateral solutions
+- Triangle analysis now expands into a worked solution using the measured side lengths: semiperimeter and Heron's area formula, with a comparison against the coordinate-based area.
+- For a triangle whose measured angle is within the right-angle tolerance, the panel identifies the longest side as the candidate hypotenuse and checks the Pythagorean relation using squared side lengths.
+- If the angle appears nearly right but side lengths do not agree with the theorem within tolerance, the explanation warns the learner to review the drawing or calibration instead of presenting the theorem as confirmed.
+- Convex quadrilaterals now show an area decomposition into two triangles using a diagonal and Heron's formula for each triangle. Concave quadrilaterals explicitly retain coordinate-based area to avoid choosing a diagonal outside the polygon.
+- Calculations respect the selected mm/cm/m calibration, including squared units for area. The original polygon geometry remains editable and all results update from its current vertices.
