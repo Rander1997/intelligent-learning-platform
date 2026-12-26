@@ -83,7 +83,7 @@ export function parseArabicWordProblem(input: string): WordProblemParse {
     const smaller = total / 3, larger = 2 * smaller;
     return { status: "computed", equation: "س + ص = المجموع\nس = ٢ص", equations: [`س + ص = ${total}`, "س = ٢ص"], givens: [`مجموع العددين = ${total}`, "أحد العددين ضعف الآخر"], unknowns: ["س: العدد الأكبر", "ص: العدد الأصغر"], answer: `س = ${fmtNumber(larger)}، ص = ${fmtNumber(smaller)}`, label: "العددان", steps: [`نفرض أن العدد الأكبر س، والأصغر ص.`, `بما أن الأكبر ضعف الأصغر: س = ٢ص.`, `ومن المجموع: س + ص = ${total}.`, `نعوض: ٢ص + ص = ${total}، أي ٣ص = ${total}.`, `إذن ص = ${fmtNumber(smaller)}، وس = ٢ × ${fmtNumber(smaller)} = ${fmtNumber(larger)}.`, `التحقق: ${fmtNumber(larger)} + ${fmtNumber(smaller)} = ${total}.`], explanation: "حوّل المحلل علاقة الضعف والمجموع إلى نظام معادلتين بمجهولين." };
   }
-  if (/نسبه\\s+\\d+\\s+الي\\s+\\d+\\s+الي\\s+\\d+/.test(text) && /مجموع/.test(text) && nums.length >= 4) {
+  if (/نسبه\s+\d+\s+الي\s+\d+\s+الي\s+\d+/.test(text) && /مجموع/.test(text) && nums.length >= 4) {
     const [a, b, cPart, total] = nums;
     if (a <= 0 || b <= 0 || cPart <= 0 || total <= 0) return { status: "ambiguous", message: "يجب أن تكون أجزاء النسبة والمجموع أعداداً موجبة." };
     const parts = a + b + cPart, unit = total / parts;
