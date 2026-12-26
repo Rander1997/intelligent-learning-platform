@@ -1,10 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Icon } from "../../components/icon";
 import { useMemo, useState } from "react";
+import { Icon } from "../../components/icon";
 import { curriculumCatalog, getLinkedBook } from "@/lib/curriculum";
 import "./catalog.css";
+
+const steps = [
+  ["01", "المنهج", "الدولة والنظام الدراسي"],
+  ["02", "الصف", "المرحلة والصف"],
+  ["03", "المادة", "المادة التي تدرسها"],
+  ["04", "الكتاب", "كتاب الطالب أو النشاط"],
+  ["05", "الوحدة", "الفصل أو الوحدة"],
+  ["06", "الدرس", "موضوع التعلّم"],
+];
 
 export default function CurriculumPage() {
   const system = curriculumCatalog[0];
@@ -20,64 +29,83 @@ export default function CurriculumPage() {
   const lesson = unit?.lessons.find((item) => item.id === lessonId) ?? unit?.lessons[0];
   const linkedBook = useMemo(() => book ? getLinkedBook(book, grade?.subjects ?? []) : undefined, [book, grade]);
 
+  const chooseGrade = (id: string) => {
+    const next = system.grades.find((item) => item.id === id);
+    setGradeId(id);
+    setSubjectId(next?.subjects[0]?.id ?? "");
+    setBookId(next?.subjects[0]?.books[0]?.id ?? "");
+    setUnitId(next?.subjects[0]?.books[0]?.units[0]?.id ?? "");
+    setLessonId(next?.subjects[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
+  };
   const chooseSubject = (id: string) => {
-    setSubjectId(id);
     const next = grade?.subjects.find((item) => item.id === id);
+    setSubjectId(id);
     setBookId(next?.books[0]?.id ?? "");
     setUnitId(next?.books[0]?.units[0]?.id ?? "");
     setLessonId(next?.books[0]?.units[0]?.lessons[0]?.id ?? "");
   };
   const chooseBook = (id: string) => {
-    setBookId(id);
     const next = subject?.books.find((item) => item.id === id);
+    setBookId(id);
     setUnitId(next?.units[0]?.id ?? "");
     setLessonId(next?.units[0]?.lessons[0]?.id ?? "");
   };
   const chooseUnit = (id: string) => {
+    const next = book?.units.find((item) => item.id === id);
     setUnitId(id);
-    setLessonId(book?.units.find((item) => item.id === id)?.lessons[0]?.id ?? "");
+    setLessonId(next?.lessons[0]?.id ?? "");
   };
+  const path = [system.title, grade?.title, subject?.title, book?.title, unit?.title, lesson?.title].filter(Boolean);
+  const selectedCount = path.length;
 
   return (
     <main className="catalog-page" dir="rtl">
       <header className="catalog-header">
-        <Link className="catalog-brand" href="/">راندَر <span>منصة التعلّم الذكي</span></Link>
-        <div className="catalog-header-links"><Link className="catalog-back" href="/admin/ingest">إدخال كتاب وتحليل محتواه</Link><Link className="catalog-back" href="/"><Icon name="arrow-left" size={14} /> العودة إلى مساحة الدراسة</Link></div>
+        <Link className="catalog-brand" href="/dashboard"><span className="catalog-brand-mark"><Icon name="brand" size={23} /></span><span>راندَر<small>منصة التعلّم الذكي</small></span></Link>
+        <nav className="catalog-header-links" aria-label="التنقل">
+          <Link className="catalog-header-link" href="/reader"><Icon name="book" size={15} /> الكتب</Link>
+          <Link className="catalog-header-link" href="/"><Icon name="pen" size={15} /> مساحة الدراسة</Link>
+          <Link className="catalog-back" href="/dashboard"><Icon name="arrow-left" size={14} /> الرئيسية</Link>
+        </nav>
       </header>
-      <section className="catalog-intro">
-        <span className="catalog-eyebrow">مكتبة المناهج والكتب</span>
-        <h1>ابدأ من منهجك، واختر درسك</h1>
-        <p>حدد المرحلة والمادة والكتاب والوحدة والدرس. سيُستخدم هذا الترتيب لاحقاً لربط شرح الدرس بمصدره وتمارينه في كتاب النشاط.</p>
-      </section>
-
-      <section className="catalog-panel">
-        <div className="catalog-panel-heading"><div><strong>تحديد المحتوى الدراسي</strong><small>تسلسل الاختيار من المنهج إلى الدرس</small></div><span className="catalog-step">01 — 05</span></div>
-        <div className="catalog-fields">
-          <label>الدولة والمنهج<input value={system.title} readOnly /></label>
-          <label>الصف<select value={gradeId} onChange={(event) => { setGradeId(event.target.value); const next = system.grades.find((item) => item.id === event.target.value); setSubjectId(next?.subjects[0]?.id ?? ""); setBookId(next?.subjects[0]?.books[0]?.id ?? ""); setUnitId(next?.subjects[0]?.books[0]?.units[0]?.id ?? ""); setLessonId(next?.subjects[0]?.books[0]?.units[0]?.lessons[0]?.id ?? ""); }}>{system.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-          <label>المادة<select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{grade?.subjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-          <label>الكتاب<select value={bookId} onChange={(event) => chooseBook(event.target.value)}>{subject?.books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-          <label>الوحدة / الفصل<select value={unitId} onChange={(event) => chooseUnit(event.target.value)}>{book?.units.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-          <label>الدرس<select value={lessonId} onChange={(event) => setLessonId(event.target.value)}>{unit?.lessons.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+      <div className="catalog-content">
+        <section className="catalog-intro">
+          <span className="catalog-eyebrow"><Icon name="library" size={14} /> مكتبة التعلّم</span>
+          <h1>أين تريد أن تبدأ؟</h1>
+          <p>اختر منهجك خطوة بخطوة. سنرتّب الكتب والوحدات والدروس بحسب المادة التي تريد دراستها.</p>
+        </section>
+        <div className="catalog-layout">
+          <section className="catalog-picker" aria-labelledby="picker-title">
+            <div className="catalog-picker-heading">
+              <div><span className="catalog-overline">اختيار المحتوى</span><h2 id="picker-title">حدّد درسك</h2><p>يمكنك تغيير أي اختيار، وستتحدّث الخيارات التالية تلقائياً.</p></div>
+              <span className="catalog-progress-count">{selectedCount} <small>/ 6</small></span>
+            </div>
+            <div className="catalog-progress-track" aria-hidden="true"><span style={{ width: String((selectedCount / 6) * 100) + "%" }} /></div>
+            <div className="catalog-step-list" aria-label="مراحل اختيار الدرس">
+              {steps.map((step, index) => <div className="catalog-step-item" key={step[0]}><span className={index < selectedCount ? "catalog-step-number complete" : "catalog-step-number"}>{index < selectedCount ? <Icon name="check" size={13} /> : step[0]}</span><span><strong>{step[1]}</strong><small>{step[2]}</small></span></div>)}
+            </div>
+            <div className="catalog-fields">
+              <label><span><b>1</b> الدولة والمنهج</span><div className="catalog-input-wrap"><Icon name="globe" size={16} /><input value={system.title} readOnly aria-label="الدولة والمنهج" /></div></label>
+              <label><span><b>2</b> الصف الدراسي</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}>{system.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>3</b> المادة</span><div className="catalog-input-wrap"><Icon name="book-open" size={16} /><select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{grade?.subjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>4</b> الكتاب</span><div className="catalog-input-wrap"><Icon name="book" size={16} /><select value={bookId} onChange={(event) => chooseBook(event.target.value)}>{subject?.books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>5</b> الوحدة أو الفصل</span><div className="catalog-input-wrap"><Icon name="layers" size={16} /><select value={unitId} onChange={(event) => chooseUnit(event.target.value)}>{book?.units.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>6</b> الدرس</span><div className="catalog-input-wrap"><Icon name="file-text" size={16} /><select value={lessonId} onChange={(event) => setLessonId(event.target.value)}>{unit?.lessons.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+            </div>
+            <div className="catalog-demo-note"><Icon name="info" size={15} /><span>المحتوى المعروض حالياً تجريبي، وليس قائمة رسمية مكتملة للمناهج.</span></div>
+          </section>
+          <aside className="catalog-summary">
+            <div className="catalog-summary-top"><span className="catalog-summary-icon"><Icon name="bookmark" size={20} /></span><span className="catalog-summary-label">ملخص اختيارك</span></div>
+            <h2>{lesson?.title ?? "لم تختر درساً بعد"}</h2>
+            <p className="catalog-summary-subject">{subject?.title ?? "المادة"} · {grade?.title ?? "الصف"}</p>
+            <div className="catalog-breadcrumb">{path.map((part, index) => <span key={part + index}>{index > 0 && <Icon name="chevron-left" size={12} />}{part}</span>)}</div>
+            <div className="catalog-summary-divider" />
+            <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>كتاب النشاط المرتبط</small><strong>{linkedBook?.title ?? "لا يوجد كتاب مرتبط"}</strong><p>{linkedBook ? "مرشح كمصدر للتمارين والتطبيقات." : "يمكن ربط كتاب نشاط من إدارة المحتوى."}</p></div></div>
+            <div className="catalog-summary-foot"><Icon name="shield-check" size={15} /><span>لن يُعتمد أي شرح قبل مراجعته وربطه بمصدره.</span></div>
+          </aside>
         </div>
-        <div className="catalog-selection">
-          <div><span>اختيارك الحالي</span><strong>{subject?.title} / {book?.title}</strong><small>{unit?.title} · {lesson?.title}</small></div>
-          <span className="catalog-pill">بيانات تجريبية</span>
-        </div>
-      </section>
-
-      <section className="book-link-panel">
-        <div className="book-link-icon"><Icon name="book" size={21} /></div>
-        <div className="book-link-copy"><span>الكتاب المرتبط</span><strong>{linkedBook?.title ?? "لا يوجد كتاب مرتبط بعد"}</strong><small>{linkedBook ? "يُستخدم كمصدر تمارين وتطبيقات عند اعتماد محتواه وربطه بالدرس." : "يمكن ربط كتاب نشاط أو كتاب عمل من لوحة إدارة المناهج."}</small></div>
-        <span className="link-state">{linkedBook ? "مرتبط تجريبياً" : "غير مرتبط"}</span>
-      </section>
-
-      <section className="catalog-next-grid">
-        <article><span className="next-number">02</span><h2>مصدر الدرس</h2><p>سيحتفظ النظام بمرجع الكتاب والطبعة ورقم الصفحة لكل فكرة أو قاعدة مستخرجة.</p></article>
-        <article><span className="next-number">03</span><h2>مصنع الدروس الذكي</h2><p>شرح منظم، أمثلة، ملخص وأسئلة، مع فصل محتوى كتاب الطالب عن تمارين كتاب النشاط.</p></article>
-        <article><span className="next-number">04</span><h2>مراجعة واعتماد</h2><p>لا يظهر المحتوى للطلاب كدرس رسمي قبل التحقق من مطابقته للمصدر ومراجعته.</p></article>
-      </section>
-      <footer className="catalog-disclaimer">تنبيه: هذه شاشة نموذجية لاختيار الهيكل فقط. أسماء الوحدات والدروس الظاهرة عناصر تجريبية وليست نقلاً عن كتاب عراقي معتمد. لن يُنشأ محتوى منهجي فعلي قبل إدخال نسخة الكتاب والتحقق من طبعتها وحقوق استخدامها.</footer>
+        <footer className="catalog-footer"><span>راندَر — تعلّم منظّم لكل مادة ومنهج.</span><span>البيانات التجريبية لا تمثل إصداراً رسمياً للكتاب.</span></footer>
+      </div>
     </main>
   );
 }
