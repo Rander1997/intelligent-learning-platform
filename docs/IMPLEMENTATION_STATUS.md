@@ -1103,3 +1103,13 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Added regression cases for changed-answer conflicts, changed-grading conflicts, property-order invariance and snapshot preservation.
 - Research added on autosave/log ambiguity, attempt/gradebook divergence and save-progress-and-exit patterns. See `docs/LEARNING_ATTEMPT_RETRY_INTEGRITY_RESEARCH.md`.
 - Limitation: localStorage is not transactional across tabs or devices. Production needs a server-side unique constraint and transactional immutable submission receipt. Tests were authored but not executed; typecheck, lint and build were not run.
+
+
+## Immutable assessment-attempt snapshots — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-snapshot.ts`: a complete attempt snapshot pins the exact approved question payload, question ID/version, objective assignment, item order, curriculum context, blueprint ID, deterministic seed and canonical UTC start timestamp.
+- Snapshot creation rejects incomplete plans, duplicate question IDs, unapproved/invalid questions, objective assignments absent from the question, and subject/curriculum/textbook-edition/grade mismatches.
+- Snapshot validation checks each embedded question, identity/version, context, order, full question-content digest and whole-snapshot integrity digest. Pinned retrieval validates the complete snapshot and returns the stored payload without resolving against the mutable question bank.
+- Added regression tests for immutable retrieval after bank revision, stem/scoring-key tampering, duplicate/reordered items, invalid context/date, wrong objective mapping, and unapproved or cross-edition questions.
+- Research and production boundaries: `docs/ASSESSMENT_ATTEMPT_SNAPSHOTS.md`. The integrity digest is a non-cryptographic corruption checksum, not a signature. This is a pure domain layer; it does not persist attempts, authenticate learners, hide answer keys, or deliver exams. Production must atomically persist the snapshot server-side and project only permitted fields to the learner.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
