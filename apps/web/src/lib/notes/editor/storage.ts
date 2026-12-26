@@ -29,7 +29,7 @@ export function clonePage(page: NotePage, makeId: () => string = createId): Note
       ...element,
       id,
       controlPoints: element.controlPoints.map((point) => ({ ...point })),
-      sourceStroke: { ...element.sourceStroke, id, points: element.sourceStroke.points.map((point) => ({ ...point })) },
+      sourceStroke: { ...element.sourceStroke, id: makeId(), points: element.sourceStroke.points.map((point) => ({ ...point })) },
     };
   });
   return { id: makeId(), background: page.background, elements };
