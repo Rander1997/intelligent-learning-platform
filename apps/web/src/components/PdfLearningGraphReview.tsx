@@ -144,7 +144,8 @@ export default function PdfLearningGraphReview({
 
   function generateActivities() {
     if (!graph) return;
-    if (!saved) { setGenerationMessage("احفظ خريطة المعرفة أولاً حتى ترتبط الأنشطة بمصدر محفوظ."); return; }\n    const result = generatePdfLearningActivities(graph);
+    if (!saved) { setGenerationMessage("احفظ خريطة المعرفة أولاً حتى ترتبط الأنشطة بمصدر محفوظ."); return; }
+    const result = generatePdfLearningActivities(graph);
     setGeneratedActivities(result.activities);
     const skippedCount = result.skipped.lowConfidence + result.skipped.missingAnswer + result.skipped.ambiguousAnswer + result.skipped.duplicates;
     setGenerationMessage(`تم إعداد ${result.activities.length} نشاطاً للمراجعة. تم تجاوز ${skippedCount} حالة وفق قواعد الدقة؛ راجع أسباب التجاوز قبل تعديل المصدر.`);
@@ -370,7 +371,8 @@ export default function PdfLearningGraphReview({
             <strong>بنك أنشطة هذا الملف</strong>
             <small>الأنشطة خاصة بهذا الملف وحده. الاعتماد قرار يدوي، والجدولة لا تعمل إلا بعد الاعتماد.</small>
             {activityBankMessage && <p role="status">{activityBankMessage}</p>}
-            <small>جلسة اليوم: {dueActivities.length} من {dueTotal} نشاط مستحق، بحد افتراضي 20 نشاطاً لتقليل تراكم المراجعات.</small>\n            <p>الإجمالي: {activityBank.length} · المقترحة: {activityBank.filter((item) => item.status === "proposed").length} · المعتمدة: {activityBank.filter((item) => item.status === "approved").length} · المرفوضة: {activityBank.filter((item) => item.status === "rejected").length}</p>
+            <small>جلسة اليوم: {dueActivities.length} من {dueTotal} نشاط مستحق، بحد افتراضي 20 نشاطاً لتقليل تراكم المراجعات.</small>
+            <p>الإجمالي: {activityBank.length} · المقترحة: {activityBank.filter((item) => item.status === "proposed").length} · المعتمدة: {activityBank.filter((item) => item.status === "approved").length} · المرفوضة: {activityBank.filter((item) => item.status === "rejected").length}</p>
             {activityBank.length === 0 ? <p className="pdf-learning-empty">لا توجد أنشطة محفوظة لهذا الملف بعد.</p> :
               <ol className="pdf-learning-node-list">
                 {activityBank.map((activity) => <li key={activity.id}>
