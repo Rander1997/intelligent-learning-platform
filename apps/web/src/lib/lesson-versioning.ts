@@ -1,4 +1,5 @@
 import type { UniversalLesson } from "./learning-content";
+import { validateUniversalLesson } from "./lesson-validation";
 import {
   createLessonLifecycle,
   publishLesson,
@@ -40,7 +41,7 @@ function assertSeries(series: LessonVersionSeries): void {
   let previousVersion = 0;
   for (const snapshot of series.publishedVersions) {
     if (!snapshot || !Number.isInteger(snapshot.version) ||
-        snapshot.version <= previousVersion || !snapshot.lesson ||
+        snapshot.version <= previousVersion || !validateUniversalLesson(snapshot.lesson) ||
         snapshot.lesson.id !== series.lessonId || snapshot.lesson.status !== "published" ||
         typeof snapshot.publishedBy !== "string" || !snapshot.publishedBy.trim() ||
         typeof snapshot.publishedAt !== "string" ||
