@@ -18,6 +18,7 @@ import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from 
 import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape, measurePolygonAngles, measurePolygonGeometry, measureThreePointAngle, parsePolygonCalibration, formatPolygonMeasure } from "../lib/geometry-measurements";
 import LinkedPdfPage from "./LinkedPdfPage";
 import { drawSmoothStroke } from "../lib/smooth-stroke";
+import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-processing";
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
@@ -76,6 +77,7 @@ export default function HomePage() {
   const [highlighterColor, setHighlighterColor] = useState("rgba(255, 220, 74, 0.38)");
   const [highlighterWidth, setHighlighterWidth] = useState(18);
   const [smartShapes, setSmartShapes] = useState(true);
+  const [strokeSmoothing, setStrokeSmoothing] = useState(0.25);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
   const [showCurriculumEditor, setShowCurriculumEditor] = useState(false);
@@ -161,13 +163,14 @@ export default function HomePage() {
         const rawToolSettings = window.localStorage.getItem("rander.drawing-tools.v1");
         if (rawToolSettings) {
           const settings = JSON.parse(rawToolSettings) as {
-            penColor?: unknown; penWidth?: unknown; highlighterColor?: unknown; highlighterWidth?: unknown; smartShapes?: unknown;
+            penColor?: unknown; penWidth?: unknown; highlighterColor?: unknown; highlighterWidth?: unknown; smartShapes?: unknown; strokeSmoothing?: unknown;
           };
           if (typeof settings.penColor === "string") setPenColor(settings.penColor);
           if (typeof settings.penWidth === "number" && settings.penWidth >= 1 && settings.penWidth <= 8) setPenWidth(settings.penWidth);
           if (typeof settings.highlighterColor === "string") setHighlighterColor(settings.highlighterColor);
           if (typeof settings.highlighterWidth === "number" && settings.highlighterWidth >= 6 && settings.highlighterWidth <= 32) setHighlighterWidth(settings.highlighterWidth);
           if (typeof settings.smartShapes === "boolean") setSmartShapes(settings.smartShapes);
+          if (typeof settings.strokeSmoothing === "number") setStrokeSmoothing(normalizeStrokeSmoothing(settings.strokeSmoothing));
         }
       } catch {
         // Ignore invalid local tool preferences and keep safe defaults.
@@ -185,12 +188,12 @@ export default function HomePage() {
     if (!hydrated) return;
     try {
       window.localStorage.setItem("rander.drawing-tools.v1", JSON.stringify({
-        penColor, penWidth, highlighterColor, highlighterWidth, smartShapes,
+        penColor, penWidth, highlighterColor, highlighterWidth, smartShapes, strokeSmoothing,
       }));
     } catch {
       // Tool preferences are optional; drawing and notebook data remain unaffected.
     }
-  }, [penColor, penWidth, highlighterColor, highlighterWidth, smartShapes, hydrated]);
+  }, [penColor, penWidth, highlighterColor, highlighterWidth, smartShapes, strokeSmoothing, hydrated]);
 
   useEffect(() => {
     if (!hydrated || !learnerId || recoveryRaw) return;
@@ -265,7 +268,7 @@ export default function HomePage() {
         context.lineWidth = stroke.width;
         context.lineCap = "round";
         context.lineJoin = "round";
-        drawSmoothStroke(context, stroke.points);
+        drawSmoothStroke(context, stroke.points, strokeSmoothing);
         context.restore();
       });
     };
@@ -273,7 +276,7 @@ export default function HomePage() {
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [strokes, currentStroke]);
+  }, [strokes, currentStroke, strokeSmoothing]);
 
   const downloadWorkspaceSnapshot = (raw: string, filename: string) => {
     const blob = new Blob([raw], { type: "application/json;charset=utf-8" });
@@ -764,7 +767,7 @@ export default function HomePage() {
     const samples = typeof nativeEvent.getCoalescedEvents === "function" ? nativeEvent.getCoalescedEvents() : [nativeEvent];
     const rect = event.currentTarget.getBoundingClientRect();
     const points = samples.map((sample) => ({ x: sample.clientX - rect.left, y: sample.clientY - rect.top }));
-    setCurrentStroke((stroke) => stroke ? { ...stroke, points: [...stroke.points, ...points] } : null);
+    setCurrentStroke((stroke) => stroke ? { ...stroke, points: appendStrokeSamples(stroke.points, points) } : null);
   };
 
   const cancelDrawing = () => {
