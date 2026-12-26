@@ -19,6 +19,7 @@ export default function AlgebraProblemBuilder() {
   const [story, setStory] = useState("عدد إذا أضفنا إليه ٢ أصبح ٣. أوجد العدد.");
   const [parseFeedback, setParseFeedback] = useState("");
   const [suggestedEquation, setSuggestedEquation] = useState("");
+  const [computedResult, setComputedResult] = useState<{equation:string;answer:string;label:string;steps:string[]}|null>(null);
   const set = (index: number, value: string) => setValues((current) => current.map((item, i) => i === index ? value : item));
   const analyzeStory = () => {
     const parsed = parseArabicWordProblem(story);
@@ -114,12 +115,12 @@ export default function AlgebraProblemBuilder() {
         <label>نموذج المسألة<select value={wordKind} onChange={(e) => setWordKind(e.target.value as typeof wordKind)}><option value="add">عدد زائد مقدار معلوم</option><option value="subtract">عدد ناقص مقدار معلوم</option><option value="multiply">عدد مضروب في معامل</option><option value="double-add">ضعف عدد زائد مقدار معلوم</option></select></label>
         <div className="algebra-equation-preview">{suggestedEquation || (wordKind === "add" ? "x + n = r" : wordKind === "subtract" ? "x − n = r" : wordKind === "multiply" ? "n × x = r" : "2x + n = r")}</div>
         <div className="algebra-fields">{field(wordKind === "multiply" ? "المعامل n" : "المقدار n", values[0], (v) => set(0,v))}{field("الناتج r", values[1], (v) => set(1,v))}</div>
-        <label>اكتب نص المسألة<textarea rows={3} value={story} onChange={(e) => { setStory(e.target.value); setParseFeedback(""); setSuggestedEquation(""); }} /></label>
+        <label>اكتب نص المسألة<textarea rows={3} value={story} onChange={(e) => { setStory(e.target.value); setParseFeedback(""); setSuggestedEquation(""); setComputedResult(null); }} /></label>
         <button type="button" className="algebra-analyze-button" onClick={analyzeStory}>تحليل النص واقتراح المعادلة</button>
         {parseFeedback && <p className="algebra-parse-feedback" role="status">{parseFeedback}</p>}
       </>}
-      {"error" in solution ? <p className="algebra-error" role="alert">{solution.error}</p> : <div className="algebra-solution" aria-live="polite"><h4>الحل خطوة بخطوة</h4><ol>{solution.steps.map((step, i) => <li key={i}>{step}</li>)}</ol><div className="algebra-answer"><span>النتيجة</span><strong>{solution.status === "unique" ? solution.answer : solution.status === "infinite" ? "عدد لا نهائي من الحلول" : "لا يوجد حل"}</strong></div></div>}
-      <footer><small>محرك حسابي محلي يدعم هذه النماذج المحددة، ولا يدّعي فهم أي نص لفظي تلقائياً.</small><button type="button" onClick={() => { setValues(["2","3","1","9","1","2"]); setMode("linear"); setWordKind("add"); }}>إعادة ضبط</button></footer>
+      {computedResult ? <div className="algebra-solution" aria-live="polite"><h4>تحليل المسألة وتطبيق القانون</h4><div className="algebra-equation-preview">{computedResult.equation}</div><ol>{computedResult.steps.map((step, i) => <li key={i}>{step}</li>)}</ol><div className="algebra-answer"><span>{computedResult.label}</span><strong>{computedResult.answer}</strong></div></div> : "error" in solution ? <p className="algebra-error" role="alert">{solution.error}</p> : <div className="algebra-solution" aria-live="polite"><h4>الحل خطوة بخطوة</h4><ol>{solution.steps.map((step, i) => <li key={i}>{step}</li>)}</ol><div className="algebra-answer"><span>النتيجة</span><strong>{solution.status === "unique" ? solution.answer : solution.status === "infinite" ? "عدد لا نهائي من الحلول" : "لا يوجد حل"}</strong></div></div>}
+      <footer><small>محلل محلي لقوالب محددة؛ راجع المعطيات والمعادلة المقترحة قبل اعتماد النتيجة.</small><button type="button" onClick={() => { setValues(["2","3","1","9","1","2"]); setMode("linear"); setWordKind("add"); }}>إعادة ضبط</button></footer>
     </section>}
   </aside>;
 }
