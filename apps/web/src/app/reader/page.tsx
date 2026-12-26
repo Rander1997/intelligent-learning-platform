@@ -55,6 +55,13 @@ export default function PdfReaderPage() {
   const [currentInk, setCurrentInk] = useState<PdfInkStroke | null>(null);
   const inkCanvasRef = useRef<HTMLCanvasElement>(null);
   const inkKey = activeId ? `${activeId}:${pageNumber}` : "";
+
+  useEffect(() => {
+    setSelectedAnnotation(null);
+    setSelectedAnnotationIds([]);
+    setMultiSelectMode(false);
+    objectDragRef.current = null;
+  }, [inkKey]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
 
