@@ -51,3 +51,15 @@ This is a deterministic heuristic, not a claim of human-level understanding. The
 - Erasing a recognized vector shape uses its retained source stroke, so the erased area is genuine and the untouched remainder returns to editable ink rather than deleting the entire shape.
 - Text objects are removed only when the eraser intersects their measured box. Eraser gestures pass through the visual layers without activating text editing or shape handles.
 - Regression tests cover middle-of-stroke fragmentation, complete removal, untouched paths, single-point marks, stroke-width hit testing, interpolated cut points and fragment IDs.
+
+## Selection geometry engine
+
+The next editor slice adds a reusable, document-model-level selection engine without changing the persisted notebook schema:
+
+- Lasso samples are sanitized, clamped to the normalized page and de-duplicated before hit testing.
+- Polygon hit testing includes boundary contact and selects text boxes, vector shapes and ink strokes by their geometry bounds, including elements that cross the lasso boundary.
+- Group translation is immutable and page-bounded. Ink pressure samples remain intact, and recognized shapes move together with their retained source stroke.
+- Group duplication creates fresh element IDs and fresh retained-source IDs while preserving formatting, geometry and vector control points.
+- A dedicated budget predicate prevents callers from duplicating a selection beyond the document element limit.
+
+This commit establishes and tests the geometry primitives. It does not yet expose a lasso gesture or group-selection controls in the page UI; those should be wired as a separate interaction slice and verified with pointer capture, touch, Apple Pencil and undo/redo before claiming end-to-end multi-selection.
