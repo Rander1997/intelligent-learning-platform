@@ -1194,6 +1194,11 @@ export default function HomePage() {
                 })}
               </div>
               {activeTool === "pen" && <label className="stroke-smoothing-control">
+                <span>سماكة دقيقة</span>
+                <input type="range" min="1" max="8" step="0.2" value={penWidth} onChange={(event) => setPenWidth(Math.round(Number(event.target.value) * 10) / 10)} aria-label="سماكة القلم الدقيقة" />
+                <output>{penWidth.toFixed(1)}</output>
+              </label>}
+              {activeTool === "pen" && <label className="stroke-smoothing-control">
                 <span>تنعيم القلم</span>
                 <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="درجة تنعيم القلم" />
                 <output>{Math.round(strokeSmoothing * 100)}٪</output>
