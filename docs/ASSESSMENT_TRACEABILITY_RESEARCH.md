@@ -44,3 +44,8 @@ These posts are anecdotal and self-selected. They identify failure modes worth t
 - A valid reference proves only that the ID exists in this lesson; it does not prove the assessment statement is factually correct.
 - The repository still lacks production authentication, role enforcement, database persistence, and a complete official textbook ingestion pipeline.
 - Tests are committed as source but must not be described as executed unless a permitted test environment reports results.
+
+
+## Exercise-runtime compatibility refinement
+
+The existing deterministic exercise runtime encodes page-level citations as `sourceId:page:pageNumber`. The traceability resolver now recognizes this exact stable form in addition to block IDs and source document IDs. It does not accept a different page number, and regression tests cover both the matching and mismatching page cases. This closes an identifier-format mismatch between the existing runtime and the new traceability contract; it does not by itself wire the contract into the live submission path.
