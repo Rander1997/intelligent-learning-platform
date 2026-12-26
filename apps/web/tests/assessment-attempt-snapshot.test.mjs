@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const bank = await loadTypeScriptModule(new URL("../src/lib/question-bank.ts", import.meta.url));
 const snapshots = await loadTypeScriptModule(new URL("../src/lib/assessment-attempt-snapshot.ts", import.meta.url));
 const context = { subjectId: "english", curriculumId: "iraq-2026", textbookEditionId: "edition-a", gradeId: "grade-6" };
 
@@ -111,4 +110,12 @@ test("snapshot builder safely rejects malformed context and impossible UTC dates
   assert.equal(snapshots.createAssessmentAttemptSnapshot({
     ...input, createdAt: "2026-99-99T99:99:99.000Z",
   }).ok, false);
+});
+
+test("snapshot validator enforces objective mapping even after snapshot creation", () => {
+  const result = snapshots.createAssessmentAttemptSnapshot(input);
+  const changed = structuredClone(result.snapshot);
+  changed.items[0].objectiveId = "not-mapped";
+  assert.ok(snapshots.inspectAssessmentAttemptSnapshot(changed)
+    .some((issue) => issue.code === "objective-mismatch"));
 });
