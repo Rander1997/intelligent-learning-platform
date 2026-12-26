@@ -119,7 +119,7 @@ export default function NotebookEditorPage() {
   const historyFallback = useMemo(() => createEmptyDocument(subject?.id ?? "missing", subject?.name ?? "دفتر"), [subject]);
   const restoreHistory = useCallback((snapshot: NoteDocument) => {
     setDocument(snapshot);
-    setSelectedId(null);
+    clearSelection();
   }, []);
   const history = useEditHistory(subject?.id ?? "missing", document ?? historyFallback, restoreHistory, ready && document !== null);
   const activePage = useMemo(() => {
@@ -195,6 +195,7 @@ export default function NotebookEditorPage() {
     if (!shape) return;
     updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedInk.id ? shape : item) }));
     setSelectedId(shape.id);
+    setSelectedIds([shape.id]);
   };
 
   const restoreSelectedShape = () => {
@@ -202,6 +203,7 @@ export default function NotebookEditorPage() {
     const stroke = restoreShapeSource(selectedShape);
     updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedShape.id ? stroke : item) }));
     setSelectedId(stroke.id);
+    setSelectedIds([stroke.id]);
   };
 
   const eraseAt = (x: number, y: number) => {
@@ -230,7 +232,7 @@ export default function NotebookEditorPage() {
       }
       return changed ? { ...current, elements } : current;
     });
-    setSelectedId(null);
+    clearSelection();
     setSelectedIds([]);
   };
 
@@ -362,6 +364,7 @@ export default function NotebookEditorPage() {
     flushSync(() => {
       updatePage((page) => ({ ...page, elements: [...page.elements, element] }));
       setSelectedId(element.id);
+      setSelectedIds([element.id]);
     });
     window.document.getElementById("rander-note-text-" + element.id)?.focus({ preventScroll: true });
   };
@@ -476,7 +479,7 @@ export default function NotebookEditorPage() {
     if (!document) return;
     const page = createPage(activePage?.background ?? "dotted");
     setDocument({ ...document, pages: [...document.pages, page], activePageId: page.id });
-    setSelectedId(null);
+    clearSelection();
   };
   const duplicatePage = () => {
     if (!document || !activePage || document.pages.length >= MAX_NOTEBOOK_PAGES || documentElementCount + activePage.elements.length > MAX_DOCUMENT_ELEMENTS || documentTextLength + activePageTextLength > MAX_DOCUMENT_TEXT_LENGTH || documentPointCount + activePagePointCount > MAX_DOCUMENT_POINTS) return;
@@ -485,7 +488,7 @@ export default function NotebookEditorPage() {
     const pages = [...document.pages];
     pages.splice(index + 1, 0, page);
     setDocument({ ...document, pages, activePageId: page.id });
-    setSelectedId(null);
+    clearSelection();
   };
 
   const deletePage = () => {
@@ -495,7 +498,7 @@ export default function NotebookEditorPage() {
     const pages = document.pages.filter((item) => item.id !== activePage.id);
     const nextPage = pages[Math.max(0, index - 1)] ?? pages[0];
     setDocument({ ...document, pages, activePageId: nextPage.id });
-    setSelectedId(null);
+    clearSelection();
   };
 
   const changePage = (direction: -1 | 1) => {
@@ -504,7 +507,7 @@ export default function NotebookEditorPage() {
     const next = document.pages[index + direction];
     if (next) {
       setDocument({ ...document, activePageId: next.id });
-      setSelectedId(null);
+      clearSelection();
     }
   };
   const formatSelected = (patch: Partial<TextElement>) => {
@@ -571,13 +574,13 @@ export default function NotebookEditorPage() {
         </div>}
         {selectedInk && <div className={styles.shapeActions}>
           <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
-          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); setSelectedId(null); }}>حذف الرسم</button>
+          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); clearSelection(); }}>حذف الرسم</button>
           <button type="button" className={styles.secondary} onClick={() => setSelectedId(null)}>إلغاء التحديد</button>
         </div>}
         {selectedShape && <div className={styles.shapeActions}>
           <span title="درجة ملاءمة المحرك الهندسي، وليست احتمالاً إحصائياً">تعرّف {Math.round(selectedShape.confidence * 100)}٪</span>
           <button type="button" onClick={restoreSelectedShape}>استعادة الرسم الأصلي</button>
-          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedShape.id) })); setSelectedId(null); }}>حذف الشكل</button>
+          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedShape.id) })); clearSelection(); }}>حذف الشكل</button>
         </div>}
         {selectedText && <div className={styles.textSettings} aria-label="تنسيق النص">
           <select aria-label="نمط النص" value={selectedText.stylePreset} onChange={(event) => {
@@ -635,7 +638,7 @@ export default function NotebookEditorPage() {
               onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }}
               onChange={updateText}
               maxLength={Math.min(MAX_NOTE_TEXT_LENGTH, Math.max(element.text.length, MAX_DOCUMENT_TEXT_LENGTH - (documentTextLength - element.text.length)))}
-              onDelete={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== element.id) })); setSelectedId(null); }}
+              onDelete={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== element.id) })); clearSelection(); }}
             />
           ))}
           {activePage.elements.length === 0 && <span className={styles.pageHint}>{tool === "text" ? "المس الصفحة مرة واحدة لبدء الكتابة" : tool === "pen" ? "اكتب أو ارسم بالقلم على الصفحة" : "اختر أداة للبدء"}</span>}
