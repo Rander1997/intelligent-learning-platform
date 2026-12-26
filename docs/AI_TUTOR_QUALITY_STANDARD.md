@@ -108,3 +108,17 @@ A 2026 UCL/Eedi study describes the “correct answer trap”: models can miss m
 For assessments marked `worked-solution`, the structured feedback contract now requires separate evidence criteria for the final answer and reasoning steps. A matching final answer cannot override flawed reasoning; the system flags the result and prevents automatic finalization. Answer-only tasks remain a separate mode, so a reasoning rubric is not imposed on simple recall questions.
 
 The validator is a fail-closed consistency gate. It does not independently verify mathematics or prove the model's observed-evidence description is true; subject-specific deterministic checks, source-grounded rubrics, and teacher-labelled evaluation remain necessary.
+
+
+## 10. Evidence-led diagnosis and scaffolded error recovery
+
+The platform must distinguish diagnosing an error from merely explaining an answer. Every diagnosis must cite observable student work, name the target skill, keep competing explanations visible, and separate confirmed findings from tentative hypotheses. If evidence is insufficient or confidence is low, the system asks a clarifying question or escalates; it must not label a misconception as fact.
+
+A diagnosis should lead to a learning action, not a longer lecture: a targeted question, a small concept lesson, a worked example, a representation change, or focused retrieval/practice. Hints should be graduated and withdrawn only after an independently correct retry. Hint-assisted success is not mastery evidence.
+
+Research basis:
+- Yasir et al. (May 2026), 10,836 logic solution-feedback pairs: LLM tutors often over-reject valid but suboptimal reasoning and over-validate incorrect reasoning; accurate diagnosis also did not guarantee actionable teaching feedback. https://arxiv.org/abs/2605.16207
+- Asher, Cao & Carvalho (Nov 2026), preregistered experiment with 400 adults: scaffolded Socratic correction resolved 64% of errors in-dialogue and improved practice-aligned post-test performance by 0.24 SD versus generic or personalized explanations in that task. This adult constraint-equation study is promising but not proof of identical effects for school-age learners or every subject. https://arxiv.org/abs/2611.20061
+- OECD Digital Education Outlook 2026 describes adaptive tutoring as diagnosing misconceptions and adjusting practice, while warning about hallucinations, dialect fairness, and over-scaffolding. https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/exploring-effective-uses-of-generative-artificial-intelligence-in-education-an-overview_28c05d16.html
+
+Engineering guardrails: no diagnosis without student evidence; no automatic final diagnosis when alternatives or low confidence remain; interventions must have a target, action, and success signal; high hint levels require an independent retry; subject-specific validators and teacher-labelled evaluation remain authoritative.
