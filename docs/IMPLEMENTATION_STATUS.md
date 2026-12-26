@@ -609,3 +609,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added a subject-neutral runtime validator for all universal lesson block types, including citation metadata, structured tables, experiments, media, exercises, and custom blocks.
 - Added non-blocking editorial quality checks for missing objectives, empty lessons, uncited content, and teacher review requirements.
 - These checks are data-integrity and editorial safeguards; they do not imply cloud backup, authenticated accounts, or automated fact verification.
+
+
+## Lesson source validation and multilingual alignment hardening
+
+- Hardened the lesson factory's extraction JSON boundary: validates source metadata types, supported book roles, optional schema/review metadata, page-count bounds, maximum page batch size, duplicate page numbers, per-page text size, extraction-method values, character counts, and OCR confidence range.
+- Validation preserves the original extracted page text; it rejects malformed metadata rather than silently rewriting source content. Existing optional metadata remains optional for compatibility with earlier exports.
+- Fixed multilingual token normalization and newline parsing in exercise segmentation. Unicode letter/number matching now works for Arabic and English, and explicit question markers are split on actual line boundaries rather than escaped backslash sequences.
+- Fixed TypeScript narrowing in the universal lesson validator so table column counts and nested curriculum/review fields are checked safely.
+- GitHub Actions previously failed in TypeScript on the validator's unknown nested fields. A corrective run was triggered; latest status must be checked before treating the branch as green.
+- These changes strengthen validation and lexical alignment only. They do not provide semantic AI matching, automatic correctness verification, cloud persistence, or textbook rights clearance.
