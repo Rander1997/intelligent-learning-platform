@@ -3,6 +3,7 @@ type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
 const STORE_NAME = "documents";
 const PAGE_SNAPSHOT_STORE = "page-snapshots";
+const OCR_PAGE_STORE = "ocr-pages";
 export function isValidPdfDocument(document: unknown): document is StoredPdf {
   if (!document || typeof document !== "object") return false;
   const candidate = document as Partial<StoredPdf>;
@@ -22,7 +23,7 @@ function storageError(error: unknown, fallback: string): Error {
 }
 function openPdfDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 3);
+    const request = indexedDB.open(DB_NAME, 4);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
@@ -30,6 +31,10 @@ function openPdfDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(PAGE_SNAPSHOT_STORE)) {
         const snapshots = db.createObjectStore(PAGE_SNAPSHOT_STORE, { keyPath: "id" });
         snapshots.createIndex("pageId", "pageId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(OCR_PAGE_STORE)) {
+        const ocrPages = db.createObjectStore(OCR_PAGE_STORE, { keyPath: "id" });
+        ocrPages.createIndex("documentId", "documentId", { unique: false });
       }
     };
     request.onsuccess = () => {
@@ -139,8 +144,10 @@ export async function deleteLocalPdf(id: string): Promise<void> {
   return new Promise((resolve, reject) => {
     // Remove the document and its page ink in one transaction so a deleted
     // source cannot leave orphaned annotations or partially deleted pages.
-    const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE], "readwrite");
+    const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE], "readwrite");
     transaction.objectStore(STORE_NAME).delete(id);
+    const ocrCursorRequest = transaction.objectStore(OCR_PAGE_STORE).index("documentId").openCursor(IDBKeyRange.only(id));
+    ocrCursorRequest.onsuccess = () => { const cursor = ocrCursorRequest.result; if (cursor) { cursor.delete(); cursor.continue(); } };
     const cursorRequest = transaction.objectStore(INK_STORE).openCursor();
     const snapshotCursorRequest = transaction.objectStore(PAGE_SNAPSHOT_STORE).openCursor();
     snapshotCursorRequest.onsuccess = () => {
@@ -244,6 +251,104 @@ function isDocumentPageId(pageId: string, documentId: string, pageCount: number)
   if (!/^[1-9]\d*$/.test(pageNumber)) return false;
   const numericPage = Number(pageNumber);
   return Number.isSafeInteger(numericPage) && numericPage <= pageCount;
+}
+
+
+export type PdfOcrPageRecord = {
+  id: string; documentId: string; pageNumber: number; sourceSize: number; sourcePageCount: number;
+  text: string; confidence: number | null; band: "high" | "review" | "low";
+  wordCount: number; warnings: string[]; updatedAt: string;
+};
+export function isValidPdfOcrPageRecord(value: unknown): value is PdfOcrPageRecord {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<PdfOcrPageRecord>;
+  return typeof item.id === "string" && item.id.length <= 300 &&
+    typeof item.documentId === "string" && item.documentId.length > 0 && item.documentId.length <= 200 &&
+    item.id === item.documentId + ":" + item.pageNumber &&
+    Number.isInteger(item.pageNumber) && Number(item.pageNumber) > 0 &&
+    Number.isSafeInteger(item.sourceSize) && Number(item.sourceSize) > 0 &&
+    Number.isInteger(item.sourcePageCount) && Number(item.sourcePageCount) > 0 &&
+    Number(item.pageNumber) <= Number(item.sourcePageCount) &&
+    typeof item.text === "string" && item.text.length <= 1_000_000 &&
+    (item.confidence === null || (typeof item.confidence === "number" && Number.isFinite(item.confidence) && item.confidence >= 0 && item.confidence <= 1)) &&
+    ["high", "review", "low"].includes(String(item.band)) &&
+    Number.isInteger(item.wordCount) && Number(item.wordCount) >= 0 && Number(item.wordCount) <= 200_000 &&
+    Array.isArray(item.warnings) && item.warnings.length <= 100 && item.warnings.every((warning) => typeof warning === "string" && warning.length <= 1000) &&
+    typeof item.updatedAt === "string" && Number.isFinite(Date.parse(item.updatedAt));
+}
+export async function savePdfOcrPage(record: PdfOcrPageRecord): Promise<void> {
+  if (!isValidPdfOcrPageRecord(record)) throw new Error("بيانات OCR غير صالحة؛ لم يتم حفظ النص.");
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, OCR_PAGE_STORE], "readwrite");
+    const request = tx.objectStore(STORE_NAME).get(record.documentId);
+    let abortReason: Error | null = null;
+    request.onsuccess = () => {
+      const document = request.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document) || document.size !== record.sourceSize || document.pageCount !== record.sourcePageCount) {
+        abortReason = new Error("تغيّر مصدر الملف أو لم يعد موجوداً؛ لم يتم ربط نص OCR بكتاب غير مطابق.");
+        tx.abort(); return;
+      }
+      tx.objectStore(OCR_PAGE_STORE).put(record);
+    };
+    request.onerror = () => { abortReason = new Error("تعذرت قراءة مصدر الكتاب للتحقق من OCR."); tx.abort(); };
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ نص OCR.")); };
+    tx.onabort = () => { db.close(); reject(abortReason ?? storageError(tx.error, "أُلغيت عملية حفظ OCR؛ لم يتم اعتماد النص.")); };
+  });
+}
+export async function readPdfOcrPage(documentId: string, pageNumber: number, sourceSize: number, sourcePageCount: number): Promise<PdfOcrPageRecord | null> {
+  if (!documentId || !Number.isInteger(pageNumber) || pageNumber < 1) return null;
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, OCR_PAGE_STORE], "readonly");
+    const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
+    const request = tx.objectStore(OCR_PAGE_STORE).get(documentId + ":" + pageNumber);
+    let result: PdfOcrPageRecord | null = null;
+    request.onsuccess = () => {
+      const value = request.result as unknown;
+      if (value !== undefined) {
+        if (!isValidPdfOcrPageRecord(value)) { reject(new Error("سجل OCR لهذه الصفحة تالف؛ لم يتم استخدامه.")); return; }
+        const record = value as PdfOcrPageRecord;
+        if (record.sourceSize === sourceSize && record.sourcePageCount === sourcePageCount) result = record;
+      }
+    };
+    documentRequest.onsuccess = () => {
+      const document = documentRequest.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document) || document.size !== sourceSize || document.pageCount !== sourcePageCount) {
+        reject(new Error("مصدر الصفحة لا يطابق الكتاب المحفوظ؛ أُوقف تحميل OCR."));
+      }
+    };
+    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة نص OCR المحفوظ."));
+    documentRequest.onerror = () => reject(documentRequest.error ?? new Error("تعذر التحقق من مصدر الكتاب."));
+    tx.oncomplete = () => { db.close(); resolve(result); };
+    tx.onerror = () => { db.close(); reject(tx.error ?? new Error("حدث خطأ أثناء قراءة OCR.")); };
+    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("أُلغيت قراءة OCR.")); };
+  });
+}
+export async function listPdfOcrPages(documentId: string): Promise<PdfOcrPageRecord[]> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NAME, OCR_PAGE_STORE], "readonly");
+    const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
+    const request = tx.objectStore(OCR_PAGE_STORE).index("documentId").getAll(IDBKeyRange.only(documentId));
+    let records: PdfOcrPageRecord[] = [];
+    request.onsuccess = () => {
+      const values = request.result as unknown[];
+      if (values.some((item) => !isValidPdfOcrPageRecord(item))) { reject(new Error("تحتوي فهرسة OCR على سجل تالف؛ لم يتم إرجاع نتائج جزئية.")); return; }
+      records = (values as PdfOcrPageRecord[]).sort((a, b) => a.pageNumber - b.pageNumber);
+    };
+    documentRequest.onsuccess = () => {
+      const document = documentRequest.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document)) { reject(new Error("الكتاب غير موجود أو بياناته تالفة.")); return; }
+      records = records.filter((item) => item.sourceSize === document.size && item.sourcePageCount === document.pageCount);
+    };
+    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة فهرس OCR."));
+    documentRequest.onerror = () => reject(documentRequest.error ?? new Error("تعذر التحقق من الكتاب."));
+    tx.oncomplete = () => { db.close(); resolve(records); };
+    tx.onerror = () => { db.close(); reject(tx.error ?? new Error("حدث خطأ في فهرس OCR.")); };
+    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("أُلغيت قراءة فهرس OCR.")); };
+  });
 }
 
 function createPageSnapshot(pageId: string, record: PdfPageInk): PdfPageSnapshot {
