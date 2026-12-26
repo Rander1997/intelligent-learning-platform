@@ -78,9 +78,8 @@ function validId(value: unknown): value is string {
 function validateEvidence(evidence: PdfLearningEvidence, path: string, issues: PdfLearningGraphIssue[]) {
   if (!evidence || typeof evidence !== "object" || !Number.isInteger(evidence.pageNumber) || evidence.pageNumber < 1 ||
       typeof evidence.evidenceText !== "string" || !Array.isArray(evidence.sourceWordIndexes) ||
-      !(evidence.confidence === null || (typeof evidence.confidence === "number" &&
-        Number.isFinite(evidence.confidence) && evidence.confidence >= 0 && evidence.confidence <= 1))) {
-    issues.push({ code: "invalid-evidence", path, message: "Evidence must include a positive page, exact text, word indexes and a valid confidence value." });
+      !(evidence.confidence === null || typeof evidence.confidence === "number")) {
+    issues.push({ code: "invalid-evidence", path, message: "Evidence must include a positive page, exact text, word indexes and a numeric or null confidence value." });
     return;
   }
   if (evidence.confidence !== null && (!Number.isFinite(evidence.confidence) ||
