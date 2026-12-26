@@ -232,3 +232,10 @@ The personal PDF workspace now stores OCR text and its confidence/review metadat
 The editable backup format is version 2 and carries OCR page records under the same SHA-256 integrity envelope as the PDF and annotation data. The importer continues to accept version 1 archives (which have no OCR records) and imports version 2 OCR data atomically with the document and page annotations. A page-count/size match is a practical local revision guard, not a cryptographic fingerprint of PDF bytes; if file replacement under an identical ID and identical metadata becomes possible, a content fingerprint should be added.
 
 The reader can search the OCR records already created for a book and jump to matching pages. This is a partial index: pages not yet OCR-processed are not included, and search results are page-level snippets rather than exact word highlights. Word-coordinate extraction, RTL-aware reading order and background processing remain separate acceptance gates.
+
+
+## 15. OCR index backup compatibility
+
+The personal PDF IndexedDB database is upgraded to schema version 4 with a dedicated `ocr-pages` store and a `documentId` index. Each OCR record includes the source document size/page count guard, page number, text, confidence band, warnings and update time. A corrected page overwrites only its OCR sidecar record. Deleting the source document removes its OCR records in the same IndexedDB transaction.
+
+Portable editable backups now use version 2 and include OCR records inside the SHA-256 integrity payload. Import remains backward-compatible with version 1 backups; old archives simply restore without an OCR index. The index is local-only, covers pages OCR-processed by the learner, and is not a cloud sync feature.
