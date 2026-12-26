@@ -19,7 +19,7 @@ import { drawSmoothStroke } from "../../lib/smooth-stroke";
 import { useEditHistory } from "../../lib/use-edit-history";
 import { analyzePdfPageText } from "../../lib/pdf-page-study-analysis";
 import type { PdfPageStudyAnalysis } from "../../lib/pdf-page-study-analysis";
-import { assessPdfOcr } from "../../lib/pdf-ocr-quality";
+import { assessPdfOcr, normalizeOcrText } from "../../lib/pdf-ocr-quality";
 import type { PdfOcrQuality } from "../../lib/pdf-ocr-quality";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
@@ -44,6 +44,8 @@ export default function PdfReaderPage() {
   const [analyzingPage, setAnalyzingPage] = useState(false);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [pageOcrQuality, setPageOcrQuality] = useState<PdfOcrQuality | null>(null);
+  const [pageOcrText, setPageOcrText] = useState("");
+  const [ocrEditedText, setOcrEditedText] = useState("");
   const ocrRequestRef = useRef(0);
   const ocrWorkerRef = useRef<Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null>(null);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
@@ -86,6 +88,8 @@ export default function PdfReaderPage() {
     setOcrBusy(false);
     setAnalyzingPage(false);
     setPageOcrQuality(null);
+    setPageOcrText("");
+    setOcrEditedText("");
     setPageStudyAnalysis(null);
   }, [activeId, pageNumber]);
 
@@ -284,8 +288,11 @@ export default function PdfReaderPage() {
       setStatus("جارٍ التعرف على النص في الصفحة؛ قد يستغرق ذلك وقتاً بحسب دقة الصورة والجهاز…");
       const result = await worker.recognize(canvas);
       if (requestId !== ocrRequestRef.current) return;
-      const quality = assessPdfOcr(result.data.text, result.data.confidence);
-      const analysis = analyzePdfPageText(pageNumber, result.data.text);
+      const recognizedText = normalizeOcrText(result.data.text);
+      const quality = assessPdfOcr(recognizedText, result.data.confidence);
+      const analysis = analyzePdfPageText(pageNumber, recognizedText);
+      setPageOcrText(recognizedText);
+      setOcrEditedText(recognizedText);
       setPageOcrQuality(quality);
       setPageStudyAnalysis(analysis);
       setStatus(quality.band === "high" ? "اكتمل التعرف الضوئي. راجع النص قبل الاعتماد عليه." : "اكتمل التعرف الضوئي مع تحذيرات؛ راجع النص يدوياً قبل استخدامه.");
@@ -296,6 +303,22 @@ export default function PdfReaderPage() {
       if (requestId === ocrRequestRef.current) setOcrBusy(false);
     }
   }
+  function analyzeCorrectedOcrText() {
+    const corrected = normalizeOcrText(ocrEditedText);
+    setOcrEditedText(corrected);
+    setPageStudyAnalysis(analyzePdfPageText(pageNumber, corrected));
+    setStatus("تم تحديث معاينة الدراسة من النص الذي راجعته. لم يتم تعديل ملف PDF الأصلي.");
+  }
+
+  async function copyOcrText() {
+    try {
+      await navigator.clipboard.writeText(ocrEditedText);
+      setStatus("تم نسخ النص المعترف به بعد مراجعتك.");
+    } catch {
+      setStatus("تعذر النسخ تلقائياً؛ يمكنك تحديد النص ونسخه يدوياً.");
+    }
+  }
+
   async function analyzeCurrentPage() {
     if (!pdf || analyzingPage) return;
     const requestId = ocrRequestRef.current;
@@ -882,6 +905,11 @@ export default function PdfReaderPage() {
           {pageStudyAnalysis && <div className="pdf-study-analysis-result" aria-live="polite">
             <div className="pdf-study-analysis-meta"><span>الصفحة {pageStudyAnalysis.pageNumber}</span><span>{pageStudyAnalysis.wordCount} كلمة مستخرجة</span><span>{pageStudyAnalysis.characterCount} حرفاً</span></div>
             {pageOcrQuality && <div className={"pdf-ocr-quality " + pageOcrQuality.band}><strong>نتيجة OCR: {pageOcrQuality.band === "high" ? "جيدة مبدئياً" : pageOcrQuality.band === "review" ? "تحتاج مراجعة" : "غير موثوقة"}</strong><span>الثقة: {pageOcrQuality.confidence === null ? "غير متاحة" : Math.round(pageOcrQuality.confidence * 100) + "٪"}</span><span>{pageOcrQuality.wordCount} كلمة</span>{pageOcrQuality.warnings.length > 0 && <ul>{pageOcrQuality.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div>}
+            {pageOcrQuality && <section className="pdf-ocr-text-review" aria-label="مراجعة نص التعرف الضوئي">
+              <div className="pdf-ocr-text-review-heading"><div><strong>النص المستخرج من الصفحة</strong><small>راجع الكلمات والأرقام والرموز وصحح الأخطاء قبل استخدامه في المذاكرة. التعديلات هنا مؤقتة لهذه الجلسة ولا تغيّر ملف PDF.</small></div><span>{pageOcrText.length.toLocaleString("ar-IQ")} حرفاً</span></div>
+              <textarea dir="auto" value={ocrEditedText} onChange={(event) => setOcrEditedText(event.target.value)} rows={8} spellCheck={false} aria-label="النص المستخرج القابل للتصحيح" />
+              <div className="pdf-ocr-text-actions"><button type="button" onClick={analyzeCorrectedOcrText} disabled={!ocrEditedText.trim()}>تحديث نقاط المذاكرة من النص المصحح</button><button type="button" onClick={() => void copyOcrText()} disabled={!ocrEditedText}>نسخ النص</button><button type="button" onClick={() => setOcrEditedText(pageOcrText)} disabled={ocrEditedText === pageOcrText}>إلغاء التصحيحات</button></div>
+            </section>}
             {pageStudyAnalysis.quality === "usable" ? <p className="pdf-study-quality">النص المستخرج مناسب لمعاينة نقاط المذاكرة، مع ضرورة مراجعته بصرياً.</p> : <p className="pdf-study-quality warning">{pageStudyAnalysis.quality === "scanned-or-empty" ? "لم يظهر نص قابل للاستخراج. قد تحتاج الصفحة إلى OCR؛ لم نخترع نصاً بديلاً." : "جودة الاستخراج محدودة. راجع الصفحة الأصلية قبل الاعتماد على أي نقطة."}</p>}
             {pageStudyAnalysis.warnings.length > 0 && <ul className="pdf-study-warnings">{pageStudyAnalysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
             {pageStudyAnalysis.keyPoints.length > 0 && <><h4>مقاطع بارزة من النص الأصلي</h4><ol>{pageStudyAnalysis.keyPoints.map((point) => <li key={point.startOffset}><button type="button" onClick={() => setPageNumber(point.pageNumber)}>{point.text}</button><small>المصدر: الصفحة {point.pageNumber} · موضع المقطع في النص المستخرج {point.startOffset}–{point.endOffset}</small></li>)}</ol><h4>مراجعة ذاتية من النص</h4><ul>{pageStudyAnalysis.reviewPrompts.map((prompt) => <li key={prompt.startOffset}>{prompt.text}</li>)}</ul></>}
