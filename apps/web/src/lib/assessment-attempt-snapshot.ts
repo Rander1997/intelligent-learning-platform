@@ -6,7 +6,6 @@
  * The digest detects accidental/tampered payload changes; it is NOT a
  * cryptographic signature, authorization check, or substitute for server storage.
  */
-import { questionFingerprint, validateQuestionBankItem } from "./question-bank";
 
 export type AssessmentAttemptSnapshotItem = {
   order: number;
@@ -52,10 +51,68 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
-const isCanonicalUtc = (value: unknown): value is string =>
-  typeof value === "string" &&
-  /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value) &&
-  new Date(value).toISOString() === value;
+const isCanonicalUtc = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value)) return false;
+  try { return new Date(value).toISOString() === value; } catch { return false; }
+};
+
+function normalizeQuestionText(value: string): string {
+  const digits: Record<string, string> = {
+    "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+    "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+  };
+  return value.normalize("NFKC").replace(/[٠-٩۰-۹]/g, (digit) => digits[digit] ?? digit)
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+}
+
+function questionFingerprint(item: import("./question-bank").QuestionBankItem): string {
+  const choices = (item.choices ?? []).map((choice) => normalizeQuestionText(choice.text)).sort();
+  const scoring = item.scoring.mode === "exact-choice"
+    ? { mode: item.scoring.mode, answer: normalizeQuestionText(item.choices?.find((choice) => choice.id === item.scoring.correctChoiceId)?.text ?? "") }
+    : item.scoring.mode === "numeric"
+      ? { mode: item.scoring.mode, values: [...item.scoring.acceptedValues].sort((a, b) => a - b), tolerance: item.scoring.tolerance ?? 0, unit: normalizeQuestionText(item.scoring.unit ?? "") }
+      : item.scoring.mode === "accepted-text"
+        ? { mode: item.scoring.mode, answers: item.scoring.acceptedAnswers.map(normalizeQuestionText).sort() }
+        : { mode: item.scoring.mode };
+  return JSON.stringify({
+    subjectId: item.subjectId, curriculumId: item.curriculumId, textbookEditionId: item.textbookEditionId,
+    gradeId: item.gradeId, interaction: item.interaction, stem: normalizeQuestionText(item.stem), choices, scoring,
+  });
+}
+
+function validatePinnedQuestion(value: unknown): value is import("./question-bank").QuestionBankItem {
+  if (!isRecord(value) || value.schemaVersion !== "rander-question/1.0" ||
+      !isText(value.id) || !Number.isInteger(value.version) || (value.version as number) < 1 ||
+      !["approved"].includes(String(value.lifecycle)) ||
+      !["subjectId", "curriculumId", "textbookEditionId", "gradeId", "lessonId", "stem"].every((key) => isText(value[key])) ||
+      !["choice", "numeric", "short-text", "essay", "drawing", "matching", "ordering"].includes(String(value.interaction)) ||
+      !Array.isArray(value.skillIds) || !value.skillIds.every(isText) ||
+      !Array.isArray(value.learningObjectiveIds) || !value.learningObjectiveIds.every(isText) ||
+      !Array.isArray(value.sourceRefs) || !value.sourceRefs.every(isText) ||
+      !Array.isArray(value.tags) || !value.tags.every(isText) ||
+      !["introductory", "developing", "proficient", "advanced"].includes(String(value.difficulty)) ||
+      !["remember", "understand", "apply", "analyze", "evaluate", "create"].includes(String(value.cognitiveDemand)) ||
+      !isRecord(value.scoring)) return false;
+  if (value.interaction === "choice") {
+    if (!Array.isArray(value.choices) || value.choices.length < 2 ||
+        !value.choices.every((choice) => isRecord(choice) && isText(choice.id) && isText(choice.text))) return false;
+    const ids = value.choices.map((choice) => (choice as Record<string, unknown>).id as string);
+    const texts = value.choices.map((choice) => normalizeQuestionText((choice as Record<string, unknown>).text as string));
+    return new Set(ids).size === ids.length && new Set(texts).size === texts.length &&
+      value.scoring.mode === "exact-choice" && isText(value.scoring.correctChoiceId) && ids.includes(value.scoring.correctChoiceId);
+  }
+  if (value.interaction === "numeric") return value.scoring.mode === "numeric" &&
+    Array.isArray(value.scoring.acceptedValues) && value.scoring.acceptedValues.length > 0 &&
+    value.scoring.acceptedValues.every((number) => typeof number === "number" && Number.isFinite(number)) &&
+    (value.scoring.tolerance === undefined || (typeof value.scoring.tolerance === "number" &&
+      Number.isFinite(value.scoring.tolerance) && value.scoring.tolerance >= 0));
+  if (value.interaction === "short-text") return value.scoring.mode === "accepted-text" &&
+    Array.isArray(value.scoring.acceptedAnswers) && value.scoring.acceptedAnswers.length > 0 &&
+    value.scoring.acceptedAnswers.every(isText);
+  return value.scoring.mode === "manual";
+}
 
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
@@ -126,7 +183,7 @@ export function createAssessmentAttemptSnapshot(input: {
   const seen = new Set<string>();
   const items: AssessmentAttemptSnapshotItem[] = [];
   input.selected.forEach((entry, index) => {
-    if (!isRecord(entry) || !isText(entry.objectiveId) || !validateQuestionBankItem(entry.question) ||
+    if (!isRecord(entry) || !isText(entry.objectiveId) || !validatePinnedQuestion(entry.question) ||
         entry.question.lifecycle !== "approved") {
       issues.push({ code: "invalid-item", message: "تتضمن الخطة سؤالاً غير صالح أو غير معتمد." });
       return;
