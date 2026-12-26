@@ -899,3 +899,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Research basis: Cambridge's December 2026 small controlled comparison reported different accuracy for answer generation and student-reasoning evaluation; OECD 2026 identifies hallucination and language fairness risks in dialogue-based tutors.
 - The assessment contract validates structure and internal consistency only. It does not establish factual grading accuracy or replace subject-specific verification and teacher oversight.
 - Latest CI runs for these changes are queued/in progress; do not claim the new tests, typecheck, lint, or build have passed until the run for the latest commit completes.
+
+
+## Correct-answer trap and sustained tutoring safety — December 26, 2026
+
+- Extended the assessment feedback contract with explicit assessment modes: `answer-only`, `worked-solution`, and `explanation`.
+- Worked-solution assessments now require separate evidence criteria for final-answer correctness and reasoning-step validity. A correct final answer with flawed reasoning triggers `correct-answer-flawed-reasoning` and cannot be automatically finalized.
+- Added regression tests for correct-answer/flawed-reasoning, missing reasoning criteria, missing final-answer criteria, and a valid fully supported worked solution.
+- Research basis: UCL/Eedi's 2026 correct-answer-trap study; EMNLP 2026 SafeTutors benchmark; BEA 2026 evidence that valid-but-suboptimal reasoning and incorrect reasoning are often misclassified.
+- These rules validate the completeness and consistency of assessment feedback. They do not independently prove factual correctness; subject validators and teacher-labelled evaluation are still required.
+- CI for the newest code commits must be checked before declaring the current branch green.
