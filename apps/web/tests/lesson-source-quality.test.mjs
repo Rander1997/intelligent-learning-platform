@@ -23,7 +23,7 @@ function sourceDocument({ method = "ocr", confidence = 0.96, edition = "2026", t
         pageNumber: 12,
         text,
         extractionMethod: method,
-        ...(confidence === undefined ? {} : { ocrConfidence: confidence }),
+        ...(confidence === null ? {} : { ocrConfidence: confidence }),
       }],
     },
   };
@@ -56,7 +56,7 @@ test("flags OCR confidence below the 85 percent approval threshold", () => {
 });
 
 test("flags OCR sources whose confidence score is missing", () => {
-  const lesson = makeLesson({ confidence: undefined });
+  const lesson = makeLesson({ confidence: null });
   const issues = validation.inspectLessonQuality(lesson);
   assert.ok(issues.some((issue) => issue.code === "unknown-source-confidence"));
 });
