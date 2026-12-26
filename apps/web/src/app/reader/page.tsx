@@ -24,6 +24,8 @@ import type { PdfOcrQuality } from "../../lib/pdf-ocr-quality";
 import { parsePdfOcrHocr } from "../../lib/pdf-ocr-layout";
 import { findPdfOcrPhraseWordIndexes } from "../../lib/pdf-ocr-search";
 import { analyzePdfOcrPageStructure } from "../../lib/pdf-ocr-structure";
+import { detectPdfOcrTableCandidates } from "../../lib/pdf-ocr-table";
+import PdfOcrTableReview from "../../components/PdfOcrTableReview";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
@@ -1053,6 +1055,7 @@ export default function PdfReaderPage() {
   const selectedOcrWord = !ocrLayoutIsCurrent || selectedOcrWordIndex === null ? null : ocrWordLayout[selectedOcrWordIndex] ?? null;
   const ocrSearchMatchIndexes = useMemo(() => findPdfOcrPhraseWordIndexes(ocrWordLayout, searchQuery), [ocrWordLayout, searchQuery]);
   const ocrPageStructure = useMemo(() => ocrLayoutIsCurrent ? analyzePdfOcrPageStructure(ocrWordLayout) : null, [ocrLayoutIsCurrent, ocrWordLayout]);
+  const ocrTableCandidates = useMemo(() => ocrLayoutIsCurrent ? detectPdfOcrTableCandidates(ocrWordLayout) : [], [ocrLayoutIsCurrent, ocrWordLayout]);
   return (
     <main className="pdf-reader" dir="rtl">
       <header className="pdf-reader-header">
@@ -1161,6 +1164,7 @@ export default function PdfReaderPage() {
           </ol>
           {ocrPageStructure.mixedDirection && <small>تحتوي الصفحة على أسطر عربية وإنجليزية؛ قد يحتاج ترتيب السطر المختلط إلى مراجعة.</small>}
         </details>}
+        {ocrTableCandidates.length > 0 && <PdfOcrTableReview candidates={ocrTableCandidates} pageNumber={pageNumber} />}
         {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="سجل إصدارات الصفحة"><div className="pdf-page-revisions-heading"><strong>إصدارات الصفحة الحالية</strong><span>نسخ قابلة للتحرير · محفوظة على هذا الجهاز</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("ar-IQ")}</strong><small>{snapshot.record.strokes.length} مسار قلم · {(snapshot.record.annotations ?? []).length} عنصر</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>استعادة هذا الإصدار</button></li>)}</ol> : <p>لا توجد إصدارات سابقة لهذه الصفحة بعد. ستظهر النسخة السابقة تلقائياً بعد أول تعديل محفوظ.</p>}</section>}<div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}><GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setAnnotationTool("off"); setInkTool("off"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab"><summary><Icon name="shapes" size={16} /> أدوات رياضية</summary><div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div></details><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} />
             {ocrWordOverlayEnabled && ocrLayoutIsCurrent && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="مواضع الكلمات المستخرجة" dir="ltr">
