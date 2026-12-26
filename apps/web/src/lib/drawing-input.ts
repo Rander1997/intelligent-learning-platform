@@ -105,3 +105,8 @@ export function drawEraserPreview(
 export function shouldAcceptDrawingPointer(pointerType: string, ignoreTouch: boolean): boolean {
   return !(ignoreTouch && pointerType === "touch");
 }
+
+/** A gesture may only be changed by the pointer that created it. */
+export function isActiveDrawingPointer(activePointerId: number | null, eventPointerId: number): boolean {
+  return activePointerId !== null && activePointerId === eventPointerId;
+}
