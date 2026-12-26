@@ -244,7 +244,16 @@ export default function PdfReaderPage() {
     setStatus("المسطرة جاهزة: اسحب على الصفحة من نقطة البداية إلى النهاية.");
   }
 
-  function addGeometryPolygon(shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") {\n    setMeasuringAngle(false);\n    setAnglePoints([]);\n    setInkTool("off");\n    setAnnotationTool("off");\n    setGeometryPlacement({ kind: "polygon", shape });\n    setStatus("اسحب على الصفحة لتحديد حجم ومكان الشكل الهندسي.");\n  }\n\n  function addCompassCircle(radiusPercent: number) {
+  function addGeometryPolygon(shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") {
+    setMeasuringAngle(false);
+    setAnglePoints([]);
+    setInkTool("off");
+    setAnnotationTool("off");
+    setGeometryPlacement({ kind: "polygon", shape });
+    setStatus("اسحب على الصفحة لتحديد حجم ومكان الشكل الهندسي.");
+  }
+
+  function addCompassCircle(radiusPercent: number) {
     setMeasuringAngle(false);
     setAnglePoints([]);
     setInkTool("off");
@@ -296,6 +305,20 @@ export default function PdfReaderPage() {
         return;
       }
       item = { id: crypto.randomUUID(), type: "shape", shape: "line", x, y, width, height, controlPoints, color: "#2457d6", strokeWidth: 2.5 };
+    } else if (mode.kind === "polygon") {
+      const minX = Math.min(start.x, end.x);
+      const maxX = Math.max(start.x, end.x);
+      const minY = Math.min(start.y, end.y);
+      const maxY = Math.max(start.y, end.y);
+      let width = Math.max(3, maxX - minX);
+      let height = Math.max(3, maxY - minY);
+      if (mode.shape === "square") {
+        const side = Math.min(width * bounds.width / 100, height * bounds.height / 100);
+        width = side / bounds.width * 100;
+        height = side / bounds.height * 100;
+      }
+      if (maxX - minX < 2 || maxY - minY < 2) { setStatus("اسحب لمسافة أكبر لإنشاء الشكل."); return; }
+      item = { id: crypto.randomUUID(), type: "shape", shape: mode.shape, x: (minX + maxX) / 2, y: (minY + maxY) / 2, width, height, controlPoints: defaultShapeControlPoints(mode.shape), color: "#2457d6", strokeWidth: 2.5 };
     } else {
       const radiusPx = Math.hypot((end.x - start.x) * bounds.width / 100, (end.y - start.y) * bounds.height / 100);
       const fallbackRadius = mode.radiusPercent * bounds.width / 100;
@@ -312,7 +335,7 @@ export default function PdfReaderPage() {
     setPageAnnotations((items) => [...items, item]);
     setSelectedAnnotation(item.id);
     setGeometryPlacement(null);
-    setStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : "تم رسم الدائرة من المركز الذي اخترته.");
+    setStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : mode.kind === "polygon" ? "تم إنشاء الشكل الهندسي." : "تم رسم الدائرة من المركز الذي اخترته.");
   }
 
   function addPageAnnotation(event: React.MouseEvent<HTMLDivElement>) {
