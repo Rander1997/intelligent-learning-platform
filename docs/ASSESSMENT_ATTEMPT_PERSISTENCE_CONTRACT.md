@@ -108,3 +108,19 @@ This change adds a PostgreSQL schema migration and a documented transaction cont
 - [Canvas verified user reviews on autosave consistency](https://www.g2.com/products/canvas-lms/reviews?page=6&qs=pros-and-cons)
 
 Review findings are qualitative and product-specific. Rander should validate the proposed flows with Iraqi students and teachers across low-bandwidth mobile networks before claiming production reliability.
+
+
+## Database invariant hardening — December 26, 2026
+
+A second migration, `apps/web/db/migrations/0002_assessment_attempt_immutability.sql`, adds database-enforced protections beyond the initial schema:
+
+- Attempt tenant/learner/attempt identity, blueprint, lifecycle timestamps, creation time, top-level snapshot and embedded runtime snapshot cannot be rewritten.
+- Every accepted aggregate update must advance the revision exactly once; stale writers receive a serialization-style conflict.
+- Closed attempts cannot be changed again.
+- Submission timestamps must fall within the attempt's permitted time window; an attempt without a deadline cannot be marked expired.
+- The database assigns `updated_at` using its own clock rather than accepting a client-provided timestamp.
+- Command receipts are append-only and cannot be updated or deleted.
+
+This hardening is intentionally a database guardrail, not a substitute for the documented authenticated service. The application still needs a trusted identity provider, tenant membership checks, a database connection, transaction orchestration, RLS/least-privilege roles and API integration. Neither migration has been applied to a live database in this repository workflow.
+
+The additional regression file `apps/web/tests/assessment-attempt-immutability-migration.test.mjs` checks the migration's critical invariants. Tests have been authored but not executed here.
