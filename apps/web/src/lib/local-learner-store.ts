@@ -302,6 +302,43 @@ function isValidProgressMap(value: unknown): value is Record<string, NotebookPro
   return Object.keys(sanitizeProgress(value)).length === Object.keys(value).length;
 }
 
+function isValidWorkspaceSnapshot(value: unknown, learnerId: string): value is LocalLearnerWorkspace {
+  if (!isRecord(value) || value.learnerId !== learnerId || !isNotebookList(value.notebooks) ||
+      !isValidFolderList(value.folders) || !isValidDrawingMap(value.drawings) ||
+      !isValidAnnotationMap(value.annotations) || !isValidProgressMap(value.progress) ||
+      !Number.isInteger(value.currentPage) || Number(value.currentPage) < 1 ||
+      typeof value.activeNotebookId !== "string" || typeof value.updatedAt !== "string") return false;
+  const notebookIds = new Set(value.notebooks.map((notebook) => notebook.id));
+  const folderIds = new Set(value.folders.map((folder) => folder.id));
+  if (value.activeNotebookId && !notebookIds.has(value.activeNotebookId)) return false;
+  if (value.folders.some((folder) => folder.parentId && !folderIds.has(folder.parentId))) return false;
+  if (value.notebooks.some((notebook) => notebook.folderId && !folderIds.has(notebook.folderId))) return false;
+  return true;
+}
+
+/** Restores the previous snapshot only after validating it and preserving the current one. */
+export function restoreLocalWorkspaceBackup(): void {
+  const backup = window.localStorage.getItem(WORKSPACE_BACKUP_KEY);
+  if (!backup) throw new Error("لا توجد نسخة أمان سابقة لاستعادتها.");
+  const learnerId = getOrCreateLocalLearnerId();
+  let parsed: unknown;
+  try { parsed = JSON.parse(backup); } catch {
+    throw new Error("نسخة الأمان تالفة؛ لم يتم تغيير مساحة الدراسة الحالية.");
+  }
+  if (!isValidWorkspaceSnapshot(parsed, learnerId)) {
+    throw new Error("نسخة الأمان غير صالحة أو تخص حساباً محلياً آخر؛ لم يتم تغيير مساحة الدراسة الحالية.");
+  }
+  const current = window.localStorage.getItem(WORKSPACE_KEY);
+  if (current !== null) {
+    try { window.localStorage.setItem(WORKSPACE_BACKUP_KEY, current); } catch {
+      throw new Error("تعذر حفظ النسخة الحالية قبل الاستعادة؛ لم يتم تغيير مساحة الدراسة.");
+    }
+  }
+  try { window.localStorage.setItem(WORKSPACE_KEY, backup); } catch {
+    throw new Error("تعذرت الاستعادة بسبب حدّ التخزين؛ بقيت مساحة الدراسة الحالية دون تغيير.");
+  }
+}
+
 /**
  * Saves locally before any future sync. The previous committed snapshot is
  * written first; if that safety copy cannot be stored, the current workspace
@@ -317,12 +354,9 @@ export function saveLocalLearnerWorkspace(
     updatedAt: new Date().toISOString(),
   };
 
-  if (!isNotebookList(snapshot.notebooks) || !isValidFolderList(snapshot.folders) ||
-      !isValidDrawingMap(snapshot.drawings) || !isValidAnnotationMap(snapshot.annotations) ||
-      !isValidProgressMap(snapshot.progress) || !Number.isInteger(snapshot.currentPage) ||
-      snapshot.currentPage < 1 || typeof snapshot.activeNotebookId !== "string" ||
-      typeof snapshot.learnerId !== "string" || !snapshot.learnerId.startsWith("local:")) {
-    throw new Error("لم تُحفظ مساحة الدراسة: توجد بيانات غير صالحة. لم يتم استبدال النسخة الحالية.");
+  if (typeof snapshot.learnerId !== "string" || !snapshot.learnerId.startsWith("local:") ||
+      !isValidWorkspaceSnapshot(snapshot, snapshot.learnerId)) {
+    throw new Error("لم تُحفظ مساحة الدراسة: توجد بيانات غير صالحة أو روابط غير متطابقة. لم يتم استبدال النسخة الحالية.");
   }
 
   const serialized = JSON.stringify(snapshot);
