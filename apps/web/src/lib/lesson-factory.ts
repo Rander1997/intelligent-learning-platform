@@ -352,3 +352,79 @@ export function inspectDraftQuality(draft: GeneratedLessonDraft): DraftQualityIs
   }
   return issues;
 }
+
+
+import type { UniversalLesson, LearningBlock, LearningCitation } from "./learning-content";
+
+export type LessonConversionOptions = {
+  subjectId: string;
+  language: string;
+  learningObjectives: string[];
+};
+
+/**
+ * Convert source-grounded factory output into the universal lesson contract.
+ * Text is copied verbatim from extracted source blocks; no explanations or
+ * answer keys are invented during conversion.
+ */
+export function convertGeneratedDraftToUniversalLesson(
+  draft: GeneratedLessonDraft,
+  options: LessonConversionOptions,
+): UniversalLesson {
+  if (!validateGeneratedLessonDraft(draft)) {
+    throw new Error("لا يمكن تحويل مسودة لا تجتاز فحص السلامة.");
+  }
+  if (!options.subjectId.trim() || !options.language.trim()) {
+    throw new Error("حدد معرّف المادة ولغة الدرس قبل التحويل.");
+  }
+  const toCitations = (citations: PageCitation[]): LearningCitation[] =>
+    citations.map((citation) => ({
+      sourceId: citation.bookRole + ":" + citation.bookTitle,
+      sourceTitle: citation.bookTitle,
+      pageNumber: citation.pageNumber,
+      ...(citation.extractionMethod && citation.extractionMethod !== "empty"
+        ? { extractionMethod: citation.extractionMethod }
+        : {}),
+    }));
+  const blocks: LearningBlock[] = [
+    ...draft.sections.map((section): LearningBlock => ({
+      id: section.id,
+      type: "explanation",
+      title: section.heading || undefined,
+      body: section.sourceText,
+      citations: toCitations(section.citations),
+    })),
+    ...draft.exerciseItems.map((exercise): LearningBlock => ({
+      id: exercise.id,
+      type: "exercise",
+      prompt: exercise.text,
+      responseType: "text",
+      citations: toCitations(exercise.citations),
+    })),
+  ];
+  const textbookIds = Array.from(new Set(
+    [...draft.sections, ...draft.exercises]
+      .flatMap((block) => block.citations.map((citation) => citation.bookTitle))
+      .filter(Boolean),
+  ));
+  const lesson: UniversalLesson = {
+    schemaVersion: "universal-lesson/1.0",
+    id: "lesson-" + draft.sections[0].id.replace(/[^a-zA-Z0-9_-]/g, "-"),
+    status: "draft",
+    curriculum: {
+      ...(draft.metadata.country ? { countryCode: draft.metadata.country } : {}),
+      ...(draft.metadata.curriculum ? { curriculumId: draft.metadata.curriculum } : {}),
+      ...(draft.metadata.grade ? { gradeId: draft.metadata.grade } : {}),
+      subjectId: options.subjectId.trim(),
+      subjectTitle: draft.metadata.subject || options.subjectId.trim(),
+      language: options.language.trim(),
+      textbookIds,
+    },
+    title: draft.metadata.title,
+    learningObjectives: options.learningObjectives.map((item) => item.trim()).filter(Boolean),
+    capabilities: ["explanation", "practice"],
+    blocks,
+    review: { required: true },
+  };
+  return lesson;
+}
