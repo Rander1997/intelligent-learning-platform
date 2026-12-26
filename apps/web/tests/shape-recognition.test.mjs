@@ -84,3 +84,28 @@ test("preserves the actual orientation of a rotated rectangle in editable SVG po
   assert.equal(result?.controlPoints?.length, 4);
   assert.ok(result.controlPoints.some((point) => Math.abs(point.x - 5) > 10 && Math.abs(point.y - 5) > 10));
 });
+
+test("recognizes a hand-drawn arrow and preserves both head wings in editable SVG geometry", () => {
+  const stroke = [
+    { x: 10, y: 50 },
+    { x: 90, y: 50 },
+    { x: 72, y: 30 },
+    { x: 90, y: 50 },
+    { x: 72, y: 70 },
+  ];
+  const result = recognition.recognizeGeometry(stroke);
+  assert.equal(result?.shape, "arrow");
+  assert.equal(result?.controlPoints?.length, 4);
+  assert.equal(result.rotation, 0);
+  const path = recognition.editableShapePath("arrow", result.controlPoints);
+  assert.match(path, /M 10 50 L 90 50/);
+  assert.match(path, /M 72 30 L 90 50 L 72 70/);
+});
+
+test("does not turn an ordinary V-shaped mark into an arrow", () => {
+  const result = recognition.recognizeGeometry([
+    { x: 20, y: 20 }, { x: 50, y: 70 }, { x: 80, y: 20 },
+    { x: 50, y: 70 }, { x: 20, y: 20 },
+  ]);
+  assert.notEqual(result?.shape, "arrow");
+});
