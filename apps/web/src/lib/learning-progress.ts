@@ -5,11 +5,16 @@ import {
   isIndependentAttempt,
   validateLearningAttempt,
   type LearningAttempt,
+  type LearningAttemptScope,
   type SkillProgress,
 } from "./learning-attempts";
 
 export type SkillProgressCard = {
+  key: string;
   skillId: string;
+  subjectId: string;
+  curriculumId?: string;
+  textbookEditionId?: string;
   displayName: string;
   progress: SkillProgress;
   latestAttempt: LearningAttempt;
@@ -48,10 +53,32 @@ export function buildLearningProgressOverview(
     .sort((a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
   if (!Number.isFinite(Date.parse(now))) throw new Error("وقت حساب التقدم غير صالح.");
 
-  const skillIds = [...new Set(attempts.flatMap((attempt) => attempt.skillIds))]
-    .filter((skillId) => !skillId.startsWith("unmapped:"));
-  const skills: SkillProgressCard[] = skillIds.map((skillId) => {
-    const related = attempts.filter((attempt) => attempt.skillIds.includes(skillId));
+  const groups = new Map<string, { skillId: string; scope: LearningAttemptScope; subjectId: string; curriculumId?: string; textbookEditionId?: string; related: LearningAttempt[] }>();
+  for (const attempt of attempts) {
+    for (const skillId of attempt.skillIds) {
+      if (skillId.startsWith("unmapped:")) continue;
+      const scope: LearningAttemptScope = {
+        learnerId: attempt.learnerId,
+        subjectId: attempt.subjectId,
+        ...(attempt.curriculumId ? { curriculumId: attempt.curriculumId } : {}),
+        ...(attempt.textbookEditionId ? { textbookEditionId: attempt.textbookEditionId } : {}),
+      };
+      const key = JSON.stringify([
+        scope.learnerId, scope.subjectId, scope.curriculumId ?? null,
+        scope.textbookEditionId ?? null, skillId,
+      ]);
+      const group = groups.get(key) ?? {
+        skillId, scope, subjectId: attempt.subjectId,
+        ...(attempt.curriculumId ? { curriculumId: attempt.curriculumId } : {}),
+        ...(attempt.textbookEditionId ? { textbookEditionId: attempt.textbookEditionId } : {}),
+        related: [],
+      };
+      group.related.push(attempt);
+      groups.set(key, group);
+    }
+  }
+  const skills: SkillProgressCard[] = [...groups.entries()].map(([key, group]) => {
+    const related = group.related;
     const latestAttempt = related[related.length - 1];
     let consecutiveIndependentCorrect = 0;
     for (let index = related.length - 1; index >= 0; index--) {
@@ -61,9 +88,13 @@ export function buildLearningProgressOverview(
     }
     const nextReviewAt = getNextReviewAt(latestAttempt, consecutiveIndependentCorrect);
     return {
-      skillId,
-      displayName: readableSkillName(skillId),
-      progress: deriveSkillProgress(attempts, skillId, DEFAULT_MASTERY_POLICY),
+      key,
+      skillId: group.skillId,
+      subjectId: group.subjectId,
+      ...(group.curriculumId ? { curriculumId: group.curriculumId } : {}),
+      ...(group.textbookEditionId ? { textbookEditionId: group.textbookEditionId } : {}),
+      displayName: readableSkillName(group.skillId),
+      progress: deriveSkillProgress(attempts, group.skillId, DEFAULT_MASTERY_POLICY, group.scope),
       latestAttempt,
       nextReviewAt,
       reviewDue: Date.parse(nextReviewAt) <= Date.parse(now),
@@ -75,7 +106,9 @@ export function buildLearningProgressOverview(
       card.progress.status === "practicing" ? 2 :
       card.progress.status === "provisional" ? 3 : 4;
     return priority(a) - priority(b) ||
-      Date.parse(a.nextReviewAt) - Date.parse(b.nextReviewAt);
+      Date.parse(a.nextReviewAt) - Date.parse(b.nextReviewAt) ||
+      a.subjectId.localeCompare(b.subjectId) ||
+      a.skillId.localeCompare(b.skillId);
   });
 
   return {
