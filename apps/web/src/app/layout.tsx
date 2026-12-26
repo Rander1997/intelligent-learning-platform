@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "منصة التعلّم الذكية",
-  description: "تعلّم تفاعلي مرتبط بالمناهج الدراسية، يبدأ من العراق.",
+  title: { default: "راندَر | منصة التعلّم الذكي", template: "%s | راندَر" },
+  description: "مساحة تعلّم ذكية تجمع المناهج والكتب والدروس والكتابة والرسم في تجربة واحدة، لكل المواد والمراحل.",
+  applicationName: "راندَر",
+  icons: { icon: "/rander-mark.svg", shortcut: "/rander-mark.svg", apple: "/rander-mark.svg" },
+  themeColor: "#111a32",
 };
 
 export default function RootLayout({
