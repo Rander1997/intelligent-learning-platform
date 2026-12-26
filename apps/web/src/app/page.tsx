@@ -77,6 +77,8 @@ export default function HomePage() {
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
   const [showPageNavigator, setShowPageNavigator] = useState(false);
+  const [pageSelectMode, setPageSelectMode] = useState(false);
+  const [selectedPageNumbers, setSelectedPageNumbers] = useState<number[]>([]);
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
   const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
@@ -829,6 +831,42 @@ export default function HomePage() {
     setSaveStatus("حُذفت الصفحة وأُعيد ترتيب الصفحات المتبقية.");
   };
 
+  const togglePageSelection = (pageNumber: number) => setSelectedPageNumbers((items) => items.includes(pageNumber) ? items.filter((value) => value !== pageNumber) : [...items, pageNumber].sort((a, b) => a - b));
+
+  const deleteSelectedPages = () => {
+    if (linkedPdf || !activeNotebook || selectedPageNumbers.length === 0) return;
+    if (selectedPageNumbers.length >= pageCount) { window.alert("يجب أن يبقى في الدفتر صفحة واحدة على الأقل."); return; }
+    const removed = [...selectedPageNumbers].sort((a, b) => b - a);
+    if (!window.confirm(`حذف ${removed.length} صفحات محددة مع جميع محتوياتها؟`)) return;
+    setDrawings((current) => removed.reduce((map, pageNumber) => deleteNotebookPage(map, selected, pageNumber), current));
+    setAnnotations((current) => removed.reduce((map, pageNumber) => deleteNotebookPage(map, selected, pageNumber), current));
+    const removedAscending = [...removed].sort((a, b) => a - b);
+    const nextCount = pageCount - removed.length;
+    const remap = (value: number) => value - removedAscending.filter((removedPage) => removedPage < value).length;
+    const currentWasRemoved = removedAscending.includes(page);
+    const nextPage = currentWasRemoved ? Math.min(page, nextCount) : Math.max(1, remap(page));
+    setNotebooks((items) => items.map((item) => {
+      if (item.id !== selected) return item;
+      let titles = item.pageTitles;
+      let bookmarks = item.bookmarkedPages ?? [];
+      for (const pageNumber of removed) {
+        titles = deletePageTitle(titles, pageNumber);
+        bookmarks = bookmarks.filter((value) => value !== pageNumber).map((value) => value > pageNumber ? value - 1 : value);
+      }
+      return { ...item, pageCount: nextCount, pageTitles: titles, bookmarkedPages: bookmarks };
+    }));
+    setProgress((items) => {
+      const current = items[selected];
+      if (!current) return items;
+      const visitedPages = current.visitedPages.filter((value) => !removedAscending.includes(value)).map(remap).sort((a, b) => a - b);
+      return { ...items, [selected]: { ...current, lastPage: removedAscending.includes(current.lastPage) ? nextPage : remap(current.lastPage), visitedPages } };
+    });
+    setPage(nextPage);
+    setSelectedPageNumbers([]);
+    setPageSelectMode(false);
+    setSaveStatus("حُذفت الصفحات المحددة وأُعيد ترتيب محتويات الدفتر.");
+  };
+
   const renameCurrentPage = () => {
     if (linkedPdf || !activeNotebook) return;
     const currentTitle = activeNotebook.pageTitles?.[String(page)] ?? `صفحة ${page}`;
@@ -1021,14 +1059,14 @@ export default function HomePage() {
                 <button onClick={() => reorderCurrentPage(1)} disabled={page >= pageCount} title="نقل الصفحة للخلف" aria-label="نقل الصفحة للخلف"><Icon name="arrow-down" size={15} /></button>
                 <button onClick={deleteCurrentPage} disabled={pageCount <= 1} title="حذف الصفحة" aria-label="حذف الصفحة"><Icon name="trash" size={15} /></button>
               </>}
-              <button onClick={() => setShowPageNavigator((value) => !value)} aria-expanded={showPageNavigator} title="عرض كل الصفحات" aria-label="عرض كل الصفحات"><Icon name="layers" size={15} /></button>
+              <button onClick={() => { setShowPageNavigator((value) => !value); setPageSelectMode(false); setSelectedPageNumbers([]); }} aria-expanded={showPageNavigator} title="عرض كل الصفحات" aria-label="عرض كل الصفحات"><Icon name="layers" size={15} /></button>{!linkedPdf && <button className={pageSelectMode ? "page-select-toggle active" : "page-select-toggle"} onClick={() => { setPageSelectMode((value) => !value); setSelectedPageNumbers([]); setShowPageNavigator(true); }} aria-pressed={pageSelectMode} title="تحديد عدة صفحات"><Icon name="check" size={15} /></button>}{pageSelectMode && <button onClick={deleteSelectedPages} disabled={selectedPageNumbers.length === 0 || selectedPageNumbers.length >= pageCount} title="حذف الصفحات المحددة"><Icon name="trash" size={15} /> {selectedPageNumbers.length}</button>}
             </div>
             {showPageNavigator && <div className="page-thumbnail-strip">
               {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => {
                 const key = `${selected}:page:${pageNumber}`;
                 const drawingCount = drawings[key]?.length ?? 0;
                 const annotationCount = annotations[key]?.length ?? 0;
-                return <button type="button" key={pageNumber} className={pageNumber === page ? "page-thumbnail active" : "page-thumbnail"} onClick={() => setPage(pageNumber)}>
+                return <button type="button" key={pageNumber} className={[ "page-thumbnail", pageNumber === page ? "active" : "", selectedPageNumbers.includes(pageNumber) ? "selected-for-bulk" : "" ].filter(Boolean).join(" ")} aria-pressed={pageSelectMode ? selectedPageNumbers.includes(pageNumber) : pageNumber === page} onClick={() => pageSelectMode ? togglePageSelection(pageNumber) : setPage(pageNumber)}>
                   <span className="page-thumbnail-preview"><Icon name="file-text" size={18} /></span>
                   <strong>{(activeNotebook?.bookmarkedPages ?? []).includes(pageNumber) && <Icon name="bookmark" size={11} />} {activeNotebook?.pageTitles?.[String(pageNumber)] ?? `صفحة ${pageNumber}`}</strong>
                   <small>{drawingCount + annotationCount} عنصر · {pageNumber}</small>
