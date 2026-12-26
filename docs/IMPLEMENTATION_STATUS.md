@@ -686,3 +686,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Exposed the previous snapshot through `getLocalWorkspaceBackup()` and added `restoreLocalWorkspaceBackup()`, which validates the snapshot and preserves the current copy before restoring.
 - Restore rejects malformed snapshots, snapshots belonging to another local learner, and broken notebook/folder references.
 - This is a one-generation, same-browser safety copy, not cloud backup, cross-device sync, a transactional database, or a guarantee against browser data clearing. Large image annotations can still exhaust browser quota; users need an export workflow and external backup before production.
+
+
+## Data integrity hardening — December 26, 2026
+
+- Workspace loading now validates a normalized candidate before returning it. Older snapshots receive defaults only for fields absent in their historical schema; malformed fields that are present cause the untouched raw JSON to be preserved in the recovery slot instead of being partially sanitized and silently accepted.
+- Workspace validation now checks active notebook references, notebook-to-folder links, folder parent links and cycles, progress references, page bounds, and timestamp validity.
+- PDF storage validates file metadata, binary length, page count, and timestamps before writing; reads reject malformed stored records rather than treating them as empty files.
+- IndexedDB connections close on version changes and report blocked upgrades. Quota failures return an actionable Arabic message. PDF annotation and stroke writes validate coordinates, sizes, types, IDs, and collection limits before committing.
+- IndexedDB read/write transactions remain the atomic unit for each PDF or page-record write. This does not yet provide cross-device sync, multi-version document history, or a user-facing export/recovery center.
+- No automated unit-test runner is currently configured in the web package; CI typecheck/lint/build is the current automated gate. Add a dedicated test runner and browser quota/fault-injection tests before production claims.
