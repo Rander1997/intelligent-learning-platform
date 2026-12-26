@@ -61,6 +61,7 @@ export function isValidStoredPdfLearningActivity(value: unknown): value is Store
       !Array.isArray(item.options) || item.options.length > 20 ||
       !item.options.every((option) => typeof option === "string" && option.trim().length > 0 && option.length <= 5000) ||
       (item.kind === "multiple-choice" && item.options.length < 2) ||
+      (item.kind !== "multiple-choice" && item.options.length !== 0) ||
       !Array.isArray(item.evidence) || item.evidence.length < 1 || item.evidence.length > 100 ||
       !item.evidence.every((source) => !!source && typeof source === "object" && source.documentId === item.documentId &&
         Number.isInteger(source.pageNumber) && source.pageNumber > 0 &&
