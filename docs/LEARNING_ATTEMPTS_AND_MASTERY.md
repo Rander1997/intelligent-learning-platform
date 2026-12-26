@@ -106,3 +106,6 @@ This remains device-local protection. The JSON archive is an export, not yet an 
 A skill identifier is not globally unique. The progress projection therefore scopes each mastery series by learner, subject, curriculum and textbook edition, in addition to the skill ID. Identically named skills in Biology and History, or in two editions of a curriculum, must never pool attempts or transfer mastery evidence between contexts. The learner panel shows the subject and available curriculum/edition context and supports searching those identifiers.
 
 This is a data-integrity boundary, not merely a display grouping. The lower-level progress derivation accepts an optional scope filter so existing subject-neutral callers remain backwards compatible while scoped callers can request isolated evidence. Regression tests cover cross-subject and cross-edition collisions.
+
+
+Scope matching is exact for curriculum and textbook edition when the projection supplies those fields: an older attempt with no edition metadata is kept separate from a named edition. Learner identity is also part of every progress-record key, preventing data from separate learner profiles from being pooled even when their skill identifiers match. Regression coverage includes cross-learner and versioned-versus-unversioned records.
