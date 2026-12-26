@@ -43,3 +43,17 @@ test("rejects corrupted provenance and invalid schedule values", () => {
   assert.equal(bank.isValidStoredPdfLearningActivity({ ...record, evidence: [{ ...record.evidence[0], documentId: "other-pdf" }] }), false);
   assert.equal(bank.isValidStoredPdfLearningActivity({ ...record, easeFactor: 0.5 }), false);
 });
+
+test("bounds a review session and prioritizes the earliest due approved cards", () => {
+  const base = bank.createStoredPdfLearningActivity(activity, "2026-12-26T12:00:00.000Z");
+  const approved = (id, dueAt, status = "approved") => ({ ...base, id, status, dueAt });
+  const items = [
+    approved("later", "2026-12-28T12:00:00.000Z"),
+    approved("soon", "2026-12-26T13:00:00.000Z"),
+    approved("overdue", "2026-12-25T12:00:00.000Z"),
+    approved("proposed", "2026-12-20T12:00:00.000Z", "proposed"),
+  ];
+  const due = bank.selectDuePdfLearningActivities(items, new Date("2026-12-27T12:00:00.000Z"), 1);
+  assert.deepEqual(due.map((item) => item.id), ["overdue"]);
+  assert.throws(() => bank.selectDuePdfLearningActivities(items, new Date(), 0), /حد جلسة/);
+});
