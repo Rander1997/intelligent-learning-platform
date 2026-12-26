@@ -144,22 +144,28 @@ export function questionFingerprint(item: QuestionBankItem): string {
   });
 }
 
+export type QuestionBankContext = Pick<QuestionBankItem,
+  "subjectId" | "curriculumId" | "textbookEditionId" | "gradeId">;
+
 export type QuestionTransferPlan = {
   selectedCount: number;
   transferable: QuestionBankItem[];
   duplicateIds: string[];
   missingIds: string[];
   blockedUnapprovedIds: string[];
+  contextMismatchIds: string[];
 };
 
 /**
- * Plans bulk copy without mutating either bank. Approved items only; target
- * duplicates are detected by scoped content fingerprint, not title or ID.
+ * Plans bulk copy without mutating either bank. The destination context is
+ * explicit even when its bank is empty. Only approved items aligned to that
+ * exact subject/curriculum/edition/grade may be copied.
  */
 export function planQuestionBankTransfer(
   sourceItems: QuestionBankItem[],
   targetItems: QuestionBankItem[],
   selectedIds: string[],
+  targetContext: QuestionBankContext,
 ): QuestionTransferPlan {
   const sourceById = new Map(sourceItems.map((item) => [item.id, item]));
   const targetFingerprints = new Set(targetItems.filter(validateQuestionBankItem).map(questionFingerprint));
@@ -168,6 +174,7 @@ export function planQuestionBankTransfer(
   const duplicateIds: string[] = [];
   const missingIds: string[] = [];
   const blockedUnapprovedIds: string[] = [];
+  const contextMismatchIds: string[] = [];
 
   for (const id of selectedIds) {
     if (seen.has(id)) continue;
@@ -178,11 +185,18 @@ export function planQuestionBankTransfer(
       blockedUnapprovedIds.push(id);
       continue;
     }
+    if (item.subjectId !== targetContext.subjectId ||
+        item.curriculumId !== targetContext.curriculumId ||
+        item.textbookEditionId !== targetContext.textbookEditionId ||
+        item.gradeId !== targetContext.gradeId) {
+      contextMismatchIds.push(id);
+      continue;
+    }
     const fingerprint = questionFingerprint(item);
     if (targetFingerprints.has(fingerprint)) duplicateIds.push(id);
     else { transferable.push(item); targetFingerprints.add(fingerprint); }
   }
-  return { selectedCount: seen.size, transferable, duplicateIds, missingIds, blockedUnapprovedIds };
+  return { selectedCount: seen.size, transferable, duplicateIds, missingIds, blockedUnapprovedIds, contextMismatchIds };
 }
 
 export function inspectQuestionBankIds(items: Array<{ id: string }>): QuestionBankIssue[] {
