@@ -573,8 +573,12 @@ export default function PdfReaderPage() {
   return (
     <main className="pdf-reader" dir="rtl">
       <header className="pdf-reader-header">
-        <Link href="/" className="pdf-reader-brand">راندَر <span>مساحة التعلّم</span></Link>
-        <Link href="/curriculum" className="pdf-reader-back">مكتبة المناهج</Link>
+        <Link href="/dashboard" className="pdf-reader-brand"><span className="pdf-reader-brand-mark"><Icon name="brand" size={22} /></span><span>راندَر<small>منصة التعلّم الذكي</small></span></Link>
+        <nav className="pdf-reader-nav" aria-label="التنقل الرئيسي">
+          <Link href="/dashboard"><Icon name="home" size={15} /> الرئيسية</Link>
+          <Link href="/curriculum"><Icon name="library" size={15} /> المناهج</Link>
+          <Link href="/" ><Icon name="pen" size={15} /> مساحة الدراسة</Link>
+        </nav>
       </header>
       <section className="pdf-reader-intro">
         <span>مكتبة الكتب · قارئ PDF</span>
