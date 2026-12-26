@@ -30,10 +30,11 @@ CREATE TABLE IF NOT EXISTS rander.assessment_attempts (
   CHECK (jsonb_typeof(runtime) = 'object'),
   CHECK (snapshot ->> 'schemaVersion' = 'rander-assessment-attempt/1.0'),
   CHECK (snapshot ->> 'attemptId' = attempt_id),
+  CHECK (snapshot ->> 'blueprintId' = blueprint_id),
   CHECK (runtime ->> 'schemaVersion' = 'rander-assessment-runtime/1.0'),
   CHECK (runtime ->> 'attemptId' = attempt_id),
   CHECK (runtime ->> 'status' = status),
-  CHECK ((runtime ->> 'revision')::bigint = revision),
+  CHECK (runtime ->> 'revision' = revision::text),
   CHECK (expires_at IS NULL OR expires_at > started_at),
   CHECK (
     (status = 'in-progress' AND submitted_at IS NULL AND runtime ->> 'submittedAt' IS NULL)
@@ -41,7 +42,9 @@ CREATE TABLE IF NOT EXISTS rander.assessment_attempts (
     (status = 'submitted' AND submitted_at IS NOT NULL
       AND (runtime ->> 'submittedAt')::timestamptz = submitted_at)
     OR
-    (status = 'expired' AND submitted_at IS NULL AND runtime ->> 'submittedAt' IS NULL)
+    (status = 'expired' AND submitted_at IS NULL AND runtime ->> 'submittedAt' IS NULL
+      AND expires_at IS NOT NULL AND runtime ->> 'expiredAt' IS NOT NULL
+      AND runtime ->> 'expiredAt' >= runtime ->> 'expiresAt')
   )
 );
 
