@@ -603,8 +603,11 @@ export default function HomePage() {
 
   const continueDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!currentStroke) return;
-    const point = pointFromEvent(event);
-    setCurrentStroke((stroke) => stroke ? { ...stroke, points: [...stroke.points, point] } : null);
+    const nativeEvent = event.nativeEvent;
+    const samples = typeof nativeEvent.getCoalescedEvents === "function" ? nativeEvent.getCoalescedEvents() : [nativeEvent];
+    const rect = event.currentTarget.getBoundingClientRect();
+    const points = samples.map((sample) => ({ x: sample.clientX - rect.left, y: sample.clientY - rect.top }));
+    setCurrentStroke((stroke) => stroke ? { ...stroke, points: [...stroke.points, ...points] } : null);
   };
 
   const finishDrawing = () => {
@@ -714,7 +717,7 @@ export default function HomePage() {
     return () => window.removeEventListener("keydown", handleWorkspaceKeys);
   // Workspace shortcuts intentionally operate on the current page and selected notebook.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey, geometryPlacement, measuringAngle, strokes]);
+  }, [activeKey, geometryPlacement, measuringAngle, strokes, redoDrawings]);
 
   return (
     <main className="workspace" dir="rtl">
