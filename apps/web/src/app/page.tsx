@@ -79,6 +79,7 @@ export default function HomePage() {
   const [showPageNavigator, setShowPageNavigator] = useState(false);
   const [pageSelectMode, setPageSelectMode] = useState(false);
   const [selectedPageNumbers, setSelectedPageNumbers] = useState<number[]>([]);
+  const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
   const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
@@ -748,6 +749,7 @@ export default function HomePage() {
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
   const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 3);
+  const visiblePageNumbers = useMemo(() => Array.from({ length: pageCount }, (_, index) => index + 1).filter((pageNumber) => !showBookmarkedOnly || (activeNotebook?.bookmarkedPages ?? []).includes(pageNumber)), [pageCount, showBookmarkedOnly, activeNotebook?.bookmarkedPages]);
   useEffect(() => { setSelectedPageNumbers([]); setPageSelectMode(false); }, [selected]);
   const createFolder = () => {
     const title = window.prompt("اسم المجلد الجديد:");
