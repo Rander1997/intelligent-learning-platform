@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const attemptsModule = await loadTypeScriptModule(new URL("../src/lib/learning-attempts.ts", import.meta.url));
+const progressModule = await loadTypeScriptModule(new URL("../src/lib/learning-progress.ts", import.meta.url));
+
+function attempt(id, skillId, submittedAt, overrides = {}) {
+  return {
+    schemaVersion: "learning-attempt/1.0",
+    attemptId: id, learnerId: "learner-1", curriculumId: "iraq-national",
+    textbookEditionId: "2026", lessonId: "lesson-1", exerciseId: "exercise-1",
+    subjectId: "science", skillIds: [skillId],
+    response: { kind: "choice", value: "B" },
+    assistance: { hintLevel: 0, usedWorkedExample: false, revealedAnswer: false },
+    assessment: {
+      verdict: "correct", score: 1, confidence: 1, reviewRequired: false,
+      criteria: [{ criterionId: "answer", outcome: "met", expected: "B", observed: "B", sourceRefs: ["book:page:4"] }],
+    },
+    submittedAt, sessionId: "session-1", ...overrides,
+  };
+}
+
+test("overview does not award mastery for a single correct answer", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("a1", "fractions-addition", "2026-12-20T10:00:00.000Z"),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.masteredSkills, 0);
+  assert.equal(result.practicingSkills, 1);
+  assert.equal(result.skills[0].progress.status, "provisional");
+});
+test("mastery requires repeated independent correct work across distinct days", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("a1", "fractions-addition", "2026-12-20T10:00:00.000Z"),
+    attempt("a2", "fractions-addition", "2026-12-21T10:00:00.000Z"),
+    attempt("a3", "fractions-addition", "2026-12-21T11:00:00.000Z"),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.masteredSkills, 1);
+  assert.equal(result.skills[0].progress.masteryEvidence.lastThreeIndependentAttemptsCorrect, true);
+});
+test("assisted success does not count as independent mastery evidence", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("a1", "grammar-present-simple", "2026-12-20T10:00:00.000Z", {
+      assistance: { hintLevel: 1, usedWorkedExample: false, revealedAnswer: false },
+    }),
+    attempt("a2", "grammar-present-simple", "2026-12-21T10:00:00.000Z", {
+      assistance: { hintLevel: 1, usedWorkedExample: false, revealedAnswer: false },
+    }),
+    attempt("a3", "grammar-present-simple", "2026-12-22T10:00:00.000Z", {
+      assistance: { hintLevel: 1, usedWorkedExample: false, revealedAnswer: false },
+    }),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.masteredSkills, 0);
+  assert.equal(result.independentAttempts, 0);
+  assert.equal(result.skills[0].progress.assistedCorrect, 3);
+});
+test("unsupported and unassessed answers remain in review and never imply mastery", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("a1", "chemical-reactions", "2026-12-25T10:00:00.000Z", {
+      assessment: {
+        verdict: "needs-review", score: 0, confidence: 0, reviewRequired: true,
+        criteria: [{ criterionId: "answer", outcome: "not-assessed", expected: "Explain", observed: "diagram" }],
+      },
+      response: { kind: "drawing", value: "diagram" },
+    }),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.skillsNeedingReview, 1);
+  assert.equal(result.masteredSkills, 0);
+});
+test("unmapped skill placeholders are not displayed as real mastered skills", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("a1", "unmapped:science", "2026-12-25T10:00:00.000Z"),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.skills.length, 0);
+  assert.equal(result.totalAttempts, 1);
+});
+test("due reviews are sorted and invalid attempts are excluded", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("a1", "biology-cells", "2026-12-24T10:00:00.000Z", {
+      assessment: {
+        verdict: "incorrect", score: 0, confidence: 1, reviewRequired: false,
+        criteria: [{ criterionId: "answer", outcome: "not-met", expected: "B", observed: "A" }],
+      },
+    }),
+    { invalid: true },
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.totalAttempts, 1);
+  assert.equal(result.dueReviews, 1);
+  assert.equal(result.skills[0].reviewDue, true);
+});
+test("invalid clock values are rejected", () => {
+  assert.throws(() => progressModule.buildLearningProgressOverview([], "not-a-date"));
+});
