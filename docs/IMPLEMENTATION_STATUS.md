@@ -1033,3 +1033,13 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - The learner panel uses stable composite keys, displays the subject and available curriculum/edition context, and includes those identifiers in search.
 - Added regression tests proving that three Biology successes cannot mark a same-ID History skill as mastered, and that one textbook edition cannot inherit another edition's mastery.
 - Tests were added to the repository but were not executed in this session; typecheck, lint and build remain unverified.
+
+
+### Learner experience research and scope hardening — 26 Dec 2026
+
+- Added `docs/LEARNER_EXPERIENCE_RESEARCH.md` to preserve evidence-based product guardrails from Canvas, Google Classroom, Moodle and Anki user feedback and research.
+- Translated reported pain points into concrete requirements: consistent curriculum hierarchy, contextual search, restrained notifications, explainable mastery, catch-up review, mobile task completion, accessibility and offline/data-safety clarity.
+- Hardened scope matching so records with missing curriculum or textbook-edition metadata cannot inherit evidence from a named curriculum/edition.
+- Added regression cases for cross-learner, cross-subject, cross-edition and versioned-versus-unversioned isolation.
+- Progress search now includes textbook edition as well as skill, subject, curriculum and status.
+- No test, typecheck, lint or build command was run. The new tests are committed but remain unexecuted.
