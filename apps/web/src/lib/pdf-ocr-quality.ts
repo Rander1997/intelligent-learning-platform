@@ -1,7 +1,7 @@
 export type OcrConfidenceBand = "high" | "review" | "low";
 
 export type PdfOcrQuality = {
-  confidence: number;
+  confidence: number | null;
   band: OcrConfidenceBand;
   wordCount: number;
   warnings: string[];
