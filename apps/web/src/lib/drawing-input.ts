@@ -22,7 +22,13 @@ export function collectPointerPoints(
     }
   }
   return samples
-    .map((sample) => ({\n      x: sample.clientX - rect.left,\n      y: sample.clientY - rect.top,\n      ...(typeof sample.pressure === "number" && Number.isFinite(sample.pressure) && sample.pressure > 0\n        ? { pressure: Math.max(0, Math.min(1, sample.pressure)) }\n        : {}),\n    }))
+    .map((sample) => ({
+      x: sample.clientX - rect.left,
+      y: sample.clientY - rect.top,
+      ...(typeof sample.pressure === "number" && Number.isFinite(sample.pressure) && sample.pressure > 0
+        ? { pressure: Math.max(0, Math.min(1, sample.pressure)) }
+        : {}),
+    }))
     .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
 }
 
