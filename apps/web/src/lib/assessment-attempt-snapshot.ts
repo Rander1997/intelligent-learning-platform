@@ -213,7 +213,7 @@ export function createAssessmentAttemptSnapshot(input: {
       return;
     }
     seen.add(question.id);
-    if (!(entry.objectiveId in input.objectiveTargets) || !question.learningObjectiveIds.includes(entry.objectiveId)) {
+    if (!(Object.prototype.hasOwnProperty.call(input.objectiveTargets, entry.objectiveId)) || !question.learningObjectiveIds.includes(entry.objectiveId)) {
       issues.push({ code: "objective-mismatch", message: "الهدف المسند إلى السؤال غير موجود ضمن مخطط السؤال والاختبار." });
       return;
     }
@@ -318,7 +318,7 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
     if (entry.question.id !== entry.questionId || entry.question.version !== entry.questionVersion) {
       issues.push({ code: "question-identity-mismatch", message: "معرّف السؤال أو إصداره لا يطابق البيانات المثبتة." });
     }
-    if (!(entry.objectiveId in value.objectiveTargets) || !entry.question.learningObjectiveIds.includes(entry.objectiveId)) {
+    if (!(Object.prototype.hasOwnProperty.call(value.objectiveTargets, entry.objectiveId)) || !entry.question.learningObjectiveIds.includes(entry.objectiveId)) {
       issues.push({ code: "objective-mismatch", message: "الهدف المسند إلى السؤال غير موجود ضمن أهداف السؤال." });
     }
     objectiveCounts.set(entry.objectiveId, (objectiveCounts.get(entry.objectiveId) ?? 0) + 1);
