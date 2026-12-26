@@ -227,12 +227,23 @@ export function rotateNoteElements(elements: NoteElement[], selectedIds: string[
   const rotated = elements.map((element) => {
     if (!selected.has(element.id)) return element;
     if (element.type === "ink") return rotateStroke(element, center, radians);
-    if (element.type === "shape") return {
+    if (element.type === "shape") {
+      const rotatedCenter = rotatePoint({ x: (element.x + element.width / 2) * 1000, y: (element.y + element.height / 2) * 1000 }, center, radians);
+      return {
+        ...element,
+        x: (rotatedCenter.x - element.width * 500) / 1000,
+        y: (rotatedCenter.y - element.height * 500) / 1000,
+        rotationDeg: (((element.rotationDeg ?? 0) + deltaDegrees) % 360 + 360) % 360,
+        sourceStroke: rotateStroke(element.sourceStroke, center, radians),
+      };
+    }
+    const rotatedCenter = rotatePoint({ x: (element.x + element.width / 2) * 1000, y: (element.y + element.height / 2) * 1000 }, center, radians);
+    return {
       ...element,
+      x: (rotatedCenter.x - element.width * 500) / 1000,
+      y: (rotatedCenter.y - element.height * 500) / 1000,
       rotationDeg: (((element.rotationDeg ?? 0) + deltaDegrees) % 360 + 360) % 360,
-      sourceStroke: rotateStroke(element.sourceStroke, center, radians),
     };
-    return { ...element, rotationDeg: (((element.rotationDeg ?? 0) + deltaDegrees) % 360 + 360) % 360 };
   });
   const nextBounds = getSelectionBounds(rotated, selectedIds);
   if (!nextBounds) return rotated;
