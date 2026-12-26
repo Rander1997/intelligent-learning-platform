@@ -10,6 +10,7 @@ export type PdfOcrTableCellCandidate = {
   height: number;
   direction: "rtl" | "ltr";
   confidence: number | null;
+  sourceWordIndexes: number[];
 };
 
 export type PdfOcrTableCandidate = {
@@ -40,10 +41,16 @@ type Cell = {
   confidence: number | null;
 };
 
+type ColumnCluster = {
+  centerX: number;
+  samples: Array<{ rowIndex: number; cell: Cell }>;
+};
+
 /**
- * Finds only conservative table-shaped geometry candidates.
- * It does not infer headers, merged cells, semantic relationships or table truth.
- * Every result is explicitly provisional and requires visual review.
+ * Finds conservative table-shaped OCR geometry.
+ * Column membership is one-to-one per row; ambiguous or unmatched fragments
+ * reject the candidate instead of being silently assigned to a nearby cell.
+ * No header, merged-cell, semantic or cross-page inference is performed.
  */
 export function detectPdfOcrTableCandidates(
   words: readonly PdfOcrWordBox[],
@@ -74,8 +81,7 @@ export function detectPdfOcrTableCandidates(
   }
 
   const gapThreshold = Math.max(0.022, medianHeight * 2.4);
-  const cellsByRow: Cell[][] = [];
-  for (const row of rows) {
+  const cellsByRow: Cell[][] = rows.map((row) => {
     const visual = [...row.entries].sort((a, b) => a.word.x - b.word.x);
     const groups: Entry[][] = [];
     let group: Entry[] = [];
@@ -89,7 +95,7 @@ export function detectPdfOcrTableCandidates(
       right = Math.max(right, entry.word.x + entry.word.width);
     }
     if (group.length) groups.push(group);
-    cellsByRow.push(groups.map((items) => {
+    return groups.map((items) => {
       const x = Math.min(...items.map(({ word }) => word.x));
       const y = Math.min(...items.map(({ word }) => word.y));
       const r = Math.max(...items.map(({ word }) => word.x + word.width));
@@ -108,32 +114,38 @@ export function detectPdfOcrTableCandidates(
           ? confidences.reduce((sum, value) => sum + value, 0) / confidences.length
           : null,
       };
-    }));
-  }
+    });
+  });
 
-  // Require at least two rows with at least two distinct cell-like groups.
   const eligibleRows = cellsByRow.map((cells, index) => ({ cells, index }))
     .filter(({ cells }) => cells.length >= 2);
   if (eligibleRows.length < 2) return [];
 
-  // Cluster cell centers into recurring columns. This is a layout hypothesis,
-  // not proof that the source is a semantic table.
   const columnTolerance = Math.max(0.035, medianHeight * 3.2);
-  const columns: Array<{ centerX: number; samples: Array<{ rowIndex: number; cell: Cell }> }> = [];
-  for (const { cells, index: rowIndex } of eligibleRows) {
-    for (const cell of cells) {
-      let column = columns.find((candidate) => Math.abs(candidate.centerX - cell.centerX) <= columnTolerance);
-      if (!column) {
-        column = { centerX: cell.centerX, samples: [] };
-        columns.push(column);
-      }
-      column.samples.push({ rowIndex, cell });
-      column.centerX = column.samples.reduce((sum, sample) =>
-        sum + sample.cell.centerX, 0) / column.samples.length;
+  const clusters: ColumnCluster[] = [];
+  const allCells = eligibleRows.flatMap(({ cells, index: rowIndex }) =>
+    cells.map((cell) => ({ rowIndex, cell }))).sort((a, b) => a.cell.centerX - b.cell.centerX);
+
+  // A cluster may contain at most one cell from any visual row. This prevents
+  // two fragments in one row from collapsing into one logical column.
+  for (const sample of allCells) {
+    const options = clusters
+      .map((cluster, index) => ({ cluster, index, distance: Math.abs(cluster.centerX - sample.cell.centerX) }))
+      .filter(({ cluster, distance }) =>
+        distance <= columnTolerance && !cluster.samples.some((item) => item.rowIndex === sample.rowIndex))
+      .sort((a, b) => a.distance - b.distance);
+    if (options.length > 1 && Math.abs(options[0].distance - options[1].distance) < 0.006) return [];
+    const target = options[0]?.cluster;
+    if (target) {
+      target.samples.push(sample);
+      target.centerX = target.samples.reduce((sum, item) => sum + item.cell.centerX, 0) / target.samples.length;
+    } else {
+      clusters.push({ centerX: sample.cell.centerX, samples: [sample] });
     }
   }
-  const recurring = columns.filter((column) =>
-    new Set(column.samples.map((sample) => sample.rowIndex)).size >= 2);
+
+  const recurring = clusters.filter((cluster) =>
+    new Set(cluster.samples.map((sample) => sample.rowIndex)).size >= 2);
   if (recurring.length < 2) return [];
 
   const rtlCount = entries.filter(({ word }) => word.direction === "rtl").length;
@@ -142,25 +154,53 @@ export function detectPdfOcrTableCandidates(
     direction === "rtl" ? b.centerX - a.centerX : a.centerX - b.centerX);
   const rowIndexes = [...new Set(eligibleRows.map(({ index }) => index))].sort((a, b) => a - b);
   const cells: PdfOcrTableCellCandidate[] = [];
+
   for (let rowIndex = 0; rowIndex < rowIndexes.length; rowIndex += 1) {
     const sourceRow = rowIndexes[rowIndex];
     const rowCells = cellsByRow[sourceRow];
-    for (const [columnIndex, column] of orderedColumns.entries()) {
-      const match = column.samples.find((sample) => sample.rowIndex === sourceRow);
-      if (!match) continue;
-      const cell = match.cell;
+    const assigned = new Set<number>();
+    for (const cell of rowCells) {
+      const matches = orderedColumns
+        .map((column, columnIndex) => ({
+          columnIndex,
+          distance: Math.abs(column.centerX - cell.centerX),
+          exists: column.samples.some((sample) => sample.rowIndex === sourceRow),
+        }))
+        .filter((item) => item.distance <= columnTolerance && !item.exists)
+        .sort((a, b) => a.distance - b.distance);
+      if (!matches.length) return [];
+      if (matches.length > 1 && Math.abs(matches[0].distance - matches[1].distance) < 0.006) return [];
+      const columnIndex = matches[0].columnIndex;
+      if (assigned.has(columnIndex)) return [];
+      assigned.add(columnIndex);
       cells.push({
         rowIndex, columnIndex, text: cell.text, x: cell.x, y: cell.y,
         width: cell.width, height: cell.height, direction: cell.direction,
         confidence: cell.confidence,
+        sourceWordIndexes: cell.entries.map((entry) => entry.index),
       });
     }
-    // Do not silently treat unmatched fragments as cells in a detected grid.
-    if (rowCells.length > orderedColumns.length + 1) return [];
   }
+
   const usedRows = new Set(cells.map((cell) => cell.rowIndex));
   const usedColumns = new Set(cells.map((cell) => cell.columnIndex));
   if (usedRows.size < 2 || usedColumns.size < 2) return [];
+
+  const warnings = [
+    "Geometry-only table candidate; verify against the original page image.",
+    "Header roles, merged cells, empty cells, wrapped cells and cross-page continuation are not inferred.",
+  ];
+  const knownConfidences = cells.map((cell) => cell.confidence)
+    .filter((value): value is number => value !== null);
+  if (knownConfidences.length && knownConfidences.some((value) => value < 0.65)) {
+    warnings.push("Some OCR cells have low recognition confidence; compare their text with the page image.");
+  }
+  if (usedRows.size !== rows.length) {
+    warnings.push("Some visual rows were excluded because they did not contain enough recurring cell groups.");
+  }
+  if (cells.some((cell) => cell.direction !== direction)) {
+    warnings.push("The candidate contains mixed text directions; verify the order of bilingual cells.");
+  }
 
   const left = Math.min(...cells.map((cell) => cell.x));
   const top = Math.min(...cells.map((cell) => cell.y));
@@ -174,9 +214,6 @@ export function detectPdfOcrTableCandidates(
     cells,
     x: left, y: top, width: right - left, height: bottom - top,
     reviewRequired: true,
-    warnings: [
-      "Geometry-only table candidate; verify against the page image.",
-      "Header roles, merged cells, empty cells and cross-page continuation are not inferred.",
-    ],
+    warnings,
   }];
 }
