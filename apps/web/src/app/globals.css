@@ -604,3 +604,15 @@ a{color:inherit}
 .split-pane-footer button{display:grid;place-items:center;width:30px;height:28px;border:1px solid #dce4f1;border-radius:8px;background:#fff;color:#405477;cursor:pointer}
 .split-pane-footer button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:560px){.curriculum-pdf-page-inputs{grid-template-columns:1fr 1fr}.curriculum-pdf-source-fields{padding:11px}.curriculum-link-summary{align-items:flex-start}}
+
+
+/* Select an authored curriculum record when linking a learner notebook */
+.curriculum-registry-picker{margin:0 24px 14px;padding:14px;border:1px solid #dce5f5;border-radius:13px;background:#f8faff}
+.curriculum-registry-picker>p{margin:7px 0 12px;color:#8290a7;font-size:11px;line-height:1.7}
+.curriculum-registry-selects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.curriculum-registry-selects label{display:grid;gap:5px;color:#53617a;font-size:11px;font-weight:700}
+.curriculum-registry-selects select{width:100%;height:36px;padding:0 9px;border:1px solid #e0e6f1;border-radius:9px;background:#fff;color:#344665;font:inherit;font-size:11px}
+.curriculum-registry-selects select:disabled{background:#f2f4f8;color:#a4adbc}
+.curriculum-pdf-mismatch{display:block;margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff6e8;color:#9a681c!important;line-height:1.6}
+@media(max-width:700px){.curriculum-registry-picker{margin-inline:10px}.curriculum-registry-selects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.curriculum-registry-selects{grid-template-columns:1fr}}
