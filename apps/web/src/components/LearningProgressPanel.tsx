@@ -73,6 +73,7 @@ export default function LearningProgressPanel() {
       skill.skillId.toLocaleLowerCase().includes(query) ||
       skill.subjectId.toLocaleLowerCase().includes(query) ||
       (skill.curriculumId ?? "").toLocaleLowerCase().includes(query) ||
+      (skill.textbookEditionId ?? "").toLocaleLowerCase().includes(query) ||
       statusLabel(skill).toLocaleLowerCase().includes(query)
     );
   }, [overview, skillQuery]);
@@ -153,8 +154,8 @@ export default function LearningProgressPanel() {
                 type="search"
                 value={skillQuery}
                 onChange={(event) => { setSkillQuery(event.target.value); setShowAllSkills(false); }}
-                placeholder="ابحث باسم المهارة أو حالتها"
-                aria-label="ابحث عن مهارة"
+                placeholder="ابحث بالمهارة أو المادة أو المنهج أو الطبعة"
+                aria-label="ابحث بالمهارة أو المادة أو المنهج أو الطبعة"
               />
             </label>
             {visibleSkills.length > 8 && (
