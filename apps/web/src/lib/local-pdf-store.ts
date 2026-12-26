@@ -1106,7 +1106,7 @@ export async function importLocalPdfArchive(
   }
   if (new Set(pages.map((page) => page.id)).size !== pages.length ||
       new Set(snapshots.map((snapshot) => snapshot.id)).size !== snapshots.length ||
-      new Set(ocrPages.map((record) => record.id)).size !== ocrPages.length) {
+      new Set(ocrPages.map((record) => record.id)).size !== ocrPages.length ||\n      new Set(learningActivities.map((activity) => activity.id)).size !== learningActivities.length) {
     throw new Error("تحتوي النسخة الاحتياطية على معرّفات مكررة؛ لم يتم استيرادها.");
   }
 
