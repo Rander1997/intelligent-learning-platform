@@ -228,3 +228,24 @@ Implemented validation boundary: `apps/web/src/lib/assessment-feedback.ts`. This
 5. Keep the assessment contract as a consistency gate, not a substitute for deterministic subject validators or teacher-labelled benchmarks.
 
 Implemented in `apps/web/src/lib/assessment-feedback.ts`, with regression tests for correct-answer/flawed-reasoning cases.
+
+
+## December 26, 2026 — learner error diagnosis and recovery
+
+### Research synthesis
+
+- A 2026 benchmark of seven LLM feedback agents on 10,836 propositional-logic solution/feedback pairs found over-rejection of valid but suboptimal reasoning and over-validation of incorrect reasoning. It also found that diagnosis quality and actionable feedback are separate capabilities. https://arxiv.org/abs/2605.16207
+- A preregistered 2026 experiment with 400 adults found scaffolded Socratic error correction resolved 64% of errors during dialogue and improved a practice-aligned post-test by 0.24 SD compared with generic or personalized explanations in the studied constraint-equation task. Generalization to school-age learners and other subjects requires validation. https://arxiv.org/abs/2611.20061
+- OECD 2026 recommends adaptive tutoring that identifies misconceptions and adjusts practice, while highlighting hallucinations, dialect fairness, and over-scaffolding as risks. https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/exploring-effective-uses-of-generative-artificial-intelligence-in-education-an-overview_28c05d16.html
+- A 2026 sample of 791 low-rated homework-app reviews found wrong answers (30%), paywalls/limits (16%), and photo-scan mismatch (12%) among coded complaints. This is a sample of negative reviews, not a market-wide error-rate estimate. https://learn.askpoppy.ai/research/homework-app-reviews-2026/
+
+### Implemented foundation
+
+- Added subject-neutral `learner-error-diagnosis.ts` with evidence records, target skill, primary category, alternative hypotheses, confidence, review gates, and an actionable intervention contract.
+- Categories cover conceptual, procedural, calculation, reading, representation, units, recall, language, strategy, omission, and other errors; subject engines can map these categories to subject-specific taxonomies.
+- Low-confidence, insufficient-evidence, duplicate-evidence, unsupported alternatives, and unsupported confirmation are explicitly flagged.
+- Added intervention patterns (clarifying question, micro-lesson, worked example, targeted practice, retrieval practice, representation switch, teacher review).
+- Added hint scaffolding progression that reduces hints only after independently correct work; maximum hinting requires an independent retry.
+- Added regression tests for evidence sufficiency, competing hypotheses, actionable intervention, review escalation, and hint withdrawal.
+
+This is a reusable validation and intervention-planning foundation, not yet wired into the live student attempt pipeline or a production mastery ledger. It does not itself infer error categories from raw handwriting, audio, or answers.
