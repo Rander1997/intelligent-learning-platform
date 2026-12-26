@@ -289,7 +289,15 @@ export default function HomePage() {
     setSaveStatus("المسطرة جاهزة: اسحب على الصفحة من نقطة البداية إلى النهاية.");
   };
 
-  const addGeometryPolygon = (shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") => {\n    setMeasuringAngle(false);\n    setAnglePoints([]);\n    setActiveTool("cursor");\n    setGeometryPlacement({ kind: "polygon", shape });\n    setSaveStatus("اسحب على الصفحة لتحديد حجم ومكان الشكل الهندسي.");\n  };\n\n  const addCompassCircle = (radiusPercent: number) => {
+  const addGeometryPolygon = (shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") => {
+    setMeasuringAngle(false);
+    setAnglePoints([]);
+    setActiveTool("cursor");
+    setGeometryPlacement({ kind: "polygon", shape });
+    setSaveStatus("اسحب على الصفحة لتحديد حجم ومكان الشكل الهندسي.");
+  };
+
+  const addCompassCircle = (radiusPercent: number) => {
     setMeasuringAngle(false);
     setAnglePoints([]);
     setActiveTool("cursor");
@@ -340,6 +348,20 @@ export default function HomePage() {
         return;
       }
       item = { id: crypto.randomUUID(), type: "shape", shape: "line", x, y, width, height, controlPoints, color: penColor, strokeWidth: penWidth };
+    } else if (mode.kind === "polygon") {
+      const minX = Math.min(start.x, end.x);
+      const maxX = Math.max(start.x, end.x);
+      const minY = Math.min(start.y, end.y);
+      const maxY = Math.max(start.y, end.y);
+      let width = Math.max(3, maxX - minX);
+      let height = Math.max(3, maxY - minY);
+      if (mode.shape === "square") {
+        const side = Math.min(width * bounds.width / 100, height * bounds.height / 100);
+        width = side / bounds.width * 100;
+        height = side / bounds.height * 100;
+      }
+      if (maxX - minX < 2 || maxY - minY < 2) { setSaveStatus("اسحب لمسافة أكبر لإنشاء الشكل."); return; }
+      item = { id: crypto.randomUUID(), type: "shape", shape: mode.shape, x: (minX + maxX) / 2, y: (minY + maxY) / 2, width, height, controlPoints: defaultShapeControlPoints(mode.shape), color: penColor, strokeWidth: penWidth };
     } else {
       const radiusPx = Math.hypot((end.x - start.x) * bounds.width / 100, (end.y - start.y) * bounds.height / 100);
       const fallbackRadius = mode.radiusPercent * bounds.width / 100;
@@ -356,7 +378,7 @@ export default function HomePage() {
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
     setSelectedAnnotationId(item.id);
     setGeometryPlacement(null);
-    setSaveStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : "تم رسم الدائرة من المركز الذي اخترته.");
+    setSaveStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : mode.kind === "polygon" ? "تم إنشاء الشكل الهندسي." : "تم رسم الدائرة من المركز الذي اخترته.");
   };
 
   const addImageFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
