@@ -5,7 +5,7 @@ const catalog = await loadTypeScriptModule(new URL("../src/lib/notes/subjects.ts
 
 test("provides a separate, consistently identified notebook for each subject", () => {
   const ids = catalog.NOTEBOOK_SUBJECTS.map((subject) => subject.id);
-  assert.equal(ids.length, 8);
+  assert.equal(ids.length, 6);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(catalog.NOTEBOOK_SUBJECTS.every((subject) => subject.icon && /^#[0-9a-f]{6}$/i.test(subject.color)));
 });
@@ -25,6 +25,6 @@ test("rejects unsafe metadata and falls back to the canonical subject values", (
   const result = catalog.normalizeNotebookSubjects([{ id: "physics", name: " ", description: "x".repeat(500), color: "url(javascript:alert(1))" }]);
   const physics = result.find((subject) => subject.id === "physics");
   assert.equal(physics.name, "الفيزياء");
-  assert.equal(physics.color, "#42D6D0");
+  assert.equal(physics.color, "#FF6B4A");
   assert.equal(physics.description.length, 120);
 });
