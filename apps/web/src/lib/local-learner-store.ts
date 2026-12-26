@@ -232,20 +232,22 @@ export function loadLocalLearnerWorkspace(
       preserveDamagedWorkspace(raw);
     }
     if (parsedSuccessfully && isRecord(parsed)) {
-      const value = parsed as Partial<LocalLearnerWorkspace>;
-      if (value.learnerId === learnerId && isNotebookList(value.notebooks) &&
-          isRecord(value.drawings) && typeof value.activeNotebookId === "string") {
-        return {
-          learnerId,
-          notebooks: value.notebooks,
-          folders: Array.isArray(value.folders) ? value.folders.filter((folder): folder is LocalFolder => Boolean(folder && typeof folder.id === "string" && typeof folder.title === "string" && typeof folder.color === "string" && typeof folder.createdAt === "string" && (folder.parentId === undefined || folder.parentId === null || typeof folder.parentId === "string"))) : [],
-          drawings: sanitizeDrawingMap(value.drawings),
-          annotations: sanitizeAnnotationMap(value.annotations),
-          progress: sanitizeProgress(value.progress),
-          activeNotebookId: value.activeNotebookId,
-          currentPage: Number.isInteger(value.currentPage) && (value.currentPage ?? 0) > 0 ? value.currentPage! : 1,
-          updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : new Date().toISOString(),
-        };
+      const value = parsed;
+      // Older local snapshots predate folders, annotations, progress and updatedAt.
+      // Add defaults only for absent fields; malformed present fields must go to recovery.
+      const candidate = {
+        learnerId: value.learnerId,
+        notebooks: value.notebooks,
+        folders: value.folders === undefined ? [] : value.folders,
+        drawings: value.drawings,
+        annotations: value.annotations === undefined ? {} : value.annotations,
+        progress: value.progress === undefined ? {} : value.progress,
+        activeNotebookId: value.activeNotebookId,
+        currentPage: value.currentPage === undefined ? 1 : value.currentPage,
+        updatedAt: value.updatedAt === undefined ? new Date().toISOString() : value.updatedAt,
+      };
+      if (isValidWorkspaceSnapshot(candidate, learnerId)) {
+        return candidate;
       }
     }
     if (parsedSuccessfully) preserveDamagedWorkspace(raw);
@@ -307,12 +309,30 @@ function isValidWorkspaceSnapshot(value: unknown, learnerId: string): value is L
       !isValidFolderList(value.folders) || !isValidDrawingMap(value.drawings) ||
       !isValidAnnotationMap(value.annotations) || !isValidProgressMap(value.progress) ||
       !Number.isInteger(value.currentPage) || Number(value.currentPage) < 1 ||
-      typeof value.activeNotebookId !== "string" || typeof value.updatedAt !== "string") return false;
-  const notebookIds = new Set(value.notebooks.map((notebook) => notebook.id));
+      typeof value.activeNotebookId !== "string" || typeof value.updatedAt !== "string" ||
+      !Number.isFinite(Date.parse(value.updatedAt))) return false;
+  const notebookById = new Map(value.notebooks.map((notebook) => [notebook.id, notebook]));
   const folderIds = new Set(value.folders.map((folder) => folder.id));
-  if (value.activeNotebookId && !notebookIds.has(value.activeNotebookId)) return false;
+  if (value.notebooks.length > 0 && !notebookById.has(value.activeNotebookId)) return false;
   if (value.folders.some((folder) => folder.parentId && !folderIds.has(folder.parentId))) return false;
   if (value.notebooks.some((notebook) => notebook.folderId && !folderIds.has(notebook.folderId))) return false;
+  const parentById = new Map(value.folders.map((folder) => [folder.id, folder.parentId ?? null]));
+  for (const folder of value.folders) {
+    const visited = new Set<string>();
+    let cursor: string | null | undefined = folder.id;
+    while (cursor) {
+      if (visited.has(cursor)) return false;
+      visited.add(cursor);
+      cursor = parentById.get(cursor);
+    }
+  }
+  for (const [notebookId, progress] of Object.entries(value.progress)) {
+    const notebook = notebookById.get(notebookId);
+    if (!notebook || (notebook.pageCount !== undefined &&
+        (progress.lastPage > notebook.pageCount || progress.visitedPages.some((page) => page > notebook.pageCount!)))) return false;
+  }
+  const activeNotebook = notebookById.get(value.activeNotebookId);
+  if (activeNotebook?.pageCount !== undefined && value.currentPage > activeNotebook.pageCount) return false;
   return true;
 }
 
