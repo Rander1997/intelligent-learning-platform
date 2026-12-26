@@ -53,3 +53,26 @@ test("sample cap preserves gesture endpoints and bounded smoothing preferences",
   assert.equal(strokes.normalizeStrokeSmoothing(-1), 0);
   assert.equal(strokes.normalizeStrokeSmoothing(Number.NaN), 0.25);
 });
+
+
+test("appendStrokeSamples preserves normalized pressure metadata", () => {
+  const points = appendStrokeSamples([], [
+    { x: 1, y: 2, pressure: 1.4 },
+    { x: 3, y: 4, pressure: 0.25 },
+    { x: 5, y: 6, pressure: Number.NaN },
+  ]);
+  assert.deepEqual(points, [
+    { x: 1, y: 2, pressure: 1 },
+    { x: 3, y: 4, pressure: 0.25 },
+    { x: 5, y: 6 },
+  ]);
+});
+
+test("display smoothing retains pressure metadata on each sample", () => {
+  const points = prepareStrokePoints([
+    { x: 0, y: 0, pressure: 0.2 },
+    { x: 5, y: 1, pressure: 0.7 },
+    { x: 10, y: 0, pressure: 1 },
+  ], 0.5);
+  assert.deepEqual(points.map((point) => point.pressure), [0.2, 0.7, 1]);
+});
