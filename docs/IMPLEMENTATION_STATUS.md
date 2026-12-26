@@ -970,3 +970,14 @@ Limits: current skill labels are derived from IDs until a localized skill regist
 - Removed the lesson factory's isolated Arial override so it follows the shared application font stack.
 - The system is Notability-inspired, not a claim to reproduce Notability's proprietary font binaries or exact native point rendering. Browser CSS pixels and native app points can vary by device, OS and display scale.
 - Research-informed guardrails: Notability's official help supports text font/size styles and up to three quick favorite styles; community feedback reports frustration with forced title font changes, inconsistent defaults, line spacing and text-to-ink size. Rander therefore uses a stable default scale and shared inheritance rather than changing type styles unpredictably. References: https://support.gingerlabs.com/en-us/articles/16300260-text-and-text-boxes ; https://www.reddit.com/r/notabilityapp/comments/1rmiqxm/ ; https://www.reddit.com/r/notabilityapp/comments/1rr3fnr/ ; https://www.reddit.com/r/notabilityapp/comments/1qzjzq5/
+
+### Notebook typography and text consistency — 26 Dec 2026
+
+- Added named typography presets (title, heading, body, caption) and bounded custom font-size/line-height helpers.
+- Text annotations now store optional style preset, line height and font weight; legacy annotations remain valid and receive stable body defaults.
+- Selected text annotations expose direct preset, size and line-spacing controls. Size/spacing edits switch to custom style rather than unexpectedly changing unrelated formatting.
+- Workspace validation bounds optional typography metadata; existing recovery and backup logic remains unchanged.
+- Added unit tests for presets, clamping, line-height normalization and workspace persistence/backward compatibility.
+- Research and limitations are documented in `docs/NOTEBOOK_TYPOGRAPHY_STANDARD.md`.
+
+Limits: font metrics vary by OS/browser; no proprietary Notability font assets are copied; text annotations remain plain text rather than rich-text spans; local workspace remains device-only; cross-device synchronization and ink/text coordinate parity are not implemented.
