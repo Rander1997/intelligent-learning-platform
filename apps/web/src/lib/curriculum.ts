@@ -27,6 +27,10 @@ export type TextbookRecord = {
 export type CurriculumSubject = {
   id: string;
   title: string;
+  /** Open identifier: new subjects can be registered without changing this schema. */
+  domain?: string;
+  /** Capabilities select one or more learning engines; never a closed subject enum. */
+  capabilities?: string[];
   books: TextbookRecord[];
 };
 
