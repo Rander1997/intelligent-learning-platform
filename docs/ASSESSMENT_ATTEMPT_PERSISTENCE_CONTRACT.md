@@ -9,6 +9,13 @@ The domain runtime already provides immutable question snapshots, revision-check
 
 Canvas and Moodle product guidance repeatedly emphasizes answer autosave, visible save state, resume and reconnect behavior. Public student reviews and community reports also describe confusing navigation, failed uploads, crashes, delayed notifications and lost work. These reports are qualitative signals, not representative prevalence measurements. Rander's design response is to make the persistence protocol explicit: no optimistic "saved" claim before server acknowledgement, no silent last-write-wins, and a durable receipt for every accepted command.
 
+## Additional product-friction findings
+
+- An Instructure community thread documents a particularly damaging authoring failure: saving a quiz did not save an unsaved nested question or its answer comments, and the author had to remember several separate save actions in the correct order. This is a first-person support-community report, not a system-wide incident rate. Source: [Canvas unsaved quiz questions](https://community.instructure.com/en/discussion/581247/why-doesnt-canvas-auto-save-unsaved-quiz-questions).
+- A verified G2 review describes inconsistent autosave behavior between different Canvas areas and difficulty troubleshooting features delivered through separate integrations. Source: [Canvas reviews on G2](https://www.g2.com/products/canvas-lms/reviews?page=6&qs=pros-and-cons).
+- A 2026 instructor discussion mentions clunky quiz authoring, reporting gaps, and confusion between older and newer quiz experiences; a separate review notes that rich feature sets can make navigation and mobile layouts harder. Sources: [Canvas instructor discussion](https://www.reddit.com/r/canvas/comments/1tzff4b/what_could_be_better_about_canvas/), [Capterra review](https://www.capterra.com/p/127214/CANVAS/reviews/?page=23).
+- Rander's product response: one durable command queue, stable retry IDs, strict per-attempt order, explicit server receipts, and a visible distinction between local storage and server acknowledgement. This reduces the burden on learners to remember multiple nested save actions. It does not eliminate the need for a clear UI and a real server integration.
+
 ## Included migration
 
 `apps/web/db/migrations/0001_assessment_attempt_persistence.sql` defines:
@@ -97,5 +104,7 @@ This change adds a PostgreSQL schema migration and a documented transaction cont
 - [MDN IndexedDB transaction model and limitations](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Basic_Terminology)
 - [MDN storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
 - [web.dev persistent storage guidance](https://web.dev/articles/persistent-storage)
+- [Canvas community report on nested quiz save failures](https://community.instructure.com/en/discussion/581247/why-doesnt-canvas-auto-save-unsaved-quiz-questions)
+- [Canvas verified user reviews on autosave consistency](https://www.g2.com/products/canvas-lms/reviews?page=6&qs=pros-and-cons)
 
 Review findings are qualitative and product-specific. Rander should validate the proposed flows with Iraqi students and teachers across low-bandwidth mobile networks before claiming production reliability.
