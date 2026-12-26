@@ -25,6 +25,8 @@ export type AssessmentAttemptSnapshot = {
   createdAt: string;
   context: import("./question-bank").QuestionBankContext;
   requestedCount: number;
+  objectiveTargets: Record<string, number>;
+  difficultyTargets?: Partial<Record<"introductory" | "developing" | "proficient" | "advanced", number>>;
   items: AssessmentAttemptSnapshotItem[];
   integrityDigest: string;
 };
@@ -150,6 +152,8 @@ function snapshotPayload(snapshot: Omit<AssessmentAttemptSnapshot, "integrityDig
     createdAt: snapshot.createdAt,
     context: snapshot.context,
     requestedCount: snapshot.requestedCount,
+    objectiveTargets: snapshot.objectiveTargets,
+    ...(snapshot.difficultyTargets ? { difficultyTargets: snapshot.difficultyTargets } : {}),
     items: snapshot.items,
   };
 }
@@ -170,12 +174,22 @@ export function createAssessmentAttemptSnapshot(input: {
   createdAt: string;
   context: import("./question-bank").QuestionBankContext;
   requestedCount: number;
+  objectiveTargets: Record<string, number>;
+  difficultyTargets?: Partial<Record<"introductory" | "developing" | "proficient" | "advanced", number>>;
   selected: Array<{ question: import("./question-bank").QuestionBankItem; objectiveId: string }>;
 }): AssessmentAttemptSnapshotBuildResult {
   const issues: AssessmentAttemptSnapshotIssue[] = [];
   if (!isRecord(input) || !isText(input.attemptId) || !isText(input.blueprintId) ||
       !isText(input.seed) || !isCanonicalUtc(input.createdAt) ||
-      !Number.isInteger(input.requestedCount) || input.requestedCount < 1 ||
+      !Number.isInteger(input.requestedCount) || input.requestedCount < 1 || input.requestedCount > 200 ||
+      !isRecord(input.objectiveTargets) || !Object.keys(input.objectiveTargets).length ||
+      Object.values(input.objectiveTargets).some((count) => !Number.isInteger(count) || (count as number) < 0) ||
+      Object.values(input.objectiveTargets).reduce((sum, count) => sum + (count as number), 0) !== input.requestedCount ||
+      (input.difficultyTargets !== undefined && (!isRecord(input.difficultyTargets) ||
+        Object.entries(input.difficultyTargets).some(([key, count]) =>
+          !["introductory", "developing", "proficient", "advanced"].includes(key) ||
+          !Number.isInteger(count) || (count as number) < 0) ||
+        Object.values(input.difficultyTargets).reduce((sum, count) => sum + (count as number), 0) !== input.requestedCount)) ||
       !Array.isArray(input.selected) || input.selected.length !== input.requestedCount) {
     return { ok: false, issues: [{ code: "invalid-snapshot", message: "بيانات بدء المحاولة ناقصة أو أن خطة الاختبار غير مكتملة." }] };
   }
@@ -184,6 +198,8 @@ export function createAssessmentAttemptSnapshot(input: {
     issues.push({ code: "invalid-context", message: "سياق المادة والمنهج والطبعة والصف غير مكتمل." });
   }
   const seen = new Set<string>();
+  const objectiveCounts = new Map<string, number>();
+  const difficultyCounts = new Map<string, number>();
   const items: AssessmentAttemptSnapshotItem[] = [];
   input.selected.forEach((entry, index) => {
     if (!isRecord(entry) || !isText(entry.objectiveId) || !validatePinnedQuestion(entry.question) ||
@@ -205,8 +221,7 @@ export function createAssessmentAttemptSnapshot(input: {
       issues.push({ code: "question-identity-mismatch", message: "أحد الأسئلة لا ينتمي إلى سياق الاختبار المحدد." });
       return;
     }
-    items.push({
-      order: index + 1,
+    objectiveCounts.set(entry.objectiveId, (objectiveCounts.get(entry.objectiveId) ?? 0) + 1);\n    difficultyCounts.set(question.difficulty, (difficultyCounts.get(question.difficulty) ?? 0) + 1);\n    items.push({\n      order: index + 1,
       objectiveId: entry.objectiveId,
       questionId: question.id,
       questionVersion: question.version,
@@ -215,6 +230,18 @@ export function createAssessmentAttemptSnapshot(input: {
       question,
     });
   });
+  for (const [objectiveId, requested] of Object.entries(input.objectiveTargets)) {
+    if ((objectiveCounts.get(objectiveId) ?? 0) !== requested) {
+      issues.push({ code: "objective-mismatch", message: "توزيع الأسئلة لا يطابق حصص الأهداف المحددة للاختبار." });
+    }
+  }
+  if (input.difficultyTargets) {
+    for (const [difficulty, requested] of Object.entries(input.difficultyTargets)) {
+      if ((difficultyCounts.get(difficulty) ?? 0) !== requested) {
+        issues.push({ code: "invalid-item", message: "توزيع صعوبة الأسئلة لا يطابق المخطط المحدد." });
+      }
+    }
+  }
   if (issues.length) return { ok: false, issues };
   const payload = {
     schemaVersion: "rander-assessment-attempt/1.0" as const,
@@ -224,6 +251,8 @@ export function createAssessmentAttemptSnapshot(input: {
     createdAt: input.createdAt,
     context: { ...input.context },
     requestedCount: input.requestedCount,
+    objectiveTargets: { ...input.objectiveTargets },
+    ...(input.difficultyTargets ? { difficultyTargets: { ...input.difficultyTargets } } : {}),
     items,
   };
   return { ok: true, snapshot: { ...payload, integrityDigest: digest(snapshotPayload(payload)) } };
@@ -241,6 +270,14 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
   if (value.schemaVersion !== "rander-assessment-attempt/1.0" ||
       !isText(value.attemptId) || !isText(value.blueprintId) || !isText(value.seed) ||
       !Number.isInteger(value.requestedCount) || (value.requestedCount as number) < 1 ||
+      !isRecord(value.objectiveTargets) || !Object.keys(value.objectiveTargets).length ||
+      Object.values(value.objectiveTargets).some((count) => !Number.isInteger(count) || (count as number) < 0) ||
+      Object.values(value.objectiveTargets).reduce((sum, count) => sum + (count as number), 0) !== value.requestedCount ||
+      (value.difficultyTargets !== undefined && (!isRecord(value.difficultyTargets) ||
+        Object.entries(value.difficultyTargets).some(([key, count]) =>
+          !["introductory", "developing", "proficient", "advanced"].includes(key) ||
+          !Number.isInteger(count) || (count as number) < 0) ||
+        Object.values(value.difficultyTargets).reduce((sum, count) => sum + (count as number), 0) !== value.requestedCount)) ||
       !Array.isArray(value.items) || value.items.length !== value.requestedCount ||
       !isText(value.integrityDigest)) {
     return [{ code: "invalid-snapshot", message: "بنية نسخة المحاولة غير صالحة." }];
@@ -250,8 +287,7 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
       .every((key) => isText(value.context[key]))) {
     issues.push({ code: "invalid-context", message: "سياق نسخة المحاولة غير صالح." });
   }
-  const seen = new Set<string>();
-  value.items.forEach((entry, index) => {
+  const seen = new Set<string>();\n  const objectiveCounts = new Map<string, number>();\n  const difficultyCounts = new Map<string, number>();\n  value.items.forEach((entry, index) => {
     if (!isRecord(entry)) {
       issues.push({ code: "invalid-item", message: "أحد عناصر نسخة المحاولة غير صالح." });
       return;
@@ -272,10 +308,10 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
     if (entry.question.id !== entry.questionId || entry.question.version !== entry.questionVersion) {
       issues.push({ code: "question-identity-mismatch", message: "معرّف السؤال أو إصداره لا يطابق البيانات المثبتة." });
     }
-    if (!entry.question.learningObjectiveIds.includes(entry.objectiveId)) {
+    if (!(entry.objectiveId in input.objectiveTargets)) {\n      issues.push({ code: "objective-mismatch", message: "السؤال مسند إلى هدف غير موجود في مخطط الاختبار." });\n      return;\n    }\n    if (!(entry.objectiveId in value.objectiveTargets) || !entry.question.learningObjectiveIds.includes(entry.objectiveId)) {
       issues.push({ code: "objective-mismatch", message: "الهدف المسند إلى السؤال غير موجود ضمن أهداف السؤال." });
     }
-    if (questionFingerprint(entry.question) !== entry.questionFingerprint ||
+    objectiveCounts.set(entry.objectiveId, (objectiveCounts.get(entry.objectiveId) ?? 0) + 1);\n    difficultyCounts.set(entry.question.difficulty, (difficultyCounts.get(entry.question.difficulty) ?? 0) + 1);\n    if (questionFingerprint(entry.question) !== entry.questionFingerprint ||
         digest(entry.question) !== entry.contentDigest) {
       issues.push({ code: "question-content-mismatch", message: "محتوى السؤال تغيّر بعد تثبيت المحاولة." });
     }
@@ -287,6 +323,18 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
       issues.push({ code: "question-identity-mismatch", message: "السؤال لا يطابق سياق نسخة المحاولة." });
     }
   });
+  for (const [objectiveId, requested] of Object.entries(value.objectiveTargets)) {
+    if ((objectiveCounts.get(objectiveId) ?? 0) !== requested) {
+      issues.push({ code: "objective-mismatch", message: "حصص الأهداف لا تطابق عناصر نسخة المحاولة." });
+    }
+  }
+  if (value.difficultyTargets) {
+    for (const [difficulty, requested] of Object.entries(value.difficultyTargets)) {
+      if ((difficultyCounts.get(difficulty) ?? 0) !== requested) {
+        issues.push({ code: "invalid-item", message: "حصص الصعوبة لا تطابق عناصر نسخة المحاولة." });
+      }
+    }
+  }
   if (issues.length === 0) {
     const { integrityDigest, ...payload } = value as unknown as AssessmentAttemptSnapshot;
     if (digest(snapshotPayload(payload)) !== integrityDigest) {
