@@ -518,3 +518,8 @@
 .pdf-learning-edge>div:first-child b{padding:4px 7px;border-radius:6px;background:#eef2fa;color:#4c6090;font-size:9px}
 .pdf-learning-edge>small{display:block;margin-top:7px;color:#8591a4;font-size:9px}
 @media(max-width:760px){.pdf-learning-builder-row{grid-template-columns:1fr}.pdf-learning-builder-row button{min-height:36px}}
+
+.pdf-learning-session-controls{grid-template-columns:minmax(120px,1fr) minmax(110px,180px);align-items:center}
+.pdf-learning-session-controls label{font-size:10px;color:#64738a}
+.pdf-learning-session-controls select{min-width:0;width:100%;border:1px solid #dfe6f0;border-radius:8px;background:#fff;padding:8px 9px;color:#42516a;font:inherit;font-size:10px}
+@media(max-width:760px){.pdf-learning-session-controls{grid-template-columns:1fr}}
