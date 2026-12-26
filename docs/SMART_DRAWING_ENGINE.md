@@ -165,3 +165,5 @@ Recognized polygonal geometry stores its detected normalized vertices as editabl
 ## Arrow geometry preservation — 2026-12-26
 
 Arrow recognition now retains the actual shaft start, arrow tip, and both head-wing points as normalized editable SVG control points. The generated path follows the learner's captured orientation directly, rather than replacing the head with a generic template and rotating a horizontal arrow. This preserves asymmetry and the student's intended head shape while keeping the arrow editable. Tests cover the shaft/head path and a V-shaped false-positive guard. The recognizer remains single-stroke and heuristic; multi-stroke arrows, connectors, attachment targets, and diagram semantics are not implemented by this change.
+
+Arrow recognition is direction-independent: the recognizer evaluates both the captured point order and its reverse, so students can draw the shaft first or begin at the arrowhead. The resulting SVG path is normalized to the arrow's local bounding box and keeps the detected head-wing geometry.
