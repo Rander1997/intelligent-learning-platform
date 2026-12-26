@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const bank = await loadTypeScriptModule(new URL("../src/lib/question-bank.ts", import.meta.url));
+const destination = { subjectId: "english", curriculumId: "iraq-2026", textbookEditionId: "edition-a", gradeId: "grade-6" };
 
 function question(overrides = {}) {
   return {
@@ -71,7 +72,7 @@ test("bulk transfer selects multiple approved items, blocks drafts and deduplica
   const first = question();
   const second = question({ id: "q-2", stem: "Choose the correct verb." });
   const draft = question({ id: "q-draft", lifecycle: "draft", stem: "A draft question" });
-  const result = bank.planQuestionBankTransfer([first, second, draft], [], ["q-1", "q-2", "q-draft", "missing", "q-1"]);
+  const result = bank.planQuestionBankTransfer([first, second, draft], [], ["q-1", "q-2", "q-draft", "missing", "q-1"], destination);
   assert.equal(result.selectedCount, 4);
   assert.equal(result.transferable.length, 1);
   assert.deepEqual(result.duplicateIds, ["q-2"]);
@@ -80,11 +81,28 @@ test("bulk transfer selects multiple approved items, blocks drafts and deduplica
 });
 
 test("bulk transfer prevents duplicates already present in the destination bank", () => {
-  const result = bank.planQuestionBankTransfer([question()], [question({ id: "already-there" })], ["q-1"]);
+  const result = bank.planQuestionBankTransfer([question()], [question({ id: "already-there" })], ["q-1"], destination);
   assert.deepEqual(result.duplicateIds, ["q-1"]);
   assert.equal(result.transferable.length, 0);
 });
 
 test("question ID audit reports duplicates", () => {
   assert.equal(bank.inspectQuestionBankIds([{ id: "a" }, { id: "a" }])[0].code, "duplicate-item-id");
+});
+
+test("bulk transfer fails closed across subject, curriculum, edition or grade boundaries", () => {
+  for (const changed of [
+    { subjectId: "science" },
+    { curriculumId: "other-curriculum" },
+    { textbookEditionId: "edition-b" },
+    { gradeId: "grade-7" },
+  ]) {
+    const result = bank.planQuestionBankTransfer([question()], [], ["q-1"], { ...destination, ...changed });
+    assert.deepEqual(result.contextMismatchIds, ["q-1"]);
+    assert.equal(result.transferable.length, 0);
+  }
+});
+
+test("empty destination banks still require explicit target context", () => {
+  assert.throws(() => bank.planQuestionBankTransfer([question()], [], ["q-1"]));
 });
