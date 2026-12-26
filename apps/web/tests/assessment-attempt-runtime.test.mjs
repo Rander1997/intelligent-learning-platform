@@ -85,3 +85,13 @@ test("runtime validator rejects unknown answer IDs and inconsistent terminal sta
   const inconsistent = structuredClone(saved.runtime); inconsistent.status = "submitted";
   assert.ok(runtime.inspectAssessmentAttemptRuntime(inconsistent).length > 0);
 });
+
+test("runtime validator detects a changed answer after finalization", () => {
+  const saved = runtime.saveAssessmentAttemptAnswer(initial, { commandId: "m1", expectedRevision: 0,
+    questionId: "q-1", value: "b", savedAt: "2026-12-26T10:02:00.000Z" });
+  const submitted = runtime.submitAssessmentAttempt(saved.runtime, { commandId: "submit-1",
+    expectedRevision: 1, submittedAt: "2026-12-26T10:03:00.000Z" });
+  const tampered = structuredClone(submitted.runtime);
+  tampered.answers["q-1"].value = "a";
+  assert.ok(runtime.inspectAssessmentAttemptRuntime(tampered).length > 0);
+});
