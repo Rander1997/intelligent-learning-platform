@@ -106,3 +106,23 @@ test("bulk transfer fails closed across subject, curriculum, edition or grade bo
 test("empty destination banks still require explicit target context", () => {
   assert.throws(() => bank.planQuestionBankTransfer([question()], [], ["q-1"]));
 });
+
+test("approved question revisions preserve stable ID, increment version and return to review", () => {
+  const previous = question();
+  const next = question({ version: 2, lifecycle: "needs-review", stem: "Choose the correct present-tense verb." });
+  assert.deepEqual(bank.inspectQuestionRevision(previous, next), []);
+  assert.ok(bank.inspectQuestionRevision(previous, question({ version: 1, lifecycle: "needs-review" }))
+    .some((issue) => issue.code === "version-not-incremented"));
+  assert.ok(bank.inspectQuestionRevision(previous, question({ id: "new-id", version: 2, lifecycle: "needs-review" }))
+    .some((issue) => issue.code === "id-changed"));
+  assert.ok(bank.inspectQuestionRevision(previous, question({ version: 2, lifecycle: "approved" }))
+    .some((issue) => issue.code === "revision-already-approved"));
+});
+
+test("question lifecycle only advances through explicit review and retirement states", () => {
+  assert.equal(bank.canTransitionQuestionLifecycle("draft", "approved"), false);
+  assert.equal(bank.canTransitionQuestionLifecycle("draft", "needs-review"), true);
+  assert.equal(bank.canTransitionQuestionLifecycle("needs-review", "approved"), true);
+  assert.equal(bank.canTransitionQuestionLifecycle("approved", "retired"), true);
+  assert.equal(bank.canTransitionQuestionLifecycle("retired", "approved"), false);
+});
