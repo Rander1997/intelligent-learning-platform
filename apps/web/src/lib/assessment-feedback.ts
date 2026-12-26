@@ -92,11 +92,12 @@ export function inspectAssessmentFeedback(value: unknown): AssessmentFeedbackIss
   const outcomesForAttempt = value.criteria.map((criterion) => criterion.outcome);
   const allMet = outcomesForAttempt.every((outcome) => outcome === "met");
   const hasNotMet = outcomesForAttempt.includes("not-met");
+  const hasMet = outcomesForAttempt.includes("met");
   const hasPartial = outcomesForAttempt.includes("partially-met");
   const verdictConflict =
     (value.verdict === "correct" && !allMet) ||
     (value.verdict === "incorrect" && !hasNotMet) ||
-    (value.verdict === "partially-correct" && !(hasPartial || (allMet === false && hasNotMet))) ||
+    (value.verdict === "partially-correct" && !(hasPartial || (hasMet && hasNotMet))) ||
     (value.verdict !== "needs-review" && unassessed);
   if (verdictConflict) {
     issues.push({ code: "verdict-evidence-conflict", message: "الحكم النهائي لا يتطابق مع الأدلة المسجلة لكل معيار." });
