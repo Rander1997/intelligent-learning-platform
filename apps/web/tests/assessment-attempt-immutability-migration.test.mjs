@@ -11,7 +11,7 @@ test("attempt identity, timing and both pinned snapshot copies cannot be changed
   for (const field of ["tenant_id", "learner_id", "attempt_id", "blueprint_id", "snapshot", "started_at", "expires_at", "created_at"]) {
     assert.match(migration, new RegExp("NEW\\." + field + "\\s+IS DISTINCT FROM OLD\\." + field, "i"));
   }
-  assert.match(migration, /NEW\.runtime\s*->\s*'snapshot'\s+IS DISTINCT FROM OLD\.runtime\s*->\s*'snapshot'/i);
+  assert.match(migration, /\(NEW\.runtime\s*->\s*'snapshot'\)\s+IS DISTINCT FROM\s+\(OLD\.runtime\s*->\s*'snapshot'\)/i);
 });
 
 test("every accepted update advances the aggregate revision exactly once", () => {
