@@ -86,3 +86,26 @@ test("approval blockers clear only after OCR content is corrected and manually v
   const verified = makeLesson({ method: "manual", confidence: null });
   assert.deepEqual(validation.getLessonApprovalBlockers(verified), []);
 });
+
+test("accepts backward-compatible exercise skill and deterministic answer metadata", () => {
+  const lesson = makeLesson({ method: "manual", confidence: null });
+  lesson.blocks.push({
+    id: "practice-1", type: "exercise", prompt: "Choose the correct answer.",
+    responseType: "choice", choices: ["A", "B"], answerKey: "B",
+    skillIds: ["skill-1"], citations: [{ sourceId: "student-book", sourceTitle: "Science Student Book", pageNumber: 12 }],
+  });
+  assert.equal(validation.validateUniversalLesson(lesson), true);
+  const legacy = makeLesson({ method: "manual", confidence: null });
+  legacy.blocks.push({ id: "legacy-exercise", type: "exercise", prompt: "Explain.", citations: [] });
+  assert.equal(validation.validateUniversalLesson(legacy), true);
+});
+
+test("rejects invalid exercise skill IDs and numeric tolerance metadata", () => {
+  const lesson = makeLesson({ method: "manual", confidence: null });
+  lesson.blocks.push({
+    id: "invalid-practice", type: "exercise", prompt: "Calculate.",
+    responseType: "numeric", answerKey: "12", numericTolerance: -1,
+    skillIds: ["skill-1", "skill-1"], citations: [],
+  });
+  assert.equal(validation.validateUniversalLesson(lesson), false);
+});
