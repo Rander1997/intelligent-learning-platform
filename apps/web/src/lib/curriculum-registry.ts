@@ -46,6 +46,7 @@ export function emptyCurriculumRegistry(): CurriculumRegistry {
 }
 
 const MAX_COLLECTION_ITEMS = 5000;
+const MAX_TOTAL_ITEMS = 50_000;
 const MAX_SOURCE_PAGE = 1_000_000;
 function isText(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
 function isBoundedText(value: unknown, maxLength: number): value is string {
@@ -77,6 +78,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
   }
 
   const ids = new Set<string>();
+  let visitedItems = 0;
   const registerId = (id: unknown, path: string) => {
     if (!isBoundedText(id, 200)) { issue(issues, "missing-id", path, "المعرّف مطلوب، ويجب ألا يتجاوز 200 حرفاً أو يحتوي مسافات طرفية."); return false; }
     if (ids.has(id)) { issue(issues, "duplicate-id", path, "المعرّف مستخدم مسبقاً في مكان آخر من الفهرس."); return false; }
@@ -91,8 +93,13 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
     if (entries.length > MAX_COLLECTION_ITEMS) {
       issue(issues, "collection-too-large", path, `عدد العناصر يتجاوز الحد الآمن (${MAX_COLLECTION_ITEMS}). قسّم الفهرس إلى مستويات أو ملفات أصغر.`);
     }
+    const remainingBudget = Math.max(0, MAX_TOTAL_ITEMS - visitedItems);
+    if (entries.length > remainingBudget) {
+      issue(issues, "registry-too-large", path, `تجاوز الفهرس الحد الإجمالي الآمن البالغ ${MAX_TOTAL_ITEMS} عنصراً.`);
+    }
     const orders = new Set<number>();
-    entries.slice(0, MAX_COLLECTION_ITEMS).forEach((entry, index) => {
+    entries.slice(0, Math.min(MAX_COLLECTION_ITEMS, remainingBudget)).forEach((entry, index) => {
+      visitedItems++;
       const itemPath = `${path}[${index}]`;
       if (!isRecord(entry)) { issue(issues, "invalid-record", itemPath, "العنصر يجب أن يكون كائناً."); return; }
       registerId(entry.id, itemPath + ".id");
