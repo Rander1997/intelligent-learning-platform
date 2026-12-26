@@ -25,6 +25,23 @@ function nodeId(): string {
     : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
 }
 
+function nodeKindLabel(kind: PdfLearningNodeKind): string {
+  const labels: Record<PdfLearningNodeKind, string> = {
+    document: "مستند", section: "قسم", lesson: "درس", paragraph: "فقرة", heading: "عنوان",
+    question: "سؤال", option: "اختيار", answer: "إجابة", explanation: "شرح",
+    term: "مصطلح", definition: "تعريف", example: "مثال", figure: "شكل", table: "جدول", "table-cell": "خلية جدول",
+  };
+  return labels[kind];
+}
+
+function relationLabel(relation: PdfLearningRelation): string {
+  const labels: Record<PdfLearningRelation, string> = {
+    contains: "يحتوي", "has-option": "له اختيار", answers: "يجيب عن", explains: "يشرح",
+    defines: "يعرّف", "example-of": "مثال على", illustrates: "يوضح", "cell-of": "خلية ضمن",
+  };
+  return labels[relation];
+}
+
 function stateLabel(state: PdfLearningNode["reviewState"]): string {
   if (state === "confirmed") return "معتمد";
   if (state === "rejected") return "مرفوض";
@@ -273,7 +290,7 @@ export default function PdfLearningGraphReview({
         <section className="pdf-learning-builder" aria-label="ربط العناصر التعليمية">
           <strong>إنشاء علاقة بين عنصرين</strong>
           <div className="pdf-learning-builder-row">
-            <select value={edgeFrom} onChange={(event) => setEdgeFrom(event.target.value)} aria-label="العنصر الأول"><option value="">العنصر الأول</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{node.kind} — {node.text.slice(0, 55)}</option>)}</select>
+            <select value={edgeFrom} onChange={(event) => setEdgeFrom(event.target.value)} aria-label="العنصر الأول"><option value="">العنصر الأول</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{nodeKindLabel(node.kind)} — {node.text.slice(0, 55)}</option>)}</select>
             <select value={edgeRelation} onChange={(event) => setEdgeRelation(event.target.value as PdfLearningRelation)} aria-label="نوع العلاقة"><option value="has-option">له اختيار</option><option value="answers">يجيب عن</option><option value="explains">يشرح</option><option value="defines">يعرّف</option><option value="example-of">مثال على</option><option value="contains">يحتوي</option><option value="illustrates">يوضح</option><option value="cell-of">خلية في جدول</option></select>
             <select value={edgeTo} onChange={(event) => setEdgeTo(event.target.value)} aria-label="العنصر الثاني"><option value="">العنصر الثاني</option>{pageNodes.map((node) => <option key={node.id} value={node.id}>{node.kind} — {node.text.slice(0, 55)}</option>)}</select>
             <button type="button" onClick={addRelation} disabled={!edgeFrom || !edgeTo || edgeFrom === edgeTo || !sourceText.trim()}>إضافة العلاقة</button>
@@ -283,7 +300,7 @@ export default function PdfLearningGraphReview({
         {pageEdges.length > 0 && <section className="pdf-learning-edge-list" aria-label="العلاقات في الصفحة"><strong>العلاقات</strong>{pageEdges.map((edge) => {
           const from = graph?.nodes.find((node) => node.id === edge.fromNodeId);
           const to = graph?.nodes.find((node) => node.id === edge.toNodeId);
-          return <div className="pdf-learning-edge" key={edge.id}><div><span>{from?.text ?? "عنصر غير معروف"}</span><b>{edge.relation}</b><span>{to?.text ?? "عنصر غير معروف"}</span></div><small>{stateLabel(edge.reviewState)} · دليل الصفحة {edge.evidence.pageNumber}</small><div className="pdf-learning-node-actions"><button type="button" onClick={() => updateEdge(edge.id, { reviewState: "reviewed" })} disabled={edge.reviewState === "reviewed"}>مراجعة العلاقة</button><button type="button" onClick={() => updateEdge(edge.id, { reviewState: "confirmed" })} disabled={edge.reviewState === "confirmed"}>اعتماد العلاقة</button><button type="button" className="reject" onClick={() => updateEdge(edge.id, { reviewState: "rejected" })} disabled={edge.reviewState === "rejected"}>رفض العلاقة</button><button type="button" className="reject" onClick={() => removeEdge(edge.id)}>حذف</button></div></div>;
+          return <div className="pdf-learning-edge" key={edge.id}><div><span>{from?.text ?? "عنصر غير معروف"}</span><b>{relationLabel(edge.relation)}</b><span>{to?.text ?? "عنصر غير معروف"}</span></div><small>{stateLabel(edge.reviewState)} · دليل الصفحة {edge.evidence.pageNumber}</small><div className="pdf-learning-node-actions"><button type="button" onClick={() => updateEdge(edge.id, { reviewState: "reviewed" })} disabled={edge.reviewState === "reviewed"}>مراجعة العلاقة</button><button type="button" onClick={() => updateEdge(edge.id, { reviewState: "confirmed" })} disabled={edge.reviewState === "confirmed"}>اعتماد العلاقة</button><button type="button" className="reject" onClick={() => updateEdge(edge.id, { reviewState: "rejected" })} disabled={edge.reviewState === "rejected"}>رفض العلاقة</button><button type="button" className="reject" onClick={() => removeEdge(edge.id)}>حذف</button></div></div>;
         })}</section>}
         <p className="pdf-learning-message" role="status" aria-live="polite">{message || "كل المقاطع تبدأ كمقترحات. الاعتماد قرار يدوي، ولا يعني أن النص المستخرج خالٍ من أخطاء OCR."}</p>
       </>}
