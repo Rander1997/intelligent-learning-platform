@@ -70,7 +70,8 @@ export default function HomePage() {
   const [drawings, setDrawings] = useState<DrawingMap>({});
   const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
   const [annotations, setAnnotations] = useState<LocalAnnotationMap>({});
-  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);\n  const [geometryAnalysisOpen, setGeometryAnalysisOpen] = useState(false);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [geometryAnalysisOpen, setGeometryAnalysisOpen] = useState(false);
   const [measuringAngle, setMeasuringAngle] = useState(false);
   const [anglePoints, setAnglePoints] = useState<Array<{ x: number; y: number }>>([]);
   const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | { kind: "polygon"; shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square" } | null>(null);
