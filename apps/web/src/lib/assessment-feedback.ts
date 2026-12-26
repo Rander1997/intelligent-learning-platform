@@ -6,6 +6,8 @@
  */
 export type CriterionOutcome = "met" | "partially-met" | "not-met" | "not-assessed";
 export type AssessmentVerdict = "correct" | "partially-correct" | "incorrect" | "needs-review";
+export type AssessmentMode = "answer-only" | "worked-solution" | "explanation";
+export type EvidenceType = "final-answer" | "reasoning-step" | "concept" | "method" | "units" | "communication" | "other";
 
 export type AssessmentCriterionEvidence = {
   criterionId: string;
@@ -18,7 +20,7 @@ export type AssessmentCriterionEvidence = {
 export type AssessmentFeedback = {
   schemaVersion: "assessment-feedback/1.0";
   attemptId: string;
-  verdict: AssessmentVerdict;
+  verdict: AssessmentVerdict;\n  /** worked-solution requires explicit final-answer AND reasoning-step criteria. */\n  assessmentMode?: AssessmentMode;
   /** Model-reported score in the normalized 0..1 range; not a calibrated probability. */
   confidence: number;
   summary: string;
@@ -36,7 +38,7 @@ export type AssessmentFeedbackIssue = {
     | "verdict-evidence-conflict"
     | "unassessed-criterion"
     | "low-confidence-review"
-    | "review-flag-required";
+    | "review-flag-required"\n    | "missing-reasoning-criteria"\n    | "missing-final-answer-criteria"\n    | "correct-answer-flawed-reasoning";
   message: string;
 };
 
@@ -45,11 +47,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 const outcomes: CriterionOutcome[] = ["met", "partially-met", "not-met", "not-assessed"];
-const verdicts: AssessmentVerdict[] = ["correct", "partially-correct", "incorrect", "needs-review"];
+const verdicts: AssessmentVerdict[] = ["correct", "partially-correct", "incorrect", "needs-review"];\nconst assessmentModes: AssessmentMode[] = ["answer-only", "worked-solution", "explanation"];\nconst evidenceTypes: EvidenceType[] = ["final-answer", "reasoning-step", "concept", "method", "units", "communication", "other"];
 
 export function validateAssessmentFeedback(value: unknown): value is AssessmentFeedback {
   if (!isRecord(value) || value.schemaVersion !== "assessment-feedback/1.0" ||
-      !isText(value.attemptId) || !verdicts.includes(value.verdict as AssessmentVerdict) ||
+      !isText(value.attemptId) || !verdicts.includes(value.verdict as AssessmentVerdict) ||\n      (value.assessmentMode !== undefined && !assessmentModes.includes(value.assessmentMode as AssessmentMode)) ||
       typeof value.confidence !== "number" || !Number.isFinite(value.confidence) ||
       value.confidence < 0 || value.confidence > 1 ||
       !isText(value.summary) || !isText(value.nextStep) ||
@@ -87,6 +89,24 @@ export function inspectAssessmentFeedback(value: unknown): AssessmentFeedbackIss
   }
   if (unassessed) {
     issues.push({ code: "unassessed-criterion", message: "بعض معايير الإجابة لم تُفحص؛ يلزم استكمال التقييم أو مراجعته." });
+  }
+
+  const reasoningCriteria = value.criteria.filter((criterion) => criterion.evidenceType === "reasoning-step");
+  const finalAnswerCriteria = value.criteria.filter((criterion) => criterion.evidenceType === "final-answer");
+  if (value.assessmentMode === "worked-solution" && reasoningCriteria.length === 0) {
+    issues.push({ code: "missing-reasoning-criteria", message: "المسألة تتطلب خطوات حل؛ يجب تقييم الاستدلال والخطوات، لا النتيجة النهائية فقط." });
+  }
+  if (value.assessmentMode === "worked-solution" && finalAnswerCriteria.length === 0) {
+    issues.push({ code: "missing-final-answer-criteria", message: "يجب تسجيل معيار مستقل للتحقق من النتيجة النهائية." });
+  }
+  const finalAnswerIsCorrect = finalAnswerCriteria.length > 0 &&
+    finalAnswerCriteria.every((criterion) => criterion.outcome === "met");
+  const reasoningHasError = reasoningCriteria.some((criterion) =>
+    criterion.outcome === "not-met" || criterion.outcome === "partially-met",
+  );
+  if (value.assessmentMode === "worked-solution" && finalAnswerIsCorrect && reasoningHasError &&
+      value.verdict === "correct") {
+    issues.push({ code: "correct-answer-flawed-reasoning", message: "النتيجة النهائية صحيحة لكن خطوات الاستدلال تحتوي على خلل؛ لا تمدح الحل بوصفه صحيحاً بالكامل." });
   }
 
   const outcomesForAttempt = value.criteria.map((criterion) => criterion.outcome);
