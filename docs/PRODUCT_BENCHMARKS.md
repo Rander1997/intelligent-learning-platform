@@ -371,3 +371,8 @@ A hierarchy editor must share one schema contract with its validator. A UI that 
 ### Editorial publishing boundary
 
 A curriculum administration interface must not be mistaken for a learner-facing publication pipeline. The learner catalogue now reads the managed registry and applies two explicit gates: book rights must be approved, and each lesson must be approved with a traceable source-page range. This prevents draft, restricted, or untraceable material from appearing as released learning content. The implementation is local-browser only; production-grade role-based approval and shared publishing still require a trusted backend.
+
+
+### Recovery and publication UX response
+
+Reliability reports about missing or inaccessible notes make a recovery path valuable only if users can actually reach and export it. The curriculum manager now surfaces preserved recovery data as an explicit download action and requires a separate confirmation before deleting it. The learner catalogue also consumes the managed registry through publication gates, so administrative drafts are not confused with released lessons. These remain local-device protections; users still need external exports until durable shared backup exists.
