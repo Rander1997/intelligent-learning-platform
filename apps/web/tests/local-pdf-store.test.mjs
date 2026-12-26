@@ -78,7 +78,7 @@ test("bounds page revision history while retaining the newest versions", async (
 
 test("does not write a partial replacement when the stored page record is damaged", async () => {
   const pageId = "snapshot-corrupt:page-1";
-  const dbRequest = indexedDB.open("rander-local-pdfs", 3);
+  const dbRequest = indexedDB.open("rander-local-pdfs", 4);
   const db = await new Promise((resolve, reject) => {
     dbRequest.onsuccess = () => resolve(dbRequest.result);
     dbRequest.onerror = () => reject(dbRequest.error);
@@ -95,7 +95,7 @@ test("does not write a partial replacement when the stored page record is damage
     pdfStore.savePdfPageInk(pageId, [{ points: [{ x: 0.4, y: 0.4 }], color: "#111111", width: 2 }]),
     /تالف/,
   );
-  const reopened = indexedDB.open("rander-local-pdfs", 3);
+  const reopened = indexedDB.open("rander-local-pdfs", 4);
   const verifyDb = await new Promise((resolve, reject) => {
     reopened.onsuccess = () => resolve(reopened.result);
     reopened.onerror = () => reject(reopened.error);
@@ -244,4 +244,33 @@ test("rejects a correctly checksummed archive whose page ID exceeds the PDF page
     /خارج نطاق صفحات هذا الكتاب/,
   );
   assert.equal(await pdfStore.readLocalPdf(id + "-unexpected"), null);
+});
+
+
+test("persists OCR page text and returns only records matching the source document revision", async () => {
+  const id = "ocr-persist-book";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({ id, name: "ocr.pdf", size: bytes.length, pageCount: 2, updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer });
+  const record = { id: id + ":1", documentId: id, pageNumber: 1, sourceSize: bytes.length, sourcePageCount: 2, text: "النص الأصلي English", confidence: 0.91, band: "high", wordCount: 3, warnings: [], updatedAt: "2026-12-26T01:00:00.000Z" };
+  await pdfStore.savePdfOcrPage(record);
+  assert.equal((await pdfStore.readPdfOcrPage(id, 1, bytes.length, 2)).text, record.text);
+  await pdfStore.savePdfOcrPage({ ...record, text: "النص المصحح English", band: "review", confidence: 0.74, updatedAt: "2026-12-26T02:00:00.000Z" });
+  assert.equal((await pdfStore.listPdfOcrPages(id))[0].text, "النص المصحح English");
+  assert.equal(await pdfStore.readPdfOcrPage(id, 1, bytes.length + 1, 2), null);
+  await assert.rejects(pdfStore.savePdfOcrPage({ ...record, pageNumber: 3, id: id + ":3" }), /غير صالحة/);
+});
+
+test("includes OCR records in portable version 2 backup and restores them atomically", async () => {
+  const id = "ocr-archive-book";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({ id, name: "ocr.pdf", size: bytes.length, pageCount: 1, updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer });
+  await pdfStore.savePdfOcrPage({ id: id + ":1", documentId: id, pageNumber: 1, sourceSize: bytes.length, sourcePageCount: 1, text: "درس محفوظ", confidence: 0.88, band: "high", wordCount: 2, warnings: [], updatedAt: "2026-12-26T01:00:00.000Z" });
+  const archive = await pdfStore.exportLocalPdfArchive(id);
+  const archiveText = await archive.text();
+  const parsed = JSON.parse(archiveText);
+  assert.equal(parsed.version, 2);
+  assert.equal(parsed.ocrPages.length, 1);
+  await pdfStore.deleteLocalPdf(id);
+  await pdfStore.importLocalPdfArchive(archiveText);
+  assert.equal((await pdfStore.readPdfOcrPage(id, 1, bytes.length, 1)).text, "درس محفوظ");
 });
