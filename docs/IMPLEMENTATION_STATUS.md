@@ -378,3 +378,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Each triangle's area is calculated with Heron's formula from its three measured side lengths; the panel lists the component triangle areas and their sum.
 - The decomposed total is compared with the coordinate-based polygon area. A verification note is shown only when the two methods agree within tolerance; otherwise the coordinate result is retained with a warning.
 - If a safe triangulation cannot be found, the panel explains that it is falling back to coordinate-based area rather than inventing a decomposition.
+
+
+## Interactive geometry problem builder
+- Added a reusable guided problem builder to both the notebook workspace and PDF reader.
+- Learners can construct a new exercise by selecting Pythagoras (solve for the hypotenuse or a missing leg), triangle area, or rectangle area/perimeter; enter the known values and units; and edit the problem statement.
+- The panel validates positive inputs and impossible right-triangle relationships before showing a result.
+- Worked solutions display the known data, formula, substitution, arithmetic, units, and a verification step. Triangle area explicitly reminds learners that height must be perpendicular to the base.
+- The builder is client-side and does not upload or persist learner-entered problem data; closing/reloading resets the example. This is an initial guided solver for these three formula families, not a general symbolic algebra engine.
