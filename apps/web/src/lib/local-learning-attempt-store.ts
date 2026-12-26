@@ -92,6 +92,45 @@ export function restoreLocalLearningAttemptsBackup(): void {
   writeSnapshot(backup);
 }
 
+/** Restores the last validated snapshot without destroying a damaged current log. */
+export function restoreLocalLearningAttemptsFromBackupSafely(): {
+  restored: number;
+  preservedCorruptSnapshot: boolean;
+} {
+  const backup = readLocalLearningAttemptsBackup();
+  if (!backup) throw new Error("لا توجد نسخة أمان صالحة لسجل المحاولات.");
+
+  const current = window.localStorage.getItem(ATTEMPTS_KEY);
+  let preservedCorruptSnapshot = false;
+  if (current !== null) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(current); }
+    catch { parsed = null; }
+    if (parseAttemptList(parsed)) {
+      try { window.localStorage.setItem(ATTEMPTS_BACKUP_KEY, current); }
+      catch { throw new Error("تعذر حفظ النسخة الحالية قبل الاستعادة؛ لم تتغير البيانات."); }
+    } else {
+      preserveRecovery(current);
+      preservedCorruptSnapshot = true;
+    }
+  }
+
+  try { window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(backup)); }
+  catch { throw new Error("تعذرت استعادة النسخة بسبب مساحة التخزين؛ بقي السجل الحالي كما هو."); }
+  return { restored: backup.length, preservedCorruptSnapshot };
+}
+
+/** Exports current, backup and recovery snapshots together for portable recovery. */
+export function exportLocalLearningAttemptsArchive(): string {
+  return JSON.stringify({
+    format: "rander-learning-attempts-archive/1.0",
+    exportedAt: new Date().toISOString(),
+    currentSnapshot: window.localStorage.getItem(ATTEMPTS_KEY),
+    backupSnapshot: window.localStorage.getItem(ATTEMPTS_BACKUP_KEY),
+    recoverySnapshot: window.localStorage.getItem(ATTEMPTS_RECOVERY_KEY),
+  }, null, 2);
+}
+
 export function readLocalLearningAttemptsRecovery(): string | null {
   try { return window.localStorage.getItem(ATTEMPTS_RECOVERY_KEY); }
   catch { return null; }
