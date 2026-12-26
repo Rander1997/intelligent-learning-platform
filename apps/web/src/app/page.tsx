@@ -15,6 +15,7 @@ import { listLocalPdfs } from "../lib/local-pdf-store";
 import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from "../lib/shape-recognition";
 import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape, measurePolygonAngles, measurePolygonGeometry, measureThreePointAngle, parsePolygonCalibration, formatPolygonMeasure } from "../lib/geometry-measurements";
 import LinkedPdfPage from "./LinkedPdfPage";
+import { drawSmoothStroke } from "../lib/smooth-stroke";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -70,6 +71,7 @@ export default function HomePage() {
   const [showOutline, setShowOutline] = useState(true);
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
+  const [redoDrawings, setRedoDrawings] = useState<DrawingMap>({});
   const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
   const [annotations, setAnnotations] = useState<LocalAnnotationMap>({});
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
@@ -217,11 +219,7 @@ export default function HomePage() {
         context.lineWidth = stroke.width;
         context.lineCap = "round";
         context.lineJoin = "round";
-        context.beginPath();
-        context.moveTo(stroke.points[0].x, stroke.points[0].y);
-        stroke.points.slice(1).forEach((point) => context.lineTo(point.x, point.y));
-        if (stroke.points.length === 1) context.lineTo(stroke.points[0].x + 0.1, stroke.points[0].y + 0.1);
-        context.stroke();
+        drawSmoothStroke(context, stroke.points);
         context.restore();
       });
     };
@@ -637,6 +635,7 @@ export default function HomePage() {
           ...existing,
           [activeKey]: [...(existing[activeKey] ?? []), currentStroke],
         }));
+        setRedoDrawings((existing) => ({ ...existing, [activeKey]: [] }));
       }
     }
     setCurrentStroke(null);
@@ -653,10 +652,20 @@ export default function HomePage() {
     shape: "أشكال", image: "صورة", "blue-ink": "حبر أزرق", "black-ink": "حبر أسود", "yellow-highlight": "تمييز أصفر",
   };
 
-  const undo = () => setDrawings((existing) => ({
-    ...existing,
-    [activeKey]: (existing[activeKey] ?? []).slice(0, -1),
-  }));
+  const undo = () => {
+    if (!strokes.length) return;
+    const removed = strokes[strokes.length - 1];
+    setDrawings((existing) => ({ ...existing, [activeKey]: (existing[activeKey] ?? []).slice(0, -1) }));
+    setRedoDrawings((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), removed] }));
+  };
+
+  const redo = () => {
+    const stack = redoDrawings[activeKey] ?? [];
+    if (!stack.length) return;
+    const restored = stack[stack.length - 1];
+    setRedoDrawings((existing) => ({ ...existing, [activeKey]: (existing[activeKey] ?? []).slice(0, -1) }));
+    setDrawings((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), restored] }));
+  };
 
   useEffect(() => {
     const handleWorkspaceKeys = (event: KeyboardEvent) => {
@@ -666,6 +675,11 @@ export default function HomePage() {
       );
       if (isEditing) return;
 
+      if ((event.metaKey || event.ctrlKey) && ((event.key.toLowerCase() === "z" && event.shiftKey) || event.key.toLowerCase() === "y")) {
+        event.preventDefault();
+        redo();
+        return;
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
         event.preventDefault();
         undo();
@@ -788,7 +802,8 @@ export default function HomePage() {
           {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
-          <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
+          <button className="undo-button" onClick={undo} title="تراجع (Ctrl/Cmd+Z)" aria-label="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
+          <button className="undo-button" onClick={redo} title="إعادة (Ctrl/Cmd+Shift+Z)" aria-label="إعادة آخر خط" disabled={!(redoDrawings[activeKey]?.length)}><Icon name="redo" size={17} /></button>
         </nav>
 
         <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
