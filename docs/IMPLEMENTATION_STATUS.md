@@ -846,7 +846,8 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added a versioned `rander-editable-pdf-backup` JSON archive for one selected local PDF.
 - The archive contains the original PDF bytes, validated current page ink and annotations, and the page's retained editable revision history. It is distinct from flattened PDF export.
 - Export refuses to produce a partial archive if the source document, a page record, or a revision is invalid.
-- Import validates format/version, metadata types, base64 structure, PDF signature, page/snapshot schemas, document ownership prefixes, duplicate record IDs, and configured size/count limits before writing.
+- Import validates format/version, SHA-256 archive integrity, metadata types, base64 structure, PDF signature, page/snapshot schemas, document ownership prefixes, duplicate record IDs, and configured size/count limits before writing.
 - The import commits the document, page records, and snapshots in one IndexedDB read-write transaction. Existing document IDs are never overwritten; any collision aborts the import.
 - Added learner-facing export and restore controls in the PDF library, with local-storage disclosure and size limits.
+- The archive includes a SHA-256 checksum over its canonical JSON payload; altered or truncated content is rejected before database writes. This is corruption/tampering detection, not encryption or a signature proving who created the file.
 - This is a portable per-document archive, not cloud backup, background backup, account sync, or conflict resolution. Large archives are memory-intensive because the current JSON/base64 representation temporarily holds encoded and decoded data in memory.
