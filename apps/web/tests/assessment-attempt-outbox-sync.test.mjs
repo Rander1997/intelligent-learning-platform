@@ -82,3 +82,16 @@ test("empty queues are no-ops and bounded batches leave remaining commands queue
   assert.equal(limited.remaining, 1);
   await outbox.close();
 });
+
+test("a malformed conflict receipt is retained instead of deleting or blocking blindly", async () => {
+  const { outbox, add } = setup();
+  await add("c1", 0);
+  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
+    send: async (entry) => ({ outcome: "conflict", attemptId: entry.attemptId,
+      commandId: entry.commandId, reason: "" }) });
+  assert.equal(result.status, "invalid-receipt");
+  const state = await outbox.snapshot("learner-sync", "attempt-sync");
+  assert.equal(state.entries[0].status, "pending");
+  assert.equal(state.entries[0].retryCount, 1);
+  await outbox.close();
+});
