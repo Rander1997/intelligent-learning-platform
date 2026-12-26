@@ -99,3 +99,19 @@ test("rejects unsafe numeric order values instead of accepting imprecise integer
   registry.systems[0].grades[0].order = Number.MAX_SAFE_INTEGER + 1;
   assert.ok(registryApi.inspectCurriculumRegistry(registry).some((item) => item.code === "invalid-order"));
 });
+
+
+test("caps total hierarchy traversal even when every individual collection is within its limit", () => {
+  const registry = validRegistry();
+  registry.systems = Array.from({ length: 11 }, (_, systemIndex) => ({
+    id: `system-${systemIndex}`, title: `System ${systemIndex}`, order: systemIndex + 1,
+    countryCode: "IQ", countryName: "Iraq", language: "ar",
+    grades: Array.from({ length: 5000 }, (_, gradeIndex) => ({
+      id: `grade-${systemIndex}-${gradeIndex}`, title: `Grade ${gradeIndex}`,
+      order: gradeIndex + 1, subjects: [],
+    })),
+  }));
+  const issues = registryApi.inspectCurriculumRegistry(registry);
+  assert.ok(issues.some((item) => item.code === "registry-too-large"));
+  assert.equal(registryApi.validateCurriculumRegistry(registry), false);
+});
