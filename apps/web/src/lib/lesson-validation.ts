@@ -167,6 +167,7 @@ export function getLessonApprovalBlockers(lesson: UniversalLesson): LessonQualit
     issue.code === "no-content" ||
     issue.code === "uncited-content" ||
     issue.code === "low-source-confidence" ||
-    issue.code === "unknown-source-confidence",
+    issue.code === "unknown-source-confidence" ||
+    issue.code === "unanswered-exercise",
   );
 }
