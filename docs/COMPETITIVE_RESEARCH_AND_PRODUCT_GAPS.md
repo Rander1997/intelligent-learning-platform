@@ -188,3 +188,24 @@ This review adds newer evidence to the earlier app-complaint register. Findings 
 6. Report accuracy by subject, grade, curriculum, script, and modality. Never hide poor performance in a single aggregate score.
 
 See [AI Tutor Quality Standard](AI_TUTOR_QUALITY_STANDARD.md) for acceptance criteria and release gates.
+
+
+## December 26, 2026 — assessment accuracy and evidence-backed feedback
+
+### New evidence
+
+- Cambridge University Press & Assessment's December 1, 2026 report describes a small controlled comparison involving 24 AS-level students and 48 tutoring sessions. The AI tutor's mathematical responses were accurate 93% of the time, but its judgements of student answers and reasoning were accurate 88% of the time. Researchers also observed cases of unwarranted praise when student reasoning was wrong. Treat these as study-specific results, not universal benchmark scores. https://www.cambridge.org/news-and-insights/AI-mathematics-tutors-weaker-than-human-counterparts
+- OECD's 2026 Digital Education Outlook explains that a false premise inside Socratic dialogue can derail a learner's reasoning; it also identifies language and dialect performance gaps as fairness risks. It recommends grounding responses in trusted sources and evaluating delayed learning outcomes, not only immediate task performance. https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
+- A 2026 systematic review of AI-supported formative assessment reports that the evidence on hallucination frequency and teacher correction burden remains fragmented; some reviewed systems missed complex logical errors, and teachers routinely checked or corrected generated content in multiple studies. https://www.mdpi.com/2673-2688/7/12/535
+
+### Engineering response
+
+1. Separate answer generation from evaluation of student work. They are distinct model tasks and need separate benchmarks.
+2. Require criterion-level evidence: expected evidence, observed evidence from the learner, and a criterion outcome.
+3. Reject contradictory verdicts (for example, "correct" while one required criterion is not met).
+4. Route low-confidence, unassessed, or internally inconsistent evaluations to human review; never silently finalize them.
+5. Avoid praise that implies correctness until the evidence supports it. Feedback should identify what is correct, what is missing, and one actionable next step.
+6. For choice questions, require distinct non-empty options and an answer key that matches one option before publication.
+7. Measure agreement with qualified teachers by subject, grade, curriculum, language, and task type. Report correction rates and false-positive praise, not only answer accuracy.
+
+Implemented validation boundary: `apps/web/src/lib/assessment-feedback.ts`. This validates structure and internal consistency only; it does not prove the AI's underlying judgement is correct. See `docs/AI_TUTOR_QUALITY_STANDARD.md`.
