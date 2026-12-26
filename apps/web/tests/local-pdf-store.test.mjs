@@ -448,3 +448,76 @@ test("continues to import version 2 editable backups without a learning graph", 
   assert.equal(restored.id, id);
   assert.equal(await pdfStore.readPdfLearningGraph(id), null);
 });
+
+
+test("persists personal PDF activities, requires approval, and schedules reviewed cards", async () => {
+  const documentId = "activity-bank-lifecycle";
+  await pdfStore.saveLocalPdf({
+    id: documentId, name: "private.pdf", size: 4, pageCount: 2,
+    updatedAt: new Date().toISOString(), data: new ArrayBuffer(4),
+  });
+  const activity = {
+    id: "activity-bank-card-1", documentId, kind: "flashcard",
+    prompt: "Mitochondria", options: [],
+    expectedAnswer: "The organelle responsible for most cellular ATP production.",
+    explanation: null, reviewState: "proposed",
+    evidence: [{
+      documentId, pageNumber: 1, evidenceText: "Mitochondria produce ATP.",
+      sourceWordIndexes: [0, 1, 2], confidence: 0.95, nodeIds: ["term-1", "definition-1"], edgeIds: ["defines-1"],
+    }],
+  };
+  assert.equal(await pdfStore.savePdfLearningActivities([activity]), 1);
+  assert.equal(await pdfStore.savePdfLearningActivities([activity]), 0);
+  let records = await pdfStore.listPdfLearningActivities(documentId);
+  assert.equal(records.length, 1);
+  assert.equal(records[0].status, "proposed");
+  await assert.rejects(
+    () => pdfStore.recordPdfLearningActivityReview(activity.id, "good"),
+    /اعتماد النشاط/,
+  );
+  await pdfStore.setPdfLearningActivityStatus(activity.id, "approved");
+  const reviewed = await pdfStore.recordPdfLearningActivityReview(activity.id, "good", new Date("2026-12-26T12:00:00.000Z"));
+  assert.equal(reviewed.repetitions, 1);
+  assert.equal(reviewed.intervalDays, 1);
+  assert.equal(reviewed.lastReviewedAt, "2026-12-26T12:00:00.000Z");
+  assert.equal(reviewed.reviewHistory.length, 1);
+  assert.equal(Date.parse(reviewed.dueAt), Date.parse("2026-12-27T12:00:00.000Z"));
+  records = await pdfStore.listPdfLearningActivities(documentId);
+  assert.equal(records[0].status, "approved");
+  assert.equal(records[0].reviewHistory.length, 1);
+});
+
+test("rejects activity batches with mixed document ownership or out-of-range evidence", async () => {
+  const documentId = "activity-bank-validation";
+  await pdfStore.saveLocalPdf({
+    id: documentId, name: "private.pdf", size: 3, pageCount: 1,
+    updatedAt: new Date().toISOString(), data: new ArrayBuffer(3),
+  });
+  const base = {
+    id: "activity-invalid-page", documentId, kind: "flashcard", prompt: "Term", options: [],
+    expectedAnswer: "Definition", explanation: null, reviewState: "proposed",
+    evidence: [{ documentId, pageNumber: 2, evidenceText: "Evidence", sourceWordIndexes: [0], confidence: 0.9, nodeIds: ["n1"], edgeIds: ["e1"] }],
+  };
+  await assert.rejects(() => pdfStore.savePdfLearningActivities([base]), /خارج صفحات/);
+  await assert.rejects(() => pdfStore.savePdfLearningActivities([
+    { ...base, id: "a1", evidence: [{ ...base.evidence[0], pageNumber: 1 }] },
+    { ...base, id: "a2", documentId: "another-pdf", evidence: [{ ...base.evidence[0], documentId: "another-pdf", pageNumber: 1 }] },
+  ]), /ملفات PDF شخصية مختلفة/);
+});
+
+test("deleting a personal PDF atomically removes its activity bank", async () => {
+  const documentId = "activity-bank-delete";
+  await pdfStore.saveLocalPdf({
+    id: documentId, name: "private.pdf", size: 3, pageCount: 1,
+    updatedAt: new Date().toISOString(), data: new ArrayBuffer(3),
+  });
+  const activity = {
+    id: "activity-bank-delete-1", documentId, kind: "flashcard",
+    prompt: "Term", options: [], expectedAnswer: "Definition", explanation: null, reviewState: "proposed",
+    evidence: [{ documentId, pageNumber: 1, evidenceText: "Evidence", sourceWordIndexes: [0], confidence: 0.9, nodeIds: ["n1"], edgeIds: ["e1"] }],
+  };
+  await pdfStore.savePdfLearningActivities([activity]);
+  assert.equal((await pdfStore.listPdfLearningActivities(documentId)).length, 1);
+  await pdfStore.deleteLocalPdf(documentId);
+  assert.deepEqual(await pdfStore.listPdfLearningActivities(documentId), []);
+});
