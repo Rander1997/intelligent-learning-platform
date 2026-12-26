@@ -18,6 +18,7 @@ export type RegistryBook = {
   language: string;
   rightsStatus: "pending" | "approved" | "restricted";
   sourceDocumentId?: string;
+  linkedBookId?: string;
   units: RegistryUnit[];
 };
 export type RegistrySubject = { id: string; title: string; domain: string; capabilities: string[]; books: RegistryBook[] };
@@ -25,11 +26,19 @@ export type RegistryGrade = { id: string; title: string; subjects: RegistrySubje
 export type RegistrySystem = { id: string; countryCode: string; countryName: string; title: string; language: string; grades: RegistryGrade[] };
 export type CurriculumRegistry = { schemaVersion: "rander-curriculum-registry/1"; updatedAt: string; systems: RegistrySystem[] };
 
+export type RegistryIssue = {
+  severity: "error" | "warning";
+  code: string;
+  path: string;
+  message: string;
+};
+
 const STORAGE_KEY = "rander.curriculum-registry.v1";
+const RECOVERY_KEY = "rander.curriculum-registry.recovery.v1";
 const makeId = () => `cr-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 
 export function createRegistryItem<T extends { id: string }>(fields: Omit<T, "id">): T {
-  return { id: makeId(), ...fields } as T;
+  return { ...fields, id: makeId() } as T;
 }
 
 export function emptyCurriculumRegistry(): CurriculumRegistry {
@@ -38,40 +47,155 @@ export function emptyCurriculumRegistry(): CurriculumRegistry {
 
 function isText(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
 function isOptionalPage(value: unknown): boolean { return value === undefined || (Number.isInteger(value) && Number(value) >= 1); }
+function isPositiveInteger(value: unknown): boolean { return Number.isInteger(value) && Number(value) > 0; }
+function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === "object" && !Array.isArray(value)); }
+
+function issue(issues: RegistryIssue[], code: string, path: string, message: string, severity: "error" | "warning" = "error") {
+  issues.push({ severity, code, path, message });
+}
+
+/**
+ * Returns actionable validation issues instead of silently discarding a whole
+ * imported registry. IDs are globally unique because they are used as stable
+ * references by lessons, imports, and future server records.
+ */
+export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
+  const issues: RegistryIssue[] = [];
+  if (!isRecord(value)) return [{ severity: "error", code: "invalid-root", path: "$", message: "جذر فهرس المناهج يجب أن يكون كائناً." }];
+  if (value.schemaVersion !== "rander-curriculum-registry/1") issue(issues, "schema-version", "$.schemaVersion", "إصدار مخطط فهرس المناهج غير مدعوم.");
+  if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) {
+    issue(issues, "invalid-updated-at", "$.updatedAt", "تاريخ تحديث الفهرس غير صالح.");
+  }
+  if (!Array.isArray(value.systems)) {
+    issue(issues, "invalid-systems", "$.systems", "قائمة الأنظمة التعليمية يجب أن تكون مصفوفة.");
+    return issues;
+  }
+
+  const ids = new Set<string>();
+  const registerId = (id: unknown, path: string) => {
+    if (!isText(id)) { issue(issues, "missing-id", path, "المعرّف مطلوب."); return false; }
+    if (ids.has(id)) { issue(issues, "duplicate-id", path, "المعرّف مستخدم مسبقاً في مكان آخر من الفهرس."); return false; }
+    ids.add(id);
+    return true;
+  };
+  const validateOrdered = <T>(
+    entries: unknown[],
+    path: string,
+    validate: (entry: Record<string, unknown>, itemPath: string) => void,
+  ) => {
+    const orders = new Set<number>();
+    entries.forEach((entry, index) => {
+      const itemPath = `${path}[${index}]`;
+      if (!isRecord(entry)) { issue(issues, "invalid-record", itemPath, "العنصر يجب أن يكون كائناً."); return; }
+      registerId(entry.id, itemPath + ".id");
+      if (!isText(entry.title)) issue(issues, "missing-title", itemPath + ".title", "العنوان مطلوب.");
+      if (!isPositiveInteger(entry.order)) issue(issues, "invalid-order", itemPath + ".order", "الترتيب يجب أن يكون عدداً صحيحاً موجباً.");
+      else if (orders.has(Number(entry.order))) issue(issues, "duplicate-order", itemPath + ".order", "رقم الترتيب مكرر ضمن المستوى نفسه.");
+      else orders.add(Number(entry.order));
+      validate(entry, itemPath);
+    });
+  };
+
+  const systems = value.systems;
+  const booksBySubject: Array<{ subjectPath: string; books: Record<string, unknown>[] }> = [];
+  validateOrdered(systems, "$.systems", (system, systemPath) => {
+    if (!/^[A-Z]{2}$/.test(String(system.countryCode ?? ""))) issue(issues, "invalid-country-code", systemPath + ".countryCode", "رمز الدولة يجب أن يتكون من حرفين لاتينيين كبيرين.");
+    for (const field of ["countryName", "title", "language"]) {
+      if (!isText(system[field])) issue(issues, "missing-system-metadata", systemPath + "." + field, "هذه البيانات مطلوبة.");
+    }
+    if (!Array.isArray(system.grades)) { issue(issues, "invalid-grades", systemPath + ".grades", "قائمة الصفوف يجب أن تكون مصفوفة."); return; }
+    validateOrdered(system.grades, systemPath + ".grades", (grade, gradePath) => {
+      if (!Array.isArray(grade.subjects)) { issue(issues, "invalid-subjects", gradePath + ".subjects", "قائمة المواد يجب أن تكون مصفوفة."); return; }
+      validateOrdered(grade.subjects, gradePath + ".subjects", (subject, subjectPath) => {
+        if (!isText(subject.domain)) issue(issues, "missing-domain", subjectPath + ".domain", "مجال المادة مطلوب وقابل للتوسع.");
+        if (!Array.isArray(subject.capabilities) || !subject.capabilities.every(isText) ||
+            new Set(subject.capabilities).size !== subject.capabilities.length) {
+          issue(issues, "invalid-capabilities", subjectPath + ".capabilities", "قدرات المادة يجب أن تكون نصوصاً فريدة غير فارغة.");
+        }
+        if (!Array.isArray(subject.books)) { issue(issues, "invalid-books", subjectPath + ".books", "قائمة الكتب يجب أن تكون مصفوفة."); return; }
+        booksBySubject.push({ subjectPath, books: subject.books.filter(isRecord) });
+        validateOrdered(subject.books, subjectPath + ".books", (book, bookPath) => {
+          if (!["student", "activity", "workbook", "reference"].includes(String(book.role))) issue(issues, "invalid-book-role", bookPath + ".role", "نوع الكتاب غير معروف.");
+          if (!isText(book.editionLabel)) issue(issues, "missing-edition", bookPath + ".editionLabel", "بيانات الطبعة مطلوبة.");
+          if (!isText(book.language)) issue(issues, "missing-language", bookPath + ".language", "لغة الكتاب مطلوبة.");
+          if (!["pending", "approved", "restricted"].includes(String(book.rightsStatus))) {
+            issue(issues, "invalid-rights-status", bookPath + ".rightsStatus", "حالة حقوق المصدر غير صالحة.");
+          } else if (book.rightsStatus === "pending") {
+            issue(issues, "rights-pending", bookPath + ".rightsStatus", "حقوق المصدر لم تعتمد؛ لا تنشر محتواه.", "warning");
+          } else if (book.rightsStatus === "restricted") {
+            issue(issues, "rights-restricted", bookPath + ".rightsStatus", "المصدر مقيّد ولا يجوز نشر محتواه.", "warning");
+          }
+          if (book.sourceDocumentId !== undefined && !isText(book.sourceDocumentId)) issue(issues, "invalid-source-document", bookPath + ".sourceDocumentId", "معرّف ملف المصدر غير صالح.");
+          if (!Array.isArray(book.units)) { issue(issues, "invalid-units", bookPath + ".units", "قائمة الوحدات يجب أن تكون مصفوفة."); return; }
+          validateOrdered(book.units, bookPath + ".units", (unit, unitPath) => {
+            if (!Array.isArray(unit.lessons)) { issue(issues, "invalid-lessons", unitPath + ".lessons", "قائمة الدروس يجب أن تكون مصفوفة."); return; }
+            validateOrdered(unit.lessons, unitPath + ".lessons", (lesson, lessonPath) => {
+              if (!["pending", "reviewed", "approved"].includes(String(lesson.reviewStatus))) issue(issues, "invalid-review-status", lessonPath + ".reviewStatus", "حالة مراجعة الدرس غير صالحة.");
+              if (!isOptionalPage(lesson.sourceStartPage) || !isOptionalPage(lesson.sourceEndPage) ||
+                  (lesson.sourceStartPage !== undefined && lesson.sourceEndPage !== undefined && Number(lesson.sourceEndPage) < Number(lesson.sourceStartPage))) {
+                issue(issues, "invalid-source-range", lessonPath, "نطاق صفحات المصدر غير صالح.");
+              }
+              if (lesson.reviewStatus === "approved" && (lesson.sourceStartPage === undefined || lesson.sourceEndPage === undefined)) {
+                issue(issues, "approved-without-source", lessonPath, "اعتماد الدرس يتطلب توثيق نطاق صفحات المصدر.", "warning");
+              }
+            });
+          });
+        });
+      });
+    });
+  });
+
+  for (const { subjectPath, books } of booksBySubject) {
+    const byId = new Map(books.filter((book) => isText(book.id)).map((book) => [String(book.id), book]));
+    books.forEach((book, index) => {
+      if (book.linkedBookId === undefined) return;
+      const linkPath = `${subjectPath}.books[${index}].linkedBookId`;
+      if (!isText(book.linkedBookId) || book.linkedBookId === book.id) {
+        issue(issues, "invalid-book-link", linkPath, "رابط الكتاب المقابل غير صالح.");
+        return;
+      }
+      const linked = byId.get(String(book.linkedBookId));
+      if (!linked) { issue(issues, "missing-linked-book", linkPath, "الكتاب المرتبط غير موجود ضمن المادة نفسها."); return; }
+      if (linked.linkedBookId !== undefined && linked.linkedBookId !== book.id) {
+        issue(issues, "asymmetric-book-link", linkPath, "رابط الكتاب المقابل لا يشير إلى هذا الكتاب.", "warning");
+      }
+      if (linked.role === book.role) issue(issues, "same-role-book-link", linkPath, "الكتابان المرتبطان يحملان النوع نفسه.", "warning");
+    });
+  }
+  return issues;
+}
 
 export function validateCurriculumRegistry(value: unknown): value is CurriculumRegistry {
-  if (!value || typeof value !== "object") return false;
-  const registry = value as Partial<CurriculumRegistry>;
-  if (registry.schemaVersion !== "rander-curriculum-registry/1" || !Array.isArray(registry.systems)) return false;
-  const ids = new Set<string>();
-  const unique = (id: unknown) => { if (!isText(id) || ids.has(id)) return false; ids.add(id); return true; };
-  return registry.systems.every((system) =>
-    !!system && unique(system.id) && isText(system.countryCode) && isText(system.countryName) && isText(system.title) && isText(system.language) && Array.isArray(system.grades) &&
-    system.grades.every((grade) =>
-      !!grade && unique(grade.id) && isText(grade.title) && Array.isArray(grade.subjects) &&
-      grade.subjects.every((subject) =>
-        !!subject && unique(subject.id) && isText(subject.title) && typeof subject.domain === "string" && Array.isArray(subject.capabilities) && subject.capabilities.every(isText) && Array.isArray(subject.books) &&
-        subject.books.every((book) =>
-          !!book && unique(book.id) && isText(book.title) && ["student", "activity", "workbook", "reference"].includes(book.role) && typeof book.editionLabel === "string" && typeof book.language === "string" && ["pending", "approved", "restricted"].includes(book.rightsStatus) && (book.sourceDocumentId === undefined || typeof book.sourceDocumentId === "string") && Array.isArray(book.units) &&
-          book.units.every((unit) =>
-            !!unit && unique(unit.id) && isText(unit.title) && Number.isInteger(unit.order) && Array.isArray(unit.lessons) &&
-            unit.lessons.every((lesson) => !!lesson && unique(lesson.id) && isText(lesson.title) && Number.isInteger(lesson.order) && ["pending", "reviewed", "approved"].includes(lesson.reviewStatus) && isOptionalPage(lesson.sourceStartPage) && isOptionalPage(lesson.sourceEndPage) && (lesson.sourceStartPage === undefined || lesson.sourceEndPage === undefined || lesson.sourceEndPage >= lesson.sourceStartPage))
-          )
-        )
-      )
-    )
-  );
+  return inspectCurriculumRegistry(value).every((item) => item.severity !== "error");
 }
 
 export function loadCurriculumRegistry(): CurriculumRegistry {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyCurriculumRegistry();
-    const parsed: unknown = JSON.parse(raw);
-    return validateCurriculumRegistry(parsed) ? parsed : emptyCurriculumRegistry();
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); }
+    catch {
+      try { if (!window.localStorage.getItem(RECOVERY_KEY)) window.localStorage.setItem(RECOVERY_KEY, raw); } catch { /* Preserve the original key; storage may be full. */ }
+      return emptyCurriculumRegistry();
+    }
+    if (validateCurriculumRegistry(parsed)) return parsed;
+    // Preserve invalid user data for manual recovery instead of silently replacing it.
+    try { if (!window.localStorage.getItem(RECOVERY_KEY)) window.localStorage.setItem(RECOVERY_KEY, raw); } catch { /* Preserve the original key; storage may be full. */ }
+    return emptyCurriculumRegistry();
   } catch {
     return emptyCurriculumRegistry();
   }
+}
+
+/** Returns the untouched recovery payload so an admin can export and inspect it. */
+export function getCurriculumRegistryRecovery(): string | null {
+  try { return window.localStorage.getItem(RECOVERY_KEY); } catch { return null; }
+}
+
+/** Clear the recovery copy only after an administrator has exported or reviewed it. */
+export function clearCurriculumRegistryRecovery(): void {
+  window.localStorage.removeItem(RECOVERY_KEY);
 }
 
 export function saveCurriculumRegistry(registry: CurriculumRegistry): void {
@@ -82,8 +206,16 @@ export function saveCurriculumRegistry(registry: CurriculumRegistry): void {
 
 export function parseCurriculumRegistryImport(raw: string): CurriculumRegistry {
   const parsed: unknown = JSON.parse(raw);
-  if (!validateCurriculumRegistry(parsed)) throw new Error("ملف JSON لا يطابق مخطط فهرس المناهج في راندَر.");
+  if (!validateCurriculumRegistry(parsed)) {
+    const errors = inspectCurriculumRegistry(parsed).filter((item) => item.severity === "error");
+    throw new Error("ملف JSON لا يجتاز التحقق: " + errors.slice(0, 3).map((item) => item.message).join(" "));
+  }
   return { ...parsed, updatedAt: new Date().toISOString() };
+}
+
+/** A source may be used in published lessons only after its rights status is approved. */
+export function canUseRegistryBookForPublishing(book: Pick<RegistryBook, "rightsStatus">): boolean {
+  return book.rightsStatus === "approved";
 }
 
 export function countRegistryItems(registry: CurriculumRegistry) {
