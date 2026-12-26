@@ -22,6 +22,7 @@ import type { PdfPageStudyAnalysis } from "../../lib/pdf-page-study-analysis";
 import { assessPdfOcr, normalizeOcrText } from "../../lib/pdf-ocr-quality";
 import type { PdfOcrQuality } from "../../lib/pdf-ocr-quality";
 import { parsePdfOcrHocr } from "../../lib/pdf-ocr-layout";
+import { findPdfOcrPhraseWordIndexes } from "../../lib/pdf-ocr-search";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
@@ -52,6 +53,7 @@ export default function PdfReaderPage() {
   const [ocrSaving, setOcrSaving] = useState(false);
   const [ocrIndexCount, setOcrIndexCount] = useState(0);
   const [ocrWordLayout, setOcrWordLayout] = useState<PdfOcrWordBox[]>([]);
+  const [ocrWordLayoutKey, setOcrWordLayoutKey] = useState("");
   const [ocrWordOverlayEnabled, setOcrWordOverlayEnabled] = useState(false);
   const [selectedOcrWordIndex, setSelectedOcrWordIndex] = useState<number | null>(null);
   const [ocrProgress, setOcrProgress] = useState<{ completed: number; total: number } | null>(null);
@@ -102,6 +104,7 @@ export default function PdfReaderPage() {
     setOcrSavedAt(null);
     setOcrPersistedText("");
     setOcrWordLayout([]);
+    setOcrWordLayoutKey("");
     setOcrWordOverlayEnabled(false);
     setSelectedOcrWordIndex(null);
     setOcrProgress(null);
@@ -120,6 +123,7 @@ export default function PdfReaderPage() {
       if (cancelled) return;
       setOcrIndexCount(records.length);
       setOcrWordLayout(record?.layout ?? []);
+      setOcrWordLayoutKey(`${activeId}:${pageNumber}`);
       setSelectedOcrWordIndex(null);
       if (!record) return;
       setPageOcrText(record.originalText);
@@ -351,6 +355,7 @@ export default function PdfReaderPage() {
       const quality = assessPdfOcr(recognizedText, result.data.confidence);
       const layout = parsePdfOcrHocr(result.data.hocr ?? "", canvas.width, canvas.height);
       setOcrWordLayout(layout);
+      setOcrWordLayoutKey(`${activeId}:${pageNumber}`);
       setSelectedOcrWordIndex(null);
       const analysis = analyzePdfPageText(pageNumber, recognizedText);
       setPageOcrText(recognizedText);
@@ -425,6 +430,7 @@ export default function PdfReaderPage() {
         const layout = parsePdfOcrHocr(result.data.hocr ?? "", renderedWidth, renderedHeight);
         if (pageNumberToScan === pageNumber) {
           setOcrWordLayout(layout);
+          setOcrWordLayoutKey(`${activeId}:${pageNumberToScan}`);
           setSelectedOcrWordIndex(null);
         }
         const savedAt = new Date().toISOString();
@@ -1042,8 +1048,9 @@ export default function PdfReaderPage() {
   const activeDocument = documents.find((item) => item.id === activeId);
   const selectedPdfAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotation);
   const selectedPdfShape = pageAnnotations.find((item) => item.id === selectedAnnotation && item.type === "shape");
-  const selectedOcrWord = selectedOcrWordIndex === null ? null : ocrWordLayout[selectedOcrWordIndex] ?? null;
-  const ocrSearchTokens = searchQuery.toLocaleLowerCase().split(/\s+/).filter((token) => token.length > 1);
+  const ocrLayoutIsCurrent = Boolean(inkKey && ocrWordLayoutKey === inkKey);
+  const selectedOcrWord = !ocrLayoutIsCurrent || selectedOcrWordIndex === null ? null : ocrWordLayout[selectedOcrWordIndex] ?? null;
+  const ocrSearchMatchIndexes = useMemo(() => findPdfOcrPhraseWordIndexes(ocrWordLayout, searchQuery), [ocrWordLayout, searchQuery]);
   return (
     <main className="pdf-reader" dir="rtl">
       <header className="pdf-reader-header">
@@ -1119,7 +1126,7 @@ export default function PdfReaderPage() {
         </section>
         <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!history.canUndo} title="تراجع عن آخر تعديل" aria-label="تراجع"><Icon name="undo" size={15} /></button><button onClick={redoInkStroke} disabled={!history.canRedo} title="إعادة آخر تعديل" aria-label="إعادة"><Icon name="redo" size={15} /></button><button type="button" disabled={!pdf} onClick={() => setSnapshotsOpen((value) => !value)} aria-expanded={snapshotsOpen} aria-controls="pdf-page-revisions" title="سجل إصدارات الصفحة">الإصدارات ({pageSnapshots.length})</button><button className={smartShapes ? "active smart-pdf-shapes" : "smart-pdf-shapes"} onClick={toggleSmartShapes} aria-pressed={smartShapes}>تحويل ذكي</button>{selectedPdfShape && <><span className="pdf-tool-divider" /><div className="pdf-shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="pdf-shape-edit-colors">{["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"].map((color) => <button key={color} type="button" className={selectedPdfShape.color === color ? "active" : ""} style={{ backgroundColor: color }} onClick={() => updateSelectedPdfShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedPdfShape.color === color} />)}</div><div className="pdf-shape-edit-widths">{[1.5, 2.5, 4, 6].map((width) => <button key={width} type="button" className={(selectedPdfShape.strokeWidth ?? 2.8) === width ? "active" : ""} onClick={() => updateSelectedPdfShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={(selectedPdfShape.strokeWidth ?? 2.8) === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="pdf-angle-actions"><button type="button" className={selectedPdfShape.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMeasures: !selectedPdfShape.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedPdfShape.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMarks: !selectedPdfShape.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedPdfShape.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showSideMeasures: !selectedPdfShape.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedPdfShape.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAreaMeasures: !selectedPdfShape.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={calibrateSelectedPdfShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedPdfShape.measurementScale && <button type="button" onClick={clearSelectedPdfShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && selectedPdfShape.shape && isClosedPolygonShape(selectedPdfShape.shape) && (() => { const pageRect = canvasRef.current?.getBoundingClientRect(); const aspect = pageRect && selectedPdfShape.width && selectedPdfShape.height ? (selectedPdfShape.width / selectedPdfShape.height) * (pageRect.width / pageRect.height) : (selectedPdfShape.width ?? 1) / (selectedPdfShape.height ?? 1); const validation = validatePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape)); const analysis = validation ? null : analyzePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape), aspect, selectedPdfShape.measurementScale && selectedPdfShape.measurementUnit ? { scale: selectedPdfShape.measurementScale, unit: selectedPdfShape.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div></>}<span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>نص</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>مستطيل</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>دائرة</button><button onClick={() => imagePickerRef.current?.click()}>صورة</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>
         <div className="pdf-ocr-word-toolbar" role="group" aria-label="طبقة كلمات OCR">
-          <button type="button" disabled={!ocrWordLayout.length} className={ocrWordOverlayEnabled ? "active" : ""} aria-pressed={ocrWordOverlayEnabled} onClick={() => { setOcrWordOverlayEnabled((value) => !value); setSelectedOcrWordIndex(null); }}>
+          <button type="button" disabled={!ocrLayoutIsCurrent || !ocrWordLayout.length} className={ocrWordOverlayEnabled && ocrLayoutIsCurrent ? "active" : ""} aria-pressed={ocrWordOverlayEnabled} onClick={() => { setOcrWordOverlayEnabled((value) => !value); setSelectedOcrWordIndex(null); }}>
             {ocrWordOverlayEnabled ? "إخفاء مواضع الكلمات" : "إظهار مواضع الكلمات"}{ocrWordLayout.length ? ` · ${ocrWordLayout.length.toLocaleString("ar-IQ")}` : ""}
           </button>
           {selectedOcrWord && <>
@@ -1132,11 +1139,10 @@ export default function PdfReaderPage() {
         </div>
         {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="سجل إصدارات الصفحة"><div className="pdf-page-revisions-heading"><strong>إصدارات الصفحة الحالية</strong><span>نسخ قابلة للتحرير · محفوظة على هذا الجهاز</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("ar-IQ")}</strong><small>{snapshot.record.strokes.length} مسار قلم · {(snapshot.record.annotations ?? []).length} عنصر</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>استعادة هذا الإصدار</button></li>)}</ol> : <p>لا توجد إصدارات سابقة لهذه الصفحة بعد. ستظهر النسخة السابقة تلقائياً بعد أول تعديل محفوظ.</p>}</section>}<div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}><GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setAnnotationTool("off"); setInkTool("off"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab"><summary><Icon name="shapes" size={16} /> أدوات رياضية</summary><div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div></details><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} />
-            {ocrWordOverlayEnabled && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="مواضع الكلمات المستخرجة" dir="ltr">
+            {ocrWordOverlayEnabled && ocrLayoutIsCurrent && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="مواضع الكلمات المستخرجة" dir="ltr">
               {ocrWordLayout.slice(0, 5000).map((word, index) => {
                 const isSelected = selectedOcrWordIndex === index;
-                const normalizedWord = word.text.toLocaleLowerCase();
-                const isSearchHit = ocrSearchTokens.some((token) => normalizedWord.includes(token));
+                const isSearchHit = ocrSearchMatchIndexes.has(index);
                 return <button key={index} type="button" className={`pdf-ocr-word-box${isSelected ? " selected" : ""}${isSearchHit ? " search-hit" : ""}`} style={{ left: `${word.x * 100}%`, top: `${word.y * 100}%`, width: `${word.width * 100}%`, height: `${word.height * 100}%` }} title={`${word.text} · ${word.direction.toUpperCase()}${word.confidence === null ? "" : ` · ${Math.round(word.confidence * 100)}٪`}`} aria-label={`تحديد الكلمة: ${word.text}`} onClick={(event) => { event.stopPropagation(); setSelectedOcrWordIndex(index); }}>
                   <span className="pdf-ocr-word-box-label">{word.text}</span>
                 </button>;
