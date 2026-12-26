@@ -7,5 +7,5 @@ export function normalizeNotesPreferences(value: unknown): NotesPreferences {
  const view:NotesView=v.view==="list"?"list":"grid";
  const fontFamily:NotesFontFamily=v.fontFamily==="book"||v.fontFamily==="clear"?v.fontFamily:"modern";
  const size=typeof v.fontSize==="number"&&Number.isFinite(v.fontSize)?Math.round(v.fontSize):16;
- return {view,fontFamily,fontSize:Math.min(22,Math.max(13,size))};
+ return {view,fontFamily,fontSize:Math.min(36,Math.max(12,size))};
 }
