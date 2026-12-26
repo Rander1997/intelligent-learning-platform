@@ -59,6 +59,6 @@ test("does not merge distant side-by-side columns into one line or paragraph", (
   ]);
   assert.equal(result.lines.length, 4);
   assert.equal(result.regions.length, 4);
-  assert.ok(result.lines.every((line) => !line.text.includes("Right")));
+  assert.ok(result.lines.every((line) => !(line.text.includes("Left") && line.text.includes("Right"))));
   assert.ok(result.regions.every((region) => !region.text.includes("Left") || !region.text.includes("Right")));
 });
