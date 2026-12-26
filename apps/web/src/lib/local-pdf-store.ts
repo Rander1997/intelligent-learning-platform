@@ -32,7 +32,7 @@ function storageError(error: unknown, fallback: string): Error {
 }
 function openPdfDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 6);
+    const request = indexedDB.open(DB_NAME, 7);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
@@ -47,6 +47,11 @@ function openPdfDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(LEARNING_GRAPH_STORE)) {
         db.createObjectStore(LEARNING_GRAPH_STORE, { keyPath: "documentId" });
+      }
+      if (!db.objectStoreNames.contains(LEARNING_ACTIVITY_STORE)) {
+        const activities = db.createObjectStore(LEARNING_ACTIVITY_STORE, { keyPath: "id" });
+        activities.createIndex("documentId", "documentId", { unique: false });
+        activities.createIndex("dueAt", "dueAt", { unique: false });
       }
     };
     request.onsuccess = () => {
@@ -132,7 +137,10 @@ export async function savePdfLearningActivities(activities: PdfLearningActivity[
   if (!Array.isArray(activities) || activities.length === 0 || activities.length > 500) {
     throw new Error("لا توجد أنشطة صالحة للحفظ أو تجاوز العدد الحد المسموح.");
   }
-  if (new Set(activities.map((activity) => activity?.id)).size !== activities.length) {\n    throw new Error("تحتوي دفعة الأنشطة على معرفات مكررة؛ لم تُحفظ.");\n  }\n  if (activities.some((activity) => !activity || activity.reviewState !== "proposed" ||
+  if (new Set(activities.map((activity) => activity?.id)).size !== activities.length) {
+    throw new Error("تحتوي دفعة الأنشطة على معرفات مكررة؛ لم تُحفظ.");
+  }
+  if (activities.some((activity) => !activity || activity.reviewState !== "proposed" ||
       !activity.documentId || !activity.id || !Array.isArray(activity.evidence) ||
       activity.evidence.some((source) => source.documentId !== activity.documentId))) {
     throw new Error("تحتوي قائمة الأنشطة على نشاط غير مقترح أو دليل لا يطابق الملف الشخصي.");
@@ -391,7 +399,9 @@ export async function deleteLocalPdf(id: string): Promise<void> {
     // source cannot leave orphaned annotations or partially deleted pages.
     const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE, LEARNING_ACTIVITY_STORE], "readwrite");
     transaction.objectStore(STORE_NAME).delete(id);
-    transaction.objectStore(LEARNING_GRAPH_STORE).delete(id);\n    const activityCursorRequest = transaction.objectStore(LEARNING_ACTIVITY_STORE).index("documentId").openCursor(IDBKeyRange.only(id));\n    activityCursorRequest.onsuccess = () => { const cursor = activityCursorRequest.result; if (cursor) { cursor.delete(); cursor.continue(); } };
+    transaction.objectStore(LEARNING_GRAPH_STORE).delete(id);
+    const activityCursorRequest = transaction.objectStore(LEARNING_ACTIVITY_STORE).index("documentId").openCursor(IDBKeyRange.only(id));
+    activityCursorRequest.onsuccess = () => { const cursor = activityCursorRequest.result; if (cursor) { cursor.delete(); cursor.continue(); } };
     const ocrCursorRequest = transaction.objectStore(OCR_PAGE_STORE).index("documentId").openCursor(IDBKeyRange.only(id));
     ocrCursorRequest.onsuccess = () => { const cursor = ocrCursorRequest.result; if (cursor) { cursor.delete(); cursor.continue(); } };
     const cursorRequest = transaction.objectStore(INK_STORE).openCursor();
@@ -1106,7 +1116,8 @@ export async function importLocalPdfArchive(
   }
   if (new Set(pages.map((page) => page.id)).size !== pages.length ||
       new Set(snapshots.map((snapshot) => snapshot.id)).size !== snapshots.length ||
-      new Set(ocrPages.map((record) => record.id)).size !== ocrPages.length ||\n      new Set(learningActivities.map((activity) => activity.id)).size !== learningActivities.length) {
+      new Set(ocrPages.map((record) => record.id)).size !== ocrPages.length ||
+      new Set(learningActivities.map((activity) => activity.id)).size !== learningActivities.length) {
     throw new Error("تحتوي النسخة الاحتياطية على معرّفات مكررة؛ لم يتم استيرادها.");
   }
 
