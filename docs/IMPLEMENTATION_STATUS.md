@@ -422,3 +422,9 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The result view separates givens, unknowns, equation system, worked steps, and final values.
 - Ambiguous, invalid, or unsupported wording is rejected with a clarification message. This remains a deterministic phrase-pattern parser; it does not infer arbitrary relationships or claim unrestricted multi-step language understanding.
 - The parser and solver run locally in the browser without external AI calls or uploading student text.
+
+### Three-unknown ratio problems
+- Added an additional explicit Arabic pattern for a three-part ratio written numerically (for example: "النسبة ٢ إلى ٣ إلى ٤ ومجموعها ٩٠").
+- The parser extracts all three ratio parts and the total, calculates the unit share, derives each of the three unknown values, and verifies their sum.
+- The result panel identifies three unknowns and displays the ratio and total equations before the worked arithmetic.
+- The accepted format is deliberately explicit; other wordings are not silently interpreted.
