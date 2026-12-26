@@ -708,3 +708,6 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 
 - PDF page reads now validate the complete stored ink/annotation record before returning content. Malformed records raise an explicit recovery error instead of appearing as empty pages; shape metadata, measurement fields, IDs, and geometry are validated as well.
+
+
+- Added a manual export action for the current validated workspace as JSON. It is disabled while damaged source data awaits export so the fallback workspace cannot be mistaken for the original damaged data.
