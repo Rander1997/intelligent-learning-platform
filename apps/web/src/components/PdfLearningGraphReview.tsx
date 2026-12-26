@@ -65,7 +65,7 @@ export default function PdfLearningGraphReview({
       cancelled = true;
       const pending = latestGraphRef.current;
       if (dirtyRef.current && pending?.documentId === documentId) {
-        void savePdfLearningGraph(pending);
+        void savePdfLearningGraph(pending).catch(() => undefined);
       }
     };
   }, [documentId]);
