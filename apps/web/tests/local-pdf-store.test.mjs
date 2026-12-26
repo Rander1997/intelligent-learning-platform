@@ -298,11 +298,12 @@ test("continues to import legacy version 1 backups without OCR records", async (
 
 
 test("parses bounded OCR word boxes and restores Arabic right-to-left line order", () => {
-  const hocr = \`
-    <span class="ocrx_word" title="bbox 350 100 480 150; x_wconf 96">مرحبا</span>
-    <span class="ocrx_word" title="bbox 200 100 330 150; x_wconf 88">بكم</span>
-    <span class="ocrx_word" title="bbox 100 220 220 260; x_wconf 91">Hello</span>
-    <span class="ocrx_word" title="bbox 240 220 360 260; x_wconf 92">world&amp;!</span>\`;
+  const hocr = [
+    '<span class="ocrx_word" title="bbox 350 100 480 150; x_wconf 96">مرحبا</span>',
+    '<span class="ocrx_word" title="bbox 200 100 330 150; x_wconf 88">بكم</span>',
+    '<span class="ocrx_word" title="bbox 100 220 220 260; x_wconf 91">Hello</span>',
+    '<span class="ocrx_word" title="bbox 240 220 360 260; x_wconf 92">world&amp;!</span>',
+  ].join("");
   const boxes = ocrLayout.parsePdfOcrHocr(hocr, 1000, 500);
   assert.deepEqual(boxes.map((word) => word.text), ["مرحبا", "بكم", "Hello", "world&!"]);
   assert.equal(boxes[0].x, 0.35);
@@ -314,10 +315,11 @@ test("parses bounded OCR word boxes and restores Arabic right-to-left line order
 });
 
 test("ignores malformed OCR boxes and strips nested markup from recognized text", () => {
-  const hocr = \`
-    <span class="ocrx_word" title="bbox 10 10 10 20; x_wconf 99">invalid</span>
-    <span class="ocrx_word" title="bbox 10 10 20 20; x_wconf 99"><img src=x onerror=alert(1)>Safe</span>
-    <span class="ocrx_word" title="bbox -20 10 20 20; x_wconf 40">Clipped</span>\`;
+  const hocr = [
+    '<span class="ocrx_word" title="bbox 10 10 10 20; x_wconf 99">invalid</span>',
+    '<span class="ocrx_word" title="bbox 10 10 20 20; x_wconf 99"><img src=x onerror=alert(1)>Safe</span>',
+    '<span class="ocrx_word" title="bbox -20 10 20 20; x_wconf 40">Clipped</span>',
+  ].join("");
   const boxes = ocrLayout.parsePdfOcrHocr(hocr, 100, 100);
   assert.deepEqual(boxes.map((word) => word.text), ["Safe", "Clipped"]);
   assert.equal(boxes[1].x, 0);
