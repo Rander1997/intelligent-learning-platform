@@ -686,11 +686,14 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
   }>((resolve, reject) => {
     const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE], "readonly");
     const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
-    const result: { document?: StoredPdf; pages: PdfPageInk[]; snapshots: PdfPageSnapshot[] } = {
-      pages: [],
-      snapshots: [],
-      ocrPages: [],
-      learningGraph: null,
+    const result: {
+      document?: StoredPdf;
+      pages: PdfPageInk[];
+      snapshots: PdfPageSnapshot[];
+      ocrPages: PdfOcrPageRecord[];
+      learningGraph: StoredPdfLearningGraph | null;
+    } = {
+      pages: [], snapshots: [], ocrPages: [], learningGraph: null,
     };
     let failed = false;
     const fail = (message: string) => {
@@ -837,7 +840,7 @@ export async function importLocalPdfArchive(
       !/^[a-f0-9]{64}$/.test(archive.checksum.value) ||
       !archive.document || typeof archive.document !== "object" ||
       !Array.isArray(archive.pages) || !Array.isArray(archive.snapshots) ||
-      (archive.version >= 2 && !Array.isArray(archive.ocrPages)) ||
+      (Number(archive.version) >= 2 && !Array.isArray(archive.ocrPages)) ||
       (archive.version === 3 && archive.learningGraph !== null &&
         (!archive.learningGraph || typeof archive.learningGraph !== "object"))) {
     throw new Error("صيغة النسخة الاحتياطية أو إصدارها أو بيانات سلامتها غير مدعومة.");
@@ -845,7 +848,7 @@ export async function importLocalPdfArchive(
   const payloadJson = JSON.stringify({
     format: archive.format, version: archive.version, createdAt: archive.createdAt,
     document: archive.document, pages: archive.pages, snapshots: archive.snapshots,
-    ...(archive.version >= 2 ? { ocrPages: archive.ocrPages } : {}),
+    ...(Number(archive.version) >= 2 ? { ocrPages: archive.ocrPages } : {}),
     ...(archive.version === 3 ? { learningGraph: archive.learningGraph } : {}),
   });
   if (await sha256Hex(payloadJson) !== archive.checksum.value) {
@@ -891,7 +894,7 @@ export async function importLocalPdfArchive(
   }
   const pages = archive.pages as PdfPageInk[];
   const snapshots = archive.snapshots as PdfPageSnapshot[];
-  const ocrPages = archive.version >= 2 ? archive.ocrPages as PdfOcrPageRecord[] : [];
+  const ocrPages = Number(archive.version) >= 2 ? archive.ocrPages as PdfOcrPageRecord[] : [];
   const learningGraph = archive.version === 3 && archive.learningGraph
     ? archive.learningGraph as StoredPdfLearningGraph : null;
   if (learningGraph && !isValidStoredPdfLearningGraph(learningGraph, document.id, document.pageCount)) {
