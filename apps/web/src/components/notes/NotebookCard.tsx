@@ -1,8 +1,9 @@
+import type { CSSProperties } from "react";
 import type { NotebookSubject,NotesView,NotesFontFamily } from "@/lib/notes/types";
 import { SubjectIcon } from "./SubjectIcon";
 import styles from "@/app/notes/notes.module.css";
 type Props={subject:NotebookSubject;index:number;view:NotesView;fontFamily:NotesFontFamily;fontSize:number};
-export function NotebookCard({subject,index,view,fontFamily,fontSize}:Props){return <article className={view==="grid"?styles.notebookCard:styles.notebookRow} style={{"--subject":subject.color,"--subject-soft":subject.softColor,"--card-index":index,"--notes-font":fontFamily==="book"?"'Noto Naskh Arabic'":fontFamily==="clear"?"Tahoma":"'IBM Plex Sans Arabic'","--notes-font-size":`${fontSize}px`} as React.CSSProperties}>
+export function NotebookCard({subject,index,view,fontFamily,fontSize}:Props){return <article className={view==="grid"?styles.notebookCard:styles.notebookRow} style={{"--subject":subject.color,"--subject-soft":subject.softColor,"--card-index":index,"--notes-font":fontFamily==="book"?"Georgia, serif":fontFamily==="clear"?"Tahoma, sans-serif":"'IBM Plex Sans Arabic', sans-serif","--notes-font-size":`${fontSize}px`} as CSSProperties}>
 <div className={styles.cardTop}><span className={styles.subjectIcon}><SubjectIcon name={subject.icon}/></span><span className={styles.cardOrb} aria-hidden="true"/><span className={styles.cardMenu} aria-hidden="true"><MoreIcon/></span></div>
 <div className={styles.cardContent}><span className={styles.cardEyebrow}>دفتر المادة</span><h3>{subject.name}</h3><p>{subject.description}</p></div>
 <div className={styles.cardBottom}><span className={styles.cardStatus}><span/>جاهز لتنظيم ملاحظاتك</span><span className={styles.cardArrow} aria-hidden="true"><ArrowIcon/></span></div></article>}
