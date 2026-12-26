@@ -242,3 +242,29 @@ This review uses public user reports and App Store reviews as qualitative signal
 - Notability App Store reviews describing lag, crashes and missing notes: https://apps.apple.com/id/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
 - Apple predicted-touch guidance: https://developer.apple.com/documentation/uikit/minimizing-latency-with-predicted-touches
 - Apple PencilKit framework: https://developer.apple.com/documentation/pencilkit/
+
+## تحديث رصد شكاوى تطبيقات تدوين الملاحظات — 26 ديسمبر 2026
+
+### أنماط متكررة في تقارير المستخدمين
+
+- **فقدان الملاحظات أو ظهور صفحات فارغة بعد المزامنة:** تقرير Goodnotes منشور في أكتوبر 2026 يصف اختفاء ساعات من الملاحظات بعد عملية النسخ الاحتياطي، وتقرير آخر في ديسمبر 2026 يذكر اختفاء الملاحظات ومشكلات المزامنة والتصدير. هذه شهادات فردية وليست قياساً لمعدل الأعطال.
+- **اختفاء أجزاء من الحبر أو تشوه مسارات القلم:** تقرير ديسمبر 2026 يصف مسارات تختفي أو تتقطع، وتقرير App Store يذكر تأخر الرسم وسوء تحديد العناصر وتجمّد التمرير.
+- **تدهور الأداء مع الدفاتر الكبيرة أو بعد التحديث:** تقارير Notability تصف بطئاً في دفاتر تتجاوز مئة صفحة، وتقارير أخرى تصف إعادة رسم PDF المتأخرة عند التنقل والتكبير.
+- **استنزاف البطارية والحرارة:** تقرير مستخدم حديث يربط تجربة تدوين غير مستقرة باستهلاك بطارية iPad وApple Pencil؛ يظل ذلك وصفاً فردياً لا اختباراً مخبرياً.
+
+مصادر أمثلة المستخدمين: [Goodnotes — فقدان ساعات من الملاحظات](https://www.reddit.com/r/GoodNotes/comments/1x0glwd/)، [Goodnotes — اختفاء الملاحظات/مشكلات التصدير والمزامنة](https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/)، [Notability — بطء الدفاتر الكبيرة](https://www.reddit.com/r/notabilityapp/comments/1t9f2gw)، [Goodnotes App Store — التأخر وتحديد العناصر](https://apps.apple.com/nz/app/goodnotes-ai-notes-docs-pdf/id1444383602?platform=ipad&see-all=reviews).
+
+### قرارات هندسية مستخلصة للمنصة
+
+1. لا يجوز أن تؤدي كتابة الحبر إلى استبدال سجل صفحة تالف أو حذف حقول لا يعرفها مسار الحفظ؛ يجب قراءة السجل والتحقق منه داخل معاملة واحدة، وإلغاء المعاملة عند وجود تلف. نُفذ ذلك في local-pdf-store.ts لعمليات حفظ الحبر والتعليقات.
+2. يجب أن يكون الحفظ المستمر مستقلاً عن تحسينات الأداء؛ لا نوقف autosave لمجرد تقليل استهلاك الموارد، باستثناء حالة وجود بيانات تالفة تنتظر تصديرها كي لا تطغى عليها نسخة افتراضية.
+3. يجب أن تكون أي مزامنة مستقبلية واعية بالتعارضات، وتحتفظ بإصدارات قابلة للمقارنة والاستعادة؛ لا نعتمد last-write-wins على أعمال الطالب.
+4. يلزم قياس زمن فتح الدفتر، زمن ظهور الحبر، زمن إعادة رسم صفحات PDF، الذاكرة، حرارة الجهاز واستهلاك الطاقة على أجهزة iPad فعلية، مع دفاتر كبيرة ومحتوى مختلط (حبر/صور/نصوص/تعليقات).
+5. في تنفيذ Apple Pencil الأصلي مستقبلاً، تُستخدم نقاط اللمس المجمعة لرفع الدقة عند الحاجة، أما النقاط المتوقعة فتظل مؤقتة للعرض وتُستبدل بوصول النقاط الحقيقية ولا تُحفظ ضمن بيانات الدفتر. توضح Apple أن predicted touches بيانات مؤقتة يجب التخلص منها عند وصول الحدث التالي، وأن coalesced touches تحسن الدقة لكنها تحمل كلفة معالجة.
+6. لا نزعم أن تطبيق الويب الحالي يملك تكاملاً أصلياً مع PencilKit أو UIKit؛ وثائق Apple مرجع لتطبيق iPad أصلي أو طبقة أصلية مستقبلية، وليست دليلاً على توفر تلك الواجهات في المتصفح.
+
+مراجع Apple: [تقليل التأخر باستخدام predicted touches](https://developer.apple.com/documentation/uikit/minimizing-latency-with-predicted-touches)، [الحصول على إدخال عالي الدقة باستخدام coalesced touches](https://developer.apple.com/documentation/uikit/getting-high-fidelity-input-with-coalesced-touches).
+
+### حدود البحث
+
+هذه مراجعة نوعية لمشاركات عامة ومراجعات متاجر التطبيقات، وقد تتأثر بانحياز النشر نحو التجارب السلبية، واختلاف إصدارات التطبيقات والأجهزة. لا تستخدم هذه الأمثلة لترتيب التطبيقات أو تقدير نسبة الأعطال؛ تُستخدم لاشتقاق حالات اختبار ومبادئ حماية بيانات.
