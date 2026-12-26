@@ -619,3 +619,14 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Fixed TypeScript narrowing in the universal lesson validator so table column counts and nested curriculum/review fields are checked safely.
 - GitHub Actions previously failed in TypeScript on the validator's unknown nested fields. A corrective run was triggered; latest status must be checked before treating the branch as green.
 - These changes strengthen validation and lexical alignment only. They do not provide semantic AI matching, automatic correctness verification, cloud persistence, or textbook rights clearance.
+
+
+## Teacher-facing lesson draft integrity and quality review
+
+- Added a structural integrity validator for generated lesson drafts before accepting newly generated output and when restoring saved drafts from browser storage.
+- The validator checks unique source block IDs, non-empty source text, valid page citations and book roles, exercise parent references, unique exercise item IDs, valid alignment targets, bounded confidence values, and one alignment record per exercise item.
+- Saved teacher decisions are restored only when their exercise IDs still exist in the validated draft. Unknown or malformed decisions are discarded.
+- Added a teacher-facing quality panel to the lesson factory with source-page counts, exercise counts, suggested alignment counts, and editorial warnings for low-confidence OCR or unspecified extraction methods.
+- The review interface now shows the actual source exercise text beside each proposed Student Book match so a teacher can judge the suggestion in context.
+- Corrected the explicit numbered-question marker expression so segmentation recognizes actual digits and whitespace in Arabic/English line starts. Segmentation remains intentionally conservative and does not infer question boundaries from paragraph meaning.
+- Quality checks are advisory. They do not verify factual correctness, replace review against original textbook page images, publish lessons, or provide server-side persistence.
