@@ -1163,3 +1163,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Follow-up hardening: local outbox indexes and all read/write operations now require an opaque account scope plus attempt ID, preventing accidental cross-account queue visibility on shared browser profiles. This is local data partitioning only, not server authorization. Quota and IndexedDB transaction failures now surface typed errors; failed queue writes do not remove existing pending commands.
 - The sync adapter validates conflict receipt reasons before changing queue state; malformed conflict responses remain pending and stop the flush rather than being trusted.
 - Final authored regression coverage for this stage: 9 IndexedDB outbox tests and 6 transport-adapter tests. These have not been executed.
+
+
+## Assessment persistence hardening — December 26, 2026
+
+- Added PostgreSQL migration `0002_assessment_attempt_immutability.sql` to freeze attempt identity and both copies of the pinned question snapshot, enforce one-step revision increments, prohibit edits after submission/expiry, validate submission/expiry transitions, assign update timestamps from the database clock, and make command receipts append-only.
+- Added `assessment-attempt-immutability-migration.test.mjs` with five regression checks for the new database invariants.
+- This is a schema-level guardrail only. No database is provisioned or connected; migrations are not applied; there is no authenticated API, tenant-membership check, RLS policy, or UI wiring yet.
+- Tests were authored but not run. No typecheck, lint, build, GitHub Actions, or deployment was run.
