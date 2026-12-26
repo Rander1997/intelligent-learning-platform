@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const registryApi = await loadTypeScriptModule(new URL("../src/lib/curriculum-registry.ts", import.meta.url));
+const curriculumApi = await loadTypeScriptModule(new URL("../src/lib/curriculum.ts", import.meta.url));
 
 function validRegistry() {
   return {
@@ -196,4 +197,28 @@ test("does not silently repair explicitly invalid hierarchy order values", () =>
     () => registryApi.parseCurriculumRegistryImport(JSON.stringify(legacy)),
     /لا يجتاز التحقق/,
   );
+});
+
+
+test("publishes only rights-approved books and reviewed lessons with source page ranges", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.units[0].lessons.push({
+    id: "lesson-pending", title: "Unreviewed lesson", order: 2,
+    sourceStartPage: 5, sourceEndPage: 6, reviewStatus: "pending",
+  });
+  book.units[0].lessons.push({
+    id: "lesson-no-source", title: "Lesson without page trace", order: 3,
+    reviewStatus: "approved",
+  });
+  const catalog = curriculumApi.toPublishedCurriculumCatalog(registry);
+  assert.equal(catalog.length, 1);
+  assert.equal(catalog[0].grades[0].subjects[0].books.length, 1);
+  assert.deepEqual(
+    catalog[0].grades[0].subjects[0].books[0].units[0].lessons.map((lesson) => lesson.id),
+    ["lesson-1"],
+  );
+
+  book.rightsStatus = "pending";
+  assert.deepEqual(curriculumApi.toPublishedCurriculumCatalog(registry), []);
 });
