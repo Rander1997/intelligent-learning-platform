@@ -23,6 +23,8 @@ export default function AlgebraProblemBuilder() {
   const set = (index: number, value: string) => setValues((current) => current.map((item, i) => i === index ? value : item));
   const analyzeStory = () => {
     const parsed = parseArabicWordProblem(story);
+    if (parsed.status === "computed") { setComputedResult({ equation: parsed.equation, answer: parsed.answer, label: parsed.label, steps: parsed.steps }); setSuggestedEquation(parsed.equation); setParseFeedback(parsed.explanation); return; }
+    setComputedResult(null);
     if (parsed.status !== "matched") { setParseFeedback(parsed.message); setSuggestedEquation(""); return; }
     if (parsed.kind === "double-add" && parsed.coefficient !== 2) { setParseFeedback("تعرفت على المعامل، لكن هذا النموذج لا يدعم حالياً إلا ضعف العدد. اختر النموذج اليدوي أو أعد صياغة المسألة."); setSuggestedEquation(""); return; }
     setWordKind(parsed.kind);
