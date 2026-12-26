@@ -36,3 +36,11 @@ test("never treats empty text or missing confidence as reliable", () => {
   assert.equal(unknown.confidence, null);
   assert.equal(unknown.band, "low");
 });
+
+
+test("normalizes OCR text while preserving Arabic, mixed direction and line breaks", () => {
+  const input = "  السَّلَام\r\nEnglish 123\u0000\n";
+  assert.equal(api.normalizeOcrText(input), "السَّلَام\nEnglish 123");
+  assert.equal(api.normalizeOcrText(null), "");
+  assert.equal(api.normalizeOcrText(42), "");
+});
