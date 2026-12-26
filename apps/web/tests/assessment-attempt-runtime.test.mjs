@@ -95,3 +95,21 @@ test("runtime validator detects a changed answer after finalization", () => {
   tampered.answers["q-1"].value = "a";
   assert.ok(runtime.inspectAssessmentAttemptRuntime(tampered).length > 0);
 });
+
+test("expiry records its authoritative timestamp and validator checks it", () => {
+  const expired = runtime.expireAssessmentAttempt(initial, "2026-12-26T11:00:00.000Z");
+  assert.equal(expired.runtime.expiredAt, "2026-12-26T11:00:00.000Z");
+  assert.deepEqual(runtime.inspectAssessmentAttemptRuntime(expired.runtime), []);
+  const tampered = structuredClone(expired.runtime);
+  tampered.expiredAt = "2026-12-26T10:59:00.000Z";
+  assert.ok(runtime.inspectAssessmentAttemptRuntime(tampered).length > 0);
+});
+test("final submission receipt is bound to the frozen revision and timestamp", () => {
+  const saved = runtime.saveAssessmentAttemptAnswer(initial, { commandId: "m1", expectedRevision: 0,
+    questionId: "q-1", value: "b", savedAt: "2026-12-26T10:02:00.000Z" });
+  const submitted = runtime.submitAssessmentAttempt(saved.runtime, { commandId: "submit-1",
+    expectedRevision: 1, submittedAt: "2026-12-26T10:03:00.000Z" });
+  const tampered = structuredClone(submitted.runtime);
+  tampered.commandReceipts["submit-1"] = "forged-receipt";
+  assert.ok(runtime.inspectAssessmentAttemptRuntime(tampered).length > 0);
+});
