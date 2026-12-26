@@ -128,7 +128,7 @@ export default function CurriculumLibraryPage() {
     if(!current)return;
     const title=window.prompt("الاسم الجديد:",current.title);
     if(!title?.trim())return;
-    const update=(item:{id:string;title:string})=>item.id===current.id?{...item,title:title.trim()}:item;
+    const update=<T extends {id:string;title:string}>(item:T):T=>item.id===current.id?({...item,title:title.trim()} as T):item;
     const next={...registry,systems:registry.systems.map(s=>({
       ...update(s),
       grades:s.grades.map(g=>({...update(g),subjects:g.subjects.map(sub=>({...update(sub),books:sub.books.map(b=>({...update(b),units:b.units.map(u=>({...update(u),lessons:u.lessons.map(l=>update(l))}))}))}))}))
