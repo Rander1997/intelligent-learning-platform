@@ -118,3 +118,13 @@ test("storage persistence is reported as advisory and unsupported APIs degrade s
     { persistent: true, usage: 100, quota: 1000 });
   assert.equal(await outboxModule.requestAssessmentOutboxPersistence(fakeStorage), false);
 });
+
+test("local queues are isolated between accounts sharing the same device and attempt ID", async () => {
+  const queue = makeQueue();
+  await queue.enqueue(command({ accountScope: "learner-a", commandId: "same-command" }));
+  await queue.enqueue(command({ accountScope: "learner-b", commandId: "same-command" }));
+  assert.equal((await queue.snapshot("learner-a", "attempt-a")).entries.length, 1);
+  assert.equal((await queue.snapshot("learner-b", "attempt-a")).entries.length, 1);
+  assert.equal((await queue.snapshot("learner-a", "attempt-a")).entries[0].accountScope, "learner-a");
+  await queue.close();
+});
