@@ -80,6 +80,24 @@ export default function HomePage() {
   const [smartShapes, setSmartShapes] = useState(true);
   const [strokeSmoothing, setStrokeSmoothing] = useState(0.25);
   const [ignoreTouchWhileDrawing, setIgnoreTouchWhileDrawing] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("rander-ignore-touch-while-drawing");
+      if (saved === "true" || saved === "false") setIgnoreTouchWhileDrawing(saved === "true");
+    } catch {
+      // Keep the in-memory preference when browser storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem("rander-ignore-touch-while-drawing", String(ignoreTouchWhileDrawing));
+    } catch {
+      // Drawing remains functional even when preferences cannot be persisted.
+    }
+  }, [ignoreTouchWhileDrawing, hydrated]);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
   const [showCurriculumEditor, setShowCurriculumEditor] = useState(false);
