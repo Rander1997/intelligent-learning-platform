@@ -722,6 +722,20 @@ export default function HomePage() {
     return found;
   }, [folders]);
 
+  const allFolderRows = useMemo(() => {
+    const rows: Array<{ folder: LocalFolder; depth: number }> = [];
+    const visited = new Set<string>();
+    const walk = (parentId: string | null, depth: number) => {
+      for (const folder of folders.filter((item) => (item.parentId ?? null) === parentId)) {
+        if (visited.has(folder.id)) continue;
+        visited.add(folder.id); rows.push({ folder, depth }); walk(folder.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    for (const folder of folders) if (!visited.has(folder.id)) rows.push({ folder, depth: 0 });
+    return rows;
+  }, [folders]);
+
   const folderRows = useMemo(() => {
     const rows: Array<{ folder: LocalFolder; depth: number }> = [];
     const visited = new Set<string>();
@@ -993,7 +1007,7 @@ export default function HomePage() {
 
         <div className="document-header">
           <div><div className="document-kicker">دفتر الدروس <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
-          <div className="notebook-actions"><label className="notebook-folder-select"><span>المجلد</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">بدون مجلد</option>{folderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="إضافة الدفتر إلى المفضلة"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "في المفضلة" : "إضافة للمفضلة"}</button>
+          <div className="notebook-actions"><label className="notebook-folder-select"><span>المجلد</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">بدون مجلد</option>{allFolderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="إضافة الدفتر إلى المفضلة"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "في المفضلة" : "إضافة للمفضلة"}</button>
             {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => setSplitView((value) => !value)}><Icon name="library" size={15} /> {isSplitView ? "عرض صفحة الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
             <button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
             <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
