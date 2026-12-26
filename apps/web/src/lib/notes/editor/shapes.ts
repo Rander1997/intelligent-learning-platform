@@ -5,7 +5,10 @@ export const DEFAULT_SHAPE_CONFIDENCE = 0.86;
 
 export function recognizeInkStroke(stroke: InkStroke, minimumConfidence = DEFAULT_SHAPE_CONFIDENCE): ShapeElement | null {
   const geometry = recognizeGeometry(stroke.points);
-  if (!geometry || geometry.confidence < minimumConfidence) return null;
+  const threshold = Number.isFinite(minimumConfidence)
+    ? Math.max(0, Math.min(1, minimumConfidence))
+    : DEFAULT_SHAPE_CONFIDENCE;
+  if (!geometry || !Number.isFinite(geometry.confidence) || geometry.confidence < threshold) return null;
   return shapeElementFromRecognition(stroke, geometry);
 }
 
@@ -30,12 +33,17 @@ export function shapeElementFromRecognition(stroke: InkStroke, geometry: Recogni
   const originalTop = (Number.isFinite(geometry.centerY) ? geometry.centerY : (rawMinY + rawMaxY) / 2) - height / 2;
   const left = Math.max(0, Math.min(1000 - width, originalLeft));
   const top = Math.max(0, Math.min(1000 - height, originalTop));
-  const detectedPoints = geometry.controlPoints?.length
-    ? geometry.controlPoints
-    : [
-        { x: ((finitePoints[0].x - originalLeft) / width) * 100, y: ((finitePoints[0].y - originalTop) / height) * 100 },
-        { x: ((finitePoints[finitePoints.length - 1].x - originalLeft) / width) * 100, y: ((finitePoints[finitePoints.length - 1].y - originalTop) / height) * 100 },
-      ];
+  const fallbackPoints = [
+    { x: ((finitePoints[0].x - originalLeft) / width) * 100, y: ((finitePoints[0].y - originalTop) / height) * 100 },
+    { x: ((finitePoints[finitePoints.length - 1].x - originalLeft) / width) * 100, y: ((finitePoints[finitePoints.length - 1].y - originalTop) / height) * 100 },
+  ];
+  const suppliedPoints = geometry.controlPoints;
+  const hasValidControlPoints = Boolean(
+    suppliedPoints?.length && suppliedPoints.every((point) =>
+      Number.isFinite(point.x) && Number.isFinite(point.y)
+    )
+  );
+  const detectedPoints = hasValidControlPoints ? suppliedPoints! : fallbackPoints;
   const controlPoints = detectedPoints.map((point) => {
     const absolute = geometry.shape === "line"
       ? { x: originalLeft + (point.x / 100) * width, y: originalTop + (point.y / 100) * height }
@@ -55,8 +63,8 @@ export function shapeElementFromRecognition(stroke: InkStroke, geometry: Recogni
     height: Math.max(0.014, Math.min(1, height / 1000)),
     controlPoints,
     color: stroke.color,
-    strokeWidth: stroke.width,
-    confidence: geometry.confidence,
+    strokeWidth: Number.isFinite(stroke.width) ? Math.max(0.5, Math.min(40, stroke.width)) : 2,
+    confidence: Math.max(0, Math.min(1, Number.isFinite(geometry.confidence) ? geometry.confidence : 0)),
     sourceStroke: { ...stroke, points: stroke.points.map((point) => ({ ...point })) },
   };
 }
