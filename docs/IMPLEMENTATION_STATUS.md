@@ -1008,3 +1008,4 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - The optional ignore-touch-during-drawing preference is saved locally and remains available after reload; storage failure does not disable drawing.
 
 - Pen strokes now preserve PointerEvent pressure metadata and replay bounded variable-width segments on live and committed canvases. Neutral/missing pressure preserves the chosen base width, so pressure-insensitive styluses remain legible; legacy strokes retain their original renderer.
+\n- Smart-shape recognition now uses stricter closure/path-length checks and geometric fit tests for circles, ellipses, rectangles, squares, diamonds, pentagons and hexagons; ambiguous quadrilaterals remain freehand. Dedicated shape-recognition regression tests added. Thresholds are provisional pending a labelled real-stroke benchmark.\n
