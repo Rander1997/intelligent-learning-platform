@@ -1071,3 +1071,14 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Added `docs/QUESTION_BANK_RESEARCH_AND_DESIGN.md` based on 1EdTech QTI 3.0 guidance and public Canvas/Moodle user reports. Reports are anecdotal, not prevalence estimates.
 - Boundaries: no live bank UI, database persistence, server authorization, QTI importer/exporter or psychometric calibration is implemented in this slice. Official bank owner-only permissions must be enforced by a trusted server boundary; student personal content remains separate. Cross-curriculum transfer requires explicit re-alignment/re-review; the planner now blocks context mismatch by default.
 - Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Assessment blueprint assembly and item analysis — December 26, 2026
+
+- Extended `apps/web/src/lib/question-bank.ts` with `assembleAssessmentFromBlueprint`: deterministic seeded assessment assembly using a capacitated matching/flow network, exact objective quotas, optional exact difficulty quotas, allowed interaction filters, prior-question exclusions and strict subject/curriculum/edition/grade alignment.
+- The planner only selects approved and valid items, removes duplicate content, reports why candidates were rejected, and returns objective-level shortages when a complete form cannot be built. It never silently weakens blueprint constraints. The algorithm is a pure plan and does not persist or deliver an exam.
+- Added `analyzeQuestionResponses` for empirical difficulty index, upper/lower 27% discrimination and point-biserial correlation, with warnings for small samples, duplicate learners, extreme facility, negative discrimination and zero score variance. Statistics are diagnostic signals and never auto-approve or retire an item.
+- Added eight test cases for overlapping objective matching, difficulty quotas, deterministic seed behavior, exclusions and candidate rejection, shortage behavior, invalid quota totals, item analysis and small-sample handling.
+- Expanded research with 1EdTech QTI accessibility requirements and Canvas migration/import reports: bank links and question groups can be lost, duplicate imports can create copies, and edits may not survive exports. See `docs/QUESTION_BANK_RESEARCH_AND_DESIGN.md`.
+- Limitations: no exam persistence/delivery, question reservation, server authorization, QTI package implementation or accessibility authoring/review UI yet. Point-biserial requires meaningful total scores and sufficient sample size. Official-bank permissions remain a trusted server responsibility.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
