@@ -18,8 +18,8 @@ test("normalizes supported view and font choices", () => {
 });
 
 test("clamps font sizes and rejects non-finite values", () => {
-  assert.equal(storage.normalizeNotesPreferences({ fontSize: -4 }).fontSize, 12);
-  assert.equal(storage.normalizeNotesPreferences({ fontSize: 90 }).fontSize, 36);
+  assert.equal(storage.normalizeNotesPreferences({ fontSize: -4 }).fontSize, 14);
+  assert.equal(storage.normalizeNotesPreferences({ fontSize: 90 }).fontSize, 22);
   assert.equal(storage.normalizeNotesPreferences({ fontSize: Number.NaN }).fontSize, 16);
 });
 
