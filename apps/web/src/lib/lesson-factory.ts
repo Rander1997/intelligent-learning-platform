@@ -59,16 +59,75 @@ export type GeneratedLessonDraft = {
   reviewChecklist: string[];
 };
 
+const BOOK_ROLES = ["student", "activity", "workbook", "reference"] as const;
+const EXTRACTION_METHODS = ["native", "ocr", "manual", "empty"] as const;
+const OPTIONAL_SOURCE_FIELDS = [
+  "fileName", "title", "subject", "grade", "edition", "country", "curriculum",
+] as const;
+
+/** Validate untrusted extraction JSON without rewriting or trimming its source text. */
 function assertDocument(value: unknown): ExtractionDocument {
-  if (!value || typeof value !== "object") throw new Error("ملف JSON غير صالح.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("ملف JSON غير صالح: يجب أن يكون كائن بيانات.");
+  }
   const doc = value as Partial<ExtractionDocument>;
-  if (!doc.source || !doc.extraction || !Array.isArray(doc.extraction.pages)) {
+  if (!doc.source || typeof doc.source !== "object" || Array.isArray(doc.source) ||
+      !doc.extraction || typeof doc.extraction !== "object" || Array.isArray(doc.extraction) ||
+      !Array.isArray(doc.extraction.pages)) {
     throw new Error("الملف لا يحتوي على source و extraction.pages بالشكل المتوقع.");
   }
-  if (!doc.source.bookRole) throw new Error("نوع الكتاب غير محدد في الملف.");
-  for (const page of doc.extraction.pages) {
-    if (!Number.isInteger(page.pageNumber) || page.pageNumber < 1 || typeof page.text !== "string") {
+  const source = doc.source as ExtractionDocument["source"];
+  if (!BOOK_ROLES.includes(source.bookRole as typeof BOOK_ROLES[number])) {
+    throw new Error("نوع الكتاب غير صالح. استخدم student أو activity أو workbook أو reference.");
+  }
+  for (const key of OPTIONAL_SOURCE_FIELDS) {
+    const field = source[key];
+    if (field !== undefined && typeof field !== "string") {
+      throw new Error(`حقل بيانات المصدر غير صالح: ${key}.`);
+    }
+  }
+  if (source.pageCount !== undefined &&
+      (!Number.isInteger(source.pageCount) || source.pageCount < 1 || source.pageCount > 100000)) {
+    throw new Error("عدد صفحات المصدر يجب أن يكون عدداً صحيحاً موجباً.");
+  }
+  if (doc.schemaVersion !== undefined && typeof doc.schemaVersion !== "string") {
+    throw new Error("إصدار مخطط الاستخراج غير صالح.");
+  }
+  if (doc.reviewStatus !== undefined && typeof doc.reviewStatus !== "string") {
+    throw new Error("حالة مراجعة المصدر يجب أن تكون نصاً.");
+  }
+  if (doc.extraction.pages.length > 20000) {
+    throw new Error("يتجاوز الملف الحد الآمن البالغ 20,000 صفحة في عملية واحدة.");
+  }
+  const seenPages = new Set<number>();
+  for (const rawPage of doc.extraction.pages as unknown[]) {
+    if (!rawPage || typeof rawPage !== "object" || Array.isArray(rawPage)) {
+      throw new Error("توجد صفحة بصيغة بيانات غير صالحة.");
+    }
+    const page = rawPage as Partial<ExtractionPage>;
+    if (!Number.isSafeInteger(page.pageNumber) || Number(page.pageNumber) < 1 ||
+        typeof page.text !== "string") {
       throw new Error("توجد صفحة لا تحتوي على رقم صحيح أو نص.");
+    }
+    if (seenPages.has(page.pageNumber!)) {
+      throw new Error(`رقم الصفحة ${page.pageNumber} مكرر في ملف الاستخراج.`);
+    }
+    seenPages.add(page.pageNumber!);
+    if (page.text.length > 500000) {
+      throw new Error(`نص الصفحة ${page.pageNumber} يتجاوز الحد الآمن المسموح.`);
+    }
+    if (page.characterCount !== undefined &&
+        (!Number.isInteger(page.characterCount) || page.characterCount < 0)) {
+      throw new Error(`عدد أحرف الصفحة ${page.pageNumber} غير صالح.`);
+    }
+    if (page.extractionMethod !== undefined &&
+        !EXTRACTION_METHODS.includes(page.extractionMethod as typeof EXTRACTION_METHODS[number])) {
+      throw new Error(`طريقة استخراج الصفحة ${page.pageNumber} غير معروفة.`);
+    }
+    if (page.ocrConfidence !== undefined &&
+        (typeof page.ocrConfidence !== "number" || !Number.isFinite(page.ocrConfidence) ||
+         page.ocrConfidence < 0 || page.ocrConfidence > 1)) {
+      throw new Error(`ثقة OCR في الصفحة ${page.pageNumber} يجب أن تكون بين 0 و1.`);
     }
   }
   return doc as ExtractionDocument;
