@@ -6,6 +6,8 @@ export type LocalNotebook = {
   subject: string;
   meta: string;
   date: string;
+  pageCount?: number;
+  pageTitles?: Record<string, string>;
 };
 
 export type LocalStroke = {
