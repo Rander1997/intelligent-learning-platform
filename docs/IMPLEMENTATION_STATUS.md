@@ -359,3 +359,9 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Regular-looking pentagons and hexagons are identified by vertex count and approximate side equality; other polygons are named by side count.
 - The analysis displays side lengths, measured angles, the expected interior-angle sum, perimeter, and area as ordered Arabic steps.
 - Analysis respects page-rendered aspect ratio and any real-unit calibration attached to the shape. It is calculated from current editable control points and is not a general-purpose symbolic geometry solver.
+
+## Geometry validation and reflex-angle accuracy
+- Polygon analysis now validates finite coordinates, minimum edge length, non-zero area, and non-adjacent edge intersections before calculating classifications or measurements.
+- Invalid, self-intersecting, or degenerate polygons display an Arabic explanation instead of a potentially misleading classification in both the notebook and PDF reader.
+- Interior-angle measurement now distinguishes reflex angles on simple concave polygons using polygon winding, while preserving ordinary convex-angle results.
+- Validation runs against the current editable control points, so moving a vertex immediately updates whether analysis is safe to display.
