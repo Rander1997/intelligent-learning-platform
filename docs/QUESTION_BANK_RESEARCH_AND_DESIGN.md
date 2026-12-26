@@ -65,3 +65,10 @@
 - Accessibility metadata, QTI XML packaging/import/export, alternative-text authoring UI and assistive-technology validation are not implemented yet. QTI support must be end-to-end, not merely a file extension.
 - The official bank remains owner-managed. Client-side logic is not an authorization boundary.
 - Tests were authored but not executed; typecheck, lint and build were not run.
+
+
+## Immutable attempt boundary
+
+A question-bank revision must never change an assessment already in progress. Rander now has a separate attempt-snapshot domain module that copies the complete approved question payload and pins its ID, version, objective assignment and order. It validates the embedded snapshot independently of the current bank, so the current bank can continue evolving without rewriting historical or active attempts. See [Immutable assessment-attempt snapshots](./ASSESSMENT_ATTEMPT_SNAPSHOTS.md).
+
+This does not yet provide database persistence or delivery. Production must persist the snapshot atomically on the trusted server, keep scoring keys private when policy requires it, and use an append-only attempt receipt/unique attempt ID to make retries return the same snapshot. The checksum is not a cryptographic signature.
