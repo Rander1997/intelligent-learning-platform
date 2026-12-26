@@ -220,3 +220,23 @@ test("rotation rejects invalid requests and clamps the rotated group to page bou
   assert.ok(bounds.x + bounds.width <= 1000.000001);
   assert.ok(bounds.y + bounds.height <= 1000.000001);
 });
+
+
+test("lasso uses the true rotated footprint instead of its larger axis-aligned envelope", () => {
+  const rotated = { ...text("rotated", 0.3, 0.45, 0.4, 0.1), rotationDeg: 45 };
+  const falsePositiveCorner = [{ x: 320, y: 320 }, { x: 340, y: 320 }, { x: 340, y: 340 }, { x: 320, y: 340 }];
+  const visibleInterior = [{ x: 490, y: 340 }, { x: 510, y: 340 }, { x: 510, y: 360 }, { x: 490, y: 360 }];
+
+  assert.deepEqual(selection.lassoSelectElements([rotated], falsePositiveCorner), []);
+  assert.deepEqual(selection.lassoSelectElements([rotated], visibleInterior), ["rotated"]);
+});
+
+test("rotated footprint corners match the rendered rectangle rotation", () => {
+  const rotated = { ...text("rotated", 0.3, 0.45, 0.4, 0.1), rotationDeg: 90 };
+  const polygon = selection.getNoteElementPolygon(rotated);
+  assert.ok(polygon);
+  assert.ok(Math.abs(polygon[0].x - 650) < 1e-8);
+  assert.ok(Math.abs(polygon[0].y - 350) < 1e-8);
+  assert.ok(Math.abs(polygon[1].x - 650) < 1e-8);
+  assert.ok(Math.abs(polygon[1].y - 750) < 1e-8);
+});
