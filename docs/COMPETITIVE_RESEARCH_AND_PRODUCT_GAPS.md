@@ -435,3 +435,20 @@ Official product documentation reviewed in this cycle highlights several useful 
 The corresponding user-risk signals are also important. Public user discussions about Goodnotes and Notability include individual reports of missing notes, unstable updates, sync delays, battery drain, and proprietary-format lock-in. These posts are anecdotal and may not represent typical experience. Rander's product response should be structural rather than promotional: keep the original PDF immutable; maintain recoverable versioned sidecar data; expose explicit save/sync state; offer portable export; let users inspect and correct OCR before AI use; and test interruption/recovery, page switching, large files, and mixed Arabic/English text.
 
 Sources reviewed: Notability feature/plan documentation; Adobe Acrobat OCR workflow documentation; user reports in Goodnotes and Notability communities. Product claims should be rechecked before launch because feature availability and pricing change.
+
+
+## Additional competitive evidence — December 2026
+
+Adobe's current Acrobat documentation describes a recognized-text review workflow in which uncertain words are marked as suspects and can be corrected against the source page, and a searchable text layer can be created from scanned pages. This informed the Rander choice to preserve the original PDF while persisting a separate editable OCR text record. Sources:
+- https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html
+- https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html
+
+Tesseract.js v6 disables non-text output formats by default; hOCR or block output must be explicitly requested. It also documents worker reuse for multiple images and states that the library itself does not process or modify PDF files. Rander therefore renders pages with PDF.js and stores page-scoped OCR results separately. Source:
+- https://github.com/naptha/tesseract.js/blob/master/README.md
+
+User complaint signals reviewed:
+- A Goodnotes user report described disappearing handwriting strokes, sync/export problems and battery drain (Dec 3, 2026): https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/this_app_has_become_unusable/
+- A separate report described lost work after a backup/sync event (Oct 8, 2026): https://www.reddit.com/r/GoodNotes/comments/1x0glwd/this_is_the_worst_note_app_ever/
+- G2 review summaries mention sync lag, performance degradation with large PDFs and handwriting-recognition errors: https://www.g2.com/products/goodnotes/reviews?page=2&qs=pros-and-cons
+
+These reports are individual/user-review signals, not representative reliability statistics. Product response: preserve source bytes, save OCR/annotations as sidecar records, include them in portable checksummed backups, reject malformed records, and keep the original document untouched. The new OCR page index is local to the browser/device; cross-device sync is not implemented.
