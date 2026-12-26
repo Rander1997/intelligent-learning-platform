@@ -100,3 +100,8 @@ export function drawEraserPreview(
   context.stroke();
   context.restore();
 }
+
+/** Decide whether a pointer may begin a drawing gesture under the user's touch policy. */
+export function shouldAcceptDrawingPointer(pointerType: string, ignoreTouch: boolean): boolean {
+  return !(ignoreTouch && pointerType === "touch");
+}
