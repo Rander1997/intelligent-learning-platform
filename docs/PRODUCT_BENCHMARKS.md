@@ -286,3 +286,21 @@ Sources reviewed:
 - Notability App Store review describing slow loading, lag and crashes: https://apps.apple.com/iq/app/notability-ai-notes-pdf-app/id360593530?platform=ipad&see-all=reviews
 - User report about note unloading, sync delays and Pencil lag: https://www.reddit.com/r/notabilityapp/comments/1rzzze7
 - Goodnotes user report describing missing strokes, sync/export trouble and battery drain: https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/
+
+
+## New evidence: handwriting reliability and persistence test strategy — December 26, 2026
+
+Recent user reports reinforce three failure classes that directly affect study continuity: handwriting lag or strokes that fail to appear, content disappearing after backup/sync, and degraded responsiveness after extended sessions. One October 2026 Goodnotes report describes six hours of work disappearing after backup; December 2026 reports describe glitching or disappearing strokes and sync/export trouble; a January 2026 report describes handwriting lag that improves after restarting. A recent Notability App Store review similarly describes multi-second handwriting delay spreading to navigation and editing. These are individual reports, not measured defect rates.
+
+Sources:
+- Goodnotes user report: https://www.reddit.com/r/GoodNotes/comments/1x0glwd/
+- Goodnotes report of missing strokes, sync/export problems and battery drain: https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/
+- Goodnotes handwriting lag report: https://www.reddit.com/r/GoodNotes/comments/1qkxit0
+- Notability App Store review describing delayed writing, crashes and rendering problems: https://apps.apple.com/au/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
+- fake-indexeddb project documentation: https://www.npmjs.com/package/fake-indexeddb
+
+Engineering response:
+1. Test persistence behavior, not only validators: save/read/list/update/delete, transaction aborts, and damaged-record preservation.
+2. Treat an aborted IndexedDB transaction as a first-class failure path. Every returned promise must settle and every database connection must close on success, error, or abort.
+3. Keep a clear boundary between emulator coverage and real Safari/iPadOS behavior. fake-indexeddb is an in-memory IndexedDB implementation for Node tests; it is not a substitute for quota, lifecycle, crash, or Pencil performance testing.
+4. Continue to keep optional indexing and previews away from the durable write path. Never trade away the learner's committed work to improve perceived performance.
