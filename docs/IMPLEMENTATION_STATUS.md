@@ -696,3 +696,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - IndexedDB connections close on version changes and report blocked upgrades. Quota failures return an actionable Arabic message. PDF annotation and stroke writes validate coordinates, sizes, types, IDs, and collection limits before committing.
 - IndexedDB read/write transactions remain the atomic unit for each PDF or page-record write. This does not yet provide cross-device sync, multi-version document history, or a user-facing export/recovery center.
 - No automated unit-test runner is currently configured in the web package; CI typecheck/lint/build is the current automated gate. Add a dedicated test runner and browser quota/fault-injection tests before production claims.
+
+
+## Learner recovery controls — December 26, 2026
+
+- Added a recovery panel to the study workspace when damaged raw data or a prior safety snapshot exists.
+- Learners can export the untouched recovery payload as JSON, and the UI requires a successful export action plus explicit confirmation before clearing that recovery copy.
+- Learners can export the previous safety snapshot or restore it after a confirmation prompt. Restore validates the snapshot and preserves the current workspace in the safety slot first.
+- Automatic saving is paused while an unrepaired recovery payload exists. This prevents starter/default state from overwriting the original damaged workspace before the learner exports or reviews it.
+- Save failures now surface the actual storage/validation error instead of a generic quota-only message.
