@@ -9,6 +9,9 @@ export type NotebookCurriculumLink = {
   unit: string;
   lesson: string;
   sourcePages: string;
+  pdfDocumentId?: string;
+  pdfPageStart?: number;
+  pdfPageEnd?: number;
 };
 
 export type LocalNotebook = {
@@ -101,7 +104,7 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
     (item.pageTitles === undefined || (!!item.pageTitles && typeof item.pageTitles === "object" && !Array.isArray(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
     (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
     (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= 500))) &&
-    (item.curriculumLink === undefined || (!!item.curriculumLink && typeof item.curriculumLink === "object" && ["curriculum", "stage", "grade", "subject", "textbook", "unit", "lesson", "sourcePages"].every((key) => typeof (item.curriculumLink as Record<string, unknown>)[key] === "string")))
+    (item.curriculumLink === undefined || (!!item.curriculumLink && typeof item.curriculumLink === "object" && ["curriculum", "stage", "grade", "subject", "textbook", "unit", "lesson", "sourcePages"].every((key) => typeof (item.curriculumLink as Record<string, unknown>)[key] === "string") && ((item.curriculumLink as Record<string, unknown>).pdfDocumentId === undefined || typeof (item.curriculumLink as Record<string, unknown>).pdfDocumentId === "string") && ((item.curriculumLink as Record<string, unknown>).pdfPageStart === undefined || (Number.isInteger((item.curriculumLink as Record<string, unknown>).pdfPageStart) && Number((item.curriculumLink as Record<string, unknown>).pdfPageStart) >= 1)) && ((item.curriculumLink as Record<string, unknown>).pdfPageEnd === undefined || (Number.isInteger((item.curriculumLink as Record<string, unknown>).pdfPageEnd) && Number((item.curriculumLink as Record<string, unknown>).pdfPageEnd) >= 1))))
   );
 }
 
