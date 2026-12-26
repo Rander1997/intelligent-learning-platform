@@ -166,8 +166,8 @@ export function deriveSkillProgress(
 
   const relevant = attempts.filter((attempt) => validateLearningAttempt(attempt) &&
     attempt.skillIds.includes(skillId) &&
-    (scope.learnerId === undefined || attempt.learnerId === scope.learnerId) &&
-    (scope.subjectId === undefined || attempt.subjectId === scope.subjectId) &&
+    (!Object.prototype.hasOwnProperty.call(scope, "learnerId") || attempt.learnerId === scope.learnerId) &&
+    (!Object.prototype.hasOwnProperty.call(scope, "subjectId") || attempt.subjectId === scope.subjectId) &&
     (!Object.prototype.hasOwnProperty.call(scope, "curriculumId") || attempt.curriculumId === scope.curriculumId) &&
     (!Object.prototype.hasOwnProperty.call(scope, "textbookEditionId") || attempt.textbookEditionId === scope.textbookEditionId)
   ).sort((a, b) =>
