@@ -750,3 +750,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Updating a PDF-to-notebook link now rejects missing or damaged source records and settles the abort path with a specific error, preserving the original stored bytes.
 - Deleting a PDF and all of its page-ink/annotation records now happens in one IndexedDB read/write transaction. This prevents orphaned page data and partial deletion if the transaction aborts.
 - Added integration tests for atomic document-plus-page deletion, prefix-safe document isolation, damaged-document link protection, and corruption detection during library listing.
+
+
+## Corruption-safe PDF replacement and read transaction completion — December 26, 2026
+
+- Saving/importing a PDF with an existing ID now reads the current record in the same read/write transaction. A healthy record may be replaced, but a damaged record causes an explicit abort so the only recoverable original is not silently overwritten.
+- Read paths for PDF documents, page ink, and annotations now handle transaction error and abort events explicitly, close database connections, and reject instead of relying on request events alone.
+- The standalone page-ink deletion helper now also handles transaction aborts and reports a useful error.
+- Added tests for refusing replacement of a damaged document, allowing replacement of a healthy document, and confirming reads remain usable after an aborted transaction.
