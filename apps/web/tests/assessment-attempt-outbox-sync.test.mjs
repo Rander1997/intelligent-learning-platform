@@ -23,7 +23,7 @@ test("flush sends commands sequentially and removes only server-acknowledged ent
   const { outbox, add } = setup();
   await add("c1", 0); await add("c2", 1);
   const sent = [];
-  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, attemptId: "attempt-sync",
+  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
     send: async (entry) => { sent.push(entry.commandId); return receipt(entry); } });
   assert.deepEqual(sent, ["c1", "c2"]);
   assert.equal(result.status, "flushed");
@@ -36,7 +36,7 @@ test("network failure retains the same command and stops later sends", async () 
   const { outbox, add } = setup();
   await add("c1", 0); await add("c2", 1);
   let calls = 0;
-  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, attemptId: "attempt-sync",
+  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
     send: async () => { calls += 1; throw new Error("offline"); } });
   assert.equal(calls, 1);
   assert.equal(result.status, "network-error");
@@ -49,7 +49,7 @@ test("network failure retains the same command and stops later sends", async () 
 test("server conflict blocks later commands and never silently rebases them", async () => {
   const { outbox, add } = setup();
   await add("c1", 0); await add("c2", 1);
-  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, attemptId: "attempt-sync",
+  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
     send: async (entry) => ({ outcome: "conflict", attemptId: entry.attemptId,
       commandId: entry.commandId, reason: "revision mismatch" }) });
   assert.equal(result.status, "blocked");
@@ -61,7 +61,7 @@ test("server conflict blocks later commands and never silently rebases them", as
 test("malformed server receipt is not treated as a successful save", async () => {
   const { outbox, add } = setup();
   await add("c1", 0);
-  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, attemptId: "attempt-sync",
+  const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
     send: async (entry) => receipt(entry, { acknowledgedRevision: 99 }) });
   assert.equal(result.status, "invalid-receipt");
   assert.equal((await outbox.snapshot("learner-sync", "attempt-sync")).entries.length, 1);
@@ -70,12 +70,12 @@ test("malformed server receipt is not treated as a successful save", async () =>
 
 test("empty queues are no-ops and bounded batches leave remaining commands queued", async () => {
   const { outbox, add } = setup();
-  const empty = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", accountScope: "learner-sync", attemptId: "attempt-sync", send: async () => {
+  const empty = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync", send: async () => {
     throw new Error("must not send");
   } });
   assert.equal(empty.status, "empty");
   await add("c1", 0); await add("c2", 1);
-  const limited = await syncModule.flushAssessmentAttemptOutbox({ outbox, attemptId: "attempt-sync",
+  const limited = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
     maxCommands: 1, send: async (entry) => receipt(entry) });
   assert.equal(limited.status, "limit-reached");
   assert.equal(limited.acknowledged, 1);
