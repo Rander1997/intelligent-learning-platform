@@ -200,7 +200,7 @@ export type LearnerAttemptView = {
   attemptId: string; status: AssessmentAttemptRuntime["status"]; revision: number;
   startedAt: string; expiresAt: string | null; answers: Record<string, AttemptJsonValue>;
   questions: Array<{ order: number; questionId: string; objectiveId: string; questionVersion: number;
-    question: Omit<AssessmentAttemptSnapshot["items"][number]["question"], "scoring"> }>;
+    question: Record<string, unknown> }>;
 };
 /** Removes scoring keys from learner-facing questions; server authorization is still required. */
 export function projectLearnerAttemptView(state: AssessmentAttemptRuntime): LearnerAttemptView | null {
