@@ -333,3 +333,54 @@ Sources:
 - Goodnotes request for wave-graph recognition and STEM workflows: https://apps.apple.com/ua/app/goodnotes-ai-notes-docs-pdf/id1444383602?platform=iphone&see-all=reviews
 - Notability shape-recognition complaints about missed curves and false arrow conversion: https://www.reddit.com/r/notabilityapp/comments/16tex2k
 - Notability selection accuracy and grid-shift complaints: https://www.reddit.com/r/notabilityapp/comments/1v0qgym
+
+
+## December 26, 2026 — focused research: personal PDF study workspaces
+
+This review covers products that let a learner or knowledge worker import their own documents, annotate them, and ask AI to interpret them. Public help pages establish intended product behavior; review sites and community threads reveal failure signals. Individual complaints are not prevalence estimates.
+
+### Competitor strengths worth adopting
+
+| Product | Useful capability | Design lesson for Rander |
+|---|---|---|
+| Adobe Acrobat AI Assistant | Answers and summaries can cite a source location and jump back into the PDF; scanned pages can be OCR-processed | Every generated explanation must carry a page-level citation and open the exact source location |
+| Goodnotes | Natural stylus writing, PDF markup, handwriting recognition and shape cleanup | Keep drawing and annotation latency low; preserve editable handwriting and make shape correction reversible |
+| Kami | Classroom-oriented annotation, comments, language and accessibility tools | Design annotation tools for learners with different input and accessibility needs |
+| NotebookLM | Source-based study guides, questions and summaries across uploaded material | Keep generated learning artifacts tied to a selected source set and let learners inspect evidence |
+
+### User complaint signals and failure patterns
+
+- Goodnotes users report lost work after sync/backup, disappearing or glitching strokes, export/rendering regressions, battery/performance problems, difficult organization, and inconsistent handwriting recognition. Treat these as reliability risks to test, not as proof that all users experience them.
+- Acrobat reviewers complain about subscription cost, heavy performance on large PDFs, cluttered controls, intrusive upgrade prompts, and AI summaries that miss technical nuance.
+- Adobe's own AI usage disclosure warns that an answer can be unhelpful or inaccurate and that a citation can occasionally point to an unrelated section. A citation UI alone is therefore insufficient; provenance must be checked against the cited source.
+- Kami reviewers mention limited or missing specialist tools, confusing discoverability, awkward text-box interaction, and imperfect output quality.
+- NotebookLM community discussions describe study guides becoming less structured after workflow changes, shallow or unreliable synthesis on logic-heavy subjects, and hallucinated cross-references when large source sets are not carefully organized. Community reports are anecdotal and should inform adversarial tests, not be treated as controlled evaluations.
+
+### Source register
+
+1. Adobe Acrobat AI Assistant: source citations and navigation to cited document locations: https://helpx.adobe.com/acrobat/desktop/use-acrobat-ai/generative-ai-features/ai-get-answers.html
+2. Adobe's AI usage disclosure: attributions can be incorrect or unrelated and users should verify generated answers: https://helpx.adobe.com/acrobat/desktop/use-acrobat-ai/understand-usage-policies/user-disclosures.html
+3. Adobe OCR guidance: image-only scanned PDFs need OCR; review extracted text and keep an original backup: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html
+4. Goodnotes user complaints about data loss, sync, disappearing strokes and battery drain (anecdotal community report): https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/this_app_has_become_unusable/
+5. Goodnotes reviews mentioning performance, organization, sync and handwriting recognition: https://www.g2.com/products/goodnotes/reviews
+6. Acrobat reviews mentioning price, large-file lag, clutter and weak technical summaries: https://www.capterra.com/p/251329/Adobe-Acrobat-DC/reviews/?page=14
+7. Kami reviews mentioning missing specialist tools, text-box friction and file quality: https://www.capterra.com/p/187679/Kami/reviews/
+8. NotebookLM community discussion about subject-specific reasoning limitations: https://www.reddit.com/r/notebooklm/comments/1o1dhc9/beware-of-relying-on-notebooklm-for-schoolwork/
+9. NotebookLM community discussion about unstable study-guide structure: https://www.reddit.com/r/notebooklm/comments/1xdc2zc/notebooklm_ruined_my_study_workflow_looking_for/
+
+### Rander requirements derived from the research
+
+1. **No silent data loss:** visible save state, durable local save, portable backup, recoverable page history, and fault-injection tests before cloud sync is advertised.
+2. **Original-first editing:** never overwrite the uploaded source. Store annotations and supported edits as versioned layers with deterministic export.
+3. **Evidence before fluency:** each AI statement must resolve to a page and text span or visual region. Validate that the cited evidence actually supports the statement; if not, withhold the answer or mark it unverified.
+4. **Scanned-page honesty:** distinguish embedded text from OCR output. A page with no extractable text must not be described as analyzed. OCR confidence is per page and region, with manual correction available.
+5. **Subject-aware validation:** use different validators for language, mathematics, chemistry, diagrams, tables and historical timelines. Do not assume one generic question generator is reliable across all subjects.
+6. **Large-document performance:** virtualize page rendering, cache only bounded derivatives, process pages incrementally, and cancel stale work when a learner changes documents.
+7. **Quiet, discoverable tools:** keep core reading and writing controls visible; move specialist tools into contextual groups; do not force AI features into a learner's workflow.
+8. **Honest study outputs:** label extractive previews, model-generated explanations, teacher-reviewed content and student notes as different artifact types.
+9. **Export portability:** provide flattened PDF export plus a restorable editable archive, and explain that flattened exports no longer preserve independent annotation objects.
+10. **Private-by-default boundaries:** personal files, extracted text, embeddings and generated study materials must be owner-scoped and must never become official curriculum records.
+
+### Current implementation boundary
+
+The reader already stores personal PDFs locally, renders pages, supports annotation overlays and page revision snapshots, and exports/restores editable backups. This change adds a conservative page-text inspection utility and a reader panel that preserves page offsets, reports empty/low-quality extraction, and produces transparent self-review cues. It is not an OCR engine, a hosted AI model, or a validated quiz generator. The next production step is a private document-processing API with OCR and a source-grounded generation/validation pipeline.
