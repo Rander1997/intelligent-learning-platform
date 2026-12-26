@@ -446,8 +446,14 @@ export default function HomePage() {
     if (activeTool !== "cursor" || !drag || drag.pointerId !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId) || !paperRef.current) return;
     event.preventDefault();
     const bounds = paperRef.current.getBoundingClientRect();
-    const dx = ((event.clientX - drag.startX) / bounds.width) * 100;
-    const dy = ((event.clientY - drag.startY) / bounds.height) * 100;
+    let dx = ((event.clientX - drag.startX) / bounds.width) * 100;
+    let dy = ((event.clientY - drag.startY) / bounds.height) * 100;
+    const minX = Math.min(...drag.origins.map((origin) => origin.x));
+    const maxX = Math.max(...drag.origins.map((origin) => origin.x));
+    const minY = Math.min(...drag.origins.map((origin) => origin.y));
+    const maxY = Math.max(...drag.origins.map((origin) => origin.y));
+    dx = Math.max(-minX, Math.min(100 - maxX, dx));
+    dy = Math.max(-minY, Math.min(100 - maxY, dy));
     const origins = new Map(drag.origins.map((origin) => [origin.id, origin]));
     setAnnotations((items) => ({
       ...items,
@@ -492,6 +498,7 @@ export default function HomePage() {
   };
 
   const finishAnnotationResize = (event: PointerEvent<HTMLButtonElement>, annotationId: string) => {
+    annotationGroupDrag.current = null;
     if (resizingAnnotationId.current !== annotationId) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     resizingAnnotationId.current = null;
