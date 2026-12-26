@@ -27,8 +27,8 @@
 - Added strict validation for curriculum alignment, skill/objective mapping, source traceability, interaction/scoring compatibility, option uniqueness and numeric tolerance.
 - Added normalization for whitespace, Unicode compatibility, Arabic diacritics/tatweel and Arabic/Persian digits.
 - Added scoped content fingerprints so duplicate detection is independent of item ID and option IDs but does not merge different textbook editions.
-- Added a pure bulk-transfer planner that selects many approved questions at once, prevents destination duplicates, and separately reports missing IDs, unapproved/draft items, and context mismatches. The destination subject, curriculum, textbook edition and grade are explicit inputs—even for an empty destination bank—so transfers fail closed instead of silently crossing curriculum boundaries.
-- Added `apps/web/tests/question-bank.test.mjs` with regression coverage.
+- Added immutable revision checks: approved questions keep a stable ID, revisions increment the version exactly once and return to review; approved records cannot be silently overwritten. Added an explicit lifecycle transition graph so drafts cannot jump directly to approval and retired items cannot be reopened through an ordinary transition. Authorization remains a separate server responsibility.\n- Added a pure bulk-transfer planner that selects many approved questions at once, prevents destination duplicates, and separately reports missing IDs, unapproved/draft items, and context mismatches. The destination subject, curriculum, textbook edition and grade are explicit inputs—even for an empty destination bank—so transfers fail closed instead of silently crossing curriculum boundaries.
+- Added `apps/web/tests/question-bank.test.mjs` with regression coverage for validation, transfer boundaries, immutable versions and lifecycle transitions.
 
 ## Explicit limitations
 
