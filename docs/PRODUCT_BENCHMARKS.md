@@ -402,3 +402,33 @@ This is local page-level version history, not an independent backup or cloud syn
 The revision mechanism is now reachable from the PDF reader rather than being only a storage API. A learner can inspect the current page's local editable versions, distinguish them by timestamp and content counts, and restore one. The current state is checkpointed before replacement. This directly addresses the user-facing part of the lost-work problem: recovery must be discoverable and understandable, not merely technically possible.
 
 The UI intentionally labels revisions as local-device copies. It does not claim cloud backup, account synchronization, or a complete notebook archive.
+
+
+## Portable native backup: competitor lessons and Rander response — December 26, 2026
+
+Official product documentation reveals important trade-offs that should inform Rander's backup model:
+
+- Goodnotes distinguishes its native editable document backup from PDF export; a flattened PDF cannot restore the same editable notebook state. Its automatic backup can run at a reduced cadence (about 12 hours by default on Apple devices), so edits since the last successful backup may not yet exist in the external copy. It also documents memory-related crashes with large PDFs, extensive strokes, indexing, and simultaneous PDF export.
+- Notability distinguishes one-way third-party backup from two-way iCloud sync. Its troubleshooting guidance identifies delayed sync, missing notes, account mismatch, low device/iCloud storage, Low Power Mode, connectivity, and concurrent edits as failure conditions. Its missing-notes guidance explicitly calls out conflict resolution and sync interruption.
+
+Sources:
+- Goodnotes Auto Backup: https://support.goodnotes.com/hc/en-us/articles/7352786555279-How-to-Set-Up-Auto-Backup-in-Goodnotes
+- Goodnotes export formats and native-vs-PDF distinction: https://support.goodnotes.com/hc/en-us/articles/7353742824975-Export-documents-or-pages
+- Goodnotes crash/performance guidance for large PDFs, strokes, indexing and PDF export: https://support.goodnotes.com/hc/en-us/articles/7616931415951-Goodnotes-Crashes-Troubleshooting-Basics
+- Notability iCloud sync troubleshooting (updated November 23, 2026): https://support.gingerlabs.com/en-us/articles/16300143-troubleshooting-icloud-sync
+- Notability missing notes after iCloud sync: https://support.gingerlabs.com/en-us/articles/16635808-troubleshooting-missing-notes-after-icloud-symbol-appears
+- Notability backup vs sync: https://support.gingerlabs.com/en-us/articles/16300117-auto-backup-third-party-backup-guide
+
+### Implemented response
+
+Rander now supports a portable, versioned, editable archive for an individual PDF study document. It contains the original PDF bytes, current page-level handwriting and annotations, and retained page revisions. Import validates the archive and restores all included records in one IndexedDB transaction. It refuses to overwrite an existing document ID and rejects malformed or partially damaged archive content. The PDF reader exposes separate export and restore controls.
+
+### Remaining engineering requirements
+
+- Replace JSON/base64 with a streaming binary container or ZIP-based format to reduce peak memory on large iPads.
+- Add cryptographic archive integrity verification and explicit manifest checksums before calling this a tamper-evident backup.
+- Add whole-library batch export/import with resumable progress and partial-failure reporting.
+- Add authenticated remote backup and sync only after a real backend, account ownership model, version vectors/revision identity, and conflict UX exist. Do not implement last-write-wins.
+- Test real Safari/iPadOS quota, app suspension, low-storage conditions, import cancellation, and large-document memory pressure. Node/fake-indexeddb tests do not establish those behaviors.
+
+The product reports cited above are official vendor documentation, not independent proof of defect rates. They are used to derive explicit failure scenarios and product requirements.
