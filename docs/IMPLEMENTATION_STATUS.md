@@ -919,3 +919,16 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added `apps/web/tests/learner-error-diagnosis.test.mjs` for valid evidence-backed diagnosis, missing evidence, low confidence, competing explanations, unsupported alternatives, over-scaffolding, and intervention routing.
 - Research notes added from the 2026 LLM feedback benchmark, scaffolded correction experiment, OECD Digital Education Outlook, and negative homework-app review sample.
 - Scope limitation: this module is not yet connected to live answer capture, OCR/handwriting interpretation, subject-specific verifiers, or longitudinal mastery storage. Those integrations are required before describing it as an active adaptive tutoring feature.
+
+## Learning attempts and mastery foundation — 26 Dec 2026
+
+Implemented on feat/mvp-foundation:
+- Subject-neutral learning-attempt/1.0 contract covering learner, curriculum/edition, lesson, exercise, subject, skill, response type, assistance, criterion evidence, assessment confidence/review state, session and timestamp.
+- Strict structural and verdict/evidence consistency validation. A correct verdict requires every criterion to be met; incorrect requires an explicit unmet criterion; low-confidence or unassessed work requires review.
+- Independent-versus-assisted attempt distinction. Hints, worked examples and answer reveals never count toward independent mastery.
+- Explainable skill-progress derivation with a configurable, explicitly provisional threshold: three independent correct attempts, across two study days, with the latest three independent attempts correct.
+- Deterministic spaced-review heuristic (1/3/7/14/30 days for independent success; earlier review after incorrect, assisted or escalated work).
+- Device-local append-only attempt storage with attemptId idempotency, backup snapshots and malformed-data recovery protection.
+- Tests covering evidence validation, mastery, assistance, cross-subject identifiers, review dates, duplicate submissions and damaged-storage recovery.
+
+Not yet integrated: student answer submission UI, subject-specific verifiers, live lesson/skill binding, teacher dashboard, authenticated cloud sync, and calibrated mastery thresholds. The local adapter is not a cross-device or server backup. See docs/LEARNING_ATTEMPTS_AND_MASTERY.md.
