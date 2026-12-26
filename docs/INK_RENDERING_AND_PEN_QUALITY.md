@@ -95,3 +95,10 @@ The implementation follows the Pointer Events model and consumes coalesced sampl
 The eraser now previews its actual effect before pointer-up. Each scheduled frame clears the live overlay, blits the committed transparent drawing canvas into it, cuts the complete active eraser path using `destination-out`, and draws a dashed size guide at the current endpoint. This avoids mutating committed strokes while the gesture is still in progress and allows cancel to discard the preview without changing saved work. The full active path is replayed per eraser frame; this is deliberately limited to eraser gestures and should be profiled with very long paths on low-powered devices.
 
 Automated tests verify the composition order (clear → committed-canvas blit → destination-out path → cursor guide), including the final path endpoint.
+
+
+## Pointer ownership and optional touch filtering — 2026-12-26
+
+- Each in-progress stroke is now owned by the pointer ID that started it. Move, cancel and pointer-up events from a different pointer cannot append to, cancel, or commit that stroke. This prevents a second contact (including an accidental palm/finger touch) from hijacking an active pen gesture.
+- Added an opt-in “ignore finger touch while drawing” setting. When enabled, touch pointer-down events are ignored while pen and mouse input remain available. It is deliberately opt-in because some learners draw with their fingers or passive capacitive styluses.
+- This is application-level pointer arbitration, not hardware palm rejection. Browsers/OS may classify or suppress contacts before the page receives events; test with Apple Pencil and third-party styluses on target iPads.
