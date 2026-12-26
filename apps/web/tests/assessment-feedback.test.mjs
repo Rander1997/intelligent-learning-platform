@@ -130,3 +130,37 @@ test("partially-correct verdict requires actual partial or mixed evidence", () =
   });
   assert.equal(assessment.inspectAssessmentFeedback(mixed).length, 0);
 });
+
+test("choice exercises reject duplicate options and answer keys outside the option set", () => {
+  const source = {
+    schemaVersion: "textbook-extraction/1.0",
+    reviewStatus: "reviewed",
+    source: { title: "Science Student Book", subject: "Science", grade: "Grade 7", bookRole: "student", edition: "2026" },
+    extraction: { pages: [{ pageNumber: 12, text: "Photosynthesis is the process by which green plants make food.", extractionMethod: "native" }] },
+  };
+  const draft = factory.buildLessonDraft(source);
+  const lesson = factory.convertGeneratedDraftToUniversalLesson(draft, {
+    subjectId: "science",
+    language: "en",
+    learningObjectives: ["Explain photosynthesis."],
+  });
+  const citations = lesson.blocks[0].citations;
+  for (const exercise of [
+    { id: "duplicate-options", choices: ["A", "A"], answerKey: "A" },
+    { id: "unknown-answer", choices: ["A", "B"], answerKey: "C" },
+  ]) {
+    const candidate = {
+      ...lesson,
+      blocks: [...lesson.blocks, {
+        id: exercise.id,
+        type: "exercise",
+        prompt: "Choose the correct answer.",
+        responseType: "choice",
+        choices: exercise.choices,
+        answerKey: exercise.answerKey,
+        citations,
+      }],
+    };
+    assert.ok(lessonValidation.getLessonApprovalBlockers(candidate).some((issue) => issue.code === "unanswered-exercise"));
+  }
+});
