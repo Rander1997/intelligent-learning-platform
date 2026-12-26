@@ -60,7 +60,7 @@ test("snapshot detects reordered, duplicated or identity-mismatched items", () =
   const reordered = structuredClone(result.snapshot);
   reordered.items[0].order = 2;
   assert.ok(snapshots.inspectAssessmentAttemptSnapshot(reordered)
-    .some((issue) => issue.code === "invalid-item"));
+    .some((issue) => issue.code === "order-mismatch"));
   const duplicate = structuredClone(result.snapshot);
   duplicate.items[1].questionId = "q-1";
   assert.ok(snapshots.inspectAssessmentAttemptSnapshot(duplicate)
@@ -87,6 +87,10 @@ test("snapshot integrity digest detects metadata tampering and invalid timestamp
   assert.ok(snapshots.inspectAssessmentAttemptSnapshot(changed)
     .some((issue) => issue.code === "snapshot-digest-mismatch"));
   assert.equal(snapshots.createAssessmentAttemptSnapshot({ ...input, createdAt: "yesterday" }).ok, false);
+  const invalidDate = structuredClone(result.snapshot);
+  invalidDate.createdAt = "2026-99-99T99:99:99.000Z";
+  assert.ok(snapshots.inspectAssessmentAttemptSnapshot(invalidDate)
+    .some((issue) => issue.code === "invalid-timestamp"));
 });
 
 test("pinned question helper refuses an invalid snapshot instead of returning mutable content", () => {
