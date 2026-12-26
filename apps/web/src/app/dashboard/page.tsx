@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "../../components/icon";
+import LearningProgressPanel from "../../components/LearningProgressPanel";
 import "./dashboard.css";
 
 const subjectGroups = [
@@ -41,6 +42,7 @@ export default function DashboardPage() {
           <Link href="/reader" className="quick-link"><span className="quick-icon"><Icon name="book" size={21} /></span><span><strong>الكتب وملفات PDF</strong><small>استورد كتبك واقرأها ودوّن عليها</small></span><Icon name="chevron-left" size={17} /></Link>
           <Link href="/" className="quick-link"><span className="quick-icon"><Icon name="pen" size={21} /></span><span><strong>دفاتري وملاحظاتي</strong><small>تابع الكتابة والرسم من مكان واحد</small></span><Icon name="chevron-left" size={17} /></Link>
         </section>
+        <LearningProgressPanel />
         <section className="dashboard-subjects">
           <div className="dashboard-section-heading"><div><span className="dashboard-section-kicker">تعلّم بلا حدود</span><h2>جميع المواد في مساحة واحدة</h2></div><Link href="/curriculum">تصفّح مكتبة المناهج <Icon name="arrow-left" size={15} /></Link></div>
           <div className="subject-grid">{subjectGroups.map((subject) => <Link href="/curriculum" className="subject-card" key={subject.title}><span className="subject-icon"><Icon name={subject.icon} size={21} /></span><strong>{subject.title}</strong><span className="subject-description">{subject.description}</span><small>{subject.detail}</small><span className="subject-arrow"><Icon name="arrow-left" size={15} /></span></Link>)}</div>
