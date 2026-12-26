@@ -135,3 +135,32 @@ A phase is complete only when tested on native-text and scanned PDFs, Arabic RTL
 - Adobe Acrobat AI demonstrates citations back to exact document locations; Rander should make verification a mandatory part of document-specific AI answers.
 - Goodnotes demonstrates fluid annotation and asking AI about selected canvas content; Rander should combine this with durable versioned overlays, Arabic-first document understanding and stronger recovery.
 - Do not optimize for one impressive AI response. Optimize for repeatable correctness, visible uncertainty, source coverage, low-friction editing and recovery from failure.
+
+
+## 9. Current implementation status — 26 December 2026
+
+Implemented in the web reader:
+- Student-owned PDF import into browser-local IndexedDB (up to the current 100 MB product limit), local page rendering and navigation.
+- Non-destructive handwriting/highlight overlays, typed notes, image placement, geometric shapes, selection/transformation, undo/redo and bounded page revision snapshots.
+- Portable editable backup export and restore for the PDF bytes and associated page work.
+- Embedded-text search across the document.
+- A page-level text inspection preview that preserves source offsets, reports page number and extraction volume, flags empty/scanned or low-quality text, and presents extractive key-point candidates with self-review prompts.
+
+Not yet implemented or not yet verified as production services:
+- OCR for scanned pages and Arabic/English OCR quality review.
+- AI explanations, summaries, question generation, answer-key validation, flashcards or cross-document retrieval.
+- Server-side private storage, multi-device synchronization, account-level ownership enforcement and cloud recovery.
+- Direct editing of the PDF's original text/image objects, page insertion/reordering/rotation/deletion, and flattened annotated-PDF export.
+
+The current page inspection preview is intentionally not called an AI explanation or a generated quiz. It is a local extraction aid with source offsets. A scanned or image-only page is flagged rather than silently treated as understood. Production AI must be introduced only after OCR, evidence retrieval, citation verification, subject-aware validation and private document authorization are connected.
+
+## 10. Research-derived acceptance tests
+
+Before calling the PDF study workflow production-ready, test at minimum:
+- Native Arabic PDF, English PDF, mixed RTL/LTR pages, Arabic-Indic and Western numerals, and pages containing diacritics.
+- Image-only scans at multiple resolutions, rotated/skewed pages, low contrast, two-column reading order, tables, footnotes, equations, chemical notation and diagrams.
+- Page navigation while an analysis job is running; switching documents must cancel stale results and never show another file's text.
+- Reload, tab crash, quota exhaustion, interrupted save, backup restore and duplicate-import conflict.
+- AI answers with correct citations, deliberately misleading citations, unsupported claims, conflicting passages and insufficient evidence.
+- Quiz distractors that are plausible but wrong, ambiguous questions, invalid answer keys and subject-specific calculation errors.
+- Permission tests proving a student cannot read, overwrite, publish or enumerate another student's PDF, and cannot insert a personal file into the official curriculum catalogue.
