@@ -254,10 +254,11 @@ function isDocumentPageId(pageId: string, documentId: string, pageCount: number)
 }
 
 
+export type PdfOcrWordBox = { text: string; x: number; y: number; width: number; height: number; confidence: number | null; direction: "rtl" | "ltr" };
 export type PdfOcrPageRecord = {
   id: string; documentId: string; pageNumber: number; sourceSize: number; sourcePageCount: number;
   text: string; originalText: string; confidence: number | null; band: "high" | "review" | "low";
-  wordCount: number; warnings: string[]; updatedAt: string;
+  wordCount: number; warnings: string[]; updatedAt: string; layout?: PdfOcrWordBox[];
 };
 export function isValidPdfOcrPageRecord(value: unknown): value is PdfOcrPageRecord {
   if (!value || typeof value !== "object") return false;
@@ -275,7 +276,15 @@ export function isValidPdfOcrPageRecord(value: unknown): value is PdfOcrPageReco
     ["high", "review", "low"].includes(String(item.band)) &&
     Number.isInteger(item.wordCount) && Number(item.wordCount) >= 0 && Number(item.wordCount) <= 200_000 &&
     Array.isArray(item.warnings) && item.warnings.length <= 100 && item.warnings.every((warning) => typeof warning === "string" && warning.length <= 1000) &&
-    typeof item.updatedAt === "string" && Number.isFinite(Date.parse(item.updatedAt));
+    typeof item.updatedAt === "string" && Number.isFinite(Date.parse(item.updatedAt)) &&
+    (item.layout === undefined || (Array.isArray(item.layout) && item.layout.length <= 20000 &&
+      item.layout.every((word) => !!word && typeof word === "object" &&
+        typeof word.text === "string" && word.text.length > 0 && word.text.length <= 500 &&
+        ["rtl", "ltr"].includes(String(word.direction)) &&
+        [word.x, word.y, word.width, word.height].every((n) => typeof n === "number" && Number.isFinite(n)) &&
+        word.x >= 0 && word.y >= 0 && word.width > 0 && word.height > 0 &&
+        word.x + word.width <= 1.001 && word.y + word.height <= 1.001 &&
+        (word.confidence === null || (typeof word.confidence === "number" && Number.isFinite(word.confidence) && word.confidence >= 0 && word.confidence <= 1)))));
 }
 export async function savePdfOcrPage(record: PdfOcrPageRecord): Promise<void> {
   if (!isValidPdfOcrPageRecord(record)) throw new Error("بيانات OCR غير صالحة؛ لم يتم حفظ النص.");
