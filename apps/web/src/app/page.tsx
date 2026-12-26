@@ -653,7 +653,8 @@ export default function HomePage() {
         </div>
         <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
         <nav className="workspace-nav" aria-label="التنقل الرئيسي">
-          <Link className="workspace-nav-link active" href="/"><Icon name="home" size={17} /> مساحة الدراسة</Link>
+          <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> الرئيسية</Link>
+          <Link className="workspace-nav-link active" href="/"><Icon name="pen" size={17} /> مساحة الدراسة</Link>
           <Link className="workspace-nav-link" href="/curriculum"><Icon name="library" size={17} /> مكتبة المناهج</Link>
           <Link className="workspace-nav-link" href="/reader"><Icon name="book" size={17} /> الكتب وملفات PDF</Link>
         </nav>
