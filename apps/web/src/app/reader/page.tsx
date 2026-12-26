@@ -324,7 +324,8 @@ export default function PdfReaderPage() {
         const savedAt = new Date().toISOString();
         await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
         setOcrSavedAt(savedAt);
-        setOcrIndexCount((count) => count + 1);
+        setOcrIndexCount((await listPdfOcrPages(activeId)).length);
+        if (requestId !== ocrRequestRef.current) return;
         setStatus(quality.band === "high" ? "اكتمل التعرف الضوئي وحُفظ النص محلياً. راجعه قبل الاعتماد عليه." : "اكتمل التعرف الضوئي وحُفظ محلياً مع تحذيرات؛ راجع النص يدوياً.");
       } else {
         setStatus("اكتمل التعرف الضوئي، لكن لم يتوفر سجل الكتاب لحفظ النص.");
