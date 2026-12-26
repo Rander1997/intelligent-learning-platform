@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { parseArabicWordProblem } from "../lib/arabic-word-problem-parser";
 
 type Mode = "linear" | "system" | "word";
 const parse = (raw: string) => {
@@ -16,7 +17,18 @@ export default function AlgebraProblemBuilder() {
   const [values, setValues] = useState(["2", "3", "1", "9", "1", "2"]);
   const [wordKind, setWordKind] = useState<"add" | "subtract" | "multiply" | "double-add">("add");
   const [story, setStory] = useState("عدد إذا أضفنا إليه ٢ أصبح ٣. أوجد العدد.");
+  const [parseFeedback, setParseFeedback] = useState("");
+  const [suggestedEquation, setSuggestedEquation] = useState("");
   const set = (index: number, value: string) => setValues((current) => current.map((item, i) => i === index ? value : item));
+  const analyzeStory = () => {
+    const parsed = parseArabicWordProblem(story);
+    if (parsed.status !== "matched") { setParseFeedback(parsed.message); setSuggestedEquation(""); return; }
+    if (parsed.kind === "double-add" && parsed.coefficient !== 2) { setParseFeedback("تعرفت على المعامل، لكن هذا النموذج لا يدعم حالياً إلا ضعف العدد. اختر النموذج اليدوي أو أعد صياغة المسألة."); setSuggestedEquation(""); return; }
+    setWordKind(parsed.kind);
+    setValues((current) => current.map((value, index) => index === 0 ? String(parsed.kind === "multiply" ? parsed.coefficient : parsed.amount) : index === 1 ? String(parsed.result) : value));
+    setSuggestedEquation(parsed.equation);
+    setParseFeedback(parsed.explanation + " راجع المعادلة المقترحة قبل اعتماد الحل.");
+  };
   const solution = useMemo(() => {
     const v = values.map(parse);
     if (mode === "linear") {
@@ -100,9 +112,11 @@ export default function AlgebraProblemBuilder() {
       </>}
       {mode === "word" && <>
         <label>نموذج المسألة<select value={wordKind} onChange={(e) => setWordKind(e.target.value as typeof wordKind)}><option value="add">عدد زائد مقدار معلوم</option><option value="subtract">عدد ناقص مقدار معلوم</option><option value="multiply">عدد مضروب في معامل</option><option value="double-add">ضعف عدد زائد مقدار معلوم</option></select></label>
-        <div className="algebra-equation-preview">{wordKind === "add" ? "x + n = r" : wordKind === "subtract" ? "x − n = r" : wordKind === "multiply" ? "n × x = r" : "2x + n = r"}</div>
+        <div className="algebra-equation-preview">{suggestedEquation || (wordKind === "add" ? "x + n = r" : wordKind === "subtract" ? "x − n = r" : wordKind === "multiply" ? "n × x = r" : "2x + n = r")}</div>
         <div className="algebra-fields">{field(wordKind === "multiply" ? "المعامل n" : "المقدار n", values[0], (v) => set(0,v))}{field("الناتج r", values[1], (v) => set(1,v))}</div>
-        <label>نص المسألة<input value={story} onChange={(e) => setStory(e.target.value)} /></label>
+        <label>اكتب نص المسألة<textarea rows={3} value={story} onChange={(e) => { setStory(e.target.value); setParseFeedback(""); setSuggestedEquation(""); }} /></label>
+        <button type="button" className="algebra-analyze-button" onClick={analyzeStory}>تحليل النص واقتراح المعادلة</button>
+        {parseFeedback && <p className="algebra-parse-feedback" role="status">{parseFeedback}</p>}
       </>}
       {"error" in solution ? <p className="algebra-error" role="alert">{solution.error}</p> : <div className="algebra-solution" aria-live="polite"><h4>الحل خطوة بخطوة</h4><ol>{solution.steps.map((step, i) => <li key={i}>{step}</li>)}</ol><div className="algebra-answer"><span>النتيجة</span><strong>{solution.status === "unique" ? solution.answer : solution.status === "infinite" ? "عدد لا نهائي من الحلول" : "لا يوجد حل"}</strong></div></div>}
       <footer><small>محرك حسابي محلي يدعم هذه النماذج المحددة، ولا يدّعي فهم أي نص لفظي تلقائياً.</small><button type="button" onClick={() => { setValues(["2","3","1","9","1","2"]); setMode("linear"); setWordKind("add"); }}>إعادة ضبط</button></footer>
