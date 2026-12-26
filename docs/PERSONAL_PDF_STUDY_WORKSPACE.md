@@ -239,3 +239,10 @@ The reader can search the OCR records already created for a book and jump to mat
 The personal PDF IndexedDB database is upgraded to schema version 4 with a dedicated `ocr-pages` store and a `documentId` index. Each OCR record includes the source document size/page count guard, page number, text, confidence band, warnings and update time. A corrected page overwrites only its OCR sidecar record. Deleting the source document removes its OCR records in the same IndexedDB transaction.
 
 Portable editable backups now use version 2 and include OCR records inside the SHA-256 integrity payload. Import remains backward-compatible with version 1 backups; old archives simply restore without an OCR index. The index is local-only, covers pages OCR-processed by the learner, and is not a cloud sync feature.
+
+
+## 16. Resumable whole-book OCR indexing
+
+The reader now offers a sequential whole-book OCR operation that skips pages already present in the local OCR index. It creates one Tesseract.js worker for the run and reuses it across page images, renders each page at a bounded scale, saves each completed page before moving on, and releases the temporary canvas dimensions after recognition. A progress indicator reports saved/indexed pages, and the learner can stop the operation; pages already committed remain available and a later run resumes by skipping them.
+
+This is an explicit user-triggered operation, not background processing. It may take substantial time and device resources for long books. The current source guard compares document ID, file size and page count; it is not a cryptographic content fingerprint. The OCR index is local to this browser/device and includes only completed pages. A cancelled or failed page is not marked complete unless its record was committed.
