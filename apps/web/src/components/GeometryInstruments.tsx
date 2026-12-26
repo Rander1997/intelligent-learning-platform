@@ -7,7 +7,8 @@ type Instrument = "ruler" | "protractor" | "compass";
 
 type GeometryInstrumentsProps = {
   onDrawCircle: (radiusPercent: number) => void;
-  onDrawLine: () => void;\n  onDrawPolygon: (shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") => void;
+  onDrawLine: () => void;
+  onDrawPolygon: (shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") => void;
   onMeasureAngle: () => void;
   onCancelPlacement: () => void;
   placementMode: "line" | "circle" | "polygon" | null;
@@ -18,7 +19,8 @@ export default function GeometryInstruments({ onDrawCircle, onDrawLine, onDrawPo
   const [instrument, setInstrument] = useState<Instrument>("ruler");
   const [open, setOpen] = useState(false);
   const [rotation, setRotation] = useState(0);
-  const [radius, setRadius] = useState(14);\n  const [polygonShape, setPolygonShape] = useState<"triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square">("triangle");
+  const [radius, setRadius] = useState(14);
+  const [polygonShape, setPolygonShape] = useState<"triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square">("triangle");
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState<{ pointerId: number; x: number; y: number; originX: number; originY: number } | null>(null);
 
