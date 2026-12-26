@@ -630,3 +630,48 @@ test("rejects an activity-bank backup whose contents were changed after export",
   assert.equal(await pdfStore.readLocalPdf(id), null);
   assert.deepEqual(await pdfStore.listPdfLearningActivities(id), []);
 });
+
+
+test("allows editing proposed activity text while preserving evidence and forbids editing approved records", async () => {
+  const documentId = "activity-draft-edit";
+  await pdfStore.saveLocalPdf({
+    id: documentId, name: "private.pdf", size: 4, pageCount: 1,
+    updatedAt: new Date().toISOString(), data: new ArrayBuffer(4),
+  });
+  const activity = {
+    id: "activity-draft-edit-1", documentId, kind: "multiple-choice",
+    prompt: "What is the capital?", options: ["Paris", "Rome"],
+    expectedAnswer: "Paris", explanation: null, reviewState: "proposed",
+    evidence: [{
+      documentId, pageNumber: 1, evidenceText: "Paris is the capital of France.",
+      sourceWordIndexes: [0, 1, 2], confidence: 0.94, nodeIds: ["q", "a", "o1", "o2"], edgeIds: ["has-option", "answers"],
+    }],
+  };
+  await pdfStore.savePdfLearningActivities([activity]);
+  const before = (await pdfStore.listPdfLearningActivities(documentId))[0];
+  const updated = await pdfStore.updatePdfLearningActivityDraft(activity.id, {
+    prompt: "Which city is the capital of France?",
+    options: ["Paris", "Lyon", "Marseille"],
+    expectedAnswer: "Paris",
+    explanation: "Paris is the capital city of France.",
+  });
+  assert.equal(updated.prompt, "Which city is the capital of France?");
+  assert.deepEqual(updated.evidence, before.evidence);
+  assert.equal(updated.status, "proposed");
+  await assert.rejects(
+    pdfStore.updatePdfLearningActivityDraft(activity.id, {
+      prompt: "Question", options: ["Paris", " paris "], expectedAnswer: "Paris", explanation: null,
+    }),
+    /التعديل غير صالح/,
+  );
+  await pdfStore.setPdfLearningActivityStatus(activity.id, "approved");
+  await assert.rejects(
+    pdfStore.updatePdfLearningActivityDraft(activity.id, {
+      prompt: "Changed", options: ["Paris", "Lyon"], expectedAnswer: "Paris", explanation: null,
+    }),
+    /لا يمكن تعديل نشاط/,
+  );
+  const after = (await pdfStore.listPdfLearningActivities(documentId))[0];
+  assert.equal(after.prompt, "Which city is the capital of France?");
+  assert.deepEqual(after.evidence, before.evidence);
+});
