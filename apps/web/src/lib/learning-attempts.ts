@@ -148,6 +148,8 @@ export type LearningAttemptScope = {
 /**
  * Optional scope prevents identical skill IDs from different learners,
  * subjects, curricula, or textbook editions from contaminating each other.
+ * If a scope property is supplied with value undefined, it explicitly selects
+ * attempts where that field is absent (rather than all editions/curricula).
  */
 export function deriveSkillProgress(
   attempts: LearningAttempt[],
@@ -166,8 +168,8 @@ export function deriveSkillProgress(
     attempt.skillIds.includes(skillId) &&
     (scope.learnerId === undefined || attempt.learnerId === scope.learnerId) &&
     (scope.subjectId === undefined || attempt.subjectId === scope.subjectId) &&
-    (scope.curriculumId === undefined || attempt.curriculumId === scope.curriculumId) &&
-    (scope.textbookEditionId === undefined || attempt.textbookEditionId === scope.textbookEditionId)
+    (!Object.prototype.hasOwnProperty.call(scope, "curriculumId") || attempt.curriculumId === scope.curriculumId) &&
+    (!Object.prototype.hasOwnProperty.call(scope, "textbookEditionId") || attempt.textbookEditionId === scope.textbookEditionId)
   ).sort((a, b) =>
       Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
   const independent = relevant.filter(isIndependentAttempt);
