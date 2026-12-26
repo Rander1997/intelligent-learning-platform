@@ -41,7 +41,8 @@ export type LocalDrawingMap = Record<string, LocalStroke[]>;
 
 export type LocalTextAnnotation = {
   id: string; type: "text"; x: number; y: number;
-  text: string; fontSize: number; color: string;\n  stylePreset?: "title" | "heading" | "body" | "caption"; lineHeight?: number; fontWeight?: 400 | 600 | 700;
+  text: string; fontSize: number; color: string;
+  stylePreset?: "title" | "heading" | "body" | "caption"; lineHeight?: number; fontWeight?: 400 | 600 | 700;
 };
 export type LocalShapeAnnotation = {
   id: string; type: "shape"; shape: "rectangle" | "square" | "ellipse" | "circle" | "line" | "arrow" | "angle" | "arc" | "curve" | "triangle" | "diamond" | "pentagon" | "hexagon";
@@ -173,7 +174,10 @@ const validAnnotation = (item: unknown): item is LocalAnnotation => {
       Math.abs(item.x) > 100000 || Math.abs(item.y) > 100000) return false;
   if (item.type === "text") return typeof item.text === "string" && item.text.length <= 20000 &&
     isFiniteNumber(item.fontSize) && item.fontSize >= 1 && item.fontSize <= 200 &&
-    typeof item.color === "string" && item.color.length <= 100 &&\n    (item.stylePreset === undefined || ["title", "heading", "body", "caption"].includes(String(item.stylePreset))) &&\n    (item.lineHeight === undefined || (isFiniteNumber(item.lineHeight) && item.lineHeight >= 1 && item.lineHeight <= 2.5)) &&\n    (item.fontWeight === undefined || [400, 600, 700].includes(Number(item.fontWeight)));
+    typeof item.color === "string" && item.color.length <= 100 &&
+    (item.stylePreset === undefined || ["title", "heading", "body", "caption"].includes(String(item.stylePreset))) &&
+    (item.lineHeight === undefined || (isFiniteNumber(item.lineHeight) && item.lineHeight >= 1 && item.lineHeight <= 2.5)) &&
+    (item.fontWeight === undefined || [400, 600, 700].includes(Number(item.fontWeight)));
   if (item.type === "image") return typeof item.dataUrl === "string" &&
     item.dataUrl.length <= 12_000_000 && typeof item.alt === "string" && item.alt.length <= 1000 &&
     isFiniteNumber(item.width) && item.width > 0 && isFiniteNumber(item.height) && item.height > 0;
