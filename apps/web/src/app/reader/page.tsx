@@ -414,7 +414,7 @@ export default function PdfReaderPage() {
         const quality = assessPdfOcr(text, result.data.confidence);
         const layout = parsePdfOcrHocr(result.data.hocr ?? "", renderedWidth, renderedHeight);
         const savedAt = new Date().toISOString();
-        await savePdfOcrPage({ id: activeId + ":" + pageNumberToScan, documentId: activeId, pageNumber: pageNumberToScan, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text, originalText: text, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
+        await savePdfOcrPage({ id: activeId + ":" + pageNumberToScan, documentId: activeId, pageNumber: pageNumberToScan, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text, originalText: text, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt, layout });
         completed += 1;
         indexedPages.add(pageNumberToScan);
         setOcrProgress({ completed, total });
