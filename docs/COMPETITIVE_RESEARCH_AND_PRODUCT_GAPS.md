@@ -164,3 +164,27 @@ The additional review round reinforces that the main competitive risk is not mis
 ### Implementation note
 
 The current branch now carries OCR confidence and source-role/edition provenance through the lesson contract, centralizes approval blockers, and normalizes Tesseract's 0–100 confidence output to the 0–1 scale expected by lesson metadata. Automated tests cover these boundaries. This is a code-level improvement, not a claim that the entire ingestion or lesson-generation workflow is production-ready.
+
+
+## December 26, 2026 — fresh evidence: tutor accuracy, engagement, and workflow regressions
+
+This review adds newer evidence to the earlier app-complaint register. Findings are not interchangeable: some are controlled studies, some are review samples, and some are individual community comments.
+
+### New findings
+
+- A December 2026 Cambridge report on a small controlled mathematics comparison reports that the AI tutor's mathematical responses were accurate 93% of the time, while its judgements of student answers and reasoning were accurate 88% of the time. Students valued speed and accessibility but described human tutoring as clearer and more interactive. This distinction matters: answer generation and assessment of student reasoning are separate capabilities. https://www.cambridge.org/news-and-insights/AI-mathematics-tutors-weaker-than-human-counterparts
+- A June 2026 randomized study from the Brown/Stanford research group found access alone did not ensure meaningful use of an AI literacy platform; nearly half of control students never used it, and human engagement support increased platform use by 71–80%, without improving reading achievement in that study. Do not infer universal effects from this population or intervention. https://scale.stanford.edu/ai/repository/access-not-enough-human-support-improves-engagement-ai-tutoring
+- A December 2026 review analysis of 58,281 sampled reviews across four AI homework-help apps found accuracy and subscription/price among the strongest negative factors, while step-by-step explanations and learning-oriented feedback were associated with positive sentiment. The dataset uses a stratified English-language sample and automated aspect/sentiment classification; it is not a census of all users. https://rsisinternational.org/journals/ijriss/view/learning-or-answer-getting-in-ai-homework-help-applications-revealed-through-aspect-based-sentiment-analysis-association-rules-and-k-modes-segmentation-of-user-reviews
+- Teacher feedback on Khan Academy's redesign illustrates workflow regression risks: users report extra navigation, loss of filters/sorting, weaker visibility of due work, and removed assignment affordances. These are community reports, not independently measured product-wide rates. https://support.khanacademy.org/hc/en-us/community/posts/48147627629965-Teachers-what-do-you-think-of-the-changes-in-Khan-Academy-Reimagined?page=2&sort_by=votes
+- Recent Quizlet user reviews mention feature paywalls, ads, bugs, and subscription/account confusion. Review platforms are self-selected and should be used as qualitative signals, not representative satisfaction estimates. https://www.trustpilot.com/review/www.quizlet.com
+
+### Product decisions added
+
+1. Measure student-answer evaluation separately from model answer generation. A tutor can solve correctly and still grade a learner's reasoning incorrectly.
+2. Use short, Socratic turns: ask a diagnostic question, wait for an attempt, respond to that exact step, and reveal full solutions only in an explicit learning mode.
+3. Add teacher-supported onboarding and first-session guidance. Availability alone is not evidence of engagement or learning.
+4. Preserve teacher workflow affordances across redesigns: due work at login, search, filters, sorting, saved views, bulk actions, and predictable navigation.
+5. Keep the core learning journey free of surprise interruption and explain feature limits, subscriptions, renewals, and export rights clearly.
+6. Report accuracy by subject, grade, curriculum, script, and modality. Never hide poor performance in a single aggregate score.
+
+See [AI Tutor Quality Standard](AI_TUTOR_QUALITY_STANDARD.md) for acceptance criteria and release gates.
