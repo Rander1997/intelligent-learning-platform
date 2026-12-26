@@ -726,3 +726,8 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added `pnpm test` at the workspace root and integrated the test suite into GitHub Actions before type checking, lint, and production build.
 - The TypeScript modules are transpiled in-memory by the test helper using the existing TypeScript dev dependency; no generated files or extra test framework are required.
 - These tests cover domain validation and localStorage lifecycle behavior. IndexedDB browser behavior, quota fault injection, crash interruption, Apple Pencil latency, and real iPad performance still require browser/device-level test coverage.
+
+### Test-runner correction
+
+- The first CI execution of the new regression suite correctly failed before running assertions because the test fixtures used an incorrect relative path to the TypeScript source modules.
+- Corrected both fixture paths to resolve from `apps/web/tests` into `apps/web/src/lib`. The failing run is retained as evidence; the corrected suite must pass in a subsequent CI run before the test gate is considered green.
