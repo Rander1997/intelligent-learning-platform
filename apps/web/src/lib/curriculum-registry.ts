@@ -97,7 +97,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
       if (!isRecord(entry)) { issue(issues, "invalid-record", itemPath, "العنصر يجب أن يكون كائناً."); return; }
       registerId(entry.id, itemPath + ".id");
       if (!isBoundedText(entry.title, 300)) issue(issues, "missing-title", itemPath + ".title", "العنوان مطلوب ويجب ألا يتجاوز 300 حرف.");
-      if (!Number.isSafeInteger(entry.order) || !isPositiveInteger(entry.order)) issue(issues, "invalid-order", itemPath + ".order", "الترتيب يجب أن يكون عدداً صحيحاً آمناً وموجباً.");
+      if (typeof entry.order !== "number" || !Number.isSafeInteger(entry.order) || !isPositiveInteger(entry.order)) issue(issues, "invalid-order", itemPath + ".order", "الترتيب يجب أن يكون عدداً صحيحاً آمناً وموجباً.");
       else if (orders.has(Number(entry.order))) issue(issues, "duplicate-order", itemPath + ".order", "رقم الترتيب مكرر ضمن المستوى نفسه.");
       else orders.add(Number(entry.order));
       validate(entry, itemPath);
