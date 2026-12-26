@@ -58,18 +58,32 @@ function validJson(value: unknown, depth = 0): boolean {
   return isRecord(value) && Object.keys(value).length <= 1000 &&
     Object.entries(value).every(([key, child]) => key.length <= 200 && child !== undefined && validJson(child, depth + 1));
 }
+function storageFailure(error: unknown): AssessmentOutboxError {
+  const name = isRecord(error) && typeof error.name === "string" ? error.name : "";
+  if (name === "QuotaExceededError") {
+    return new AssessmentOutboxError("مساحة التخزين المحلي ممتلئة. لا تحذف الأوامر المعلّقة؛ اتصل بالإنترنت لمزامنتها ثم أعد المحاولة.", "quota");
+  }
+  if (name === "DataError" || name === "VersionError" || name === "UnknownError") {
+    return new AssessmentOutboxError("تعذر قراءة قاعدة الحفظ المحلي بصورة سليمة.", "corrupt");
+  }
+  return new AssessmentOutboxError("تعذر إكمال عملية التخزين المحلي.", "unavailable");
+}
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed."));
+    request.onerror = () => reject(storageFailure(request.error ?? new Error("IndexedDB request failed.")));
   });
 }
 function transactionDone(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
+  const done = new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed."));
+    transaction.onabort = () => reject(storageFailure(transaction.error ?? new Error("IndexedDB transaction aborted.")));
+    transaction.onerror = () => reject(storageFailure(transaction.error ?? new Error("IndexedDB transaction failed.")));
   });
+  // A request can reject before the caller reaches await done; attach a
+  // handler immediately while preserving rejection for the eventual await.
+  void done.catch(() => undefined);
+  return done;
 }
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
