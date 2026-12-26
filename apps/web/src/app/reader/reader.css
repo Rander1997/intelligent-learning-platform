@@ -119,3 +119,13 @@
 
 .pdf-ink-toolbar button:disabled{opacity:.34;cursor:not-allowed}
 .pdf-ink-toolbar button:not(:disabled):hover{border-color:#cbd5f5;background:#f2f5ff;color:#405bd0}
+
+
+/* Selection actions are anchored to the PDF page, matching the notebook workspace. */
+.pdf-object-context-toolbar{position:absolute;top:10px;right:10px;z-index:25;display:flex;align-items:center;gap:5px;max-width:calc(100% - 20px);padding:6px;border:1px solid #e1e7f2;border-radius:11px;background:#ffffffed;box-shadow:0 8px 24px #1d2c4b1a;backdrop-filter:blur(12px);pointer-events:auto;direction:rtl;line-height:1.2;color:#586780}
+.pdf-object-context-toolbar>span{padding:0 7px;color:#8b96aa;font-size:10px;font-weight:700;white-space:nowrap}
+.pdf-object-context-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:31px;padding:0 8px;border:1px solid #e7ebf3;border-radius:8px;background:#fff;color:#586780;font:inherit;font-size:10px;font-weight:650;white-space:nowrap;cursor:pointer}
+.pdf-object-context-toolbar button:hover{border-color:#cbd6f5;background:#f5f7ff;color:#3d5ac2}
+.pdf-object-context-toolbar button.danger{color:#b45465;border-color:#f0dfe4}
+.pdf-object-context-toolbar button.danger:hover{background:#fff5f6;border-color:#e9cbd2}
+@media(max-width:560px){.pdf-object-context-toolbar{top:6px;right:6px;left:6px;max-width:none;justify-content:center;gap:4px;padding:5px}.pdf-object-context-toolbar>span{font-size:9px;padding:0 3px}.pdf-object-context-toolbar button{min-height:33px;padding:0 7px;font-size:9px}}
