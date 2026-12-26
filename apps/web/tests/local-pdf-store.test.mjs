@@ -109,3 +109,67 @@ test("does not write a partial replacement when the stored page record is damage
   verifyDb.close();
   assert.equal(saved.strokes, "damaged");
 });
+
+
+test("exports and restores a portable editable backup with PDF bytes, annotations and page revisions", async () => {
+  const id = "portable-backup-book";
+  const pageId = id + ":page:1";
+  const pdfBytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
+  await pdfStore.saveLocalPdf({
+    id, name: "lesson.pdf", size: pdfBytes.byteLength, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: pdfBytes.buffer,
+  });
+  await pdfStore.savePdfPageInk(pageId, [
+    { points: [{ x: 0.1, y: 0.2 }], color: "#111111", width: 2 },
+  ]);
+  await pdfStore.savePdfPageAnnotations(pageId, [
+    { id: "backup-note", type: "text", x: 0.3, y: 0.4, text: "قابل للتحرير" },
+  ]);
+  await pdfStore.savePdfPageInk(pageId, [
+    { points: [{ x: 0.8, y: 0.9 }], color: "#222222", width: 3 },
+  ]);
+  const before = await pdfStore.listPdfPageSnapshots(pageId);
+  assert.equal(before.length, 2);
+
+  const blob = await pdfStore.exportLocalPdfArchive(id);
+  assert.equal(blob.type, "application/vnd.rander.editable-pdf-backup+json");
+  const archiveText = await blob.text();
+  assert.match(archiveText, /rander-editable-pdf-backup/);
+
+  await pdfStore.deleteLocalPdf(id);
+  assert.deepEqual(await pdfStore.listPdfPageSnapshots(pageId), []);
+  const restored = await pdfStore.importLocalPdfArchive(archiveText);
+  assert.equal(restored.id, id);
+  assert.deepEqual([...new Uint8Array((await pdfStore.readLocalPdf(id)).data)], [...pdfBytes]);
+  assert.deepEqual((await pdfStore.readPdfPageInk(pageId))[0].points, [{ x: 0.8, y: 0.9 }]);
+  assert.deepEqual((await pdfStore.readPdfPageAnnotations(pageId)).map((item) => item.text), ["قابل للتحرير"]);
+  assert.equal((await pdfStore.listPdfPageSnapshots(pageId)).length, 2);
+});
+
+test("rejects duplicate archive imports without overwriting the existing document", async () => {
+  const id = "portable-backup-conflict";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "original.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const backup = await pdfStore.exportLocalPdfArchive(id);
+  await assert.rejects(
+    pdfStore.importLocalPdfArchive(await backup.text()),
+    /يوجد كتاب بالمعرّف نفسه/,
+  );
+  assert.equal((await pdfStore.readLocalPdf(id)).name, "original.pdf");
+});
+
+test("rejects malformed editable archives before writing any records", async () => {
+  await assert.rejects(pdfStore.importLocalPdfArchive("{not-json"), /JSON صالح/);
+  await assert.rejects(pdfStore.importLocalPdfArchive(JSON.stringify({
+    format: "rander-editable-pdf-backup", version: 99, document: {}, pages: [], snapshots: [],
+  })), /غير مدعوم/);
+  await assert.rejects(pdfStore.importLocalPdfArchive(JSON.stringify({
+    format: "rander-editable-pdf-backup", version: 1,
+    document: { id: "bad", name: "bad.pdf", size: 5, pageCount: 1, updatedAt: "2026-12-26T00:00:00.000Z", dataBase64: "aGVsbG8=" },
+    pages: [], snapshots: [],
+  })), /ترويسة PDF/);
+  assert.equal(await pdfStore.readLocalPdf("bad"), null);
+});
