@@ -765,3 +765,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Hardened the PDF document validator to accept unknown runtime input and return `false` for null, undefined, primitives, or malformed objects instead of throwing while processing damaged IndexedDB rows.
 - Added regression tests for malformed values in both the library listing and single-document read paths. The goal is a surfaced recovery error, not an uncaught callback exception that leaves a UI operation unresolved.
 - This remains corruption detection rather than automatic repair: malformed source records are preserved for recovery and are not rewritten as empty documents.
+
+
+## Curriculum registry resource and metadata hardening — December 26, 2026
+
+- Added a bounded traversal policy for curriculum hierarchy collections: each collection is limited to 5,000 entries, and oversized arrays produce an explicit `collection-too-large` validation issue rather than being fully traversed.
+- Added field-size and normalization limits for stable IDs, titles, system/book metadata, subject domains, capabilities, and linked-book references. This reduces malformed-import risk and prevents oversized strings from being accepted as valid catalogue metadata.
+- Subject capability lists are limited to 100 unique, non-empty values; source page references are limited to a documented safe upper bound of 1,000,000; ordering values must be safe positive integers.
+- Added regression tests for oversized collections, excessive metadata, unsafe page references, and imprecise numeric order values.
+- These are input-integrity and resource-bound safeguards, not a claim that localStorage is secure, that the registry is centrally administered, or that official curriculum content has been ingested.
