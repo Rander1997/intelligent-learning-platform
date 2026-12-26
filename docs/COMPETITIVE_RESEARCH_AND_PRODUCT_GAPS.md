@@ -209,3 +209,22 @@ See [AI Tutor Quality Standard](AI_TUTOR_QUALITY_STANDARD.md) for acceptance cri
 7. Measure agreement with qualified teachers by subject, grade, curriculum, language, and task type. Report correction rates and false-positive praise, not only answer accuracy.
 
 Implemented validation boundary: `apps/web/src/lib/assessment-feedback.ts`. This validates structure and internal consistency only; it does not prove the AI's underlying judgement is correct. See `docs/AI_TUTOR_QUALITY_STANDARD.md`.
+
+
+## December 26, 2026 — correct-answer trap and multi-turn pedagogical safety
+
+### Additional research
+
+- UCL/Eedi's 2026 paper “Catching The Correct Answer Trap” studies cases where students reach a correct numerical answer through flawed reasoning. The authors report that 71% of the model failures in their dataset concentrated in two question types with this structure. This demonstrates that answer correctness and reasoning validity need separate labels; it is not a general population rate. https://discovery.ucl.ac.uk/id/eprint/10232074/
+- The EMNLP 2026 SafeTutors benchmark evaluates 11 harm dimensions and 48 sub-risks across mathematics, physics, and chemistry. It reports that pedagogical failures can rise substantially in multi-turn interaction and vary by subject. The key implication is that single-turn helpfulness/safety checks do not establish tutoring safety over a full lesson. https://aclanthology.org/2026.findings-emnlp.1917/
+- A 2026 study of 10,836 logic solution-feedback pairs found LLM tutors can over-reject valid but suboptimal reasoning and over-validate incorrect solutions; diagnosis quality and actionable teaching feedback are distinct. https://aclanthology.org/events/bea-2026/
+
+### Engineering response
+
+1. Distinguish answer-only questions from worked-solution assessment.
+2. For worked solutions, require separate final-answer and reasoning-step evidence criteria.
+3. If the final answer is correct but any reasoning criterion is flawed or partial, flag the “correct-answer trap” and block automatic finalization.
+4. Evaluate multi-turn tutor sessions, not only isolated prompts; include subject-specific safety and pedagogy regressions.
+5. Keep the assessment contract as a consistency gate, not a substitute for deterministic subject validators or teacher-labelled benchmarks.
+
+Implemented in `apps/web/src/lib/assessment-feedback.ts`, with regression tests for correct-answer/flawed-reasoning cases.
