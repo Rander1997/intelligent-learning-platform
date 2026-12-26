@@ -2,6 +2,7 @@ export type LocalPdfDocument = { id: string; name: string; size: number; pageCou
 type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
 const STORE_NAME = "documents";
+const PAGE_SNAPSHOT_STORE = "page-snapshots";
 export function isValidPdfDocument(document: unknown): document is StoredPdf {
   if (!document || typeof document !== "object") return false;
   const candidate = document as Partial<StoredPdf>;
@@ -21,11 +22,15 @@ function storageError(error: unknown, fallback: string): Error {
 }
 function openPdfDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
+    const request = indexedDB.open(DB_NAME, 3);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
       if (!db.objectStoreNames.contains(INK_STORE)) db.createObjectStore(INK_STORE, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(PAGE_SNAPSHOT_STORE)) {
+        const snapshots = db.createObjectStore(PAGE_SNAPSHOT_STORE, { keyPath: "id" });
+        snapshots.createIndex("pageId", "pageId", { unique: false });
+      }
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -198,6 +203,170 @@ export function isValidPdfPageRecord(record: PdfPageInk): boolean {
     (record.annotations === undefined || (Array.isArray(record.annotations) && record.annotations.length <= 10000 &&
       record.annotations.every(isValidPdfAnnotation) && new Set(record.annotations.map((item) => item.id)).size === record.annotations.length)));
 }
+
+export type PdfPageSnapshot = {
+  id: string;
+  pageId: string;
+  createdAt: string;
+  record: PdfPageInk;
+};
+
+const MAX_PAGE_SNAPSHOTS = 12;
+
+function isValidPdfPageSnapshot(value: unknown): value is PdfPageSnapshot {
+  if (!value || typeof value !== "object") return false;
+  const snapshot = value as Partial<PdfPageSnapshot>;
+  return typeof snapshot.id === "string" && snapshot.id.length > 0 && snapshot.id.length <= 500 &&
+    typeof snapshot.pageId === "string" && snapshot.pageId.length > 0 && snapshot.pageId.length <= 300 &&
+    typeof snapshot.createdAt === "string" && Number.isFinite(Date.parse(snapshot.createdAt)) &&
+    isValidPdfPageRecord(snapshot.record as PdfPageInk) && snapshot.record?.id === snapshot.pageId;
+}
+
+function createPageSnapshot(pageId: string, record: PdfPageInk): PdfPageSnapshot {
+  const createdAt = new Date().toISOString();
+  const nonce = typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2);
+  return { id: `${pageId}:${Date.now()}:${nonce}`, pageId, createdAt, record };
+}
+
+/** Atomically checkpoints the previous page before committing changed ink or annotations. */
+function commitPdfPageRecord(
+  id: string,
+  update: (existing: PdfPageInk) => PdfPageInk,
+): Promise<void> {
+  const dbPromise = openInkDatabase();
+  return dbPromise.then((db) => new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([INK_STORE, PAGE_SNAPSHOT_STORE], "readwrite");
+    const pages = tx.objectStore(INK_STORE);
+    const snapshots = tx.objectStore(PAGE_SNAPSHOT_STORE);
+    let abortReason: Error | null = null;
+    const currentRequest = pages.get(id);
+    currentRequest.onsuccess = () => {
+      const existing = (currentRequest.result as PdfPageInk | undefined) ?? { id, strokes: [] };
+      if (!isValidPdfPageRecord(existing)) {
+        abortReason = new Error("سجل الصفحة المحفوظ تالف؛ أُلغيت الكتابة لحماية الحبر والتعليقات الأصلية.");
+        tx.abort();
+        return;
+      }
+      const next = update(existing);
+      if (!isValidPdfPageRecord(next) || next.id !== id) {
+        abortReason = new Error("بيانات الصفحة الجديدة غير صالحة؛ لم يتم اعتماد أي تغيير.");
+        tx.abort();
+        return;
+      }
+      if (JSON.stringify(existing) === JSON.stringify(next)) return;
+      const historyRequest = snapshots.index("pageId").getAll(id);
+      historyRequest.onsuccess = () => {
+        const history = (historyRequest.result as PdfPageSnapshot[])
+          .filter(isValidPdfPageSnapshot)
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        if (currentRequest.result) snapshots.put(createPageSnapshot(id, existing));
+        const overflow = Math.max(0, history.length + (currentRequest.result ? 1 : 0) - MAX_PAGE_SNAPSHOTS);
+        for (const old of history.slice(0, overflow)) snapshots.delete(old.id);
+        pages.put(next);
+      };
+      historyRequest.onerror = () => {
+        abortReason = new Error("تعذر قراءة سجل إصدارات الصفحة؛ أُوقف الحفظ لحماية النسخة السابقة.");
+        tx.abort();
+      };
+    };
+    currentRequest.onerror = () => {
+      abortReason = new Error("تعذرت قراءة الصفحة قبل الحفظ؛ لم يتم استبدال بياناتها.");
+      tx.abort();
+    };
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ إصدار الصفحة.")); };
+    tx.onabort = () => {
+      db.close();
+      reject(abortReason ?? storageError(tx.error, "أُلغيت معاملة حفظ الصفحة؛ بقي الإصدار السابق دون تغيير."));
+    };
+  }));
+}
+
+/** Lists the newest validated editable versions for one page. */
+export async function listPdfPageSnapshots(pageId: string): Promise<PdfPageSnapshot[]> {
+  if (!pageId || pageId.length > 300) throw new Error("معرّف الصفحة غير صالح.");
+  const db = await openInkDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PAGE_SNAPSHOT_STORE, "readonly");
+    const request = tx.objectStore(PAGE_SNAPSHOT_STORE).index("pageId").getAll(pageId);
+    request.onsuccess = () => {
+      const records = request.result as unknown[];
+      if (records.some((record) => !isValidPdfPageSnapshot(record))) {
+        reject(new Error("يحتوي سجل إصدارات الصفحة على نسخة تالفة؛ لم يتم إخفاؤها أو استبدالها."));
+        return;
+      }
+      resolve((records as PdfPageSnapshot[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    };
+    request.onerror = () => reject(request.error ?? new Error("تعذر تحميل إصدارات الصفحة."));
+    tx.oncomplete = () => db.close();
+    tx.onerror = () => { db.close(); reject(tx.error ?? new Error("حدث خطأ أثناء قراءة إصدارات الصفحة.")); };
+    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("أُلغيت قراءة إصدارات الصفحة.")); };
+  });
+}
+
+/** Restores a chosen editable version while checkpointing the page being displaced. */
+export async function restorePdfPageSnapshot(snapshotId: string): Promise<void> {
+  if (!snapshotId || snapshotId.length > 500) throw new Error("معرّف إصدار الصفحة غير صالح.");
+  const db = await openInkDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([INK_STORE, PAGE_SNAPSHOT_STORE], "readwrite");
+    const pages = tx.objectStore(INK_STORE);
+    const snapshots = tx.objectStore(PAGE_SNAPSHOT_STORE);
+    let abortReason: Error | null = null;
+    const targetRequest = snapshots.get(snapshotId);
+    targetRequest.onsuccess = () => {
+      const target = targetRequest.result as PdfPageSnapshot | undefined;
+      if (!target || !isValidPdfPageSnapshot(target)) {
+        abortReason = new Error("الإصدار المطلوب غير موجود أو تالف؛ لم يتم تغيير الصفحة.");
+        tx.abort();
+        return;
+      }
+      const currentRequest = pages.get(target.pageId);
+      currentRequest.onsuccess = () => {
+        const current = currentRequest.result as PdfPageInk | undefined;
+        if (current && !isValidPdfPageRecord(current)) {
+          abortReason = new Error("الصفحة الحالية تالفة؛ أُوقفت الاستعادة كي لا تضيع بياناتها.");
+          tx.abort();
+          return;
+        }
+        if (current) {
+          const historyRequest = snapshots.index("pageId").getAll(target.pageId);
+          historyRequest.onsuccess = () => {
+            const history = (historyRequest.result as PdfPageSnapshot[])
+              .filter(isValidPdfPageSnapshot)
+              .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+            snapshots.put(createPageSnapshot(target.pageId, current));
+            const overflow = Math.max(0, history.length + 1 - MAX_PAGE_SNAPSHOTS);
+            for (const old of history.slice(0, overflow)) snapshots.delete(old.id);
+            pages.put(target.record);
+          };
+          historyRequest.onerror = () => {
+            abortReason = new Error("تعذرت حماية الصفحة الحالية قبل الاستعادة؛ لم يتم تغييرها.");
+            tx.abort();
+          };
+        } else {
+          pages.put(target.record);
+        }
+      };
+      currentRequest.onerror = () => {
+        abortReason = new Error("تعذرت قراءة الصفحة الحالية قبل الاستعادة.");
+        tx.abort();
+      };
+    };
+    targetRequest.onerror = () => {
+      abortReason = new Error("تعذرت قراءة إصدار الاستعادة.");
+      tx.abort();
+    };
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذرت استعادة إصدار الصفحة.")); };
+    tx.onabort = () => {
+      db.close();
+      reject(abortReason ?? storageError(tx.error, "أُلغيت الاستعادة؛ بقيت الصفحة دون تغيير."));
+    };
+  });
+}
 const INK_STORE = "page-ink";
 function openInkDatabase(): Promise<IDBDatabase> { return openPdfDatabase(); }
 export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
@@ -219,30 +388,7 @@ export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
 }
 export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promise<void> {
   if (!id || id.length > 300 || !Array.isArray(strokes) || strokes.length > 100000 || !strokes.every(isValidPdfInkStroke)) throw new Error("بيانات الكتابة على الصفحة غير صالحة؛ لم تُحفظ التعديلات.");
-  const db = await openInkDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(INK_STORE, "readwrite");
-    const store = transaction.objectStore(INK_STORE);
-    const request = store.get(id);
-    let abortReason: Error | null = null;
-    request.onsuccess = () => {
-      const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
-      // Never let a normal save silently replace a damaged record and erase
-      // annotations that the caller did not load or understand.
-      if (!isValidPdfPageRecord(existing)) {
-        abortReason = new Error("سجل الصفحة المحفوظ تالف؛ أُلغيت الكتابة لحماية الحبر والتعليقات الأصلية.");
-        transaction.abort();
-        return;
-      }
-      store.put({ ...existing, strokes });
-    };
-    transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => { db.close(); reject(storageError(transaction.error, "تعذر حفظ حبر الصفحة.")); };
-    transaction.onabort = () => {
-      db.close();
-      reject(abortReason ?? storageError(transaction.error, "أُلغيت معاملة حفظ حبر الصفحة؛ لم تُعتمد التغييرات."));
-    };
-  });
+  return commitPdfPageRecord(id, (existing) => ({ ...existing, strokes }));
 }
 export async function deletePdfInkForDocument(documentId: string): Promise<void> {
   const db = await openInkDatabase();
@@ -283,28 +429,5 @@ export async function savePdfPageAnnotations(id: string, annotations: PdfPageAnn
   if (!id || id.length > 300 || !Array.isArray(annotations) || annotations.length > 10000 || !annotations.every(isValidPdfAnnotation)) throw new Error("بيانات التعليقات أو الأشكال غير صالحة؛ لم تُحفظ التعديلات.");
   const ids = new Set(annotations.map((item) => item.id));
   if (ids.size !== annotations.length) throw new Error("توجد معرّفات مكررة للتعليقات؛ لم تُحفظ التعديلات.");
-  const db = await openInkDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(INK_STORE, "readwrite");
-    const store = tx.objectStore(INK_STORE);
-    const request = store.get(id);
-    let abortReason: Error | null = null;
-    request.onsuccess = () => {
-      const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
-      // Preserve the original record on corruption; annotation writes must not
-      // turn unreadable ink into an apparently healthy, partially empty page.
-      if (!isValidPdfPageRecord(existing)) {
-        abortReason = new Error("سجل الصفحة المحفوظ تالف؛ أُلغيت الكتابة لحماية الحبر والتعليقات الأصلية.");
-        tx.abort();
-        return;
-      }
-      store.put({ ...existing, annotations });
-    };
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ تعليقات الصفحة.")); };
-    tx.onabort = () => {
-      db.close();
-      reject(abortReason ?? storageError(tx.error, "أُلغيت معاملة حفظ تعليقات الصفحة؛ لم تُعتمد التغييرات."));
-    };
-  });
+  return commitPdfPageRecord(id, (existing) => ({ ...existing, annotations }));
 }
