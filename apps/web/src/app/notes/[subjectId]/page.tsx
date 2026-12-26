@@ -314,10 +314,14 @@ export default function NotebookEditorPage() {
       : event.key === "ArrowRight" ? { x: step, y: 0 }
       : event.key === "ArrowUp" ? { x: 0, y: -step }
       : event.key === "ArrowDown" ? { x: 0, y: step } : null;
-    if (!delta || !activePage || selectedIds.length < 2) return;
+    if (!delta || !activePage || !selectionBounds || selectedIds.length < 2) return;
     event.preventDefault();
+    const boundedDelta = {
+      x: Math.max(-selectionBounds.x, Math.min(1000 - selectionBounds.x - selectionBounds.width, delta.x)),
+      y: Math.max(-selectionBounds.y, Math.min(1000 - selectionBounds.y - selectionBounds.height, delta.y)),
+    };
     const originals = activePage.elements.filter((element) => selectedIds.includes(element.id));
-    const moved = new Map(originals.map((element) => [element.id, translateNoteElement(element, delta)] as const));
+    const moved = new Map(originals.map((element) => [element.id, translateNoteElement(element, boundedDelta)] as const));
     updatePage((current) => ({ ...current, elements: current.elements.map((element) => moved.get(element.id) ?? element) }));
   };
 
