@@ -97,6 +97,7 @@ export default function HomePage() {
   const activeKey = drawingKey(selected, page);
   const strokes = useMemo(() => drawings[activeKey] ?? [], [drawings, activeKey]);
   const pageAnnotations = annotations[activeKey] ?? [];
+  const selectedAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotationId);
   const selectedShapeAnnotation = pageAnnotations.find((item): item is Extract<LocalAnnotation, { type: "shape" }> => item.id === selectedAnnotationId && item.type === "shape");
   const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
 
@@ -510,6 +511,19 @@ export default function HomePage() {
     setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).map((item) => item.id === selectedItem.id && item.type === "text" ? { ...item, text: text.trim() } : item) }));
   };
 
+  const duplicateSelectedAnnotation = () => {
+    if (!selectedAnnotation) return;
+    const copy: LocalAnnotation = {
+      ...selectedAnnotation,
+      id: crypto.randomUUID(),
+      x: Math.min(94, selectedAnnotation.x + 3),
+      y: Math.min(94, selectedAnnotation.y + 3),
+    };
+    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), copy] }));
+    setSelectedAnnotationId(copy.id);
+    setSaveStatus("تم إنشاء نسخة مستقلة من العنصر.");
+  };
+
   const deleteSelectedAnnotation = () => {
     if (!selectedAnnotationId) return;
     setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).filter((item) => item.id !== selectedAnnotationId) }));
@@ -775,8 +789,6 @@ export default function HomePage() {
           <div className="ribbon-spacer" />
           <span className="active-tool-label">الأداة: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
           <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
-          <button className="small-action" onClick={editSelectedAnnotation} disabled={!pageAnnotations.some((item) => item.id === selectedAnnotationId && item.type === "text")}>تعديل النص</button>
-          <button className="small-action" onClick={deleteSelectedAnnotation} disabled={!selectedAnnotationId}>حذف العنصر</button>
         </nav>
 
         <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
@@ -803,6 +815,13 @@ export default function HomePage() {
             ) : (
               <button key={item.id} type="button" aria-label={`صورة: ${item.alt}`} className={selectedAnnotationId === item.id ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event, item.id); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); }}><NextImage src={item.dataUrl} alt={item.alt} width={1200} height={900} unoptimized draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الصورة" /></button>
             ))}
+            {selectedAnnotation && <div className="annotation-context-toolbar" role="toolbar" aria-label="إجراءات العنصر المحدد" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+              <span className="annotation-context-label">{selectedAnnotation.type === "text" ? "نص محدد" : selectedAnnotation.type === "image" ? "صورة محددة" : "شكل محدد"}</span>
+              {selectedAnnotation.type === "text" && <button type="button" onClick={editSelectedAnnotation}><Icon name="type" size={15} /><span>تعديل</span></button>}
+              <button type="button" onClick={duplicateSelectedAnnotation}><Icon name="plus" size={15} /><span>نسخ</span></button>
+              <button type="button" className="annotation-context-danger" onClick={deleteSelectedAnnotation}><Icon name="trash" size={15} /><span>حذف</span></button>
+              <button type="button" className="annotation-context-close" onClick={() => setSelectedAnnotationId(null)} aria-label="إغلاق أدوات العنصر"><Icon name="x" size={15} /></button>
+            </div>}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالقلم" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={finishDrawing} />
             {(!linkedPdf || isSplitView) && <>
               <div className="paper-topline"><span>راندَر · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
