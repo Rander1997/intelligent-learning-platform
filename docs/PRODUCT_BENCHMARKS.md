@@ -342,3 +342,22 @@ The same reliability principle applies to curriculum ingestion: a malformed or u
 - Keep the schema subject-neutral; the limits apply equally to languages, sciences, humanities, mathematics, and future subjects.
 
 These checks reduce avoidable resource exhaustion and invalid metadata acceptance. They do not replace server-side validation, authorization, ingestion scanning, rights review, database constraints, or real-device performance testing.
+
+
+## Latest reliability research — December 26, 2026
+
+Recent public user reports reinforce that the highest-risk note-taking failures are not missing feature requests but trust failures: content disappearing or becoming temporarily inaccessible, sync that stalls across devices, migration/search taking days for very large libraries, handwriting strokes glitching, and performance/battery degradation. These are individual reports and app-store reviews, not representative failure-rate measurements.
+
+Examples reviewed:
+- Goodnotes user report (December 3, 2026) describes disappearing strokes, sync/export problems and battery drain: https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/
+- Goodnotes user report (October 8, 2026) describes hours of notes lost after a backup event: https://www.reddit.com/r/GoodNotes/comments/1x0glwd/
+- Notability user report (October 16, 2026) describes multi-day migration and search indexing for a 5,000+ note library: https://www.reddit.com/r/notabilityapp/comments/1x73crx/
+- Notability App Store review response describes sync stalls under storage pressure/Low Power Mode and account mismatch across devices: https://apps.apple.com/iq/app/notability-ai-notes-pdf-app/id360593530?platform=ipad&see-all=reviews
+- Notability user report (March 21, 2026) describes slow AI features, notes unloading, sync delays and Apple Pencil lag: https://www.reddit.com/r/notabilityapp/comments/1rzzze7
+
+Engineering responses added in this iteration:
+- Reject oversized curriculum JSON before parsing or saving; preserve the original oversized local payload in a best-effort recovery key rather than silently replacing it.
+- Bound retained companion-book validation data by the remaining traversal budget, avoiding multiplicative memory growth across subjects.
+- Add tests that assert import rejection, recovery preservation, and non-mutation on rejected oversized saves.
+
+Remaining non-negotiable gaps: localStorage recovery is not durable backup; no cross-device synchronization or conflict resolution is implemented by these changes; browser test doubles do not measure Apple Pencil latency, iPadOS storage pressure, battery consumption, or real WebKit behavior. Do not market these protections as solving those unsolved problems.
