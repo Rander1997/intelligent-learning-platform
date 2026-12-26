@@ -29,7 +29,7 @@ export type AssessmentAttemptRuntime = {
   schemaVersion: "rander-assessment-runtime/1.0"; attemptId: string; snapshot: RuntimeSnapshot;
   status: "in-progress" | "submitted" | "expired"; startedAt: string; expiresAt: string | null;
   revision: number; answers: Record<string, AssessmentAttemptAnswer>; commandReceipts: Record<string, string>;
-  submittedAt: string | null; submissionId: string | null; finalAnswerDigest: string | null;
+  submittedAt: string | null; submissionId: string | null; finalAnswerDigest: string | null; expiredAt: string | null;
 };
 export type RuntimeIssue = { code: string; message: string };
 export type CommandResult =
@@ -79,7 +79,7 @@ export function createAssessmentAttemptRuntime(input: {
     schemaVersion: "rander-assessment-runtime/1.0", attemptId: input.snapshot.attemptId,
     snapshot: copy(input.snapshot), status: "in-progress", startedAt: input.startedAt,
     expiresAt: input.expiresAt ?? null, revision: 0, answers: {}, commandReceipts: {},
-    submittedAt: null, submissionId: null, finalAnswerDigest: null,
+    submittedAt: null, submissionId: null, finalAnswerDigest: null, expiredAt: null,
   } };
 }
 
@@ -90,6 +90,7 @@ export function inspectAssessmentAttemptRuntime(v: unknown): RuntimeIssue[] {
       !record(v.answers) || !record(v.commandReceipts) ||
       !["in-progress", "submitted", "expired"].includes(String(v.status)) ||
       (v.submittedAt !== null && !utc(v.submittedAt)) ||
+      (v.expiredAt !== null && !utc(v.expiredAt)) ||
       (v.submissionId !== null && !text(v.submissionId)) ||
       (v.finalAnswerDigest !== null && !text(v.finalAnswerDigest))) {
     return [err("invalid-runtime", "بنية حالة المحاولة غير صالحة.")];
@@ -110,16 +111,30 @@ export function inspectAssessmentAttemptRuntime(v: unknown): RuntimeIssue[] {
   if (Object.entries(state.commandReceipts).some(([id, receipt]) => !text(id) || !text(receipt))) {
     return [err("invalid-runtime", "سجل عمليات إعادة الإرسال غير صالح.")];
   }
+  if (state.expiresAt && Date.parse(state.expiresAt) <= Date.parse(state.startedAt)) {
+    return [err("invalid-runtime", "موعد انتهاء المحاولة يسبق وقت بدايتها.")];
+  }
   if (state.status === "submitted" &&
       (!utc(state.submittedAt) || Date.parse(state.submittedAt) < Date.parse(state.startedAt) ||
+       (state.expiresAt !== null && Date.parse(state.submittedAt) >= Date.parse(state.expiresAt)) ||
        !text(state.submissionId) || !text(state.finalAnswerDigest) ||
-       state.finalAnswerDigest !== digest(state.answers) ||
-       !Object.prototype.hasOwnProperty.call(state.commandReceipts, state.submissionId))) {
+       state.finalAnswerDigest !== digest(state.answers) || state.expiredAt !== null ||
+       state.commandReceipts[state.submissionId] !== digest({
+         type: "submit", commandId: state.submissionId, expectedRevision: state.revision - 1,
+         submittedAt: state.submittedAt,
+       }))) {
     return [err("invalid-runtime", "بيانات التسليم النهائي غير مكتملة أو لا تطابق الإجابات المثبتة.")];
+  }
+  if (state.status === "expired" &&
+      (!utc(state.expiredAt) || !state.expiresAt || Date.parse(state.expiredAt) < Date.parse(state.expiresAt))) {
+    return [err("invalid-runtime", "بيانات انتهاء المحاولة غير متسقة مع الموعد المحدد.")];
   }
   if (state.status !== "submitted" &&
       (state.submittedAt !== null || state.submissionId !== null || state.finalAnswerDigest !== null)) {
     return [err("invalid-runtime", "توجد بيانات تسليم نهائي في محاولة غير مسلّمة.")];
+  }
+  if (state.status !== "expired" && state.expiredAt !== null) {
+    return [err("invalid-runtime", "توجد بيانات انتهاء في محاولة لم تنتهِ.")];
   }
   return [];
 }
@@ -192,7 +207,7 @@ export function expireAssessmentAttempt(state: AssessmentAttemptRuntime, trusted
   if (state.status !== "in-progress" || !state.expiresAt || Date.parse(trustedNow) < Date.parse(state.expiresAt)) {
     return { status: "rejected", runtime: copy(state), issues: [err("invalid-command", "لا يمكن إنهاء المحاولة قبل موعد انتهائها أو بعد إغلاقها.")] };
   }
-  const next = copy(state); next.status = "expired"; next.revision += 1;
+  const next = copy(state); next.status = "expired"; next.expiredAt = trustedNow; next.revision += 1;
   return { status: "applied", runtime: next };
 }
 
