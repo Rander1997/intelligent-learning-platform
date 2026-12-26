@@ -784,3 +784,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Fixed companion-book validation bookkeeping so it only retains the bounded subset of books that can actually be traversed under the remaining registry item budget. This avoids a multiplicative allocation pattern when many subjects each contain a large book list.
 - Added regression tests for oversized imports, preservation of oversized local data, and rejection of oversized saves without mutating storage.
 - The local recovery key is best-effort browser storage, not a durable backup: it can still be unavailable when quota is exhausted, browser data is cleared, or the device is lost. A versioned export/restore system and server-side durable backup remain separate work.
+
+
+## Curriculum editor save-path consistency and legacy migration — December 26, 2026
+
+- Found and fixed a contract mismatch: the validator required a positive order at every hierarchy level, while the admin editor did not create order values for systems, grades, subjects, or books. New records now receive deterministic one-based order values, and their TypeScript types require the field.
+- Added a safe v1 compatibility migration for imported and locally loaded registries: only absent order fields are backfilled from existing array positions. Explicit invalid values are never silently repaired.
+- Bounded migration traversal with the same per-collection and total-item limits as validation, so compatibility handling cannot become an unbounded pre-validation walk.
+- Added regression coverage for successful legacy migration and rejection of explicitly invalid order metadata.
