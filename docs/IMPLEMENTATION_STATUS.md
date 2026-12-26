@@ -372,3 +372,9 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - If the angle appears nearly right but side lengths do not agree with the theorem within tolerance, the explanation warns the learner to review the drawing or calibration instead of presenting the theorem as confirmed.
 - Convex quadrilaterals now show an area decomposition into two triangles using a diagonal and Heron's formula for each triangle. Concave quadrilaterals explicitly retain coordinate-based area to avoid choosing a diagonal outside the polygon.
 - Calculations respect the selected mm/cm/m calibration, including squared units for area. The original polygon geometry remains editable and all results update from its current vertices.
+
+## Polygon triangulation and composite area explanations
+- The geometry engine now uses ear-clipping triangulation to decompose validated simple polygons (convex or concave) into non-overlapping triangles while preserving original vertex indices.
+- Each triangle's area is calculated with Heron's formula from its three measured side lengths; the panel lists the component triangle areas and their sum.
+- The decomposed total is compared with the coordinate-based polygon area. A verification note is shown only when the two methods agree within tolerance; otherwise the coordinate result is retained with a warning.
+- If a safe triangulation cannot be found, the panel explains that it is falling back to coordinate-based area rather than inventing a decomposition.
