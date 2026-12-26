@@ -627,3 +627,55 @@ a{color:inherit}
 .workspace-recovery button.workspace-recovery-secondary{background:transparent;color:#6d4b1c;border-color:#d7bd91}
 
 .workspace-recovery button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Notability-inspired typography system.
+   Native Apple system fonts are preferred on iPad/iOS; IBM Plex Sans Arabic
+   remains the consistent cross-platform Arabic fallback. */
+:root {
+  --rander-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic",
+    "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  --rander-font-note: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic",
+    "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  --rander-size-caption: 11px;
+  --rander-size-small: 12px;
+  --rander-size-ui: 14px;
+  --rander-size-note: 16px;
+  --rander-size-subheading: 20px;
+  --rander-size-heading: 24px;
+  --rander-line-ui: 1.55;
+  --rander-line-note: 1.85;
+}
+html, body {
+  font-family: var(--rander-font-ui);
+  font-size: var(--rander-size-ui);
+  line-height: var(--rander-line-ui);
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+.paper-page, .paper-page input, .paper-page textarea, .text-annotation,
+.pdf-object.text {
+  font-family: var(--rander-font-note);
+}
+.paper-page .lesson-paragraph {
+  font-size: var(--rander-size-note);
+  line-height: var(--rander-line-note);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.paper-page .example-panel pre {
+  font-size: var(--rander-size-note);
+  line-height: var(--rander-line-note);
+  font-weight: 400;
+}
+.paper-page .text-annotation, .pdf-object.text {
+  font-size: var(--rander-size-note);
+  line-height: var(--rander-line-note);
+  font-weight: 400;
+  letter-spacing: 0;
+}
