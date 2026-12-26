@@ -350,3 +350,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Calibration is stored with the individual shape annotation and survives local workspace or IndexedDB reloads.
 - Calibration can be cleared to return to the relative drawing-unit display. Invalid or non-positive inputs are rejected without changing the shape.
 - Geometry remains based on the editable polygon control points; measurements recalculate as vertices are adjusted.
+
+
+## Polygon classification and worked analysis
+- The notebook and PDF reader now expose an on-demand "تحليل الشكل" panel for selected closed polygons.
+- Triangles are classified by side equality and angle type (equilateral/isosceles/scalene, acute/right/obtuse).
+- Quadrilaterals are checked for right angles, equal sides, and parallel opposite sides to identify squares, rectangles, rhombi, parallelograms, trapezoids, or irregular quadrilaterals.
+- Regular-looking pentagons and hexagons are identified by vertex count and approximate side equality; other polygons are named by side count.
+- The analysis displays side lengths, measured angles, the expected interior-angle sum, perimeter, and area as ordered Arabic steps.
+- Analysis respects page-rendered aspect ratio and any real-unit calibration attached to the shape. It is calculated from current editable control points and is not a general-purpose symbolic geometry solver.
