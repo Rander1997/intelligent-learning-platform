@@ -38,6 +38,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [AI tutor quality standard](docs/AI_TUTOR_QUALITY_STANDARD.md)
 - [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
+- [Personal PDF Study Workspace](docs/PERSONAL_PDF_STUDY_WORKSPACE.md)
 
 ## Proposed MVP
 
