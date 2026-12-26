@@ -437,3 +437,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Curriculum ingestion now accepts a free-form subject name with suggestions rather than restricting the editor to a hardcoded dropdown. This allows entering any current or future school subject.
 - The existing curriculum browser still contains only clearly marked Iraqi demo seed data; this change does not claim that all countries, grades, subjects, textbooks, or official lesson content have already been imported. Full coverage requires loading and verifying the relevant curricula and editions.
 - The intended hierarchy remains country/curriculum → stage/grade → subject → textbook/edition → unit/chapter → lesson, with page-level source citations and teacher review across every subject.
+
+
+## تجربة الرئيسية الجديدة (Dashboard)
+- إضافة `/dashboard` كمدخل واضح للمنصة قبل الدخول إلى أدوات التدوين.
+- ترتيب الواجهة حول إجراء أساسي واحد (فتح مساحة الدراسة)، ثم وصول سريع للمناهج والكتب والدفاتر.
+- عرض مجموعات المواد بشكل شامل: اللغات، الرياضيات، العلوم الطبيعية، العلوم الإنسانية، التقنية، والفنون والمهارات؛ وكلها تقود إلى مكتبة المناهج العامة دون افتراض أن بيانات جميع المناهج قد أُدخلت بالفعل.
+- تصميم متجاوب RTL، مع حالات تركيز مرئية، ودعم تقليل الحركة، وأيقونات SVG من مكتبة المنصة فقط.
+- لا توجد بيانات تقدم أو إنجازات وهمية في لوحة الطالب. وتظل حدود الحفظ المحلي الحالية موضحة بوضوح.
