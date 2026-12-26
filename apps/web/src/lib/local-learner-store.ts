@@ -9,9 +9,11 @@ export type LocalNotebook = {
   pageCount?: number;
   pageTitles?: Record<string, string>;
   folderId?: string | null;
+  isFavorite?: boolean;
+  bookmarkedPages?: number[];
 };
 
-export type LocalFolder = { id: string; title: string; color: string; createdAt: string };
+export type LocalFolder = { id: string; title: string; color: string; createdAt: string; parentId?: string | null };
 
 export type LocalStroke = {
   points: Array<{ x: number; y: number }>;
@@ -84,7 +86,9 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
     typeof item.subject === "string" && typeof item.meta === "string" &&
     typeof item.date === "string" &&
     (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 500)) &&
-    (item.pageTitles === undefined || (!!item.pageTitles && typeof item.pageTitles === "object" && !Array.isArray(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string")))
+    (item.pageTitles === undefined || (!!item.pageTitles && typeof item.pageTitles === "object" && !Array.isArray(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
+    (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
+    (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page) => Number.isInteger(page) && page >= 1 && page <= 500)))
   );
 }
 
@@ -117,7 +121,7 @@ export function loadLocalLearnerWorkspace(
           return {
             learnerId,
             notebooks: value.notebooks,
-            folders: Array.isArray(value.folders) ? value.folders.filter((folder): folder is LocalFolder => Boolean(folder && typeof folder.id === "string" && typeof folder.title === "string" && typeof folder.color === "string" && typeof folder.createdAt === "string")) : [],
+            folders: Array.isArray(value.folders) ? value.folders.filter((folder): folder is LocalFolder => Boolean(folder && typeof folder.id === "string" && typeof folder.title === "string" && typeof folder.color === "string" && typeof folder.createdAt === "string" && (folder.parentId === undefined || folder.parentId === null || typeof folder.parentId === "string"))) : [],
             drawings: value.drawings,
             annotations: isAnnotationMap(value.annotations) ? value.annotations : {},
             progress: value.progress && typeof value.progress === "object" ? value.progress : {},
