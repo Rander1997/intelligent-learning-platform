@@ -137,7 +137,14 @@ export default function PdfReaderPage() {
     setBusy(true);
     setStatus("جارٍ التحقق من النسخة الاحتياطية واستعادة بياناتها…");
     try {
-      const restored = await importLocalPdfArchive(await file.text());
+      const restored = await importLocalPdfArchive(await file.text(), async (document) => {
+        const pdfjs = await import("pdfjs-dist");
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+        const checked = await pdfjs.getDocument({ data: new Uint8Array(document.data.slice(0)), isEvalSupported: false }).promise;
+        try {
+          if (checked.numPages !== document.pageCount) throw new Error("عدد صفحات PDF لا يطابق بيانات النسخة الاحتياطية.");
+        } finally { await checked.destroy(); }
+      });
       await refreshDocuments();
       await openDocument(restored.id);
       setStatus("اكتملت الاستعادة: الكتاب والحبر والتعليقات وسجل الإصدارات محفوظة محلياً.");
