@@ -426,3 +426,29 @@ a{color:inherit}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Intentional interaction polish: fast tools, clear focus, calm motion. */
+.tool-ribbon{position:relative;z-index:5;overflow-x:auto;overflow-y:visible;scrollbar-width:none;overscroll-behavior-inline:contain}
+.tool-ribbon::-webkit-scrollbar{display:none}
+.tool-group,.stroke-settings,.shape-edit-controls{flex:none}
+.tool-button,.undo-button,.small-action,.smart-shape-toggle,.stroke-color-option,.stroke-width-option{flex:none}
+.tool-button:focus-visible,.undo-button:focus-visible,.small-action:focus-visible,.smart-shape-toggle:focus-visible,.stroke-color-option:focus-visible,.stroke-width-option:focus-visible,.workspace-nav-link:focus-visible,.note-item:focus-visible,.new-note:focus-visible{outline:3px solid #8ea4ff;outline-offset:2px}
+.active-tool-label{display:inline-flex;align-items:center;gap:8px}
+.shortcut-hint{padding:3px 6px;border:1px solid #e5e9f2;border-radius:6px;background:#fff;color:#9aa4b5;font-size:8px;letter-spacing:.2px;direction:ltr}
+.tool-button[aria-keyshortcuts]:after{content:"";position:absolute}
+@media(max-width:760px){
+  .tool-ribbon{position:sticky;top:0;z-index:12;justify-content:flex-start;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;box-shadow:0 8px 24px #1d2c4b10}
+  .tool-group{scroll-snap-align:start}
+  .stroke-settings{gap:7px}
+  .active-tool-label{font-size:9px}
+  .shortcut-hint{display:none}
+}
+@media(hover:hover){
+  .tool-button:hover,.small-action:hover,.undo-button:hover{transform:translateY(-1px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .tool-button,.stroke-color-option,.stroke-width-option,.shape-edit-color,.shape-edit-width{transition:background .16s,color .16s,border-color .16s,box-shadow .16s,transform .16s}
+  .tool-button.active{animation:tool-arrive .2s ease-out}
+  @keyframes tool-arrive{from{transform:scale(.94);opacity:.78}to{transform:scale(1);opacity:1}}
+}
