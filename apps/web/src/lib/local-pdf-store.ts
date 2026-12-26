@@ -139,9 +139,17 @@ export async function deleteLocalPdf(id: string): Promise<void> {
   return new Promise((resolve, reject) => {
     // Remove the document and its page ink in one transaction so a deleted
     // source cannot leave orphaned annotations or partially deleted pages.
-    const transaction = db.transaction([STORE_NAME, INK_STORE], "readwrite");
+    const transaction = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE], "readwrite");
     transaction.objectStore(STORE_NAME).delete(id);
     const cursorRequest = transaction.objectStore(INK_STORE).openCursor();
+    const snapshotCursorRequest = transaction.objectStore(PAGE_SNAPSHOT_STORE).openCursor();
+    snapshotCursorRequest.onsuccess = () => {
+      const cursor = snapshotCursorRequest.result;
+      if (!cursor) return;
+      const snapshot = cursor.value as PdfPageSnapshot;
+      if (typeof snapshot.pageId === "string" && snapshot.pageId.startsWith(id + ":")) cursor.delete();
+      cursor.continue();
+    };
     cursorRequest.onsuccess = () => {
       const cursor = cursorRequest.result;
       if (!cursor) return;
@@ -393,8 +401,17 @@ export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promi
 export async function deletePdfInkForDocument(documentId: string): Promise<void> {
   const db = await openInkDatabase();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(INK_STORE, "readwrite");
+    const transaction = db.transaction([INK_STORE, PAGE_SNAPSHOT_STORE], "readwrite");
     const request = transaction.objectStore(INK_STORE).openCursor();
+    const snapshotRequest = transaction.objectStore(PAGE_SNAPSHOT_STORE).openCursor();
+    snapshotRequest.onsuccess = () => {
+      const cursor = snapshotRequest.result;
+      if (cursor) {
+        const snapshot = cursor.value as PdfPageSnapshot;
+        if (typeof snapshot.pageId === "string" && snapshot.pageId.startsWith(documentId + ":")) cursor.delete();
+        cursor.continue();
+      }
+    };
     request.onsuccess = () => {
       const cursor = request.result;
       if (cursor) {
