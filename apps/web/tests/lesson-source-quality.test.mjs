@@ -62,7 +62,7 @@ test("flags OCR sources whose confidence score is missing", () => {
 });
 
 test("does not apply OCR confidence rules to manually verified extraction", () => {
-  const lesson = makeLesson({ method: "manual", confidence: undefined });
+  const lesson = makeLesson({ method: "manual", confidence: null });
   const issues = validation.inspectLessonQuality(lesson);
   assert.equal(issues.some((issue) => issue.code === "low-source-confidence" || issue.code === "unknown-source-confidence"), false);
 });
@@ -74,7 +74,7 @@ test("rejects malformed OCR confidence values at the lesson validation boundary"
 });
 
 test("keeps OCR warnings visible in the lesson factory draft quality report", () => {
-  const missing = factory.buildLessonDraft(sourceDocument({ confidence: undefined }));
+  const missing = factory.buildLessonDraft(sourceDocument({ confidence: null }));
   const low = factory.buildLessonDraft(sourceDocument({ confidence: 0.7 }));
   assert.ok(factory.inspectDraftQuality(missing).some((issue) => issue.code === "low-ocr-confidence"));
   assert.ok(factory.inspectDraftQuality(low).some((issue) => issue.code === "low-ocr-confidence"));
@@ -83,6 +83,6 @@ test("keeps OCR warnings visible in the lesson factory draft quality report", ()
 test("approval blockers clear only after OCR content is corrected and manually verified", () => {
   const uncertain = makeLesson({ confidence: 0.72 });
   assert.ok(validation.getLessonApprovalBlockers(uncertain).some((issue) => issue.code === "low-source-confidence"));
-  const verified = makeLesson({ method: "manual", confidence: undefined });
+  const verified = makeLesson({ method: "manual", confidence: null });
   assert.deepEqual(validation.getLessonApprovalBlockers(verified), []);
 });
