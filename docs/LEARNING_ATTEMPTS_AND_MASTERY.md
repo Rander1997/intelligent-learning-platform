@@ -86,3 +86,16 @@ Do not describe this as a live student assessment pipeline until those integrati
 - Khan Academy teacher community, August 2026, on difficulty finding scores, retry needs and assignments after the redesigned experience: https://support.khanacademy.org/hc/en-us/community/posts/48147627629965-Teachers-what-do-you-think-of-the-changes-in-Khan-Academy-Reimagined
 - Khan Academy teacher community, August 2026, requesting a course-level mastery percentage for monitoring growth and reassessment readiness: https://support.khanacademy.org/hc/en-us/community/posts/47997843680141-Course-Mastery
 - Duolingo Google Play reviews, including both positive learning reports and user-reported grading bugs: https://play.google.com/store/apps/details?hl=en&id=com.duolingo
+
+
+## Learner-visible history protection
+
+The dashboard progress panel now exposes a JSON recovery archive containing the current attempt snapshot, the previous validated backup snapshot, and any preserved recovery snapshot. This gives learners a way to export their device-local history before changing devices or troubleshooting browser storage.
+
+When the current attempt log is malformed, the panel keeps new submissions blocked and offers two explicit actions:
+- Download the current, backup and recovery snapshots for safekeeping.
+- Restore the latest validated backup when one exists.
+
+A damaged current snapshot is copied to the dedicated recovery slot before restoration. The previous backup is not silently discarded. If the browser refuses the write because storage is unavailable or full, the operation reports failure instead of claiming recovery.
+
+This remains device-local protection. The JSON archive is an export, not yet an import/synchronization format; it does not create cloud backup, account identity, or cross-device restore. The archive may contain learner work and should be stored privately.
