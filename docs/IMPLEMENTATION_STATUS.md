@@ -630,3 +630,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The review interface now shows the actual source exercise text beside each proposed Student Book match so a teacher can judge the suggestion in context.
 - Corrected the explicit numbered-question marker expression so segmentation recognizes actual digits and whitespace in Arabic/English line starts. Segmentation remains intentionally conservative and does not infer question boundaries from paragraph meaning.
 - Quality checks are advisory. They do not verify factual correctness, replace review against original textbook page images, publish lessons, or provide server-side persistence.
+
+## Universal lesson approval lifecycle foundation
+
+- Added a provider-neutral lifecycle service for the subject-neutral `UniversalLesson` model: draft → needs-review → approved → published.
+- Review submission and publication are explicit transitions; approval requires a named reviewer and a valid timestamp, while publication is blocked until the lesson is approved and has no blocking editorial issues (missing objectives, missing content, or uncited blocks).
+- Every transition appends an immutable-style audit event containing actor, timestamp, previous/new status, lesson version, and optional note. The service validates the lifecycle envelope before accepting it.
+- Added a controlled revision operation: revised content receives a new version, returns to draft, clears stale approval metadata, and preserves the prior audit trail.
+- The lifecycle service is a domain foundation and is not yet connected to a database, authenticated teacher identity, or a student-facing publish endpoint. Callers must supply the actor and timestamp; production authorization and server-side persistence remain required.
+- This lifecycle applies to all subject IDs and capability profiles; it does not hard-code a subject or curriculum.
+
