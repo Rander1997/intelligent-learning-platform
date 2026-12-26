@@ -69,6 +69,11 @@ export default function PdfLearningGraphReview({
   const [activityBankMessage, setActivityBankMessage] = useState("");
   const [activityBankBusy, setActivityBankBusy] = useState(false);
   const [reviewSessionLimit, setReviewSessionLimit] = useState(20);
+  const [reviewClock, setReviewClock] = useState(() => Date.now());
+  useEffect(() => {
+    const interval = window.setInterval(() => setReviewClock(Date.now()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
   const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
   const [activityDraft, setActivityDraft] = useState({ prompt: "", optionsText: "", expectedAnswer: "", explanation: "" });
   const [newNodeKind, setNewNodeKind] = useState<PdfLearningNodeKind>("question");
@@ -129,12 +134,12 @@ export default function PdfLearningGraphReview({
   }, [saved]);
 
   const dueActivities = useMemo(
-    () => selectDuePdfLearningActivities(activityBank, new Date(), reviewSessionLimit),
-    [activityBank, reviewSessionLimit],
+    () => selectDuePdfLearningActivities(activityBank, new Date(reviewClock), reviewSessionLimit),
+    [activityBank, reviewSessionLimit, reviewClock],
   );
   const dueActivityIds = useMemo(() => new Set(dueActivities.map((activity) => activity.id)), [dueActivities]);
   const dueTotal = useMemo(
-    () => activityBank.filter((activity) => activity.status === "approved" && Date.parse(activity.dueAt) <= Date.now()).length,
+    () => activityBank.filter((activity) => activity.status === "approved" && Date.parse(activity.dueAt) <= reviewClock).length,
     [activityBank],
   );
 
