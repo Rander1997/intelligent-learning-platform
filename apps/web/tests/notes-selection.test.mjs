@@ -94,7 +94,7 @@ test("group duplication clamps one shared offset and preserves spacing at page e
 test("group resize scales text, ink, shapes and retained source ink from one shared anchor", () => {
   const outside = text("outside", 0.7, 0.7);
   const elements = [text("t", 0.2, 0.2, 0.2, 0.1), ink("i", [{ x: 400, y: 400, pressure: 0.7 }, { x: 500, y: 500, pressure: 0.9 }]), shape, outside];
-  const result = selection.resizeNoteElements(elements, ["t", "i", "shape-1"], 1.5, 1.5);
+  const result = selection.resizeNoteElements(elements, ["t", "i", "shape-1"], 1.5, 1.5, true);
   assert.ok(result);
   assert.equal(result.scaleX, 1.5);
   assert.equal(result.scaleY, 1.5);
@@ -113,12 +113,13 @@ test("group resize scales text, ink, shapes and retained source ink from one sha
 
 test("group resize clamps growth to page bounds without distorting shared spacing", () => {
   const elements = [text("a", 0.8, 0.7, 0.1, 0.1), text("b", 0.9, 0.8, 0.08, 0.08)];
-  const result = selection.resizeNoteElements(elements, ["a", "b"], 4, 4);
+  const result = selection.resizeNoteElements(elements, ["a", "b"], 4, 4, true);
   assert.ok(result);
   assert.ok(result.bounds.x + result.bounds.width <= 1000.000001);
   assert.ok(result.bounds.y + result.bounds.height <= 1000.000001);
   assert.ok(result.scaleX < 4);
   assert.ok(result.scaleY < 4);
+  assert.equal(result.scaleX, result.scaleY);
   const a = result.elements.find((item) => item.id === "a");
   const b = result.elements.find((item) => item.id === "b");
   assert.ok(Math.abs((b.x - a.x) / (0.9 - 0.8) - result.scaleX) < 1e-9);
