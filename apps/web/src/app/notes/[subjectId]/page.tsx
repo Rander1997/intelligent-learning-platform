@@ -14,7 +14,7 @@ import { getNotebookTextStylePatch, NOTEBOOK_TEXT_STYLES } from "@/lib/notebook-
 import { clonePage, createEmptyDocument, createId, createPage, loadDocument, MAX_DOCUMENT_ELEMENTS, MAX_DOCUMENT_POINTS, MAX_DOCUMENT_TEXT_LENGTH, MAX_NOTEBOOK_PAGES, MAX_NOTE_TEXT_LENGTH, MAX_PAGE_ELEMENTS, saveDocument } from "@/lib/notes/editor/storage";
 import { createTextElement, toNormalizedPoint } from "@/lib/notes/editor/geometry";
 import { eraseStrokeAtPoint, isPointNearStroke } from "@/lib/notes-eraser";
-import { duplicateNoteElements, getSelectionBounds, lassoSelectElements, normalizeLasso, resizeNoteElements, translateNoteElement } from "@/lib/notes-selection";
+import { duplicateNoteElements, getSelectionBounds, lassoSelectElements, normalizeLasso, resizeNoteElements, rotateNoteElements, translateNoteElement } from "@/lib/notes-selection";
 import { recognizeInkStroke, restoreShapeSource } from "@/lib/notes/editor/shapes";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import type { InkStroke, NoteDocument, NotePage, PageBackground, ShapeElement, TextElement } from "@/lib/notes/editor/types";
@@ -26,6 +26,7 @@ type SaveState = "loading" | "saved" | "saving" | "local" | "memory";
 type ActiveStroke = { pointerId: number; stroke: InkStroke };
 type ActiveGroupMove = { pointerId: number; startX: number; startY: number; bounds: { x: number; y: number; width: number; height: number }; elements: NotePage["elements"] };
 type ActiveGroupResize = { pointerId: number; startX: number; startY: number; bounds: { x: number; y: number; width: number; height: number }; elements: NotePage["elements"]; ids: string[] };
+type ActiveGroupRotate = { pointerId: number; centerX: number; centerY: number; startAngle: number; elements: NotePage["elements"]; ids: string[] };
 const PEN_PREFERENCES_KEY = "rander.notes.editor.pen.v1";
 
 export default function NotebookEditorPage() {
@@ -55,6 +56,7 @@ export default function NotebookEditorPage() {
   const lassoRef = useRef<{ pointerId: number; points: Array<{ x: number; y: number }> } | null>(null);
   const groupMoveRef = useRef<ActiveGroupMove | null>(null);
   const groupResizeRef = useRef<ActiveGroupResize | null>(null);
+  const groupRotateRef = useRef<ActiveGroupRotate | null>(null);
   useEffect(() => {
     if (tool !== "eraser") {
       eraserRef.current = null;
@@ -294,6 +296,54 @@ export default function NotebookEditorPage() {
 
   const endGroupResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (groupResizeRef.current?.pointerId === event.pointerId) groupResizeRef.current = null;
+  };
+
+  const startGroupRotate = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!activePage || !selectionBounds || selectedIds.length < 2) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const page = pageRef.current;
+    if (!page) return;
+    const rect = page.getBoundingClientRect();
+    const centerX = rect.left + (selectionBounds.x + selectionBounds.width / 2) / 1000 * rect.width;
+    const centerY = rect.top + (selectionBounds.y + selectionBounds.height / 2) / 1000 * rect.height;
+    const selected = new Set(selectedIds);
+    groupRotateRef.current = {
+      pointerId: event.pointerId,
+      centerX,
+      centerY,
+      startAngle: Math.atan2(event.clientY - centerY, event.clientX - centerX),
+      elements: activePage.elements.filter((element) => selected.has(element.id)),
+      ids: [...selectedIds],
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveGroupRotate = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const active = groupRotateRef.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    const angle = Math.atan2(event.clientY - active.centerY, event.clientX - active.centerX);
+    const radians = Math.atan2(Math.sin(angle - active.startAngle), Math.cos(angle - active.startAngle));
+    const rotated = rotateNoteElements(active.elements, active.ids, radians * 180 / Math.PI);
+    if (!rotated) return;
+    const transformed = new Map(rotated.filter((element) => active.ids.includes(element.id)).map((element) => [element.id, element] as const));
+    updatePage((current) => ({ ...current, elements: current.elements.map((element) => transformed.get(element.id) ?? element) }));
+  };
+
+  const endGroupRotate = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (groupRotateRef.current?.pointerId === event.pointerId) groupRotateRef.current = null;
+  };
+
+  const rotateGroupByKeyboard = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const degrees = event.shiftKey ? 10 : 2;
+    const delta = event.key === "ArrowRight" ? degrees : event.key === "ArrowLeft" ? -degrees : null;
+    if (delta === null || !activePage || selectedIds.length < 2) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rotated = rotateNoteElements(activePage.elements, selectedIds, delta);
+    if (!rotated) return;
+    const transformed = new Map(rotated.filter((element) => selectedIds.includes(element.id)).map((element) => [element.id, element] as const));
+    updatePage((current) => ({ ...current, elements: current.elements.map((element) => transformed.get(element.id) ?? element) }));
   };
 
   const resizeGroupByKeyboard = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -686,7 +736,7 @@ export default function NotebookEditorPage() {
           </svg>
           <canvas ref={liveCanvasRef} className={styles.liveInkCanvas} aria-hidden="true" />
           {tool === "lasso" && lassoPoints.length > 1 && <svg className={styles.lassoOverlay} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline points={lassoPoints.map((point) => point.x + "," + point.y).join(" ")} /></svg>}
-          {tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} onKeyDown={moveGroupByKeyboard} role="group" tabIndex={0} aria-label="المجموعة المحددة، استخدم الأسهم لتحريكها"><button type="button" className={styles.groupResizeHandle} aria-label="تغيير حجم المجموعة مع الحفاظ على تناسبها، استخدم الأسهم للتكبير والتصغير" onPointerDown={startGroupResize} onPointerMove={moveGroupResize} onPointerUp={endGroupResize} onPointerCancel={endGroupResize} onKeyDown={resizeGroupByKeyboard} /></div>}
+          {tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} onKeyDown={moveGroupByKeyboard} role="group" tabIndex={0} aria-label="المجموعة المحددة، استخدم الأسهم لتحريكها"><button type="button" className={styles.groupRotateHandle} aria-label="تدوير المجموعة، استخدم السهمين الأيمن والأيسر للتدوير" onPointerDown={startGroupRotate} onPointerMove={moveGroupRotate} onPointerUp={endGroupRotate} onPointerCancel={endGroupRotate} onKeyDown={rotateGroupByKeyboard} /><button type="button" className={styles.groupResizeHandle} aria-label="تغيير حجم المجموعة مع الحفاظ على تناسبها، استخدم الأسهم للتكبير والتصغير" onPointerDown={startGroupResize} onPointerMove={moveGroupResize} onPointerUp={endGroupResize} onPointerCancel={endGroupResize} onKeyDown={resizeGroupByKeyboard} /></div>}
           {tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
           {activePage.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
             <ShapeObject key={element.id} element={element} selected={selectedId === element.id} pageRef={pageRef} onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }} onChange={updateShape} />
