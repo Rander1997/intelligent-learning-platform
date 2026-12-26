@@ -7,6 +7,7 @@ export function normalizeNotesSearch(value: string): string {
     .replace(/ـ/g, "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
     .toLocaleLowerCase("ar")
     .trim()
     .replace(/\s+/g, " ");
