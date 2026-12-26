@@ -72,3 +72,8 @@ Product implications for Rander:
 - Make review workload visible and bounded by default, with an explicit way to see the full backlog rather than hiding it.
 - Treat generated questions as drafts until reviewed against their cited source; AI output must never be treated as its own evidence.
 - Evaluate learning outcomes and usability separately. A smooth interface or high completion rate is not proof of better retention.
+
+
+## Human correction of proposed activities
+
+Proposed activities can now be edited before approval. The editable fields are the prompt, answer options, expected answer and optional explanation. The source document ID, page evidence, OCR word indexes, graph node/edge references, activity kind and proposal state are immutable through this edit path. Multiple-choice edits are rejected unless options are unique after Arabic/Unicode normalization and exactly one option matches the expected answer. Once an activity is approved or rejected, the edit endpoint refuses further changes; this prevents silent mutation of a reviewed learning record. A storage regression test covers evidence preservation, invalid option rejection and the post-approval lock. The edit UI keeps the evidence panel visible beside the correction controls.
