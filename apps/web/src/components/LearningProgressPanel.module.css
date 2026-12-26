@@ -29,6 +29,23 @@
   font-size: 12px;
   cursor: pointer;
 }
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.export, .restore {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--border, #e4e7ee);
+  border-radius: 10px;
+  color: var(--foreground, #202534);
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.export:hover, .refresh:hover { border-color: #b9c8ef; background: #f7f9ff; }
+.restore { color: #fff; border-color: #315de8; background: #315de8; font-weight: 700; }
+.restore:hover { background: #244bc7; }
+.recoveryActions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.recoveryMessage { margin: 0; padding: 10px 12px; border: 1px solid #dce5f8; border-radius: 10px; color: #34518d; background: #f4f7ff; font-size: 12px; line-height: 1.7; }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .metrics > div {
   display: grid;
