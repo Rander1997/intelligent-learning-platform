@@ -625,3 +625,5 @@ a{color:inherit}
 .workspace-recovery-warning{padding-bottom:10px;border-bottom:1px solid #ecd8b1;margin-bottom:10px}
 .workspace-recovery button{width:100%;border:1px solid #b47a1e;border-radius:8px;background:#8a5a12;color:#fff;padding:7px 9px;font:inherit;cursor:pointer}
 .workspace-recovery button.workspace-recovery-secondary{background:transparent;color:#6d4b1c;border-color:#d7bd91}
+
+.workspace-recovery button:disabled{opacity:.5;cursor:not-allowed}
