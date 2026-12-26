@@ -78,7 +78,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
     ids.add(id);
     return true;
   };
-  const validateOrdered = <T>(
+  const validateOrdered = (
     entries: unknown[],
     path: string,
     validate: (entry: Record<string, unknown>, itemPath: string) => void,
