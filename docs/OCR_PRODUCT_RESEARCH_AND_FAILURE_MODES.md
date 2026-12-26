@@ -162,3 +162,25 @@ Important limits:
 - This first detector is a high-precision-oriented heuristic, not a production-grade table parser. Borderless tables, uneven column widths, wrapped multi-line cells, blank cells, nested tables and irregular row baselines need a labelled textbook corpus and further validation.
 - Table candidates must not feed automatic answer generation as trusted facts until reviewed or corroborated against the page image.
 - A candidate is not proof that the region is a table. The UI integration and confidence calibration are deliberately deferred until the detector is measured on real Iraqi textbook pages.
+
+
+## 23. In-reader provisional table review
+
+Comparative product evidence:
+- Goodnotes documents that image-only PDFs without an OCR layer are not searchable in its workflow, and that defective or stripped OCR layers can prevent reliable search. Its support guidance recommends checking the original PDF and the copied text rather than assuming the OCR layer is correct: https://goodnoteseducation.zendesk.com/hc/en-us/articles/13939203101967-I-can-t-search-my-notes
+- Goodnotes' 2026 product comparison describes its annotation-first model and distinguishes existing-PDF-text search from Acrobat's scanned-document OCR workflow: https://www.goodnotes.com/blog/goodnotes-vs-adobe-acrobat
+- User feedback on the Goodnotes suggestion forum asks for integrated OCR and PDF conversion to avoid exporting to a separate tool and re-importing. This is a community request, not a representative survey: https://feedback.goodnotes.com/forums/191274-customer-suggestions-for-goodnotes-apple/category/523196-new-features/filters/new?page=7
+- G2 reviews of Acrobat include complaints about paid feature gates, slow handling of large files and navigation complexity. These are individual hosted reviews and should not be interpreted as prevalence estimates: https://www.g2.com/products/adobe-acrobat/reviews
+
+Rander implementation:
+- The existing geometry-only table-candidate detector is now connected to the personal PDF reader and runs only against the current page's OCR word layout.
+- A separate review panel displays candidate row/column geometry as a provisional grid, with neutral column labels rather than invented header names.
+- Missing detected cells remain visibly empty; the UI does not fill values or infer merged cells.
+- The panel states that candidates are not verified tables and instructs the learner to compare the preview with the original page image before using any values.
+- The preview is derived at render time from the active page's OCR layout. It does not modify the source PDF, the saved OCR text, official curriculum, or the student's other documents.
+
+Safeguards and remaining gaps:
+- The panel is a review aid, not a confirmation workflow. There is no persistent accept/reject decision, no cell correction editor, and no verified table representation yet.
+- The current detector can still miss irregular or wrapped cells and can propose false positives on aligned multi-column text. Header roles, merged cells, cross-page continuation and semantic question/answer links remain unsupported.
+- No candidate is sent to an AI answer generator as authoritative content. A later integration must preserve page provenance and require explicit review or independent corroboration.
+- Responsive horizontal scrolling and keyboard focus are provided for wide tables; the preview remains text-first and does not overlay or intercept the PDF annotation canvas.
