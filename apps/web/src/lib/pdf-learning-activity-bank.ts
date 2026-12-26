@@ -45,6 +45,10 @@ export function createStoredPdfLearningActivity(
   };
 }
 
+function normalizeActivityText(value: string): string {
+  return value.normalize("NFKC").toLocaleLowerCase().replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "").replace(/[\\s\\p{P}\\p{S}]+/gu, " ").trim();
+}
+
 export function isValidStoredPdfLearningActivity(value: unknown): value is StoredPdfLearningActivity {
   if (!value || typeof value !== "object") return false;
   const item = value as StoredPdfLearningActivity;
@@ -52,7 +56,7 @@ export function isValidStoredPdfLearningActivity(value: unknown): value is Store
       typeof item.documentId !== "string" || !item.documentId || item.documentId.length > 200 ||
       !["multiple-choice", "short-answer", "flashcard"].includes(item.kind) ||
       typeof item.prompt !== "string" || !item.prompt.trim() || item.prompt.length > 20000 ||
-      typeof item.expectedAnswer !== "string" || !item.expectedAnswer.trim() || item.expectedAnswer.length > 20000 ||
+      typeof item.expectedAnswer !== "string" || !item.expectedAnswer.trim() || item.expectedAnswer.length > 20000 ||\n      !(item.explanation === null || (typeof item.explanation === "string" && item.explanation.length <= 20000)) ||
       !Array.isArray(item.options) || item.options.length > 20 ||
       !item.options.every((option) => typeof option === "string" && option.trim().length > 0 && option.length <= 5000) ||
       (item.kind === "multiple-choice" && item.options.length < 2) ||
@@ -63,7 +67,7 @@ export function isValidStoredPdfLearningActivity(value: unknown): value is Store
         source.evidenceText.length <= 20000 && Array.isArray(source.sourceWordIndexes) &&
         source.sourceWordIndexes.every((index) => Number.isInteger(index) && index >= 0) &&
         (source.confidence === null || (Number.isFinite(source.confidence) && source.confidence >= 0 && source.confidence <= 1)) &&
-        Array.isArray(source.nodeIds) && Array.isArray(source.edgeIds)) ||
+        new Set(source.sourceWordIndexes).size === source.sourceWordIndexes.length &&\n        Array.isArray(source.nodeIds) && source.nodeIds.every((id) => typeof id === "string" && id.length > 0 && id.length <= 200) &&\n        Array.isArray(source.edgeIds) && source.edgeIds.every((id) => typeof id === "string" && id.length > 0 && id.length <= 200)) ||
       item.reviewState !== "proposed" ||
       !["proposed", "approved", "rejected"].includes(item.status) ||
       ![item.createdAt, item.updatedAt, item.dueAt].every((date) => typeof date === "string" && Number.isFinite(Date.parse(date))) ||
@@ -72,7 +76,7 @@ export function isValidStoredPdfLearningActivity(value: unknown): value is Store
       !Number.isFinite(item.easeFactor) || item.easeFactor < 1.3 || item.easeFactor > 3 ||
       !Number.isInteger(item.repetitions) || item.repetitions < 0 ||
       !Number.isInteger(item.lapses) || item.lapses < 0 ||
-      !Array.isArray(item.reviewHistory) || item.reviewHistory.length > 100) return false;
+      !Array.isArray(item.reviewHistory) || item.reviewHistory.length > 100 ||\n      new Set(item.options.map(normalizeActivityText)).size !== item.options.length ||\n      (item.kind === "multiple-choice" && item.options.filter((option) => normalizeActivityText(option) === normalizeActivityText(item.expectedAnswer)).length !== 1)) return false;
   return item.reviewHistory.every((entry) =>
     ["again", "hard", "good", "easy"].includes(entry.rating) &&
     Number.isFinite(Date.parse(entry.reviewedAt)) &&
