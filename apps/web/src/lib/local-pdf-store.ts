@@ -132,7 +132,7 @@ export async function savePdfLearningActivities(activities: PdfLearningActivity[
   if (!Array.isArray(activities) || activities.length === 0 || activities.length > 500) {
     throw new Error("لا توجد أنشطة صالحة للحفظ أو تجاوز العدد الحد المسموح.");
   }
-  if (activities.some((activity) => !activity || activity.reviewState !== "proposed" ||
+  if (new Set(activities.map((activity) => activity?.id)).size !== activities.length) {\n    throw new Error("تحتوي دفعة الأنشطة على معرفات مكررة؛ لم تُحفظ.");\n  }\n  if (activities.some((activity) => !activity || activity.reviewState !== "proposed" ||
       !activity.documentId || !activity.id || !Array.isArray(activity.evidence) ||
       activity.evidence.some((source) => source.documentId !== activity.documentId))) {
     throw new Error("تحتوي قائمة الأنشطة على نشاط غير مقترح أو دليل لا يطابق الملف الشخصي.");
