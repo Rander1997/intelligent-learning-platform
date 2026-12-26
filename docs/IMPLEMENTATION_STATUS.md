@@ -811,3 +811,5 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added administrator controls to download a preserved recovery payload and separately delete that copy only after an explicit confirmation. The recovery copy is no longer silently hidden behind a library helper.
 - Added an 8 MB file-size guard before reading imported curriculum files into memory, in addition to the serialized-character guard in the parser.
 - Local browser storage remains a single-device editing store. These changes do not implement server authorization, shared publication, or cloud synchronization.
+
+- Follow-up hardening: new items now receive `max(existing order) + 1`, not `array.length + 1`, so deleting an item cannot cause a duplicate order value and block the next save.
