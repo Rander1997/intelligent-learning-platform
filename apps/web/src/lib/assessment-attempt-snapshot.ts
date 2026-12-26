@@ -221,7 +221,10 @@ export function createAssessmentAttemptSnapshot(input: {
       issues.push({ code: "question-identity-mismatch", message: "أحد الأسئلة لا ينتمي إلى سياق الاختبار المحدد." });
       return;
     }
-    objectiveCounts.set(entry.objectiveId, (objectiveCounts.get(entry.objectiveId) ?? 0) + 1);\n    difficultyCounts.set(question.difficulty, (difficultyCounts.get(question.difficulty) ?? 0) + 1);\n    items.push({\n      order: index + 1,
+    objectiveCounts.set(entry.objectiveId, (objectiveCounts.get(entry.objectiveId) ?? 0) + 1);
+    difficultyCounts.set(question.difficulty, (difficultyCounts.get(question.difficulty) ?? 0) + 1);
+    items.push({
+      order: index + 1,
       objectiveId: entry.objectiveId,
       questionId: question.id,
       questionVersion: question.version,
@@ -287,7 +290,10 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
       .every((key) => isText(value.context[key]))) {
     issues.push({ code: "invalid-context", message: "سياق نسخة المحاولة غير صالح." });
   }
-  const seen = new Set<string>();\n  const objectiveCounts = new Map<string, number>();\n  const difficultyCounts = new Map<string, number>();\n  value.items.forEach((entry, index) => {
+  const seen = new Set<string>();
+  const objectiveCounts = new Map<string, number>();
+  const difficultyCounts = new Map<string, number>();
+  value.items.forEach((entry, index) => {
     if (!isRecord(entry)) {
       issues.push({ code: "invalid-item", message: "أحد عناصر نسخة المحاولة غير صالح." });
       return;
@@ -308,10 +314,16 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
     if (entry.question.id !== entry.questionId || entry.question.version !== entry.questionVersion) {
       issues.push({ code: "question-identity-mismatch", message: "معرّف السؤال أو إصداره لا يطابق البيانات المثبتة." });
     }
-    if (!(entry.objectiveId in input.objectiveTargets)) {\n      issues.push({ code: "objective-mismatch", message: "السؤال مسند إلى هدف غير موجود في مخطط الاختبار." });\n      return;\n    }\n    if (!(entry.objectiveId in value.objectiveTargets) || !entry.question.learningObjectiveIds.includes(entry.objectiveId)) {
+    if (!(entry.objectiveId in input.objectiveTargets)) {
+      issues.push({ code: "objective-mismatch", message: "السؤال مسند إلى هدف غير موجود في مخطط الاختبار." });
+      return;
+    }
+    if (!(entry.objectiveId in value.objectiveTargets) || !entry.question.learningObjectiveIds.includes(entry.objectiveId)) {
       issues.push({ code: "objective-mismatch", message: "الهدف المسند إلى السؤال غير موجود ضمن أهداف السؤال." });
     }
-    objectiveCounts.set(entry.objectiveId, (objectiveCounts.get(entry.objectiveId) ?? 0) + 1);\n    difficultyCounts.set(entry.question.difficulty, (difficultyCounts.get(entry.question.difficulty) ?? 0) + 1);\n    if (questionFingerprint(entry.question) !== entry.questionFingerprint ||
+    objectiveCounts.set(entry.objectiveId, (objectiveCounts.get(entry.objectiveId) ?? 0) + 1);
+    difficultyCounts.set(entry.question.difficulty, (difficultyCounts.get(entry.question.difficulty) ?? 0) + 1);
+    if (questionFingerprint(entry.question) !== entry.questionFingerprint ||
         digest(entry.question) !== entry.contentDigest) {
       issues.push({ code: "question-content-mismatch", message: "محتوى السؤال تغيّر بعد تثبيت المحاولة." });
     }
