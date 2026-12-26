@@ -522,7 +522,7 @@ export default function NotebookEditorPage() {
       const pressure = points[0].pressure ?? 0.5;
       return <circle key={stroke.id} cx={points[0].x} cy={points[0].y} r={stroke.width * (0.55 + pressure * 0.9) / 2} fill={stroke.color} onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); setSelectedIds([stroke.id]); }} />;
     }
-    return <g key={stroke.id} fill="none" stroke={stroke.color} strokeLinecap="round" strokeLinejoin="round" onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); setSelectedIds([stroke.id]); }} className={selectedId === stroke.id || selectedIds.includes(stroke.id) ? styles.shapeSelected : undefined}>
+    return <g key={stroke.id} fill="none" stroke={stroke.color} strokeLinecap="round" strokeLinejoin="round" onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); setSelectedIds([stroke.id]); }} className={selectedId === stroke.id ? styles.shapeSelected : undefined}>
       {points.slice(1).map((point, index) => {
         const previous = points[index];
         const pressure = ((previous.pressure ?? 0.5) + (point.pressure ?? 0.5)) / 2;
@@ -624,7 +624,7 @@ export default function NotebookEditorPage() {
           {tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} role="button" tabIndex={0} aria-label="تحريك المجموعة المحددة" />}
           {tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
           {activePage.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
-            <ShapeObject key={element.id} element={element} selected={selectedId === element.id || selectedIds.includes(element.id)} pageRef={pageRef} onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }} onChange={updateShape} />
+            <ShapeObject key={element.id} element={element} selected={selectedId === element.id} pageRef={pageRef} onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }} onChange={updateShape} />
           ))}
           {activePage.elements.filter((item): item is TextElement => item.type === "text").map((element) => (
             <TextBox
