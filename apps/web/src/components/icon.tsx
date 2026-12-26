@@ -4,7 +4,8 @@ export type IconName =
   | "home" | "library" | "book" | "chevron-down" | "chevron-right" | "chevron-left"
   | "search" | "file" | "cursor" | "pen" | "highlighter" | "eraser" | "type"
   | "shapes" | "image" | "undo" | "sparkles" | "arrow-up-right" | "arrow-left"
-  | "upload" | "minus" | "brand" | "more" | "check" | "trash" | "download" | "plus" | "x" | "rotate-ccw";
+  | "upload" | "minus" | "brand" | "more" | "check" | "trash" | "download" | "plus" | "x" | "rotate-ccw"
+  | "globe" | "graduation-cap" | "book-open" | "layers" | "file-text" | "info" | "bookmark" | "shield-check";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -60,6 +61,14 @@ export function Icon({ name, size = 18, strokeWidth = 1.8, ...props }: IconProps
       {name === "plus" && <path {...common} d="M12 5v14M5 12h14" />}
       {name === "x" && <path {...common} d="m6 6 12 12M18 6 6 18" />}
       {name === "rotate-ccw" && <><path {...common} d="M3 11a9 9 0 1 1 2.6 6.4" /><path {...common} d="M3 4v7h7" /></>}
+      {name === "globe" && <><circle {...common} cx="12" cy="12" r="9" /><path {...common} d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>}
+      {name === "graduation-cap" && <><path {...common} d="m2 9 10-5 10 5-10 5z" /><path {...common} d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6" /></>}
+      {name === "book-open" && <><path {...common} d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H13v17h5.5A2.5 2.5 0 0 1 21 22z" /></>}
+      {name === "layers" && <><path {...common} d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" /></>}
+      {name === "file-text" && <><path {...common} d="M6 2.8h8l5 5V21H6zM14 3v5h5" /><path {...common} d="M9 13h7M9 17h7" /></>}
+      {name === "info" && <><circle {...common} cx="12" cy="12" r="9" /><path {...common} d="M12 11v5M12 8h.01" /></>}
+      {name === "bookmark" && <path {...common} d="M6 3h12v18l-6-4-6 4z" />}
+      {name === "shield-check" && <><path {...common} d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path {...common} d="m9 12 2 2 4-4" /></>}
     </svg>
   );
 }
