@@ -317,3 +317,28 @@ Sources:
 - Goodnotes recovery after reinstall: https://support.goodnotes.com/hc/en-us/articles/11044487961231-I-deleted-Goodnotes-and-reinstalled-it-and-some-or-all-of-my-notebooks-are-lost-or-inaccessible-greyed-out
 
 Rander safeguard added in this increment: an import with a colliding document ID may replace a healthy existing document, but it cannot silently overwrite a damaged record. Read transactions now explicitly settle on abort/error and release their database connections. This is local corruption protection, not a substitute for independent versioned backups or cloud sync.
+
+
+## Curriculum catalogue input safety and scaling — December 26, 2026
+
+### User-facing failure signals considered
+
+Public Goodnotes user discussions and reviews repeatedly mention blank or missing notebooks, disappearing handwriting, sync/export failures, lag in large notebooks, and battery drain. Notability App Store reviews similarly describe handwriting delay that spreads to navigation and editing, crashes, and notes that appear missing during sync or recovery. These are qualitative reports from individual users/reviewers, not representative defect-rate measurements and not evidence that all users experience the same defects.
+
+Relevant examples:
+- Goodnotes user report describing hours of work lost after a backup event: https://www.reddit.com/r/GoodNotes/comments/1x0glwd/
+- Goodnotes user report describing disappearing strokes, sync/export issues and battery impact: https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/
+- Notability App Store review describing handwriting lag, crashes and rendering issues: https://apps.apple.com/au/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
+- Goodnotes export formats and distinction between Goodnotes document, PDF and image: https://support.goodnotes.com/hc/en-us/articles/7353742824975-Export-documents-or-pages
+
+### Engineering response in the curriculum registry
+
+The same reliability principle applies to curriculum ingestion: a malformed or unexpectedly large catalogue must not freeze the study workspace or be accepted as trustworthy content.
+
+- Bound each hierarchy collection to 5,000 entries and stop traversing beyond that limit while returning an explicit validation issue.
+- Bound identifier/title/metadata lengths, subject capability count and source-page references.
+- Require safe positive integers for hierarchy ordering.
+- Keep source rights status and lesson review status as separate gates: a structurally valid record is not automatically approved for publication.
+- Keep the schema subject-neutral; the limits apply equally to languages, sciences, humanities, mathematics, and future subjects.
+
+These checks reduce avoidable resource exhaustion and invalid metadata acceptance. They do not replace server-side validation, authorization, ingestion scanning, rights review, database constraints, or real-device performance testing.
