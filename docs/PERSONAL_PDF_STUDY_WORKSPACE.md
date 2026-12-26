@@ -246,3 +246,6 @@ Portable editable backups now use version 2 and include OCR records inside the S
 The reader now offers a sequential whole-book OCR operation that skips pages already present in the local OCR index. It creates one Tesseract.js worker for the run and reuses it across page images, renders each page at a bounded scale, saves each completed page before moving on, and releases the temporary canvas dimensions after recognition. A progress indicator reports saved/indexed pages, and the learner can stop the operation; pages already committed remain available and a later run resumes by skipping them.
 
 This is an explicit user-triggered operation, not background processing. It may take substantial time and device resources for long books. The current source guard compares document ID, file size and page count; it is not a cryptographic content fingerprint. The OCR index is local to this browser/device and includes only completed pages. A cancelled or failed page is not marked complete unless its record was committed.
+
+
+OCR page records retain both the first recognized text (`originalText`) and the learner-corrected searchable text (`text`). Restoring the raw recognition result therefore remains possible after a correction has been saved and the page is reopened. The UI distinguishes the last saved text from unsaved edits.
