@@ -1012,3 +1012,12 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Polygonal shape conversions now retain their detected normalized SVG vertices, preserving rotation and approximate proportions rather than forcing default axis-aligned templates. Ellipse recognition also handles elongated curves that simplify to five or six dominant vertices.
 
 - Arrow conversion now preserves the detected shaft start, tip, and both head-wing points as editable SVG control points, maintaining the drawn arrowhead shape and orientation rather than substituting a generic arrow template. Regression tests cover arrow geometry and V-mark false positives. Multi-stroke connectors and shape attachment remain future work.
+
+
+## Learner progress history safeguards
+
+- The dashboard learning-progress panel now offers a JSON archive download containing the current attempt log, previous backup, and preserved recovery snapshot.
+- When the current attempt log is malformed, the UI blocks further writes and offers restoration from the last validated backup when available.
+- Recovery preserves the damaged raw snapshot before replacing the active log; restoration is refused if that preservation cannot be verified.
+- The archive is export-only at this stage. Import, account-level storage, cloud backup, and cross-device synchronization remain unimplemented.
+- Added regression coverage for successful backup recovery, archive export, and failure to preserve a damaged log. These tests are authored but have not been executed in this environment.
