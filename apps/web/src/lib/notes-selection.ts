@@ -1,4 +1,4 @@
-import type { InkStroke, NotePage, ShapeElement, TextElement } from "./notes/editor/types";
+import type { InkStroke, NotePage } from "./notes/editor/types";
 
 export type SelectionPoint = { x: number; y: number };
 export type SelectionBounds = { x: number; y: number; width: number; height: number };
