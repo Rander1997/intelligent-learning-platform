@@ -1004,3 +1004,5 @@ Limits: browser digitizer latency, Apple Pencil pressure/tilt and palm rejection
 Limits: main-thread canvas remains; committed smoothing can subtly differ from raw live ink; no pressure/tilt or hardware palm rejection. Eraser preview is a temporary canvas composite and requires real iPad/Pencil latency and long-stroke profiling. See docs/INK_RENDERING_AND_PEN_QUALITY.md.
 
 - Pointer ownership now binds every stroke to its initiating pointer ID; secondary pointers cannot hijack or end the active stroke. Optional touch filtering lets users ignore finger contacts while retaining pen/mouse input. This is not a substitute for OS-level palm rejection.
+
+- The optional ignore-touch-during-drawing preference is saved locally and remains available after reload; storage failure does not disable drawing.
