@@ -512,7 +512,7 @@ export default function PdfReaderPage() {
   function clearSelectedPdfShapeCalibration() {
     updateSelectedPdfShape({ measurementScale: undefined, measurementUnit: undefined });
   }
-\n  function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
+  function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
     if (inkTool === "off") return;
     const rect = event.currentTarget.getBoundingClientRect();
     event.currentTarget.setPointerCapture(event.pointerId);
