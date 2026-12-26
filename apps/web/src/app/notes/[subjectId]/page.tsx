@@ -14,7 +14,7 @@ import { getNotebookTextStylePatch, NOTEBOOK_TEXT_STYLES } from "@/lib/notebook-
 import { clonePage, createEmptyDocument, createId, createPage, loadDocument, MAX_DOCUMENT_ELEMENTS, MAX_DOCUMENT_POINTS, MAX_DOCUMENT_TEXT_LENGTH, MAX_NOTEBOOK_PAGES, MAX_NOTE_TEXT_LENGTH, MAX_PAGE_ELEMENTS, saveDocument } from "@/lib/notes/editor/storage";
 import { createTextElement, toNormalizedPoint } from "@/lib/notes/editor/geometry";
 import { eraseStrokeAtPoint, isPointNearStroke } from "@/lib/notes-eraser";
-import { duplicateNoteElements, getSelectionBounds, lassoSelectElements, normalizeLasso, resizeNoteElements, rotateNoteElements, translateNoteElement } from "@/lib/notes-selection";
+import { duplicateNoteElements, getSelectionBounds, hitTestNoteElements, lassoSelectElements, normalizeLasso, resizeNoteElements, rotateNoteElements, translateNoteElement } from "@/lib/notes-selection";
 import { recognizeInkStroke, restoreShapeSource } from "@/lib/notes/editor/shapes";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import type { InkStroke, NoteDocument, NotePage, PageBackground, ShapeElement, TextElement } from "@/lib/notes/editor/types";
@@ -726,7 +726,7 @@ export default function NotebookEditorPage() {
           ref={pageRef}
           className={styles.paper + " " + styles["paper_" + activePage.background]}
           data-tool={tool}
-          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (tool === "eraser") startEraser(event); else if (tool === "lasso") startLasso(event); else if (event.target === pageRef.current) clearSelection(); }}
+          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (tool === "eraser") startEraser(event); else if (tool === "lasso") startLasso(event); else if (tool === "select" && event.target === pageRef.current && pageRef.current) { const rect = pageRef.current.getBoundingClientRect(); const point = toNormalizedPoint(event.clientX, event.clientY, rect); const hit = hitTestNoteElements(activePage.elements, { x: point.x * 1000, y: point.y * 1000 }, 18 / Math.max(1, rect.width) * 1000); if (hit) { setSelectedId(hit); setSelectedIds([hit]); } else clearSelection(); } else if (event.target === pageRef.current) clearSelection(); }}
           onPointerMove={(event) => { if (tool === "eraser") moveEraser(event); else if (tool === "lasso") moveLasso(event); else incomingSamples(event); }}
           onPointerUp={(event) => { if (tool === "eraser") endEraser(event); else if (tool === "lasso") endLasso(event); else finishInk(event); }}
           onPointerCancel={(event) => { if (tool === "eraser") endEraser(event); else if (tool === "lasso") { lassoRef.current = null; setLassoPoints([]); } else cancelInk(event); }}
