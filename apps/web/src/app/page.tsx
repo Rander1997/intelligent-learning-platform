@@ -744,6 +744,7 @@ export default function HomePage() {
 
   const moveNotebookToFolder = (folderId: string) => {
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, folderId: folderId || null } : item));
+    setActiveFolderId(folderId || "__unfiled__");
   };
 
   const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "دفتر جديد", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "دفتر شخصي", heading: "ملاحظاتي", body: "استخدم هذه الصفحة لتدوين أفكارك وملاحظاتك.", example: "", note: "يمكنك الرسم والكتابة بالقلم على مساحة الصفحة." };
