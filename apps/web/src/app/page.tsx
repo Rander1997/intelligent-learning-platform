@@ -10,7 +10,7 @@ import CurriculumContextEditor from "../components/CurriculumContextEditor";
 import AlgebraProblemBuilder from "../components/AlgebraProblemBuilder";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
-import { DEFAULT_NOTEBOOK_TEXT_STYLE, NOTEBOOK_FONT_SIZES, NOTEBOOK_LINE_HEIGHTS, getNotebookTextStylePatch, normalizeNotebookFontSize, normalizeNotebookLineHeight, type NotebookTextStyleId } from "../lib/notebook-typography";
+import { NOTEBOOK_FONT_SIZES, NOTEBOOK_LINE_HEIGHTS, getNotebookTextStylePatch, normalizeNotebookFontSize, normalizeNotebookLineHeight, type NotebookTextStyleId } from "../lib/notebook-typography";
 import { clearLocalWorkspaceRecovery, getLocalWorkspaceBackup, getLocalWorkspaceRecovery, loadLocalLearnerWorkspace, restoreLocalWorkspaceBackup, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 import type { LocalAnnotation, LocalAnnotationMap, LocalFolder, NotebookProgress, NotebookCurriculumLink } from "../lib/local-learner-store";
 import { listLocalPdfs } from "../lib/local-pdf-store";
@@ -380,7 +380,7 @@ export default function HomePage() {
     if (activeTool === "text") {
       const text = window.prompt("اكتب النص الذي تريد إضافته:");
       if (!text?.trim()) return;
-      const item: LocalAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), fontSize: DEFAULT_NOTEBOOK_TEXT_STYLE.fontSize, color: "#26334d", ...getNotebookTextStylePatch("body") };
+      const item: LocalAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), color: "#26334d", ...getNotebookTextStylePatch("body") };
       setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
       setSelectedAnnotationId(item.id);
       return;
