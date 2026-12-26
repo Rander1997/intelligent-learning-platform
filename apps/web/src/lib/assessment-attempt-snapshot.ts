@@ -194,10 +194,11 @@ export function createAssessmentAttemptSnapshot(input: {
       return;
     }
     seen.add(question.id);
-    if (question.subjectId !== input.context.subjectId ||
+    if (isRecord(input.context) && (
+        question.subjectId !== input.context.subjectId ||
         question.curriculumId !== input.context.curriculumId ||
         question.textbookEditionId !== input.context.textbookEditionId ||
-        question.gradeId !== input.context.gradeId) {
+        question.gradeId !== input.context.gradeId)) {
       issues.push({ code: "question-identity-mismatch", message: "أحد الأسئلة لا ينتمي إلى سياق الاختبار المحدد." });
       return;
     }
