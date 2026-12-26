@@ -8,6 +8,14 @@ test("provides a separate, consistently identified notebook for each subject", (
   assert.equal(ids.length, 6);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(catalog.NOTEBOOK_SUBJECTS.every((subject) => subject.icon && /^#[0-9a-f]{6}$/i.test(subject.color)));
+  assert.deepEqual(catalog.NOTEBOOK_SUBJECTS.map(({ id, color }) => [id, color]), [
+    ["mathematics", "#19C7B5"],
+    ["physics", "#FF6B4A"],
+    ["chemistry", "#C65BFF"],
+    ["biology", "#55C94F"],
+    ["english", "#4D7CFF"],
+    ["arabic", "#F0B429"],
+  ]);
 });
 
 test("restores saved notebook labels while retaining trusted subject identity", () => {
