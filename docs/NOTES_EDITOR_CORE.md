@@ -43,3 +43,11 @@
 The notebook pen now calls the existing offline recognizer when a stroke is committed. The default confidence gate is 0.86; ambiguous strokes remain untouched. The learner can turn automatic conversion off, or select a freehand stroke and request a lower-threshold manual conversion. Recognized lines, arrows, arcs, curves, circles, ellipses and polygon families render as editable SVG vector paths. Shapes can be selected, moved, and adjusted through their detected control points. Every converted shape carries a bounded copy of the exact source ink so “restore original drawing” and undo/redo remain lossless. The stored document schema remains backward-compatible with existing version-1 notebooks.
 
 This is a deterministic heuristic, not a claim of human-level understanding. The confidence score is an internal fit score, not a calibrated probability; the threshold should be measured against a labelled set of real student gestures and tested with Apple Pencil and touch on iPad before being treated as production accuracy.
+
+## Precision eraser
+
+- The eraser is a first-class pointer tool with an adjustable circular diameter, a live cursor preview and pixel-accurate hit testing that stays circular on the portrait A4 page.
+- It clips freehand strokes at exact segment-circle intersections, interpolates pressure at the cut boundary, accounts for the rendered stroke thickness, and preserves untouched fragments as independent editable strokes.
+- Erasing a recognized vector shape uses its retained source stroke, so the erased area is genuine and the untouched remainder returns to editable ink rather than deleting the entire shape.
+- Text objects are removed only when the eraser intersects their measured box. Eraser gestures pass through the visual layers without activating text editing or shape handles.
+- Regression tests cover middle-of-stroke fragmentation, complete removal, untouched paths, single-point marks, stroke-width hit testing, interpolated cut points and fragment IDs.

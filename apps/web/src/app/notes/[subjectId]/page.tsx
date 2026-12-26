@@ -13,12 +13,14 @@ import { useEditHistory } from "@/lib/use-edit-history";
 import { getNotebookTextStylePatch, NOTEBOOK_TEXT_STYLES } from "@/lib/notebook-typography";
 import { clonePage, createEmptyDocument, createId, createPage, loadDocument, MAX_DOCUMENT_ELEMENTS, MAX_DOCUMENT_POINTS, MAX_DOCUMENT_TEXT_LENGTH, MAX_NOTEBOOK_PAGES, MAX_NOTE_TEXT_LENGTH, MAX_PAGE_ELEMENTS, saveDocument } from "@/lib/notes/editor/storage";
 import { createTextElement, toNormalizedPoint } from "@/lib/notes/editor/geometry";
+import { eraseStrokeAtPoint, isPointNearStroke } from "@/lib/notes-eraser";
 import { recognizeInkStroke, restoreShapeSource } from "@/lib/notes/editor/shapes";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import type { InkStroke, NoteDocument, NotePage, PageBackground, ShapeElement, TextElement } from "@/lib/notes/editor/types";
 import styles from "@/components/notes/editor/editor.module.css";
 
-type Tool = "select" | "text" | "pen";
+type Tool = "select" | "text" | "pen" | "eraser";
+type ActiveErase = { pointerId: number; lastX: number; lastY: number };
 type SaveState = "loading" | "saved" | "saving" | "local" | "memory";
 type ActiveStroke = { pointerId: number; stroke: InkStroke };
 const PEN_PREFERENCES_KEY = "rander.notes.editor.pen.v1";
@@ -33,6 +35,8 @@ export default function NotebookEditorPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inkColor, setInkColor] = useState("#17243b");
   const [inkWidth, setInkWidth] = useState(3);
+  const [eraserSize, setEraserSize] = useState(18);
+  const [eraserCursor, setEraserCursor] = useState<{ x: number; y: number } | null>(null);
   const [smoothing, setSmoothing] = useState(0.25);
   const [ignoreFingerTouch, setIgnoreFingerTouch] = useState(false);
   const [smartRecognition, setSmartRecognition] = useState(true);
@@ -42,6 +46,14 @@ export default function NotebookEditorPage() {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestDocument = useRef<NoteDocument | null>(null);
   const strokeRef = useRef<ActiveStroke | null>(null);
+  const eraserRef = useRef<ActiveErase | null>(null);
+  useEffect(() => {
+    if (tool !== "eraser") {
+      eraserRef.current = null;
+      setEraserCursor(null);
+    }
+  }, [tool]);
+
   const frameRef = useRef<number | null>(null);
   latestDocument.current = document;
 
@@ -183,6 +195,70 @@ export default function NotebookEditorPage() {
     const stroke = restoreShapeSource(selectedShape);
     updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedShape.id ? stroke : item) }));
     setSelectedId(stroke.id);
+  };
+
+  const eraseAt = (x: number, y: number) => {
+    const page = pageRef.current;
+    if (!page) return;
+    const rect = page.getBoundingClientRect();
+    const radius = (eraserSize / 2 / Math.max(1, rect.width)) * 1000;
+    const verticalScale = rect.width / Math.max(1, rect.height);
+    updatePage((current) => {
+      const elements: NotePage["elements"] = [];
+      let changed = false;
+      for (const item of current.elements) {
+        if (item.type === "text") {
+          const nearestX = Math.max(item.x * 1000, Math.min(x, (item.x + item.width) * 1000));
+          const nearestY = Math.max(item.y * 1000, Math.min(y, (item.y + item.height) * 1000));
+          if (Math.hypot(x - nearestX, (y - nearestY) * verticalScale) <= radius) { changed = true; continue; }
+          elements.push(item);
+          continue;
+        }
+        const source = item.type === "shape" ? item.sourceStroke : item;
+        const strokeRadius = radius + (source.width / 2 / Math.max(1, rect.width)) * 1000;
+        if (!isPointNearStroke(source, { x, y }, radius, verticalScale, (source.width / 2 / Math.max(1, rect.width)) * 1000)) { elements.push(item); continue; }
+        const fragments = eraseStrokeAtPoint(source, { x, y }, strokeRadius, verticalScale);
+        changed = true;
+        elements.push(...fragments);
+      }
+      return changed ? { ...current, elements } : current;
+    });
+    setSelectedId(null);
+  };
+
+  const startEraser = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (tool !== "eraser" || !pageRef.current) return;
+    event.preventDefault();
+    const point = toNormalizedPoint(event.clientX, event.clientY, pageRef.current.getBoundingClientRect());
+    const active = { pointerId: event.pointerId, lastX: point.x * 1000, lastY: point.y * 1000 };
+    eraserRef.current = active;
+    setEraserCursor({ x: point.x, y: point.y });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    eraseAt(active.lastX, active.lastY);
+  };
+
+  const moveEraser = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const active = eraserRef.current;
+    const page = pageRef.current;
+    if (!active || active.pointerId !== event.pointerId || !page) return;
+    const rect = page.getBoundingClientRect();
+    let events: PointerEvent[] = [];
+    try { events = event.nativeEvent.getCoalescedEvents?.() ?? []; } catch { events = []; }
+    if (!events.length) events = [event.nativeEvent];
+    for (const sample of events) {
+      const point = toNormalizedPoint(sample.clientX, sample.clientY, rect);
+      const x = point.x * 1000;
+      const y = point.y * 1000;
+      if (Math.hypot(x - active.lastX, y - active.lastY) < 2) continue;
+      eraseAt(x, y);
+      active.lastX = x;
+      active.lastY = y;
+    }
+    setEraserCursor({ x: active.lastX / 1000, y: active.lastY / 1000 });
+  };
+
+  const endEraser = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (eraserRef.current?.pointerId === event.pointerId) { eraserRef.current = null; setEraserCursor(null); }
   };
 
   const createTextAt = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -378,7 +454,13 @@ export default function NotebookEditorPage() {
           <ToolButton active={tool === "select"} label="تحديد" onClick={() => setTool("select")}><SelectIcon /></ToolButton>
           <ToolButton active={tool === "text"} label="نص" onClick={() => setTool("text")}><TextIcon /></ToolButton>
           <ToolButton active={tool === "pen"} label="قلم" onClick={() => setTool("pen")}><PenIcon /></ToolButton>
+          <ToolButton active={tool === "eraser"} label="ممحاة ذكية" onClick={() => setTool("eraser")}><EraserIcon /></ToolButton>
         </div>
+        {tool === "eraser" && <div className={styles.eraserSettings}>
+          <label>حجم الممحاة<input aria-label="حجم الممحاة" type="range" min="6" max="40" step="2" value={eraserSize} onChange={(event) => setEraserSize(Number(event.target.value))} /></label>
+          <span>{eraserSize.toLocaleString("ar")} px</span>
+          <span>تمحو أجزاء الرسم بدقة</span>
+        </div>}
         {tool === "pen" && <div className={styles.penSettings}>
           {(["#17243b", "#d32f2f", "#1565c0", "#2e7d32", "#8e24aa"] as const).map((color) => <button key={color} type="button" className={styles.colorDot} style={{ background: color }} aria-label={"لون " + color} aria-pressed={inkColor === color} onClick={() => setInkColor(color)} />)}
           <label className={styles.miniSetting}>السماكة<input aria-label="سماكة القلم" type="range" min="1" max="8" step="0.2" value={inkWidth} onChange={(event) => setInkWidth(Number(event.target.value))} /></label>
@@ -428,15 +510,16 @@ export default function NotebookEditorPage() {
           ref={pageRef}
           className={styles.paper + " " + styles["paper_" + activePage.background]}
           data-tool={tool}
-          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (event.target === pageRef.current) setSelectedId(null); }}
-          onPointerMove={incomingSamples}
-          onPointerUp={finishInk}
-          onPointerCancel={cancelInk}
+          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (tool === "eraser") startEraser(event); else if (event.target === pageRef.current) setSelectedId(null); }}
+          onPointerMove={(event) => { if (tool === "eraser") moveEraser(event); else incomingSamples(event); }}
+          onPointerUp={(event) => { if (tool === "eraser") endEraser(event); else finishInk(event); }}
+          onPointerCancel={(event) => { if (tool === "eraser") endEraser(event); else cancelInk(event); }}
         >
           <svg className={styles.inkLayer} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
             {activePage.elements.filter((item): item is InkStroke => item.type === "ink").map(renderStroke)}
           </svg>
           <canvas ref={liveCanvasRef} className={styles.liveInkCanvas} aria-hidden="true" />
+          {tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
           {activePage.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
             <ShapeObject key={element.id} element={element} selected={selectedId === element.id} pageRef={pageRef} onSelect={() => setSelectedId(element.id)} onChange={updateShape} />
           ))}
@@ -484,3 +567,4 @@ function AddIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d=
 function SelectIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 11-7 1-3 6z" /></svg>; }
 function TextIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h16v2M12 4v16m-4 0h8" /></svg>; }
 function PenIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16zM14.5 6.5l3 3" /></svg>; }
+function EraserIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 14.5 8.8-9a2 2 0 0 1 2.9 0l3.3 3.3a2 2 0 0 1 0 2.9l-8.8 9H8.2l-3.7-3.7a1.8 1.8 0 0 1 0-2.5ZM8.5 10.5l7 7M12.5 20.7h8" /></svg>; }
