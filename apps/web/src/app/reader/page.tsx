@@ -322,7 +322,8 @@ export default function PdfReaderPage() {
       setPageStudyAnalysis(analysis);
       if (activeDocument) {
         const savedAt = new Date().toISOString();
-        await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
+        await savePdfOcrPage({ id: `${documentId}:${page}`, documentId, pageNumber: page, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
+        if (requestId !== ocrRequestRef.current) return;
         setOcrSavedAt(savedAt);
         setOcrIndexCount((await listPdfOcrPages(activeId)).length);
         if (requestId !== ocrRequestRef.current) return;
@@ -338,6 +339,9 @@ export default function PdfReaderPage() {
     }
   }
   async function analyzeCorrectedOcrText() {
+    const requestId = ocrRequestRef.current;
+    const documentId = activeId;
+    const page = pageNumber;
     const corrected = normalizeOcrText(ocrEditedText);
     setOcrEditedText(corrected);
     setPageStudyAnalysis(analyzePdfPageText(pageNumber, corrected));
@@ -347,6 +351,7 @@ export default function PdfReaderPage() {
       const correctedQuality = assessPdfOcr(corrected, pageOcrQuality.confidence === null ? null : pageOcrQuality.confidence * 100);
       const savedAt = new Date().toISOString();
       await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: corrected, confidence: correctedQuality.confidence, band: correctedQuality.band, wordCount: correctedQuality.wordCount, warnings: correctedQuality.warnings, updatedAt: savedAt });
+      if (requestId !== ocrRequestRef.current) return;
       setPageOcrQuality(correctedQuality);
       setOcrSavedAt(savedAt);
       setStatus("تم حفظ النص المصحح محلياً لهذا الكتاب والصفحة. ملف PDF الأصلي لم يتغير.");
