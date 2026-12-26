@@ -78,7 +78,9 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
   return Array.isArray(value) && value.every((item) =>
     item && typeof item.id === "string" && typeof item.title === "string" &&
     typeof item.subject === "string" && typeof item.meta === "string" &&
-    typeof item.date === "string"
+    typeof item.date === "string" &&
+    (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 500)) &&
+    (item.pageTitles === undefined || (!!item.pageTitles && typeof item.pageTitles === "object" && !Array.isArray(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string")))
   );
 }
 
