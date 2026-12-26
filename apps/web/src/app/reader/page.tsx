@@ -436,7 +436,10 @@ export default function PdfReaderPage() {
     const drag = objectDragRef.current; const resize = objectResizeRef.current; if (!drag && !resize) return;
     const page = event.currentTarget.parentElement?.parentElement; if (!page) return; const bounds = page.getBoundingClientRect();
     if (drag && drag.pointerId === event.pointerId) {
-      const dx = ((event.clientX - drag.startX) / bounds.width) * 100; const dy = ((event.clientY - drag.startY) / bounds.height) * 100;
+      let dx = ((event.clientX - drag.startX) / bounds.width) * 100; let dy = ((event.clientY - drag.startY) / bounds.height) * 100;
+      const minX = Math.min(...drag.origins.map((origin) => origin.x)); const maxX = Math.max(...drag.origins.map((origin) => origin.x));
+      const minY = Math.min(...drag.origins.map((origin) => origin.y)); const maxY = Math.max(...drag.origins.map((origin) => origin.y));
+      dx = Math.max(-minX, Math.min(100 - maxX, dx)); dy = Math.max(-minY, Math.min(100 - maxY, dy));
       const origins = new Map(drag.origins.map((origin) => [origin.id, origin]));
       setPageAnnotations((items) => items.map((item) => {
         const origin = origins.get(item.id);
