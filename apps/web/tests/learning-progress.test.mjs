@@ -1,9 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+import { readFile } from "node:fs/promises";
+import { Buffer } from "node:buffer";
+import ts from "typescript";
 
-const attemptsModule = await loadTypeScriptModule(new URL("../src/lib/learning-attempts.ts", import.meta.url));
-const progressModule = await loadTypeScriptModule(new URL("../src/lib/learning-progress.ts", import.meta.url));
+async function moduleUrl(path, replacements = []) {
+  let source = await readFile(new URL(path, import.meta.url), "utf8");
+  for (const [from, to] of replacements) source = source.replaceAll(from, to);
+  const output = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  return "data:text/javascript;base64," + Buffer.from(output).toString("base64");
+}
+
+const attemptsUrl = await moduleUrl("../src/lib/learning-attempts.ts");
+const progressUrl = await moduleUrl("../src/lib/learning-progress.ts", [
+  ['from "./learning-attempts"', `from "${attemptsUrl}"`],
+]);
+const progressModule = await import(progressUrl);
 
 function attempt(id, skillId, submittedAt, overrides = {}) {
   return {
