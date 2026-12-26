@@ -640,3 +640,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The lifecycle service is a domain foundation and is not yet connected to a database, authenticated teacher identity, or a student-facing publish endpoint. Callers must supply the actor and timestamp; production authorization and server-side persistence remain required.
 - This lifecycle applies to all subject IDs and capability profiles; it does not hard-code a subject or curriculum.
 
+## Lesson factory integration with teacher review workflow
+
+- Connected source-grounded factory drafts to the universal lesson model through `convertGeneratedDraftToUniversalLesson`. Source text is carried into typed lesson blocks without inventing explanations or answers; page-level citations retain source title, role-derived source identity, and page number.
+- Added teacher-provided subject identifier, language, and learning objectives before conversion. Objectives are deliberately not fabricated; the approval quality gate blocks approval when none are supplied.
+- Connected the lesson factory UI to the lifecycle service: create draft, submit for review, approve, publish, or return to draft. Each transition requires a named actor and appends an audit event.
+- The UI displays lifecycle state, version, curriculum metadata, and review history, and exports a package containing the source draft, universal lesson, and lifecycle record.
+- Lifecycle records are persisted in browser local storage on the current device only. This is a functional local workflow, not server persistence, authenticated authorization, multi-device sync, or a public student publication endpoint.
+- Existing exercise-alignment decisions remain teacher-controlled and are included in the exported package.
