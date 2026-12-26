@@ -132,7 +132,8 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   const ratio = Math.max(width, height) / Math.max(1, Math.min(width, height));
 
   if (!closed) {
-    const arrow = detectArrow(points, diagonal);
+    // A learner may draw the shaft first or start at the arrowhead; test both stroke directions.
+    const arrow = detectArrow(points, diagonal) ?? detectArrow([...points].reverse(), diagonal);
     if (arrow) {
       const normalize = (point: ShapePoint) => ({
         x: ((point.x - minX) / Math.max(1, width)) * 100,
