@@ -1126,3 +1126,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added tests for autosave, retry idempotency, changed retry conflict, stale tabs, unknown question IDs, finalization, stale submission, expiry, answer-key non-disclosure and post-submit tampering.
 - Research and production requirements: `docs/ASSESSMENT_ATTEMPT_AUTOSAVE_AND_RESUME.md`. This remains a pure domain layer, not a live UI, server endpoint, database transaction, offline queue or cross-device resume implementation. The trusted service must fully validate the snapshot before runtime creation, persist state and receipts atomically using compare-and-swap plus a unique (attemptId, commandId) constraint, and keep scoring keys server-side.
 - Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Assessment-attempt database persistence foundation — December 26, 2026
+
+- Added `apps/web/db/migrations/0001_assessment_attempt_persistence.sql` with PostgreSQL tables for immutable attempt snapshots/current aggregate state, idempotency receipts and append-only audit metadata.
+- Composite ownership keys scope attempts by tenant + learner + attempt. Composite receipt keys enforce one durable command receipt per command ID. Revision/status/snapshot identity checks tie JSON aggregate state to relational columns; indexes support learner attempt history and active deadline scans.
+- Audit events reject UPDATE and DELETE through a database trigger. Event metadata is explicitly designed to avoid storing raw answer text.
+- Added `docs/ASSESSMENT_ATTEMPT_PERSISTENCE_CONTRACT.md` with transaction sequencing for create/save/submit/expire, compare-and-swap or row-lock strategy, exact retry semantics, offline replay ordering, user-visible save states, security, privacy, operations and recovery expectations.
+- Research references include Canvas save/resume guidance, Moodle quiz autosave documentation, user reviews describing navigation/upload/crash/notification friction, and PostgreSQL MVCC. User reports are qualitative signals, not prevalence estimates.
+- Critical boundary: this is a PostgreSQL schema foundation and integration contract only. The repository currently has no identified learner-authentication schema or connected database provider; no RLS policy, DB roles, API endpoints, local IndexedDB outbox, UI autosave indicator or cross-device sync was added. The migration has not been applied to a live database.
+- Migration consistency checks were tightened to bind attempt, blueprint, status and revision identifiers and to require expiry metadata for expired attempts.
+- No tests, SQL migration, typecheck, lint or build were run. No deployment or GitHub Actions workflow was triggered.
