@@ -20,7 +20,7 @@ BEGIN
   END IF;
 
   -- The runtime embeds its own pinned snapshot; protect both copies.
-  IF NEW.runtime -> 'snapshot' IS DISTINCT FROM OLD.runtime -> 'snapshot' THEN
+  IF (NEW.runtime -> 'snapshot') IS DISTINCT FROM (OLD.runtime -> 'snapshot') THEN
     RAISE EXCEPTION 'embedded assessment snapshot is immutable'
       USING ERRCODE = '55000';
   END IF;
