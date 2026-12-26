@@ -53,7 +53,7 @@ test("server conflict blocks later commands and never silently rebases them", as
     send: async (entry) => ({ outcome: "conflict", attemptId: entry.attemptId,
       commandId: entry.commandId, reason: "revision mismatch" }) });
   assert.equal(result.status, "blocked");
-  const state = await outbox.snapshot("attempt-sync");
+  const state = await outbox.snapshot("learner-sync", "attempt-sync");
   assert.deepEqual(state.entries.map((entry) => entry.status), ["conflict", "blocked"]);
   await outbox.close();
 });
@@ -64,13 +64,13 @@ test("malformed server receipt is not treated as a successful save", async () =>
   const result = await syncModule.flushAssessmentAttemptOutbox({ outbox, attemptId: "attempt-sync",
     send: async (entry) => receipt(entry, { acknowledgedRevision: 99 }) });
   assert.equal(result.status, "invalid-receipt");
-  assert.equal((await outbox.snapshot("attempt-sync")).entries.length, 1);
+  assert.equal((await outbox.snapshot("learner-sync", "attempt-sync")).entries.length, 1);
   await outbox.close();
 });
 
 test("empty queues are no-ops and bounded batches leave remaining commands queued", async () => {
   const { outbox, add } = setup();
-  const empty = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", attemptId: "attempt-sync", send: async () => {
+  const empty = await syncModule.flushAssessmentAttemptOutbox({ outbox, accountScope: "learner-sync", accountScope: "learner-sync", attemptId: "attempt-sync", send: async () => {
     throw new Error("must not send");
   } });
   assert.equal(empty.status, "empty");
