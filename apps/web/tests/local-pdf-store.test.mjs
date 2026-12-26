@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const pdfStore = await loadTypeScriptModule(new URL("../src/lib/local-pdf-store.ts", import.meta.url));
+const ocrLayout = await loadTypeScriptModule(new URL("../src/lib/pdf-ocr-layout.ts", import.meta.url));
 
 test("accepts a PDF only when its declared size matches its stored bytes", () => {
   const document = {
@@ -293,4 +294,32 @@ test("continues to import legacy version 1 backups without OCR records", async (
   const restored = await pdfStore.importLocalPdfArchive(JSON.stringify(legacy));
   assert.equal(restored.id, id);
   assert.deepEqual(await pdfStore.listPdfOcrPages(id), []);
+});
+
+
+test("parses bounded OCR word boxes and restores Arabic right-to-left line order", () => {
+  const hocr = \`
+    <span class="ocrx_word" title="bbox 350 100 480 150; x_wconf 96">مرحبا</span>
+    <span class="ocrx_word" title="bbox 200 100 330 150; x_wconf 88">بكم</span>
+    <span class="ocrx_word" title="bbox 100 220 220 260; x_wconf 91">Hello</span>
+    <span class="ocrx_word" title="bbox 240 220 360 260; x_wconf 92">world&amp;!</span>\`;
+  const boxes = ocrLayout.parsePdfOcrHocr(hocr, 1000, 500);
+  assert.deepEqual(boxes.map((word) => word.text), ["مرحبا", "بكم", "Hello", "world&!"]);
+  assert.equal(boxes[0].x, 0.35);
+  assert.equal(boxes[0].direction, "rtl");
+  assert.equal(boxes[2].direction, "ltr");
+  assert.equal(boxes[0].confidence, 0.96);
+  assert.deepEqual(ocrLayout.parsePdfOcrHocr(hocr, 0, 500), []);
+  assert.deepEqual(ocrLayout.parsePdfOcrHocr("x".repeat(8_000_001), 1000, 500), []);
+});
+
+test("ignores malformed OCR boxes and strips nested markup from recognized text", () => {
+  const hocr = \`
+    <span class="ocrx_word" title="bbox 10 10 10 20; x_wconf 99">invalid</span>
+    <span class="ocrx_word" title="bbox 10 10 20 20; x_wconf 99"><img src=x onerror=alert(1)>Safe</span>
+    <span class="ocrx_word" title="bbox -20 10 20 20; x_wconf 40">Clipped</span>\`;
+  const boxes = ocrLayout.parsePdfOcrHocr(hocr, 100, 100);
+  assert.deepEqual(boxes.map((word) => word.text), ["Safe", "Clipped"]);
+  assert.equal(boxes[1].x, 0);
+  assert.equal(boxes[0].text.includes("<img"), false);
 });
