@@ -35,6 +35,9 @@ export type LearningCitation = {
   pageNumber?: number;
   section?: string;
   extractionMethod?: "native" | "ocr" | "manual" | "teacher-authored";
+  bookRole?: "student" | "activity" | "workbook" | "reference";
+  edition?: string;
+  ocrConfidence?: number;
 };
 
 export type LearningBlock =
