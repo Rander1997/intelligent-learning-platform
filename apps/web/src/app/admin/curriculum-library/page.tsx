@@ -6,6 +6,7 @@ import { Icon } from "../../../components/icon";
 import { listLocalPdfs } from "../../../lib/local-pdf-store";
 import {
   countRegistryItems, createRegistryItem, emptyCurriculumRegistry, loadCurriculumRegistry,
+  getCurriculumRegistryRecovery, clearCurriculumRegistryRecovery,
   parseCurriculumRegistryImport, saveCurriculumRegistry,
   type CurriculumRegistry, type RegistrySystem, type RegistryGrade, type RegistrySubject,
   type RegistryBook, type RegistryUnit, type RegistryLesson,
@@ -34,6 +35,7 @@ export default function CurriculumLibraryPage() {
   const [registry,setRegistry]=useState<CurriculumRegistry>(emptyCurriculumRegistry());
   const [pdfs,setPdfs]=useState<LocalPdf[]>([]);
   const [ready,setReady]=useState(false);
+  const [recoveryAvailable,setRecoveryAvailable]=useState(false);
   const [status,setStatus]=useState("جارٍ تحميل الفهرس المحلي…");
   const [systemId,setSystemId]=useState("");
   const [gradeId,setGradeId]=useState("");
@@ -45,11 +47,13 @@ export default function CurriculumLibraryPage() {
 
   useEffect(()=>{
     const loaded=loadCurriculumRegistry();
+    const recovery = getCurriculumRegistryRecovery();
+    setRecoveryAvailable(Boolean(recovery));
     setRegistry(loaded);
     setSystemId(loaded.systems[0]?.id??"");
     void listLocalPdfs().then(items=>setPdfs(items.map(item=>({id:item.id,name:item.name,pageCount:item.pageCount})))).catch(()=>setPdfs([]));
     setReady(true);
-    setStatus(loaded.systems.length?"تم استرجاع فهرس المناهج من هذا المتصفح.":"ابدأ بإضافة أول منهج إلى الفهرس.");
+    setStatus(recovery ? "عُثر على بيانات استرداد محفوظة؛ نزّلها قبل متابعة التعديل." : loaded.systems.length?"تم استرجاع فهرس المناهج من هذا المتصفح.":"ابدأ بإضافة أول منهج إلى الفهرس.");
   },[]);
 
   const system=registry.systems.find(x=>x.id===systemId);
@@ -187,6 +191,24 @@ export default function CurriculumLibraryPage() {
     const blob=new Blob([JSON.stringify(registry,null,2)],{type:"application/json;charset=utf-8"});
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="rander-curriculum-registry.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  function exportRecovery() {
+    const raw = getCurriculumRegistryRecovery();
+    if (!raw) { setRecoveryAvailable(false); setStatus("لا توجد نسخة استرداد متاحة."); return; }
+    const blob = new Blob([raw], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "rander-curriculum-recovery.json";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus("تم تنزيل نسخة الاسترداد. احتفظ بها قبل حذفها أو متابعة التعديل.");
+  }
+  function removeRecoveryCopy() {
+    if (!window.confirm("حذف نسخة الاسترداد المحلية نهائياً؟ تأكد من تنزيلها وفحصها أولاً.")) return;
+    clearCurriculumRegistryRecovery();
+    setRecoveryAvailable(false);
+    setStatus("حُذفت نسخة الاسترداد بعد تأكيدك.");
+  }
   async function importJson(file?:File) {
     if(!file)return;
     try {const next=parseCurriculumRegistryImport(await file.text());if(!window.confirm("استبدال الفهرس المحلي الحالي بالبيانات المستوردة؟ نزّل نسخة احتياطية أولاً إن لزم الأمر."))return;commit(next,"تم استيراد فهرس المناهج.");setSystemId(next.systems[0]?.id??"");setGradeId("");setSubjectId("");setBookId("");setUnitId("");setLessonId("");}
@@ -199,7 +221,7 @@ export default function CurriculumLibraryPage() {
     <header className="registry-header"><Link href="/dashboard" className="registry-brand"><Icon name="brand" size={23}/>راندَر <span>إدارة المحتوى</span></Link><nav><Link href="/curriculum"><Icon name="library" size={15}/> مكتبة الطالب</Link><Link href="/admin/ingest"><Icon name="upload" size={15}/> إدخال كتاب</Link><Link href="/admin/lesson-factory"><Icon name="sparkles" size={15}/> مصنع الدروس</Link></nav></header>
     <section className="registry-hero"><span>بنية المناهج · إدارة المصادر</span><h1>مدير مكتبة المناهج والكتب</h1><p>أنشئ شجرة المناهج والصفوف والمواد والكتب والوحدات والدروس، واربط الكتب بملفات PDF المحلية وحدد صفحات مصادر الدروس.</p></section>
     <section className="registry-stats">{[["المناهج",stats.systems],["الصفوف",stats.grades],["المواد",stats.subjects],["الكتب",stats.books],["الوحدات",stats.units],["الدروس",stats.lessons]].map(([label,value])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</section>
-    <section className="registry-toolbar"><div><strong>الفهرس المحلي</strong><small>الحفظ على هذا المتصفح فقط — صدّر نسخة احتياطية عند الحاجة.</small></div><div><input ref={importRef} type="file" accept="application/json,.json" hidden onChange={e=>void importJson(e.target.files?.[0])}/><button type="button" onClick={()=>importRef.current?.click()}><Icon name="upload" size={15}/> استيراد JSON</button><button type="button" onClick={exportJson} disabled={!registry.systems.length}><Icon name="download" size={15}/> تصدير نسخة</button><button type="button" className="registry-primary" onClick={addSystem}><Icon name="plus" size={15}/> إضافة منهج</button></div></section>
+    <section className="registry-toolbar"><div><strong>الفهرس المحلي</strong><small>الحفظ على هذا المتصفح فقط — صدّر نسخة احتياطية عند الحاجة.</small></div><div><input ref={importRef} type="file" accept="application/json,.json" hidden onChange={e=>void importJson(e.target.files?.[0])}/><button type="button" onClick={()=>importRef.current?.click()}><Icon name="upload" size={15}/> استيراد JSON</button>{recoveryAvailable&&<><button type="button" onClick={exportRecovery}><Icon name="download" size={15}/> تنزيل نسخة الاسترداد</button><button type="button" onClick={removeRecoveryCopy}><Icon name="trash" size={14}/> حذف نسخة الاسترداد</button></>}<button type="button" onClick={exportJson} disabled={!registry.systems.length}><Icon name="download" size={15}/> تصدير نسخة</button><button type="button" className="registry-primary" onClick={addSystem}><Icon name="plus" size={15}/> إضافة منهج</button></div></section>
     <section className="registry-workspace">
       <HierarchyColumn title="المناهج" items={registry.systems.map(x=>({id:x.id,title:x.title}))} selectedId={systemId} onSelect={id=>{setSystemId(id);setGradeId("");setSubjectId("");setBookId("");setUnitId("");setLessonId("");}} onAdd={addSystem} onRename={()=>renameSelected("system")} onDelete={()=>deleteSelected("system")} addLabel="منهج"/>
       <HierarchyColumn title="الصفوف" items={system?.grades.map(x=>({id:x.id,title:x.title}))??[]} selectedId={gradeId} onSelect={id=>{setGradeId(id);setSubjectId("");setBookId("");setUnitId("");setLessonId("");}} onAdd={addGrade} onRename={()=>renameSelected("grade")} onDelete={()=>deleteSelected("grade")} addLabel="صف" disabled={!system}/>
