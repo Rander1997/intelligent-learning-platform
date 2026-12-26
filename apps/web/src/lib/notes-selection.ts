@@ -128,3 +128,63 @@ export function getSelectionBounds(elements: NoteElement[], selectedIds: string[
   const bottom = Math.max(...bounds.map((value) => value.y + value.height));
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
+
+export type SelectionResizeResult = { elements: NoteElement[]; scaleX: number; scaleY: number; bounds: SelectionBounds };
+
+function scaleStroke(stroke: InkStroke, originX: number, originY: number, scaleX: number, scaleY: number): InkStroke {
+  return {
+    ...stroke,
+    width: stroke.width * Math.sqrt(scaleX * scaleY),
+    points: stroke.points.map((point) => ({
+      ...point,
+      x: originX + (point.x - originX) * scaleX,
+      y: originY + (point.y - originY) * scaleY,
+    })),
+  };
+}
+
+/** Scale a selected group from its top-left anchor, preserving relative geometry and page bounds. */
+export function resizeNoteElements(
+  elements: NoteElement[],
+  selectedIds: string[],
+  requestedScaleX: number,
+  requestedScaleY: number,
+): SelectionResizeResult | null {
+  const bounds = getSelectionBounds(elements, selectedIds);
+  if (!bounds || bounds.width <= EPSILON || bounds.height <= EPSILON) return null;
+  const selected = new Set(selectedIds);
+  const right = bounds.x + bounds.width;
+  const bottom = bounds.y + bounds.height;
+  const scaleX = Math.max(0.12, Math.min(4, Number.isFinite(requestedScaleX) ? requestedScaleX : 1, (1000 - bounds.x) / bounds.width));
+  const scaleY = Math.max(0.12, Math.min(4, Number.isFinite(requestedScaleY) ? requestedScaleY : 1, (1000 - bounds.y) / bounds.height));
+  const transformed = elements.map((element) => {
+    if (!selected.has(element.id)) return element;
+    if (element.type === "text") {
+      return {
+        ...element,
+        x: bounds.x / 1000 + (element.x - bounds.x / 1000) * scaleX,
+        y: bounds.y / 1000 + (element.y - bounds.y / 1000) * scaleY,
+        width: element.width * scaleX,
+        height: element.height * scaleY,
+        fontSize: Math.max(8, Math.min(96, element.fontSize * Math.sqrt(scaleX * scaleY))),
+      };
+    }
+    if (element.type === "ink") return scaleStroke(element, bounds.x, bounds.y, scaleX, scaleY);
+    const sourceStroke = scaleStroke(element.sourceStroke, bounds.x, bounds.y, scaleX, scaleY);
+    return {
+      ...element,
+      x: bounds.x / 1000 + (element.x - bounds.x / 1000) * scaleX,
+      y: bounds.y / 1000 + (element.y - bounds.y / 1000) * scaleY,
+      width: element.width * scaleX,
+      height: element.height * scaleY,
+      strokeWidth: element.strokeWidth * Math.sqrt(scaleX * scaleY),
+      sourceStroke,
+    };
+  });
+  return {
+    elements: transformed,
+    scaleX: right === bounds.x ? 1 : scaleX,
+    scaleY: bottom === bounds.y ? 1 : scaleY,
+    bounds: { x: bounds.x, y: bounds.y, width: bounds.width * scaleX, height: bounds.height * scaleY },
+  };
+}
