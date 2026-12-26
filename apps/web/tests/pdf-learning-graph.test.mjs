@@ -97,3 +97,20 @@ test("allows review states without silently promoting proposed AI facts", () => 
   assert.deepEqual(result, []);
   assert.equal(proposed.reviewState, "proposed");
 });
+
+
+test("rejects empty evidence text and duplicate OCR word references", () => {
+  const broken = node("n1", "paragraph", "Text");
+  broken.evidence.evidenceText = "   ";
+  broken.evidence.sourceWordIndexes = [2, 2, 4];
+  const result = graphModule.validatePdfLearningGraph(graph([broken]));
+  assert.ok(result.some((issue) => issue.code === "empty-evidence"));
+  assert.ok(result.some((issue) => issue.code === "duplicate-word-index"));
+});
+
+test("rejects learning nodes with blank labels", () => {
+  const result = graphModule.validatePdfLearningGraph(graph([
+    node("n1", "question", "   "),
+  ]));
+  assert.ok(result.some((issue) => issue.code === "empty-node-text"));
+});
