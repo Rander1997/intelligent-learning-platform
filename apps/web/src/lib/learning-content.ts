@@ -50,7 +50,7 @@ export type LearningBlock =
   | { id: string; type: "map"; title?: string; description?: string; labels?: string[]; assetRef?: string; citations: LearningCitation[] }
   | { id: string; type: "diagram"; title?: string; description?: string; assetRef?: string; labels?: string[]; citations: LearningCitation[] }
   | { id: string; type: "table"; columns: string[]; rows: string[][]; citations: LearningCitation[] }
-  | { id: string; type: "exercise"; prompt: string; responseType?: "text" | "choice" | "numeric" | "drawing" | "oral" | "custom"; choices?: string[]; answerKey?: string; citations: LearningCitation[] }
+  | { id: string; type: "exercise"; prompt: string; responseType?: "text" | "choice" | "numeric" | "drawing" | "oral" | "custom"; choices?: string[]; answerKey?: string; acceptedAnswers?: string[]; numericTolerance?: number; skillIds?: string[]; citations: LearningCitation[] }
   | { id: string; type: "media"; mediaType: "image" | "audio" | "video" | "document"; assetRef: string; caption?: string; citations: LearningCitation[] }
   | { id: string; type: "source-analysis"; sourceText: string; questions: string[]; context?: string; citations: LearningCitation[] }
   | { id: string; type: "custom"; renderer: string; payload: Record<string, unknown>; citations: LearningCitation[] };
