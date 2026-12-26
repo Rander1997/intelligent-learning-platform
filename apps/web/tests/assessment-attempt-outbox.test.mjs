@@ -1,0 +1,120 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { IDBFactory } from "fake-indexeddb";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const outboxModule = await loadTypeScriptModule(
+  new URL("../src/lib/assessment-attempt-outbox.ts", import.meta.url),
+);
+const now = "2026-12-26T12:00:00.000Z";
+function makeQueue() {
+  return new outboxModule.AssessmentAttemptOutbox(new IDBFactory());
+}
+function command(overrides = {}) {
+  return {
+    attemptId: "attempt-a",
+    commandId: "command-a",
+    commandType: "answer",
+    expectedRevision: 0,
+    payload: { questionId: "q-1", value: "choice-b" },
+    createdAt: now,
+    ...overrides,
+  };
+}
+
+test("enqueue is durable, ordered, and exact retries are idempotent", async () => {
+  const queue = makeQueue();
+  const first = await queue.enqueue(command());
+  assert.equal(first.status, "queued");
+  const retry = await queue.enqueue(command({ payload: { value: "choice-b", questionId: "q-1" } }));
+  assert.equal(retry.status, "already-queued");
+  assert.equal(retry.entry.sequence, first.entry.sequence);
+  const second = await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1,
+    payload: { questionId: "q-2", value: "answer" } }));
+  assert.equal(second.status, "queued");
+  const snapshot = await queue.snapshot("attempt-a");
+  assert.deepEqual(snapshot.entries.map((entry) => entry.commandId), ["command-a", "command-b"]);
+  assert.equal(snapshot.pendingCount, 2);
+  await queue.close();
+});
+
+test("reusing a command ID with changed content is an idempotency conflict", async () => {
+  const queue = makeQueue();
+  await queue.enqueue(command());
+  const conflict = await queue.enqueue(command({ payload: { questionId: "q-1", value: "changed" } }));
+  assert.equal(conflict.status, "idempotency-conflict");
+  const snapshot = await queue.snapshot("attempt-a");
+  assert.equal(snapshot.entries.length, 1);
+  assert.equal(snapshot.entries[0].payload.value, "choice-b");
+  await queue.close();
+});
+
+test("only the queue head can be dispatched and acknowledgement advances exactly one revision", async () => {
+  const queue = makeQueue();
+  await queue.enqueue(command());
+  await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1 }));
+  assert.equal((await queue.next("attempt-a")).commandId, "command-a");
+  await assert.rejects(() => queue.acknowledge("attempt-a", "command-a", 2));
+  assert.equal((await queue.snapshot("attempt-a")).entries.length, 2);
+  assert.equal(await queue.acknowledge("attempt-a", "command-a", 1), true);
+  assert.equal((await queue.next("attempt-a")).commandId, "command-b");
+  await queue.close();
+});
+
+test("revision conflict blocks the conflicting command and every later command", async () => {
+  const queue = makeQueue();
+  await queue.enqueue(command());
+  await queue.enqueue(command({ commandId: "command-b", expectedRevision: 1 }));
+  await queue.enqueue(command({ commandId: "command-c", expectedRevision: 2 }));
+  await queue.markConflict("attempt-a", "command-b", "revision conflict");
+  const snapshot = await queue.snapshot("attempt-a");
+  assert.deepEqual(snapshot.entries.map((entry) => entry.status), ["pending", "conflict", "blocked"]);
+  assert.equal(snapshot.blocked, true);
+  assert.equal((await queue.next("attempt-a")).commandId, "command-a");
+  await queue.acknowledge("attempt-a", "command-a", 1);
+  assert.equal(await queue.next("attempt-a"), null);
+  await queue.close();
+});
+
+test("transient failures increment retry metadata without deleting the command", async () => {
+  const queue = makeQueue();
+  await queue.enqueue(command());
+  await queue.markRetry("attempt-a", "command-a", "network unavailable");
+  const snapshot = await queue.snapshot("attempt-a");
+  assert.equal(snapshot.entries[0].retryCount, 1);
+  assert.equal(snapshot.entries[0].lastError, "network unavailable");
+  assert.equal(snapshot.pendingCount, 1);
+  await queue.close();
+});
+
+test("rejects malformed, oversized, unsafe and non-UTC commands", async () => {
+  const queue = makeQueue();
+  await assert.rejects(() => queue.enqueue(command({ expectedRevision: -1 })));
+  await assert.rejects(() => queue.enqueue(command({ createdAt: "yesterday" })));
+  await assert.rejects(() => queue.enqueue(command({ payload: { value: Number.POSITIVE_INFINITY } })));
+  await assert.rejects(() => queue.enqueue(command({ payload: { value: "x".repeat(270_000) } })));
+  await queue.close();
+});
+
+test("different attempts have isolated queues and preserve independent ordering", async () => {
+  const queue = makeQueue();
+  await queue.enqueue(command());
+  await queue.enqueue(command({ attemptId: "attempt-b", commandId: "other" }));
+  assert.equal((await queue.snapshot("attempt-a")).entries.length, 1);
+  assert.equal((await queue.snapshot("attempt-b")).entries.length, 1);
+  await queue.close();
+});
+
+test("storage persistence is reported as advisory and unsupported APIs degrade safely", async () => {
+  const unsupported = await outboxModule.inspectAssessmentOutboxStorage(undefined);
+  assert.deepEqual(unsupported, { persistent: null, usage: null, quota: null });
+  assert.equal(await outboxModule.requestAssessmentOutboxPersistence(undefined), false);
+  const fakeStorage = {
+    persisted: async () => true,
+    estimate: async () => ({ usage: 100, quota: 1000 }),
+    persist: async () => false,
+  };
+  assert.deepEqual(await outboxModule.inspectAssessmentOutboxStorage(fakeStorage),
+    { persistent: true, usage: 100, quota: 1000 });
+  assert.equal(await outboxModule.requestAssessmentOutboxPersistence(fakeStorage), false);
+});
