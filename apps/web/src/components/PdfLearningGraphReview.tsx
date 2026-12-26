@@ -133,7 +133,7 @@ export default function PdfLearningGraphReview({
 
   function generateActivities() {
     if (!graph) return;
-    const result = generatePdfLearningActivities(graph);
+    if (!saved) { setGenerationMessage("احفظ خريطة المعرفة أولاً حتى ترتبط الأنشطة بمصدر محفوظ."); return; }\n    const result = generatePdfLearningActivities(graph);
     setGeneratedActivities(result.activities);
     const skippedCount = result.skipped.lowConfidence + result.skipped.missingAnswer + result.skipped.ambiguousAnswer + result.skipped.duplicates;
     setGenerationMessage(`تم إعداد ${result.activities.length} نشاطاً للمراجعة. تم تجاوز ${skippedCount} حالة وفق قواعد الدقة؛ راجع أسباب التجاوز قبل تعديل المصدر.`);
@@ -330,7 +330,7 @@ export default function PdfLearningGraphReview({
             <button type="button" onClick={addSourceProposal} disabled={!sourceText.trim() || !graph}>إنشاء مقترح فقرة من OCR</button>
             <button type="button" onClick={undo} disabled={!previousGraph || saving}>تراجع</button>
             <button type="button" onClick={() => void save()} disabled={!graph || saved || saving}>{saving ? "جارٍ الحفظ…" : "حفظ المراجعة"}</button>
-            <button type="button" onClick={generateActivities} disabled={!graph || counts.confirmed === 0}>توليد أنشطة من العناصر المعتمدة</button>
+            <button type="button" onClick={generateActivities} disabled={!graph || !saved || counts.confirmed === 0}>توليد أنشطة من العناصر المعتمدة</button>
           </div>
           <section className="pdf-learning-builder" aria-label="معاينة الأنشطة التعليمية">
             <strong>معاينة الأنشطة المولّدة</strong>
