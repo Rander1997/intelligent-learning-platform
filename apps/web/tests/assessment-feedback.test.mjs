@@ -164,3 +164,80 @@ test("choice exercises reject duplicate options and answer keys outside the opti
     assert.ok(lessonValidation.getLessonApprovalBlockers(candidate).some((issue) => issue.code === "unanswered-exercise"));
   }
 });
+
+test("detects the correct-answer trap when the final answer is right but reasoning is flawed", () => {
+  const value = feedback({
+    assessmentMode: "worked-solution",
+    verdict: "correct",
+    criteria: [
+      {
+        criterionId: "final",
+        expectedEvidence: "Obtains the correct final value.",
+        observedEvidence: "The final value matches the expected value.",
+        outcome: "met",
+        evidenceType: "final-answer",
+      },
+      {
+        criterionId: "reasoning-1",
+        expectedEvidence: "Uses a valid operation on both sides.",
+        observedEvidence: "The student applies an invalid operation but arrives at the expected value by cancellation.",
+        outcome: "not-met",
+        evidenceType: "reasoning-step",
+      },
+    ],
+  });
+  const issues = assessment.inspectAssessmentFeedback(value);
+  assert.ok(issues.some((issue) => issue.code === "correct-answer-flawed-reasoning"));
+  assert.ok(issues.some((issue) => issue.code === "verdict-evidence-conflict"));
+  assert.equal(assessment.canAutoFinalizeAssessmentFeedback(value), false);
+  assert.equal(assessment.requiresHumanReview(value), true);
+});
+
+test("worked-solution assessment requires both reasoning and final-answer criteria", () => {
+  const noReasoning = feedback({
+    assessmentMode: "worked-solution",
+    criteria: [{
+      criterionId: "final",
+      expectedEvidence: "Correct final answer.",
+      observedEvidence: "Correct final answer.",
+      outcome: "met",
+      evidenceType: "final-answer",
+    }],
+  });
+  assert.ok(assessment.inspectAssessmentFeedback(noReasoning).some((issue) => issue.code === "missing-reasoning-criteria"));
+  const noFinal = feedback({
+    assessmentMode: "worked-solution",
+    criteria: [{
+      criterionId: "reasoning",
+      expectedEvidence: "Valid reasoning.",
+      observedEvidence: "Valid reasoning.",
+      outcome: "met",
+      evidenceType: "reasoning-step",
+    }],
+  });
+  assert.ok(assessment.inspectAssessmentFeedback(noFinal).some((issue) => issue.code === "missing-final-answer-criteria"));
+});
+
+test("a worked solution with correct answer and valid reasoning may pass", () => {
+  const value = feedback({
+    assessmentMode: "worked-solution",
+    criteria: [
+      {
+        criterionId: "final",
+        expectedEvidence: "Correct final answer.",
+        observedEvidence: "The final answer matches.",
+        outcome: "met",
+        evidenceType: "final-answer",
+      },
+      {
+        criterionId: "reasoning",
+        expectedEvidence: "Valid reasoning.",
+        observedEvidence: "Each transformation is valid.",
+        outcome: "met",
+        evidenceType: "reasoning-step",
+      },
+    ],
+  });
+  assert.deepEqual(assessment.inspectAssessmentFeedback(value), []);
+  assert.equal(assessment.canAutoFinalizeAssessmentFeedback(value), true);
+});
