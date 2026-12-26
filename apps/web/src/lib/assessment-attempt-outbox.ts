@@ -250,10 +250,10 @@ export class AssessmentAttemptOutbox {
     const store = tx.objectStore(STORE);
     const entry = await requestResult(store.index(KEY_INDEX).get([attemptId, commandId])) as StoredEntry | undefined;
     if (!entry) { await done; return false; }
-    if (entry.status !== "pending" || acknowledgedRevision <= entry.expectedRevision) {
+    if (entry.status !== "pending" || acknowledgedRevision !== entry.expectedRevision + 1) {
       tx.abort();
       try { await done; } catch { /* Expected rollback for an invalid acknowledgement. */ }
-      throw new Error("تأكيد الخادم لا يطابق الأمر المعلّق أو لا يثبت تقدّم الإصدار.");
+      throw new Error("تأكيد الخادم لا يطابق الإصدار التالي المتوقع لهذا الأمر.");
     }
     store.delete(entry.sequence);
     await done;
