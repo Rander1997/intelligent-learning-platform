@@ -34,6 +34,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Safety, privacy, and intellectual property](docs/SAFETY_AND_IP.md)
 - [Smart drawing engine](docs/SMART_DRAWING_ENGINE.md)
 - [Competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md)
+- [Competitive UX reliability backlog](docs/COMPETITIVE_UX_RELIABILITY_BACKLOG.md)
 - [AI tutor quality standard](docs/AI_TUTOR_QUALITY_STANDARD.md)
 - [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
