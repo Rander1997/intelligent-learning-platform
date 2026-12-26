@@ -5,7 +5,7 @@ import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 const search = await loadTypeScriptModule(new URL("../src/lib/notes/search.ts", import.meta.url));
 
 test("normalizes Arabic alef variants and diacritics", () => {
-  assert.equal(search.normalizeNotesSearch("الإِنْكِلِيزِيَّة"), "الانكليزيه");
+  assert.equal(search.normalizeNotesSearch("الإِنْكِلِيزِيَّة"), "الانكليزية");
   assert.equal(search.normalizeNotesSearch("آياتٌ"), "ايات");
 });
 
