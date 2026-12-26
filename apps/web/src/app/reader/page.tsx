@@ -1043,6 +1043,7 @@ export default function PdfReaderPage() {
   const selectedPdfAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotation);
   const selectedPdfShape = pageAnnotations.find((item) => item.id === selectedAnnotation && item.type === "shape");
   const selectedOcrWord = selectedOcrWordIndex === null ? null : ocrWordLayout[selectedOcrWordIndex] ?? null;
+  const ocrSearchTokens = searchQuery.toLocaleLowerCase().split(/\\s+/).filter((token) => token.length > 1);
   return (
     <main className="pdf-reader" dir="rtl">
       <header className="pdf-reader-header">
@@ -1133,7 +1134,8 @@ export default function PdfReaderPage() {
             {ocrWordOverlayEnabled && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="مواضع الكلمات المستخرجة" dir="ltr">
               {ocrWordLayout.slice(0, 5000).map((word, index) => {
                 const isSelected = selectedOcrWordIndex === index;
-                const isSearchHit = searchQuery.trim().length > 0 && word.text.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase());
+                const normalizedWord = word.text.toLocaleLowerCase();
+                const isSearchHit = ocrSearchTokens.some((token) => normalizedWord.includes(token));
                 return <button key={index} type="button" className={`pdf-ocr-word-box${isSelected ? " selected" : ""}${isSearchHit ? " search-hit" : ""}`} style={{ left: `${word.x * 100}%`, top: `${word.y * 100}%`, width: `${word.width * 100}%`, height: `${word.height * 100}%` }} title={`${word.text} · ${word.direction.toUpperCase()}${word.confidence === null ? "" : ` · ${Math.round(word.confidence * 100)}٪`}`} aria-label={`تحديد الكلمة: ${word.text}`} onClick={(event) => { event.stopPropagation(); setSelectedOcrWordIndex(index); }}>
                   <span className="pdf-ocr-word-box-label">{word.text}</span>
                 </button>;
