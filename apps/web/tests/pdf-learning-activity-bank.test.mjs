@@ -69,3 +69,14 @@ test("rejects duplicate multiple-choice options and malformed provenance referen
     ...base, evidence: [{ ...base.evidence[0], nodeIds: [""] }],
   }), false);
 });
+
+
+test("rejects malformed nested evidence and review-history entries without throwing", () => {
+  const record = bank.createStoredPdfLearningActivity(activity);
+  assert.equal(bank.isValidStoredPdfLearningActivity({
+    ...record, evidence: [null],
+  }), false);
+  assert.equal(bank.isValidStoredPdfLearningActivity({
+    ...record, reviewHistory: [null],
+  }), false);
+});
