@@ -228,6 +228,7 @@ export default function NotebookEditorPage() {
       return changed ? { ...current, elements } : current;
     });
     setSelectedId(null);
+    setSelectedIds([]);
   };
 
   const startLasso = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -276,6 +277,10 @@ export default function NotebookEditorPage() {
 
   const duplicateSelection = () => {
     if (!activePage || !selectedIds.length || documentElementCount + selectedIds.length > MAX_DOCUMENT_ELEMENTS || activePage.elements.length + selectedIds.length > MAX_PAGE_ELEMENTS) return;
+    const selected = activePage.elements.filter((element) => selectedIds.includes(element.id));
+    const addedText = selected.reduce((total, element) => total + (element.type === "text" ? element.text.length : 0), 0);
+    const addedPoints = selected.reduce((total, element) => total + (element.type === "text" ? 0 : element.type === "ink" ? element.points.length : element.sourceStroke.points.length), 0);
+    if (documentTextLength + addedText > MAX_DOCUMENT_TEXT_LENGTH || documentPointCount + addedPoints > MAX_DOCUMENT_POINTS) return;
     const copies = duplicateNoteElements(activePage.elements, selectedIds, createId);
     if (!copies.length) return;
     updatePage((page) => ({ ...page, elements: [...page.elements, ...copies] }));
@@ -486,7 +491,7 @@ export default function NotebookEditorPage() {
       const pressure = points[0].pressure ?? 0.5;
       return <circle key={stroke.id} cx={points[0].x} cy={points[0].y} r={stroke.width * (0.55 + pressure * 0.9) / 2} fill={stroke.color} onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); setSelectedIds([stroke.id]); }} />;
     }
-    return <g key={stroke.id} fill="none" stroke={stroke.color} strokeLinecap="round" strokeLinejoin="round" onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); }} className={selectedId === stroke.id || selectedIds.includes(stroke.id) ? styles.shapeSelected : undefined}>
+    return <g key={stroke.id} fill="none" stroke={stroke.color} strokeLinecap="round" strokeLinejoin="round" onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); setSelectedIds([stroke.id]); }} className={selectedId === stroke.id || selectedIds.includes(stroke.id) ? styles.shapeSelected : undefined}>
       {points.slice(1).map((point, index) => {
         const previous = points[index];
         const pressure = ((previous.pressure ?? 0.5) + (point.pressure ?? 0.5)) / 2;
