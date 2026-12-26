@@ -1,0 +1,53 @@
+# OCR product research and reliability decisions
+
+Updated: 2026-12-26
+
+## Product patterns reviewed
+
+### Adobe Acrobat
+Adobe's current OCR workflow lets users choose a page range and language, create a searchable text layer, and review/correct recognition results. Its documentation recommends retaining a backup of the original scan and visually reviewing OCR output. Rander adopts the safety principles (keep the original untouched, preserve raw OCR, allow correction, expose confidence) while keeping the learner's PDF private and the OCR index local to the browser.
+- https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html
+
+### Goodnotes
+Goodnotes' own support documentation explains that imported image-only PDFs are not searchable until OCR is available, defective OCR layers can produce garbled search results, and export may strip OCR layers in some PDF encodings. It also recommends waiting for indexing to finish when search is incomplete. These are product-documented limitations, not proof that every user experiences them. Rander's separate OCR sidecar avoids mutating or depending on the original PDF's embedded text layer; page-level records are committed incrementally and survive reopening on the same browser profile.
+- https://support.goodnotes.com/hc/en-us/articles/7353695209743-I-can-t-search-my-notes
+
+### Tesseract.js and Scribe.js
+Tesseract.js v6 disables non-text outputs by default; hOCR must be requested explicitly. It processes images rather than PDFs, so the reader uses PDF.js to render pages first. Its maintainers recommend reusing a worker for multi-image recognition. Scribe.js describes broader PDF and OCR capabilities, with additional download/runtime costs and an AGPL-3.0 license. The current Rander implementation keeps the lighter Tesseract.js path and PDF.js rendering; Scribe.js may be evaluated separately if product needs justify its runtime and licensing implications.
+- https://github.com/naptha/tesseract.js
+- https://github.com/scribeocr/scribe.js/blob/master/docs/scribe_vs_tesseract.md
+
+## Failure modes and product safeguards
+
+| Known failure mode | Product safeguard |
+| --- | --- |
+| Image-only PDFs are not searchable through embedded text extraction | Explicit, resumable OCR indexing; clearly distinguish native text from OCR |
+| Defective OCR can return incorrect or garbled words | Preserve original recognition text, allow corrections, show confidence as a signal rather than truth |
+| Export can strip or alter embedded OCR layers | Keep OCR geometry and corrected text in a separate backup-covered sidecar |
+| Search can appear incomplete while indexing is still running | Incremental per-page commits, progress and cancellation |
+| Multi-column reading order can be reconstructed incorrectly | Treat current RTL/LTR order as a baseline; keep page geometry and disclose limitations |
+| Word-level boxes can be too numerous for a smooth UI | Render at most 5,000 interactive word controls per page and keep overlay opt-in |
+| OCR overlays can interfere with handwriting | Disable overlay hit targets while drawing, annotating or placing geometry |
+| Handwriting recognition is not equivalent to printed-text OCR | Do not claim handwriting recognition; handwriting ink remains a separate layer |
+
+## Implementation status
+
+Implemented:
+- page-level and resumable whole-book Arabic/English OCR;
+- persistent per-page OCR text and word geometry;
+- raw text retention and manual text correction;
+- RTL/LTR baseline ordering;
+- selectable word boxes with copy, direction and confidence;
+- query-token highlighting in the overlay;
+- local backup support and validation of word coordinates.
+
+Not yet implemented:
+- character-level boxes and in-place character correction;
+- robust column/table/footnote segmentation;
+- full phrase highlighting across multiple adjacent words and search-result auto-scroll to the exact word;
+- OCR language selection and scan preprocessing profiles;
+- handwritten text recognition.
+
+## Evidence quality
+
+Vendor documentation is used for documented product behavior and limitations. User complaints should be treated as anecdotal unless supported by representative measurements. No claim is made that the listed limitations occur for every user or that Rander has benchmarked OCR accuracy against these products.
