@@ -20,7 +20,7 @@ export default function AlgebraProblemBuilder() {
   const [parseFeedback, setParseFeedback] = useState("");
   const [suggestedEquation, setSuggestedEquation] = useState("");
   const [computedResult, setComputedResult] = useState<{equation:string;answer:string;label:string;steps:string[]}|null>(null);
-  const set = (index: number, value: string) => setValues((current) => current.map((item, i) => i === index ? value : item));
+  const set = (index: number, value: string) => { setValues((current) => current.map((item, i) => i === index ? value : item)); setComputedResult(null); setSuggestedEquation(""); };
   const analyzeStory = () => {
     const parsed = parseArabicWordProblem(story);
     if (parsed.status === "computed") { setComputedResult({ equation: parsed.equation, answer: parsed.answer, label: parsed.label, steps: parsed.steps }); setSuggestedEquation(parsed.equation); setParseFeedback(parsed.explanation); return; }
@@ -104,7 +104,7 @@ export default function AlgebraProblemBuilder() {
     <button type="button" className="algebra-problem-trigger" onClick={() => setOpen((v) => !v)} aria-expanded={open}>معادلات ومسائل لفظية</button>
     {open && <section className="algebra-problem-panel" aria-label="منشئ المعادلات الجبرية">
       <header><div><strong>منشئ المعادلات الجبرية</strong><p>كوّن معادلة أو نظاماً من معادلتين، وشاهد خطوات الحل.</p></div><button type="button" onClick={() => setOpen(false)} aria-label="إغلاق">×</button></header>
-      <label>نوع التمرين<select value={mode} onChange={(e) => setMode(e.target.value as Mode)}><option value="linear">معادلة خطية بمجهول واحد</option><option value="system">نظام معادلتين بمجهولين</option><option value="word">مسألة لفظية تتحول إلى معادلة</option></select></label>
+      <label>نوع التمرين<select value={mode} onChange={(e) => { setMode(e.target.value as Mode); setComputedResult(null); setSuggestedEquation(""); setParseFeedback(""); }}><option value="linear">معادلة خطية بمجهول واحد</option><option value="system">نظام معادلتين بمجهولين</option><option value="word">مسألة لفظية تتحول إلى معادلة</option></select></label>
       {mode === "linear" && <>
         <div className="algebra-equation-preview">ax + b = cx + d</div>
         <div className="algebra-fields">{field("معامل a", values[0], (v) => set(0,v))}{field("الثابت b", values[1], (v) => set(1,v))}{field("معامل c", values[2], (v) => set(2,v))}{field("الثابت d", values[3], (v) => set(3,v))}</div>
@@ -116,7 +116,7 @@ export default function AlgebraProblemBuilder() {
       {mode === "word" && <>
         <label>نموذج المسألة<select value={wordKind} onChange={(e) => setWordKind(e.target.value as typeof wordKind)}><option value="add">عدد زائد مقدار معلوم</option><option value="subtract">عدد ناقص مقدار معلوم</option><option value="multiply">عدد مضروب في معامل</option><option value="double-add">ضعف عدد زائد مقدار معلوم</option></select></label>
         <div className="algebra-equation-preview">{suggestedEquation || (wordKind === "add" ? "x + n = r" : wordKind === "subtract" ? "x − n = r" : wordKind === "multiply" ? "n × x = r" : "2x + n = r")}</div>
-        <div className="algebra-fields">{field(wordKind === "multiply" ? "المعامل n" : "المقدار n", values[0], (v) => set(0,v))}{field("الناتج r", values[1], (v) => set(1,v))}</div>
+        {!computedResult && <div className="algebra-fields">{field(wordKind === "multiply" ? "المعامل n" : "المقدار n", values[0], (v) => set(0,v))}{field("الناتج r", values[1], (v) => set(1,v))}</div>}
         <label>اكتب نص المسألة<textarea rows={3} value={story} onChange={(e) => { setStory(e.target.value); setParseFeedback(""); setSuggestedEquation(""); setComputedResult(null); }} /></label>
         <button type="button" className="algebra-analyze-button" onClick={analyzeStory}>تحليل النص واقتراح المعادلة</button>
         {parseFeedback && <p className="algebra-parse-feedback" role="status">{parseFeedback}</p>}
