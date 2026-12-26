@@ -32,6 +32,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [MVP roadmap](docs/MVP_ROADMAP.md)
 - [Initial data model](docs/DATA_MODEL.md)
 - [Safety, privacy, and intellectual property](docs/SAFETY_AND_IP.md)
+- [Smart drawing engine](docs/SMART_DRAWING_ENGINE.md)
 
 ## Proposed MVP
 
