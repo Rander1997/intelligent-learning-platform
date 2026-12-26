@@ -57,7 +57,7 @@ This is a deterministic heuristic, not a claim of human-level understanding. The
 The next editor slice adds a reusable, document-model-level selection engine without changing the persisted notebook schema:
 
 - Lasso samples are sanitized, clamped to the normalized page and de-duplicated before hit testing.
-- Polygon hit testing includes boundary contact and selects text boxes, vector shapes and ink strokes by their geometry bounds, including elements that cross the lasso boundary.
+- Polygon hit testing includes boundary contact and selects text boxes and vector shapes against their true rotated quadrilateral footprints (not their wider axis-aligned envelopes); ink strokes use their physical padded bounds. Elements crossing the lasso boundary are included without selecting empty corner regions around rotated objects.
 - Group translation is immutable and page-bounded. Ink pressure samples remain intact, and recognized shapes move together with their retained source stroke.
 - Group duplication creates fresh element IDs and fresh retained-source IDs while preserving formatting, geometry and vector control points.
 - A dedicated budget predicate prevents callers from duplicating a selection beyond the document element limit.
@@ -81,8 +81,16 @@ A duplicated recognized shape receives two independent stable identifiers: one f
 ## Group rotation
 
 - Multi-selection rotation is performed around the aggregate visual center. Text and vector-object centers orbit the shared pivot while their own orientation is updated; freehand ink and retained source strokes rotate sample-by-sample with pressure preserved.
-- Rotated text and vector shapes render from their persisted angle, and selection/lasso bounds use the rotated visual envelope rather than the unrotated rectangle.
+- Rotated text and vector shapes render from their persisted angle, and selection bounds use the rotated visual envelope, while lasso intersection uses the exact rotated quadrilateral rather than that envelope.
 - A touch-sized rotation handle supports pointer capture and live preview from an immutable gesture snapshot. Keyboard users can rotate with left/right arrows; Shift applies a larger angular step.
 - The rotation engine clamps the resulting visual group to the page as one unit, preserving relative placement and preventing off-page content.
 - Existing schema-version-1 documents remain compatible: missing or malformed rotation values normalize to zero degrees.
 - Regression tests cover mixed text/ink/shape rotation, source-stroke integrity, pressure preservation, rotated bounds, invalid input, edge clamping and immutable originals.
+
+
+### Precision lasso geometry
+
+- Rectangular text and vector objects expose a four-corner visual footprint calculated from their persisted rotation angle.
+- Lasso intersection checks containment in both directions and edge crossings, including boundary contact. This prevents a rotated object's empty axis-aligned corner regions from being selected accidentally.
+- Freehand ink retains a padded physical bounding footprint for predictable selection around thin strokes.
+- Regression tests cover both a false-positive region inside a rotated object's broad envelope and a true visible intersection.
