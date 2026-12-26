@@ -115,3 +115,56 @@ test("caps total hierarchy traversal even when every individual collection is wi
   assert.ok(issues.some((item) => item.code === "registry-too-large"));
   assert.equal(registryApi.validateCurriculumRegistry(registry), false);
 });
+
+
+test("rejects oversized curriculum imports before JSON parsing", () => {
+  assert.throws(
+    () => registryApi.parseCurriculumRegistryImport(" ".repeat(2_000_001)),
+    /أكبر من الحد الآمن للاستيراد/,
+  );
+});
+
+test("preserves an oversized local registry in recovery storage without parsing it", () => {
+  const previousWindow = globalThis.window;
+  const values = new Map([
+    ["rander.curriculum-registry.v1", "x".repeat(2_000_001)],
+  ]);
+  globalThis.window = {
+    localStorage: {
+      getItem(key) { return values.get(key) ?? null; },
+      setItem(key, value) { values.set(key, value); },
+      removeItem(key) { values.delete(key); },
+    },
+  };
+  try {
+    const loaded = registryApi.loadCurriculumRegistry();
+    assert.deepEqual(loaded.systems, []);
+    assert.equal(registryApi.getCurriculumRegistryRecovery(), "x".repeat(2_000_001));
+    assert.equal(values.get("rander.curriculum-registry.v1").length, 2_000_001);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test("refuses to save a valid but oversized registry to browser storage", () => {
+  const previousWindow = globalThis.window;
+  let writes = 0;
+  globalThis.window = {
+    localStorage: {
+      setItem() { writes++; },
+    },
+  };
+  const registry = validRegistry();
+  registry.systems = Array.from({ length: 5000 }, (_, index) => ({
+    id: `system-${index}`, title: "S".repeat(300), order: index + 1,
+    countryCode: "IQ", countryName: "C".repeat(160), language: "ar", grades: [],
+  }));
+  try {
+    assert.throws(() => registryApi.saveCurriculumRegistry(registry), /أكبر من الحد الآمن للحفظ المحلي/);
+    assert.equal(writes, 0);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
