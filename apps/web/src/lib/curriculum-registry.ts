@@ -45,7 +45,12 @@ export function emptyCurriculumRegistry(): CurriculumRegistry {
   return { schemaVersion: "rander-curriculum-registry/1", updatedAt: new Date().toISOString(), systems: [] };
 }
 
+const MAX_COLLECTION_ITEMS = 5000;
+const MAX_SOURCE_PAGE = 1_000_000;
 function isText(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
+function isBoundedText(value: unknown, maxLength: number): value is string {
+  return isText(value) && value.length <= maxLength && value === value.trim();
+}
 function isOptionalPage(value: unknown): boolean { return value === undefined || (Number.isInteger(value) && Number(value) >= 1); }
 function isPositiveInteger(value: unknown): boolean { return Number.isInteger(value) && Number(value) > 0; }
 function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === "object" && !Array.isArray(value)); }
@@ -73,7 +78,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
 
   const ids = new Set<string>();
   const registerId = (id: unknown, path: string) => {
-    if (!isText(id)) { issue(issues, "missing-id", path, "المعرّف مطلوب."); return false; }
+    if (!isBoundedText(id, 200)) { issue(issues, "missing-id", path, "المعرّف مطلوب، ويجب ألا يتجاوز 200 حرفاً أو يحتوي مسافات طرفية."); return false; }
     if (ids.has(id)) { issue(issues, "duplicate-id", path, "المعرّف مستخدم مسبقاً في مكان آخر من الفهرس."); return false; }
     ids.add(id);
     return true;
@@ -83,13 +88,16 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
     path: string,
     validate: (entry: Record<string, unknown>, itemPath: string) => void,
   ) => {
+    if (entries.length > MAX_COLLECTION_ITEMS) {
+      issue(issues, "collection-too-large", path, `عدد العناصر يتجاوز الحد الآمن (${MAX_COLLECTION_ITEMS}). قسّم الفهرس إلى مستويات أو ملفات أصغر.`);
+    }
     const orders = new Set<number>();
-    entries.forEach((entry, index) => {
+    entries.slice(0, MAX_COLLECTION_ITEMS).forEach((entry, index) => {
       const itemPath = `${path}[${index}]`;
       if (!isRecord(entry)) { issue(issues, "invalid-record", itemPath, "العنصر يجب أن يكون كائناً."); return; }
       registerId(entry.id, itemPath + ".id");
-      if (!isText(entry.title)) issue(issues, "missing-title", itemPath + ".title", "العنوان مطلوب.");
-      if (!isPositiveInteger(entry.order)) issue(issues, "invalid-order", itemPath + ".order", "الترتيب يجب أن يكون عدداً صحيحاً موجباً.");
+      if (!isBoundedText(entry.title, 300)) issue(issues, "missing-title", itemPath + ".title", "العنوان مطلوب ويجب ألا يتجاوز 300 حرف.");
+      if (!Number.isSafeInteger(entry.order) || !isPositiveInteger(entry.order)) issue(issues, "invalid-order", itemPath + ".order", "الترتيب يجب أن يكون عدداً صحيحاً آمناً وموجباً.");
       else if (orders.has(Number(entry.order))) issue(issues, "duplicate-order", itemPath + ".order", "رقم الترتيب مكرر ضمن المستوى نفسه.");
       else orders.add(Number(entry.order));
       validate(entry, itemPath);
@@ -101,23 +109,24 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
   validateOrdered(systems, "$.systems", (system, systemPath) => {
     if (!/^[A-Z]{2}$/.test(String(system.countryCode ?? ""))) issue(issues, "invalid-country-code", systemPath + ".countryCode", "رمز الدولة يجب أن يتكون من حرفين لاتينيين كبيرين.");
     for (const field of ["countryName", "title", "language"]) {
-      if (!isText(system[field])) issue(issues, "missing-system-metadata", systemPath + "." + field, "هذه البيانات مطلوبة.");
+      if (!isBoundedText(system[field], field === "language" ? 32 : 160)) issue(issues, "missing-system-metadata", systemPath + "." + field, "هذه البيانات مطلوبة ويجب أن تكون ضمن الحد المسموح.");
     }
     if (!Array.isArray(system.grades)) { issue(issues, "invalid-grades", systemPath + ".grades", "قائمة الصفوف يجب أن تكون مصفوفة."); return; }
     validateOrdered(system.grades, systemPath + ".grades", (grade, gradePath) => {
       if (!Array.isArray(grade.subjects)) { issue(issues, "invalid-subjects", gradePath + ".subjects", "قائمة المواد يجب أن تكون مصفوفة."); return; }
       validateOrdered(grade.subjects, gradePath + ".subjects", (subject, subjectPath) => {
-        if (!isText(subject.domain)) issue(issues, "missing-domain", subjectPath + ".domain", "مجال المادة مطلوب وقابل للتوسع.");
-        if (!Array.isArray(subject.capabilities) || !subject.capabilities.every(isText) ||
+        if (!isBoundedText(subject.domain, 100)) issue(issues, "missing-domain", subjectPath + ".domain", "مجال المادة مطلوب وألا يتجاوز 100 حرف.");
+        if (!Array.isArray(subject.capabilities) || subject.capabilities.length > 100 ||
+            !subject.capabilities.every((capability) => isBoundedText(capability, 80)) ||
             new Set(subject.capabilities).size !== subject.capabilities.length) {
           issue(issues, "invalid-capabilities", subjectPath + ".capabilities", "قدرات المادة يجب أن تكون نصوصاً فريدة غير فارغة.");
         }
         if (!Array.isArray(subject.books)) { issue(issues, "invalid-books", subjectPath + ".books", "قائمة الكتب يجب أن تكون مصفوفة."); return; }
-        booksBySubject.push({ subjectPath, books: subject.books.filter(isRecord) });
+        booksBySubject.push({ subjectPath, books: subject.books.slice(0, MAX_COLLECTION_ITEMS).filter(isRecord) });
         validateOrdered(subject.books, subjectPath + ".books", (book, bookPath) => {
           if (!["student", "activity", "workbook", "reference"].includes(String(book.role))) issue(issues, "invalid-book-role", bookPath + ".role", "نوع الكتاب غير معروف.");
-          if (!isText(book.editionLabel)) issue(issues, "missing-edition", bookPath + ".editionLabel", "بيانات الطبعة مطلوبة.");
-          if (!isText(book.language)) issue(issues, "missing-language", bookPath + ".language", "لغة الكتاب مطلوبة.");
+          if (!isBoundedText(book.editionLabel, 100)) issue(issues, "missing-edition", bookPath + ".editionLabel", "بيانات الطبعة مطلوبة ويجب ألا تتجاوز 100 حرف.");
+          if (!isBoundedText(book.language, 32)) issue(issues, "missing-language", bookPath + ".language", "لغة الكتاب مطلوبة ويجب ألا تتجاوز 32 حرفاً.");
           if (!["pending", "approved", "restricted"].includes(String(book.rightsStatus))) {
             issue(issues, "invalid-rights-status", bookPath + ".rightsStatus", "حالة حقوق المصدر غير صالحة.");
           } else if (book.rightsStatus === "pending") {
@@ -125,13 +134,15 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
           } else if (book.rightsStatus === "restricted") {
             issue(issues, "rights-restricted", bookPath + ".rightsStatus", "المصدر مقيّد ولا يجوز نشر محتواه.", "warning");
           }
-          if (book.sourceDocumentId !== undefined && !isText(book.sourceDocumentId)) issue(issues, "invalid-source-document", bookPath + ".sourceDocumentId", "معرّف ملف المصدر غير صالح.");
+          if (book.sourceDocumentId !== undefined && !isBoundedText(book.sourceDocumentId, 200)) issue(issues, "invalid-source-document", bookPath + ".sourceDocumentId", "معرّف ملف المصدر غير صالح أو طويل جداً.");
           if (!Array.isArray(book.units)) { issue(issues, "invalid-units", bookPath + ".units", "قائمة الوحدات يجب أن تكون مصفوفة."); return; }
           validateOrdered(book.units, bookPath + ".units", (unit, unitPath) => {
             if (!Array.isArray(unit.lessons)) { issue(issues, "invalid-lessons", unitPath + ".lessons", "قائمة الدروس يجب أن تكون مصفوفة."); return; }
             validateOrdered(unit.lessons, unitPath + ".lessons", (lesson, lessonPath) => {
               if (!["pending", "reviewed", "approved"].includes(String(lesson.reviewStatus))) issue(issues, "invalid-review-status", lessonPath + ".reviewStatus", "حالة مراجعة الدرس غير صالحة.");
               if (!isOptionalPage(lesson.sourceStartPage) || !isOptionalPage(lesson.sourceEndPage) ||
+                  (lesson.sourceStartPage !== undefined && Number(lesson.sourceStartPage) > MAX_SOURCE_PAGE) ||
+                  (lesson.sourceEndPage !== undefined && Number(lesson.sourceEndPage) > MAX_SOURCE_PAGE) ||
                   (lesson.sourceStartPage !== undefined && lesson.sourceEndPage !== undefined && Number(lesson.sourceEndPage) < Number(lesson.sourceStartPage))) {
                 issue(issues, "invalid-source-range", lessonPath, "نطاق صفحات المصدر غير صالح.");
               }
@@ -150,7 +161,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
     books.forEach((book, index) => {
       if (book.linkedBookId === undefined) return;
       const linkPath = `${subjectPath}.books[${index}].linkedBookId`;
-      if (!isText(book.linkedBookId) || book.linkedBookId === book.id) {
+      if (!isBoundedText(book.linkedBookId, 200) || book.linkedBookId === book.id) {
         issue(issues, "invalid-book-link", linkPath, "رابط الكتاب المقابل غير صالح.");
         return;
       }
