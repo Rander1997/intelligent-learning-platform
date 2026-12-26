@@ -1,5 +1,5 @@
 import type { UniversalLesson } from "./learning-content";
-import { inspectLessonQuality, validateUniversalLesson } from "./lesson-validation";
+import { getLessonApprovalBlockers, validateUniversalLesson } from "./lesson-validation";
 
 export type LessonLifecycleEvent = {
   id: string;
@@ -161,10 +161,7 @@ export function approveLesson(
   if (!validateUniversalLesson(reviewedLesson)) {
     throw new Error("بيانات اعتماد المعلم أو بنية الدرس غير صالحة.");
   }
-  const blocking = inspectLessonQuality(reviewedLesson).filter((issue) =>
-    issue.code === "no-objectives" || issue.code === "no-content" || issue.code === "uncited-content" ||
-    issue.code === "low-source-confidence" || issue.code === "unknown-source-confidence",
-  );
+  const blocking = getLessonApprovalBlockers(reviewedLesson);
   if (blocking.length) {
     throw new Error("تعذر اعتماد الدرس: " + blocking.map((issue) => issue.message).join(" "));
   }
