@@ -113,7 +113,7 @@ test("does not write a partial replacement when the stored page record is damage
 
 test("exports and restores a portable editable backup with PDF bytes, annotations and page revisions", async () => {
   const id = "portable-backup-book";
-  const pageId = id + ":page:1";
+  const pageId = id + ":1";
   const pdfBytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
   await pdfStore.saveLocalPdf({
     id, name: "lesson.pdf", size: pdfBytes.byteLength, pageCount: 1,
