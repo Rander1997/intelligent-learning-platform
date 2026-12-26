@@ -394,3 +394,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Structured word problems support four explicit templates: an unknown plus a known amount, an unknown minus a known amount, a known multiple of an unknown, and twice an unknown plus a known amount. The learner can edit the natural-language statement and see the corresponding equation, transformations, result, and substitution check.
 - The solver validates incomplete input and uses a numerical tolerance for zero determinants. It is a deterministic local solver for the listed equation forms; it does not parse arbitrary natural-language word problems or solve general nonlinear/multi-variable algebra.
 - Entered examples are held in component state only; no server, external AI service, account, or cloud persistence is involved.
+
+## Arabic word-problem text analysis (conservative first pass)
+- The algebra panel now accepts a multi-line Arabic word-problem statement and offers an explicit "analyze and suggest equation" action.
+- Added a local parser that normalizes Arabic-Indic and Persian digits, common hamza/alif variants, diacritics, and a small supported vocabulary of number words.
+- It recognizes a limited set of explicit templates for addition, subtraction, multiplication/multiples, and twice-a-number-plus-a-constant. It proposes the equation and fills the editable numeric fields; the learner must review the suggestion before the solution is used.
+- Ambiguous or unsupported wording is reported instead of silently generating an equation. The parser is rule-based, not a general Arabic language model; it does not claim to understand arbitrary prose, multi-step stories, ratios, ages, rates, or hidden assumptions.
+- All parsing runs locally in the browser. No text is sent to a server or external AI service.
