@@ -89,15 +89,6 @@ export default function HomePage() {
       // Keep the in-memory preference when browser storage is unavailable.
     }
   }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem("rander-ignore-touch-while-drawing", String(ignoreTouchWhileDrawing));
-    } catch {
-      // Drawing remains functional even when preferences cannot be persisted.
-    }
-  }, [ignoreTouchWhileDrawing, hydrated]);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
   const [showCurriculumEditor, setShowCurriculumEditor] = useState(false);
@@ -125,6 +116,15 @@ export default function HomePage() {
   const lastLivePointRef = useRef<Point | null>(null);
   const liveFrameRef = useRef<number | null>(null);
   const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem("rander-ignore-touch-while-drawing", String(ignoreTouchWhileDrawing));
+    } catch {
+      // Drawing remains functional even when preferences cannot be persisted.
+    }
+  }, [ignoreTouchWhileDrawing, hydrated]);
   const [saveStatus, setSaveStatus] = useState("جارٍ تحميل الملاحظات");
   const [recoveryRaw, setRecoveryRaw] = useState<string | null>(null);
   const [backupRaw, setBackupRaw] = useState<string | null>(null);
