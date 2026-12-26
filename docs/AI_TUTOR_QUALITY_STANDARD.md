@@ -1,0 +1,90 @@
+# AI Tutor Quality Standard
+
+**Status:** Product and engineering standard — December 26, 2026  
+**Scope:** All subjects, grades, curricula, lesson generation, student tutoring, assessment, and teacher review.
+
+This document turns external evidence and known product complaints into acceptance criteria. It is not a claim that every capability described here has already been implemented.
+
+## 1. Evidence translated into product decisions
+
+| Evidence | Observed risk | Required product response |
+|---|---|---|
+| A 2026 review analysis of 791 low-rated homework-app reviews found wrong answers in 30%, paywalls/limits in 16%, and photo-scanning mismatch in 12%. The sample covers seven apps and is not representative of all learners. [Source](https://learn.askpoppy.ai/research/homework-app-reviews-2026/) | A confident answer may refer to the wrong question or be incorrect; core study can be interrupted by monetization. | Match the uploaded question to a visible crop and extracted text; ask for confirmation when uncertain; keep core lesson access and review tools predictable. |
+| A 2026 analysis of 58,281 sampled reviews from four homework-help apps found accuracy and price/subscription among the strongest negative factors; step-by-step explanations and learning-oriented feedback were positively associated with reviews. [Source](https://rsisinternational.org/journals/ijriss/view/learning-or-answer-getting-in-ai-homework-help-applications-revealed-through-aspect-based-sentiment-analysis-association-rules-and-k-modes-segmentation-of-user-reviews) | Answer-only behavior undermines learning and trust. | Default to guided reasoning, worked steps, misconception diagnosis, and student attempts before revealing full solutions. |
+| Cambridge's December 2026 report on a small controlled mathematics comparison found 93% mathematical response accuracy but 88% accuracy in judging students' answers and reasoning. [Source](https://www.cambridge.org/news-and-insights/AI-mathematics-tutors-weaker-than-human-counterparts) | Producing a correct solution is not the same as correctly evaluating a student's reasoning. | Evaluate the student's intermediate steps independently; do not infer correctness from a final numeric match alone. Keep teacher review and escalation available. |
+| A 2026 randomized study found that access alone did not guarantee meaningful AI-tutor use; human engagement support increased usage, while reading achievement did not improve in that study. [Source](https://scale.stanford.edu/ai/repository/access-not-enough-human-support-improves-engagement-ai-tutoring) | A technically available tutor can still be ignored or fail to improve outcomes. | Add teacher-led onboarding, short guided first sessions, clear next actions, and outcome measurement; never use time-in-app as a proxy for learning. |
+| User feedback about Khan Academy's redesigned assignment workflow mentions extra clicks, missing filters/sort, hidden due work, and lost teacher workflow affordances. [Source](https://support.khanacademy.org/hc/en-us/community/posts/48147627629965-Teachers-what-do-you-think-of-the-changes-in-Khan-Academy-Reimagined?page=2&sort_by=votes) | Redesign can regress high-frequency teacher tasks even when the UI looks modern. | Preserve keyboard access, filters, sort, due dates, bulk assignment, saved views, and browser navigation; test workflows with teachers before release. |
+| Reviews of Quizlet mention feature paywalls, ads, bugs, and subscription confusion. [Source](https://www.trustpilot.com/review/www.quizlet.com) | Monetization and interruptions can erode trust. | Avoid surprise paywalls; clearly distinguish free and paid features, disclose renewal terms, and keep core learning, progress export, and account controls accessible. |
+
+## 2. Tutor interaction contract
+
+1. **Ask before telling:** begin with a diagnostic question or a small hint when the learner is solving a problem.
+2. **One cognitive step at a time:** short prompts, wait for the student's attempt, then respond to the exact step.
+3. **Explain the why:** every correction identifies the misconception or missing rule and demonstrates a valid next step.
+4. **Do not fabricate:** if the textbook, question crop, or source is ambiguous, state the uncertainty and ask for clarification.
+5. **Cite curriculum content:** source-grounded claims identify book, edition, page, and section when available.
+6. **Separate modes:** distinguish a hint, a worked example, a direct answer, and an assessment response.
+7. **Protect assessment integrity:** do not silently reveal answer keys during a graded attempt; make the learning mode explicit.
+8. **Escalate appropriately:** unresolved ambiguity, high-stakes grading, or repeated failure routes to teacher review.
+
+## 3. Subject-aware verification
+
+A single generic answer checker is not sufficient. Use pluggable verifiers:
+
+- **Mathematics:** symbolic equivalence, units, domain restrictions, operation order, intermediate-step validity, and multiple valid methods.
+- **Physics:** dimensional analysis, sign conventions, assumptions, significant figures, and diagram consistency.
+- **Chemistry:** atom/mass balance, charge, stoichiometry, reaction conditions, and notation.
+- **Biology:** terminology, causal relationships, classification boundaries, and diagram labels.
+- **Languages:** accepted variants, grammar, meaning, pronunciation variants, and context-sensitive answers.
+- **History/geography:** source attribution, date/place consistency, chronology, map scale, and contested interpretations.
+- **Other subjects:** schema-based rubrics with explicit teacher-approved criteria.
+
+A model-generated answer key is not itself a verifier. High-impact scoring should use deterministic checks where possible and teacher-reviewed rubrics where not.
+
+## 4. Source and OCR trust
+
+- Preserve original source files as immutable evidence; corrections are separate, attributable records.
+- Store extraction method, source role, edition, page, text region, and OCR confidence.
+- Never interpret missing confidence as high confidence.
+- Confidence scores are triage signals, not calibrated probabilities of correctness.
+- Do not rely on a page-level OCR score alone for mathematical notation, tables, diagrams, or mixed Arabic/Latin content.
+- Require visual review of low-confidence regions and all answer-critical formulas, numbers, signs, exponents, and units.
+- Keep student annotations and generated explanations separate from official textbook content.
+- Teacher approval and publication must re-run the same quality blockers.
+
+## 5. Experience and reliability acceptance criteria
+
+- Arabic RTL and mixed Arabic/English/math layouts remain readable at phone and tablet widths.
+- Core lessons remain usable on unstable connections; drafts and attempts are saved with visible sync state.
+- No silent data loss: recoverable drafts, explicit conflict handling, export, and restore.
+- Assignment lists support search, filters, sort, due-date visibility, and low-click bulk actions.
+- Accessibility: keyboard operation, screen-reader labels, visible focus, scalable text, and non-color-only status.
+- Errors explain what happened, what was saved, and how to recover.
+- AI uncertainty and source limitations are visible to teachers and students.
+
+## 6. Release gates and evaluation
+
+Before a capability ships, evaluate a versioned benchmark set per grade, subject, curriculum, language, and input modality.
+
+Track at minimum:
+
+- source-to-answer factual accuracy and citation correctness;
+- question/image matching precision and false-match rate;
+- step-level reasoning evaluation accuracy;
+- OCR character/word error rate, with separate scores for digits, operators, superscripts, tables, Arabic, and mixed-script pages;
+- rubric agreement with qualified teachers;
+- hint usefulness and student independent success after help;
+- learning gain on delayed, unseen transfer questions;
+- task completion, abandonment, and teacher workflow time;
+- sync conflict, recovery, crash, and latency rates;
+- subgroup performance across devices, connectivity levels, and language varieties.
+
+Set release thresholds from a teacher-labelled baseline and report confidence intervals. Do not publish a single overall accuracy number that hides weak subjects or modalities. Every release must include regression tests for known failure cases and a rollback path.
+
+## 7. Non-goals and integrity
+
+- No claim of perfect accuracy.
+- No automatic publishing of AI-generated lessons.
+- No replacing teachers or making high-stakes decisions without human accountability.
+- No gamification that rewards time or clicks instead of demonstrated mastery.
+- No requirement that a student write on the PDF itself; the primary experience remains a structured, accessible lesson with separate practice and notes.
