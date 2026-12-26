@@ -270,6 +270,65 @@ export async function setPdfLearningActivityStatus(
   });
 }
 
+/** Edit only the learning text of a proposed activity; provenance and scheduling remain immutable. */
+export async function updatePdfLearningActivityDraft(
+  id: string,
+  draft: { prompt: string; options: string[]; expectedAnswer: string; explanation: string | null },
+): Promise<StoredPdfLearningActivity> {
+  if (!id || id.length > 200 || !draft || typeof draft.prompt !== "string" ||
+      !Array.isArray(draft.options) || typeof draft.expectedAnswer !== "string" ||
+      !(draft.explanation === null || typeof draft.explanation === "string")) {
+    throw new Error("بيانات تعديل النشاط غير صالحة.");
+  }
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(LEARNING_ACTIVITY_STORE, "readwrite");
+    const store = tx.objectStore(LEARNING_ACTIVITY_STORE);
+    const request = store.get(id);
+    let result: StoredPdfLearningActivity | null = null;
+    let abortReason: Error | null = null;
+    request.onsuccess = () => {
+      const current = request.result as StoredPdfLearningActivity | undefined;
+      if (!current || !isValidStoredPdfLearningActivity(current)) {
+        abortReason = new Error("النشاط غير موجود أو بياناته تالفة؛ لم يتم تعديل أي محتوى.");
+        tx.abort();
+        return;
+      }
+      if (current.status !== "proposed") {
+        abortReason = new Error("لا يمكن تعديل نشاط بعد اعتماده أو رفضه؛ أنشئ مقترحاً جديداً من المصدر.");
+        tx.abort();
+        return;
+      }
+      const updated: StoredPdfLearningActivity = {
+        ...current,
+        prompt: draft.prompt.trim(),
+        options: draft.options.map((option) => typeof option === "string" ? option.trim() : option),
+        expectedAnswer: draft.expectedAnswer.trim(),
+        explanation: draft.explanation?.trim() || null,
+        updatedAt: new Date().toISOString(),
+      };
+      if (!isValidStoredPdfLearningActivity(updated)) {
+        abortReason = new Error("التعديل غير صالح: تحقق من نص السؤال والإجابة، ومن فرادة الخيارات وتطابق إجابة واحدة فقط مع مفتاح السؤال.");
+        tx.abort();
+        return;
+      }
+      result = updated;
+      store.put(updated);
+    };
+    request.onerror = () => {
+      abortReason = new Error("تعذرت قراءة النشاط قبل تعديله.");
+      tx.abort();
+    };
+    tx.oncomplete = () => {
+      db.close();
+      if (result) resolve(result);
+      else reject(new Error("لم يُحفظ تعديل النشاط."));
+    };
+    tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر حفظ تعديل النشاط.")); };
+    tx.onabort = () => { db.close(); reject(abortReason ?? storageError(tx.error, "أُلغيت عملية تعديل النشاط.")); };
+  });
+}
+
 /** Record a learner's recall rating and compute the next review date. */
 export async function recordPdfLearningActivityReview(id: string, rating: PdfLearningReviewRating, now = new Date()): Promise<StoredPdfLearningActivity> {
   const db = await openPdfDatabase();
