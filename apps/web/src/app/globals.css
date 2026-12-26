@@ -557,3 +557,8 @@ a{color:inherit}
 .page-thumbnail.selected-for-bulk{border-color:#6079df;background:#edf1ff;box-shadow:inset 0 0 0 1px #cbd5ff}
 .page-thumbnail.selected-for-bulk .page-thumbnail-preview{border-color:#aebcf6;background:#f2f5ff;color:#4e68d0}
 .page-management .page-controls>button:disabled{opacity:.35}
+
+.page-thumbnail-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(100%,980px);padding:0 4px;color:#8490a6;font-size:9px}
+.page-thumbnail-tools button{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #e5eaf2;border-radius:8px;background:#fff;color:#6f7d96;font:inherit;cursor:pointer}
+.page-thumbnail-tools button.active{border-color:#e8d9a4;background:#fff9e8;color:#9b7625}
+.page-thumbnail-strip:empty::after{content:"لا توجد صفحات محفوظة في الإشارات المرجعية";padding:14px;color:#8a96aa;font-size:10px}
