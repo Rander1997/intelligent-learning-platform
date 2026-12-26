@@ -5,14 +5,15 @@ import { NotesHeader } from "@/components/notes/NotesHeader";
 import { NotesToolbar } from "@/components/notes/NotesToolbar";
 import { FontSettings } from "@/components/notes/FontSettings";
 import { useNotesPreferences } from "@/hooks/useNotesPreferences";
-import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
+import { useNotesLibrary } from "@/hooks/useNotesLibrary";
 import styles from "./notes.module.css";
 export default function NotesHomePage(){
  const [query,setQuery]=useState("");const [settingsOpen,setSettingsOpen]=useState(false);
  const {preferences,updatePreference,ready}=useNotesPreferences();
- const subjects=useMemo(()=>{const q=query.trim().toLocaleLowerCase("ar");return q?NOTEBOOK_SUBJECTS.filter(s=>s.name.toLocaleLowerCase("ar").includes(q)):NOTEBOOK_SUBJECTS;},[query]);
+ const {subjects: notebookSubjects}=useNotesLibrary();
+ const subjects=useMemo(()=>{const q=query.trim().toLocaleLowerCase("ar");return q?notebookSubjects.filter(s=>s.name.toLocaleLowerCase("ar").includes(q)):notebookSubjects;},[query,notebookSubjects]);
  return <main className={styles.page} data-ready={ready?"true":"false"}><div className={styles.ambient} aria-hidden="true"/><div className={styles.shell}>
- <NotesHeader/><section className={styles.intro} aria-labelledby="notes-title"><div><p className={styles.eyebrow}>مساحتك الخاصة للتعلّم</p><h1 id="notes-title">دفاتري</h1><p className={styles.subtitle}>كل مادة لها دفترها، وكل أفكارك في مكان واحد.</p></div><div className={styles.summary} aria-label={`${NOTEBOOK_SUBJECTS.length} دفاتر مواد`}><span className={styles.summaryNumber}>{NOTEBOOK_SUBJECTS.length.toLocaleString("ar")}</span><span>دفاتر المواد</span></div></section>
+ <NotesHeader/><section className={styles.intro} aria-labelledby="notes-title"><div><p className={styles.eyebrow}>مساحتك الخاصة للتعلّم</p><h1 id="notes-title">دفاتري</h1><p className={styles.subtitle}>كل مادة لها دفترها، وكل أفكارك في مكان واحد.</p></div><div className={styles.summary} aria-label={`${NOTEBOOK_SUBJECTS.length} دفاتر مواد`}><span className={styles.summaryNumber}>{notebookSubjects.length.toLocaleString("ar")}</span><span>دفاتر المواد</span></div></section>
  <section className={styles.workspace} aria-label="مكتبة الدفاتر"><NotesToolbar query={query} onQueryChange={setQuery} view={preferences.view} onViewChange={v=>updatePreference("view",v)} onSettingsClick={()=>setSettingsOpen(o=>!o)} settingsOpen={settingsOpen}/>
  {settingsOpen&&<FontSettings fontFamily={preferences.fontFamily} fontSize={preferences.fontSize} onFontFamilyChange={v=>updatePreference("fontFamily",v)} onFontSizeChange={v=>updatePreference("fontSize",v)} onClose={()=>setSettingsOpen(false)}/>}
  <div className={styles.sectionHeading}><div><h2>دفاتر المواد الدراسية</h2><p>اختر المادة التي تريد تنظيم ملاحظاتك فيها.</p></div><span className={styles.resultCount}>{subjects.length.toLocaleString("ar")} دفتر</span></div>
