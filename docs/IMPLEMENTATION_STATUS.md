@@ -1001,4 +1001,4 @@ Limits: browser digitizer latency, Apple Pencil pressure/tilt and palm rejection
 - Live layer handles device-pixel-ratio sizing and replays the active stroke after resize.
 - Automated coverage added for coalesced-event fallback, coordinate mapping, invalid samples, incremental segments and tap dots.
 
-Limits: main-thread canvas remains; eraser preview is a cursor ring; committed smoothing can subtly differ from raw live ink; no pressure/tilt or hardware palm rejection. Real iPad/Pencil latency testing and measurements remain outstanding. See docs/INK_RENDERING_AND_PEN_QUALITY.md.
+Limits: main-thread canvas remains; committed smoothing can subtly differ from raw live ink; no pressure/tilt or hardware palm rejection. Eraser preview is a temporary canvas composite and requires real iPad/Pencil latency and long-stroke profiling. See docs/INK_RENDERING_AND_PEN_QUALITY.md.
