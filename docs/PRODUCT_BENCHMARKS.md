@@ -426,7 +426,7 @@ Rander now supports a portable, versioned, editable archive for an individual PD
 ### Remaining engineering requirements
 
 - Replace JSON/base64 with a streaming binary container or ZIP-based format to reduce peak memory on large iPads.
-- Add cryptographic archive integrity verification and explicit manifest checksums before calling this a tamper-evident backup.
+- Add authenticated provenance/signatures and encryption-at-rest for sensitive backup destinations. The current SHA-256 checksum detects accidental corruption or modification but does not prove authorship or provide confidentiality.
 - Add whole-library batch export/import with resumable progress and partial-failure reporting.
 - Add authenticated remote backup and sync only after a real backend, account ownership model, version vectors/revision identity, and conflict UX exist. Do not implement last-write-wins.
 - Test real Safari/iPadOS quota, app suspension, low-storage conditions, import cancellation, and large-document memory pressure. Node/fake-indexeddb tests do not establish those behaviors.
