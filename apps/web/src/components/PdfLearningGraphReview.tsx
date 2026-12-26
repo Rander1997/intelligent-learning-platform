@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { readPdfLearningGraph, savePdfLearningGraph } from "../lib/local-pdf-store";
 import type { PdfOcrWordBox } from "../lib/local-pdf-store";
 import type { PdfLearningGraph, PdfLearningNode } from "../lib/pdf-learning-graph";
@@ -41,6 +41,8 @@ export default function PdfLearningGraphReview({
   const [saved, setSaved] = useState(true);
   const [message, setMessage] = useState("");
   const [expanded, setExpanded] = useState(true);
+  const latestGraphRef = useRef<PdfLearningGraph | null>(null);
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,13 +51,23 @@ export default function PdfLearningGraphReview({
     setPreviousGraph(null);
     setSaved(true);
     setMessage("");
+    latestGraphRef.current = null;
+    dirtyRef.current = false;
     void readPdfLearningGraph(documentId).then((stored) => {
       if (cancelled) return;
-      setGraph(stored ?? emptyGraph(documentId));
+      const initial = stored ?? emptyGraph(documentId);
+      latestGraphRef.current = initial;
+      setGraph(initial);
     }).catch((error) => {
       if (!cancelled) setMessage(error instanceof Error ? error.message : "تعذرت قراءة خريطة المعرفة.");
     }).finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      const pending = latestGraphRef.current;
+      if (dirtyRef.current && pending?.documentId === documentId) {
+        void savePdfLearningGraph(pending);
+      }
+    };
   }, [documentId]);
 
   const pageNodes = useMemo(
@@ -72,6 +84,8 @@ export default function PdfLearningGraphReview({
   function changeGraph(next: PdfLearningGraph) {
     if (!graph) return;
     setPreviousGraph(graph);
+    latestGraphRef.current = next;
+    dirtyRef.current = true;
     setGraph(next);
     setSaved(false);
     setMessage("توجد تغييرات لم تُحفظ بعد.");
@@ -105,6 +119,8 @@ export default function PdfLearningGraphReview({
 
   function undo() {
     if (!graph || !previousGraph) return;
+    latestGraphRef.current = previousGraph;
+    dirtyRef.current = true;
     setGraph(previousGraph);
     setPreviousGraph(null);
     setSaved(false);
@@ -114,9 +130,13 @@ export default function PdfLearningGraphReview({
   async function save() {
     if (!graph || saving || saved) return;
     setSaving(true);
+    const graphBeingSaved = graph;
     try {
-      await savePdfLearningGraph(graph);
-      setSaved(true);
+      await savePdfLearningGraph(graphBeingSaved);
+      if (latestGraphRef.current === graphBeingSaved) {
+        dirtyRef.current = false;
+        setSaved(true);
+      }
       setPreviousGraph(null);
       setMessage("حُفظت خريطة المعرفة محلياً مع ملف PDF الشخصي.");
     } catch (error) {
