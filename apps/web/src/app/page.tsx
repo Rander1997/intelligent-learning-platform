@@ -19,7 +19,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import LinkedPdfPage from "./LinkedPdfPage";
 import { drawSmoothStroke } from "../lib/smooth-stroke";
 import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-processing";
-import { collectPointerPoints, drawLiveStrokeSamples } from "../lib/drawing-input";
+import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples } from "../lib/drawing-input";
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
