@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { TextBox } from "@/components/notes/editor/TextBox";
 import { ShapeObject } from "@/components/notes/editor/ShapeObject";
 import { appendStrokeSamples, prepareStrokePoints, normalizeStrokeSmoothing } from "@/lib/stroke-processing";
@@ -294,6 +294,31 @@ export default function NotebookEditorPage() {
 
   const endGroupResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (groupResizeRef.current?.pointerId === event.pointerId) groupResizeRef.current = null;
+  };
+
+  const resizeGroupByKeyboard = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const factor = event.shiftKey ? 1.1 : 1.025;
+    const scale = event.key === "ArrowRight" || event.key === "ArrowDown" ? factor
+      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? 1 / factor : null;
+    if (scale === null || !activePage || selectedIds.length < 2) return;
+    event.preventDefault();
+    const result = resizeNoteElements(activePage.elements, selectedIds, scale, scale);
+    if (!result) return;
+    const transformed = new Map(result.elements.filter((element) => selectedIds.includes(element.id)).map((element) => [element.id, element] as const));
+    updatePage((current) => ({ ...current, elements: current.elements.map((element) => transformed.get(element.id) ?? element) }));
+  };
+
+  const moveGroupByKeyboard = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? 10 : 2;
+    const delta = event.key === "ArrowLeft" ? { x: -step, y: 0 }
+      : event.key === "ArrowRight" ? { x: step, y: 0 }
+      : event.key === "ArrowUp" ? { x: 0, y: -step }
+      : event.key === "ArrowDown" ? { x: 0, y: step } : null;
+    if (!delta || !activePage || selectedIds.length < 2) return;
+    event.preventDefault();
+    const originals = activePage.elements.filter((element) => selectedIds.includes(element.id));
+    const moved = new Map(originals.map((element) => [element.id, translateNoteElement(element, delta)] as const));
+    updatePage((current) => ({ ...current, elements: current.elements.map((element) => moved.get(element.id) ?? element) }));
   };
 
   const startLasso = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -656,7 +681,7 @@ export default function NotebookEditorPage() {
           </svg>
           <canvas ref={liveCanvasRef} className={styles.liveInkCanvas} aria-hidden="true" />
           {tool === "lasso" && lassoPoints.length > 1 && <svg className={styles.lassoOverlay} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline points={lassoPoints.map((point) => point.x + "," + point.y).join(" ")} /></svg>}
-          {tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} role="group" aria-label="المجموعة المحددة"><button type="button" className={styles.groupResizeHandle} aria-label="تغيير حجم المجموعة مع الحفاظ على تناسبها" onPointerDown={startGroupResize} onPointerMove={moveGroupResize} onPointerUp={endGroupResize} onPointerCancel={endGroupResize} /></div>}
+          {tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} onKeyDown={moveGroupByKeyboard} role="group" tabIndex={0} aria-label="المجموعة المحددة، استخدم الأسهم لتحريكها"><button type="button" className={styles.groupResizeHandle} aria-label="تغيير حجم المجموعة مع الحفاظ على تناسبها، استخدم الأسهم للتكبير والتصغير" onPointerDown={startGroupResize} onPointerMove={moveGroupResize} onPointerUp={endGroupResize} onPointerCancel={endGroupResize} onKeyDown={resizeGroupByKeyboard} /></div>}
           {tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
           {activePage.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
             <ShapeObject key={element.id} element={element} selected={selectedId === element.id} pageRef={pageRef} onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }} onChange={updateShape} />
