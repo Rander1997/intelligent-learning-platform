@@ -343,3 +343,7 @@
 .pdf-ocr-text-actions button:first-child { background:var(--accent-soft,#edf2ff); border-color:var(--accent,#315de8); color:var(--accent,#315de8); }
 .pdf-ocr-text-actions button:disabled { opacity:.45; cursor:not-allowed; }
 @media (max-width:640px) { .pdf-ocr-text-actions button { flex:1 1 100%; } }
+
+.pdf-ocr-saved-state { color:var(--muted,#687386); font-size:.78rem; }
+.pdf-ocr-index-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:8px; color:var(--muted,#687386); font-size:.8rem; }
+.pdf-ocr-index-tools button { border:1px solid var(--border,#dce2ec); border-radius:8px; padding:7px 10px; background:var(--surface,#fff); color:inherit; font:inherit; cursor:pointer; }
