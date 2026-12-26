@@ -593,12 +593,14 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
     document: StoredPdf;
     pages: PdfPageInk[];
     snapshots: PdfPageSnapshot[];
+    ocrPages: PdfOcrPageRecord[];
   }>((resolve, reject) => {
-    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE], "readonly");
+    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE], "readonly");
     const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
     const result: { document?: StoredPdf; pages: PdfPageInk[]; snapshots: PdfPageSnapshot[] } = {
       pages: [],
       snapshots: [],
+      ocrPages: [],
     };
     let failed = false;
     const fail = (message: string) => {
@@ -651,11 +653,25 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
       cursor.continue();
     };
     snapshotsCursor.onerror = () => fail("تعذرت قراءة سجل الإصدارات لإنشاء النسخة الاحتياطية.");
+    const ocrCursor = tx.objectStore(OCR_PAGE_STORE).index("documentId").openCursor(IDBKeyRange.only(documentId));
+    ocrCursor.onsuccess = () => {
+      const cursor = ocrCursor.result;
+      if (!cursor || failed) return;
+      const item = cursor.value as unknown;
+      if (!isValidPdfOcrPageRecord(item) || item.documentId !== documentId ||
+          item.sourceSize !== result.document?.size || item.sourcePageCount !== result.document?.pageCount) {
+        fail("يوجد سجل OCR تالف أو لا يطابق نسخة الكتاب؛ أُوقف التصدير لحماية النسخة الاحتياطية.");
+        return;
+      }
+      result.ocrPages.push(item);
+      cursor.continue();
+    };
+    ocrCursor.onerror = () => fail("تعذرت قراءة فهرس OCR لإنشاء النسخة الاحتياطية.");
     documentRequest.onerror = () => fail("تعذرت قراءة بيانات الكتاب لإنشاء النسخة الاحتياطية.");
     tx.oncomplete = () => {
       db.close();
       if (!failed && result.document && result.pages && result.snapshots) resolve({
-        document: result.document, pages: result.pages, snapshots: result.snapshots,
+        document: result.document, pages: result.pages, snapshots: result.snapshots, ocrPages: result.ocrPages,
       });
     };
     tx.onerror = () => { db.close(); fail("حدث خطأ أثناء تجهيز النسخة الاحتياطية."); };
@@ -671,7 +687,7 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
   const dataBase64 = btoa(binary);
   const archive = {
     format: "rander-editable-pdf-backup",
-    version: 1,
+    version: 2,
     createdAt: new Date().toISOString(),
     document: {
       id: payload.document.id,
@@ -684,6 +700,7 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
     },
     pages: payload.pages,
     snapshots: payload.snapshots,
+    ocrPages: payload.ocrPages,
   };
   const payloadJson = JSON.stringify(archive);
   const json = JSON.stringify({ ...archive, checksum: { algorithm: "SHA-256", value: await sha256Hex(payloadJson) } });
@@ -709,19 +726,21 @@ export async function importLocalPdfArchive(
     format?: unknown; version?: unknown; createdAt?: unknown;
     checksum?: { algorithm?: unknown; value?: unknown };
     document?: Record<string, unknown>;
-    pages?: unknown; snapshots?: unknown;
+    pages?: unknown; snapshots?: unknown; ocrPages?: unknown;
   };
-  if (archive.format !== "rander-editable-pdf-backup" || archive.version !== 1 ||
+  if (archive.format !== "rander-editable-pdf-backup" || ![1, 2].includes(Number(archive.version)) ||
       typeof archive.createdAt !== "string" || !Number.isFinite(Date.parse(archive.createdAt)) ||
       archive.checksum?.algorithm !== "SHA-256" || typeof archive.checksum.value !== "string" ||
       !/^[a-f0-9]{64}$/.test(archive.checksum.value) ||
       !archive.document || typeof archive.document !== "object" ||
-      !Array.isArray(archive.pages) || !Array.isArray(archive.snapshots)) {
+      !Array.isArray(archive.pages) || !Array.isArray(archive.snapshots) ||
+      (archive.version === 2 && !Array.isArray(archive.ocrPages))) {
     throw new Error("صيغة النسخة الاحتياطية أو إصدارها أو بيانات سلامتها غير مدعومة.");
   }
   const payloadJson = JSON.stringify({
     format: archive.format, version: archive.version, createdAt: archive.createdAt,
     document: archive.document, pages: archive.pages, snapshots: archive.snapshots,
+    ...(archive.version === 2 ? { ocrPages: archive.ocrPages } : {}),
   });
   if (await sha256Hex(payloadJson) !== archive.checksum.value) {
     throw new Error("فشل التحقق من سلامة النسخة الاحتياطية (SHA-256). قد يكون الملف ناقصاً أو تم تغييره؛ لم يتم استيراد أي بيانات.");
@@ -766,7 +785,9 @@ export async function importLocalPdfArchive(
   }
   const pages = archive.pages as PdfPageInk[];
   const snapshots = archive.snapshots as PdfPageSnapshot[];
-  if (pages.length > 100000 || snapshots.length > 120000 ||
+  const ocrPages = (archive.ocrPages ?? []) as PdfOcrPageRecord[];
+  if (pages.length > 100000 || snapshots.length > 120000 || ocrPages.length > document.pageCount ||
+      ocrPages.some((record) => !isValidPdfOcrPageRecord(record) || record.documentId !== document.id || record.sourceSize !== document.size || record.sourcePageCount !== document.pageCount) ||
       pages.some((page) => !isValidPdfPageRecord(page) ||
         !isDocumentPageId(page.id, document.id, document.pageCount)) ||
       snapshots.some((snapshot) => !isValidPdfPageSnapshot(snapshot) ||
@@ -775,13 +796,14 @@ export async function importLocalPdfArchive(
     throw new Error("تحتوي النسخة الاحتياطية على صفحات أو إصدارات غير صالحة أو خارج نطاق صفحات هذا الكتاب أو لا تخص هذا الكتاب.");
   }
   if (new Set(pages.map((page) => page.id)).size !== pages.length ||
-      new Set(snapshots.map((snapshot) => snapshot.id)).size !== snapshots.length) {
+      new Set(snapshots.map((snapshot) => snapshot.id)).size !== snapshots.length ||
+      new Set(ocrPages.map((record) => record.id)).size !== ocrPages.length) {
     throw new Error("تحتوي النسخة الاحتياطية على معرّفات مكررة؛ لم يتم استيرادها.");
   }
 
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE], "readwrite");
+    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE], "readwrite");
     const documents = tx.objectStore(STORE_NAME);
     let abortReason: Error | null = null;
     const existingRequest = documents.get(document.id);
@@ -796,6 +818,8 @@ export async function importLocalPdfArchive(
       for (const page of pages) pageStore.add(page);
       const snapshotStore = tx.objectStore(PAGE_SNAPSHOT_STORE);
       for (const snapshot of snapshots) snapshotStore.add(snapshot);
+      const ocrStore = tx.objectStore(OCR_PAGE_STORE);
+      for (const record of ocrPages) ocrStore.add(record);
     };
     existingRequest.onerror = () => {
       abortReason = new Error("تعذرت قراءة المكتبة قبل الاستيراد؛ لم يتم تعديلها.");
