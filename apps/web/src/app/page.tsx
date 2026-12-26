@@ -9,7 +9,7 @@ import GeometryProblemBuilder from "../components/GeometryProblemBuilder";
 import CurriculumContextEditor from "../components/CurriculumContextEditor";
 import AlgebraProblemBuilder from "../components/AlgebraProblemBuilder";
 import type { MouseEvent, PointerEvent } from "react";
-import type { LearnerId } from "../lib/account-data";
+import type { LearnerId } from "../lib/account-data";\nimport { DEFAULT_NOTEBOOK_TEXT_STYLE, NOTEBOOK_FONT_SIZES, NOTEBOOK_LINE_HEIGHTS, getNotebookTextStylePatch, normalizeNotebookFontSize, normalizeNotebookLineHeight, type NotebookTextStyleId } from "../lib/notebook-typography";
 import { clearLocalWorkspaceRecovery, getLocalWorkspaceBackup, getLocalWorkspaceRecovery, loadLocalLearnerWorkspace, restoreLocalWorkspaceBackup, saveLocalLearnerWorkspace } from "../lib/local-learner-store";
 import type { LocalAnnotation, LocalAnnotationMap, LocalFolder, NotebookProgress, NotebookCurriculumLink } from "../lib/local-learner-store";
 import { listLocalPdfs } from "../lib/local-pdf-store";
@@ -379,7 +379,7 @@ export default function HomePage() {
     if (activeTool === "text") {
       const text = window.prompt("اكتب النص الذي تريد إضافته:");
       if (!text?.trim()) return;
-      const item: LocalAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), fontSize: 16, color: "#26334d" };
+      const item: LocalAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), fontSize: DEFAULT_NOTEBOOK_TEXT_STYLE.fontSize, color: "#26334d", ...getNotebookTextStylePatch("body") };
       setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
       setSelectedAnnotationId(item.id);
       return;
@@ -649,6 +649,16 @@ export default function HomePage() {
     const text = window.prompt("عدّل النص:", selectedItem.text);
     if (text === null || !text.trim()) return;
     setAnnotations((items) => ({ ...items, [activeKey]: (items[activeKey] ?? []).map((item) => item.id === selectedItem.id && item.type === "text" ? { ...item, text: text.trim() } : item) }));
+  };
+
+  const updateSelectedTextAnnotation = (patch: Partial<Pick<Extract<LocalAnnotation, { type: "text" }>, "fontSize" | "lineHeight" | "fontWeight" | "stylePreset">>) => {
+    if (!selectedAnnotationId) return;
+    setAnnotations((items) => ({
+      ...items,
+      [activeKey]: (items[activeKey] ?? []).map((item) =>
+        item.id === selectedAnnotationId && item.type === "text" ? { ...item, ...patch } : item
+      ),
+    }));
   };
 
   const duplicateSelectedAnnotation = () => {
@@ -1243,7 +1253,16 @@ export default function HomePage() {
             {selectedAnnotation && (selectedAnnotationIds.length > 0 || selectedAnnotationId) && <div className="annotation-context-toolbar" role="toolbar" aria-label="إجراءات العنصر المحدد" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
               <span className="annotation-context-label">{selectedAnnotationIds.length > 1 ? `${selectedAnnotationIds.length} عناصر محددة` : selectedAnnotation.type === "text" ? "نص محدد" : selectedAnnotation.type === "image" ? "صورة محددة" : "شكل محدد"}</span>
               <button type="button" onClick={() => { if (!multiSelectMode) setSelectedAnnotationIds((ids) => ids.length ? ids : selectedAnnotationId ? [selectedAnnotationId] : []); setMultiSelectMode((value) => !value); }} aria-pressed={multiSelectMode}><Icon name="cursor" size={15} /><span>{multiSelectMode ? "إيقاف التحديد المتعدد" : "تحديد متعدد"}</span></button>
-              {selectedAnnotationIds.length === 1 && selectedAnnotation.type === "text" && <button type="button" onClick={editSelectedAnnotation}><Icon name="type" size={15} /><span>تعديل</span></button>}
+              {selectedAnnotationIds.length === 1 && selectedAnnotation.type === "text" && <>
+                <label className="annotation-type-control"><span>النمط</span><select aria-label="نمط النص" value={selectedAnnotation.stylePreset ?? "custom"} onChange={(event) => {
+                  const value = event.target.value as NotebookTextStyleId | "custom";
+                  if (value !== "custom") updateSelectedTextAnnotation(getNotebookTextStylePatch(value));
+                  else updateSelectedTextAnnotation({ stylePreset: undefined });
+                }}><option value="custom">مخصص</option><option value="title">عنوان رئيسي</option><option value="heading">عنوان فرعي</option><option value="body">نص أساسي</option><option value="caption">تعليق</option></select></label>
+                <label className="annotation-type-control"><span>الحجم</span><select aria-label="حجم الخط" value={String(normalizeNotebookFontSize(selectedAnnotation.fontSize))} onChange={(event) => updateSelectedTextAnnotation({ fontSize: normalizeNotebookFontSize(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_FONT_SIZES.map((size) => <option key={size} value={size}>{size}px</option>)}</select></label>
+                <label className="annotation-type-control"><span>تباعد الأسطر</span><select aria-label="تباعد الأسطر" value={String(normalizeNotebookLineHeight(selectedAnnotation.lineHeight))} onChange={(event) => updateSelectedTextAnnotation({ lineHeight: normalizeNotebookLineHeight(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_LINE_HEIGHTS.map((height) => <option key={height} value={height}>{height.toFixed(2)}×</option>)}</select></label>
+                <button type="button" onClick={editSelectedAnnotation}><Icon name="type" size={15} /><span>تعديل النص</span></button>
+              </>}
               <button type="button" onClick={duplicateSelectedAnnotation}><Icon name="plus" size={15} /><span>نسخ</span></button>
               <button type="button" className="annotation-context-danger" onClick={deleteSelectedAnnotation}><Icon name="trash" size={15} /><span>حذف</span></button>
               <button type="button" className="annotation-context-close" onClick={() => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); }} aria-label="إغلاق أدوات العنصر"><Icon name="x" size={15} /></button>
