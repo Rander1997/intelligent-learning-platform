@@ -84,3 +84,6 @@ Proposed activities can now be edited before approval. The editable fields are t
 The review queue now offers 5, 10, 20 or 40 activities per session, with 20 as the default. The total due count remains visible, and activities beyond the selected limit stay due without being deleted, rescheduled or silently discarded. Future activities no longer show recall-rating controls before their due date. Overdue activities outside the selected session are identified as remaining queue items, so learners can distinguish "not selected today" from "not due yet". This responds to recurring complaints about overwhelming backlogs without hiding the size of the backlog or pretending it has disappeared.
 
 A regression test checks that smaller session sizes select only the earliest due items, larger sizes reveal more of the same queue, and future items remain excluded. The session size is a workload control, not a claim that a particular daily number is pedagogically optimal.
+
+
+The open reader refreshes its review clock every 30 seconds, so a card whose due time arrives while the student keeps the document open becomes eligible without requiring a reload. This affects only queue eligibility; it does not modify stored due dates or progress.
