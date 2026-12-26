@@ -478,7 +478,7 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
     const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
     const pagesRequest = tx.objectStore(INK_STORE).getAll();
     const snapshotsRequest = tx.objectStore(PAGE_SNAPSHOT_STORE).getAll();
-    let result: { document?: StoredPdf; pages?: PdfPageInk[]; snapshots?: PdfPageSnapshot[] } = {};
+    const result: { document?: StoredPdf; pages?: PdfPageInk[]; snapshots?: PdfPageSnapshot[] } = {};
     let failed = false;
     const fail = (message: string) => {
       if (failed) return;
@@ -642,8 +642,14 @@ export async function importLocalPdfArchive(json: string): Promise<LocalPdfDocum
     };
     tx.oncomplete = () => {
       db.close();
-      const { data: _data, ...metadata } = document;
-      resolve(metadata);
+      resolve({
+        id: document.id,
+        name: document.name,
+        size: document.size,
+        pageCount: document.pageCount,
+        updatedAt: document.updatedAt,
+        ...(document.linkedNotebookId ? { linkedNotebookId: document.linkedNotebookId } : {}),
+      });
     };
     tx.onerror = () => { db.close(); reject(storageError(tx.error, "تعذر استيراد النسخة الاحتياطية.")); };
     tx.onabort = () => {
