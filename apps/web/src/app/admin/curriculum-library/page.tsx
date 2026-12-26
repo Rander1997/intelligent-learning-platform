@@ -211,7 +211,7 @@ export default function CurriculumLibraryPage() {
   }
   async function importJson(file?:File) {
     if(!file)return;
-    try {const next=parseCurriculumRegistryImport(await file.text());if(!window.confirm("استبدال الفهرس المحلي الحالي بالبيانات المستوردة؟ نزّل نسخة احتياطية أولاً إن لزم الأمر."))return;commit(next,"تم استيراد فهرس المناهج.");setSystemId(next.systems[0]?.id??"");setGradeId("");setSubjectId("");setBookId("");setUnitId("");setLessonId("");}
+    try {if(file.size>8_000_000)throw new Error("حجم ملف الاستيراد يتجاوز 8 ميغابايت. قسّم الملف قبل تحميله لتجنب استهلاك الذاكرة.");const next=parseCurriculumRegistryImport(await file.text());if(!window.confirm("استبدال الفهرس المحلي الحالي بالبيانات المستوردة؟ نزّل نسخة احتياطية أولاً إن لزم الأمر."))return;commit(next,"تم استيراد فهرس المناهج.");setSystemId(next.systems[0]?.id??"");setGradeId("");setSubjectId("");setBookId("");setUnitId("");setLessonId("");}
     catch(error){setStatus(error instanceof Error?error.message:"تعذر استيراد الملف.");}
     finally{if(importRef.current)importRef.current.value="";}
   }
