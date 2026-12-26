@@ -56,7 +56,7 @@ test("keeps editable page snapshots and restores without discarding the displace
   const history = await pdfStore.listPdfPageSnapshots(pageId);
   assert.equal(history.length, 2);
   assert.deepEqual((await pdfStore.readPdfPageAnnotations(pageId)).map((item) => item.text), ["النسخة الأولى"]);
-  await pdfStore.restorePdfPageSnapshot(history[0].id);
+  await pdfStore.restorePdfPageSnapshot(history[1].id);
   const restored = await pdfStore.listPdfPageSnapshots(pageId);
   assert.equal(restored.length, 3);
   const strokes = await pdfStore.readPdfPageInk(pageId);
