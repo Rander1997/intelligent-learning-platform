@@ -484,9 +484,9 @@ export default function NotebookEditorPage() {
     const points = prepareStrokePoints(stroke.points, smoothing);
     if (points.length === 1) {
       const pressure = points[0].pressure ?? 0.5;
-      return <circle key={stroke.id} cx={points[0].x} cy={points[0].y} r={stroke.width * (0.55 + pressure * 0.9) / 2} fill={stroke.color} onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); }} />;
+      return <circle key={stroke.id} cx={points[0].x} cy={points[0].y} r={stroke.width * (0.55 + pressure * 0.9) / 2} fill={stroke.color} onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); setSelectedIds([stroke.id]); }} />;
     }
-    return <g key={stroke.id} fill="none" stroke={stroke.color} strokeLinecap="round" strokeLinejoin="round" onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); }} className={selectedId === stroke.id ? styles.shapeSelected : undefined}>
+    return <g key={stroke.id} fill="none" stroke={stroke.color} strokeLinecap="round" strokeLinejoin="round" onPointerDown={(event) => { event.stopPropagation(); setSelectedId(stroke.id); }} className={selectedId === stroke.id || selectedIds.includes(stroke.id) ? styles.shapeSelected : undefined}>
       {points.slice(1).map((point, index) => {
         const previous = points[index];
         const pressure = ((previous.pressure ?? 0.5) + (point.pressure ?? 0.5)) / 2;
