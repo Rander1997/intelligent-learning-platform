@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { readPdfLearningGraph, savePdfLearningGraph } from "../lib/local-pdf-store";
+import { readPdfLearningGraph, savePdfLearningGraph, savePdfLearningActivities, listPdfLearningActivities, setPdfLearningActivityStatus, recordPdfLearningActivityReview } from "../lib/local-pdf-store";
 import type { PdfOcrWordBox } from "../lib/local-pdf-store";
 import { validatePdfLearningGraph } from "../lib/pdf-learning-graph";
 import { generatePdfLearningActivities } from "../lib/pdf-learning-activities";
 import type { PdfLearningActivity } from "../lib/pdf-learning-activities";
+import type { StoredPdfLearningActivity, PdfLearningReviewRating } from "../lib/pdf-learning-activity-bank";
 import type { PdfLearningEdge, PdfLearningGraph, PdfLearningNode, PdfLearningNodeKind, PdfLearningRelation } from "../lib/pdf-learning-graph";
 
 type Props = {
@@ -63,6 +64,9 @@ export default function PdfLearningGraphReview({
   const [expanded, setExpanded] = useState(true);
   const [generatedActivities, setGeneratedActivities] = useState<PdfLearningActivity[]>([]);
   const [generationMessage, setGenerationMessage] = useState("");
+  const [activityBank, setActivityBank] = useState<StoredPdfLearningActivity[]>([]);
+  const [activityBankMessage, setActivityBankMessage] = useState("");
+  const [activityBankBusy, setActivityBankBusy] = useState(false);
   const [newNodeKind, setNewNodeKind] = useState<PdfLearningNodeKind>("question");
   const [newNodeText, setNewNodeText] = useState("");
   const [edgeFrom, setEdgeFrom] = useState("");
@@ -78,6 +82,9 @@ export default function PdfLearningGraphReview({
     setPreviousGraph(null);
     setGeneratedActivities([]);
     setGenerationMessage("");
+    setActivityBank([]);
+    setActivityBankMessage("");
+    void listPdfLearningActivities(documentId).then(setActivityBank).catch((error) => setActivityBankMessage(error instanceof Error ? error.message : "تعذرت قراءة بنك الأنشطة."));
     setSaved(true);
     setMessage("");
     latestGraphRef.current = null;
@@ -130,6 +137,49 @@ export default function PdfLearningGraphReview({
     setGeneratedActivities(result.activities);
     const skippedCount = result.skipped.lowConfidence + result.skipped.missingAnswer + result.skipped.ambiguousAnswer + result.skipped.duplicates;
     setGenerationMessage(`تم إعداد ${result.activities.length} نشاطاً للمراجعة. تم تجاوز ${skippedCount} حالة وفق قواعد الدقة؛ راجع أسباب التجاوز قبل تعديل المصدر.`);
+  }
+
+  async function saveGeneratedActivities() {
+    if (!generatedActivities.length || activityBankBusy) return;
+    setActivityBankBusy(true);
+    try {
+      const inserted = await savePdfLearningActivities(generatedActivities);
+      const records = await listPdfLearningActivities(documentId);
+      setActivityBank(records);
+      setActivityBankMessage(`حُفظ ${inserted} نشاط جديد. الأنشطة الموجودة مسبقاً احتفظت بحالة مراجعتها وجدولها.`);
+    } catch (error) {
+      setActivityBankMessage(error instanceof Error ? error.message : "تعذر حفظ الأنشطة.");
+    } finally {
+      setActivityBankBusy(false);
+    }
+  }
+
+  async function decideActivity(activityId: string, status: "approved" | "rejected") {
+    if (activityBankBusy) return;
+    setActivityBankBusy(true);
+    try {
+      await setPdfLearningActivityStatus(activityId, status);
+      setActivityBank(await listPdfLearningActivities(documentId));
+      setActivityBankMessage(status === "approved" ? "اعتمدت النشاط وأصبح مؤهلاً للمراجعة المتباعدة." : "رُفض النشاط ولن يدخل جدول المراجعة.");
+    } catch (error) {
+      setActivityBankMessage(error instanceof Error ? error.message : "تعذر حفظ قرار المراجعة.");
+    } finally {
+      setActivityBankBusy(false);
+    }
+  }
+
+  async function reviewActivity(activityId: string, rating: PdfLearningReviewRating) {
+    if (activityBankBusy) return;
+    setActivityBankBusy(true);
+    try {
+      await recordPdfLearningActivityReview(activityId, rating);
+      setActivityBank(await listPdfLearningActivities(documentId));
+      setActivityBankMessage("حُفظ تقييم الاستذكار وحُسب موعد المراجعة التالي.");
+    } catch (error) {
+      setActivityBankMessage(error instanceof Error ? error.message : "تعذر تسجيل المراجعة.");
+    } finally {
+      setActivityBankBusy(false);
+    }
   }
 
   function changeGraph(next: PdfLearningGraph) {
@@ -284,8 +334,9 @@ export default function PdfLearningGraphReview({
           </div>
           <section className="pdf-learning-builder" aria-label="معاينة الأنشطة التعليمية">
             <strong>معاينة الأنشطة المولّدة</strong>
-            <small>هذه معاينة مؤقتة من خريطة الملف الشخصي الحالية؛ لا تُحفظ ولا تُنشر ولا تدخل بنك الاختبارات تلقائياً.</small>
+            <small>تُنشأ الأنشطة كمقترحات فقط. لا تُنشر ولا تدخل جدول المراجعة قبل اعتمادك لها.</small>
             {generationMessage && <p role="status">{generationMessage}</p>}
+            {generatedActivities.length > 0 && <button type="button" onClick={() => void saveGeneratedActivities()} disabled={activityBankBusy}>حفظ المقترحات في بنك هذا الملف</button>}
             {generatedActivities.length > 0 && <ol className="pdf-learning-node-list">
               {generatedActivities.map((activity) => <li key={activity.id}>
                 <div className="pdf-learning-node-meta">
@@ -303,6 +354,40 @@ export default function PdfLearningGraphReview({
               </li>)}
             </ol>}
             {generationMessage && generatedActivities.length === 0 && <p className="pdf-learning-empty">لم ينتج نشاط صالح من العناصر المعتمدة حالياً. تحقق من علاقات السؤال والإجابة والخيارات أو من روابط المصطلح والتعريف.</p>}
+          </section>
+          <section className="pdf-learning-builder" aria-label="بنك أنشطة الملف الشخصي">
+            <strong>بنك أنشطة هذا الملف</strong>
+            <small>الأنشطة خاصة بهذا الملف وحده. الاعتماد قرار يدوي، والجدولة لا تعمل إلا بعد الاعتماد.</small>
+            {activityBankMessage && <p role="status">{activityBankMessage}</p>}
+            <p>الإجمالي: {activityBank.length} · المقترحة: {activityBank.filter((item) => item.status === "proposed").length} · المعتمدة: {activityBank.filter((item) => item.status === "approved").length} · المرفوضة: {activityBank.filter((item) => item.status === "rejected").length}</p>
+            {activityBank.length === 0 ? <p className="pdf-learning-empty">لا توجد أنشطة محفوظة لهذا الملف بعد.</p> :
+              <ol className="pdf-learning-node-list">
+                {activityBank.map((activity) => <li key={activity.id}>
+                  <div className="pdf-learning-node-meta">
+                    <span>{activity.kind === "multiple-choice" ? "اختيار من متعدد" : activity.kind === "short-answer" ? "إجابة قصيرة" : "بطاقة تعليمية"}</span>
+                    <span className={"pdf-learning-state " + activity.status}>{activity.status === "approved" ? "معتمد" : activity.status === "rejected" ? "مرفوض" : "بانتظار المراجعة"}</span>
+                  </div>
+                  <strong dir="auto">{activity.prompt}</strong>
+                  {activity.options.length > 0 && <ol>{activity.options.map((option, index) => <li key={index} dir="auto">{option}</li>)}</ol>}
+                  <details className="pdf-learning-evidence">
+                    <summary>الإجابة ودليل المصدر · الصفحة {activity.evidence[0]?.pageNumber}</summary>
+                    <p dir="auto"><strong>الإجابة:</strong> {activity.expectedAnswer}</p>
+                    {activity.explanation && <p dir="auto"><strong>الشرح:</strong> {activity.explanation}</p>}
+                    {activity.evidence.map((item, index) => <blockquote key={index} dir="auto">الصفحة {item.pageNumber}: {item.evidenceText}</blockquote>)}
+                  </details>
+                  {activity.status === "proposed" && <div className="pdf-learning-builder-row">
+                    <button type="button" disabled={activityBankBusy} onClick={() => void decideActivity(activity.id, "approved")}>اعتماد وإدخال للمراجعة</button>
+                    <button type="button" disabled={activityBankBusy} onClick={() => void decideActivity(activity.id, "rejected")}>رفض</button>
+                  </div>}
+                  {activity.status === "approved" && <div className="pdf-learning-builder-row">
+                    <span>موعد المراجعة: {new Date(activity.dueAt).toLocaleString()}</span>
+                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "again")}>لم أتذكر</button>
+                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "hard")}>صعب</button>
+                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "good")}>جيد</button>
+                    <button type="button" disabled={activityBankBusy} onClick={() => void reviewActivity(activity.id, "easy")}>سهل</button>
+                  </div>}
+                </li>)}
+              </ol>}
           </section>
           <section className="pdf-learning-builder" aria-label="إضافة عنصر تعليمي">
             <strong>إضافة عنصر تعليمي</strong>
