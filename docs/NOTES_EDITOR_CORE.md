@@ -68,7 +68,7 @@ The notebook page now exposes a dedicated freehand lasso tool. The gesture captu
 
 - Resize gestures use a snapshot of the selected elements, so repeated pointer events do not compound rounding drift.
 - The geometry engine applies a shared scale to preserve relative positions and proportions; text font size and stroke thickness scale with the group.
-- The selection is clamped at the page's right and bottom edges, with bounded minimum/maximum scale.
+- The selection is clamped at the page's right and bottom edges with one shared scale factor, so edge constraints never distort the group's aspect ratio.
 - Pressure samples and source-stroke identity are retained during transformation.
 - Keyboard users can move the selected group with arrow keys and resize it from the focused handle; Shift applies larger movement/scale increments.
 - Regression coverage includes mixed text/ink/shape groups, immutable originals, edge clamping, and invalid scale inputs.
