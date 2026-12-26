@@ -70,7 +70,7 @@ export default function CurriculumLibraryPage() {
     const countryCode=(window.prompt("رمز الدولة (مثال IQ):","IQ")??"").trim().toUpperCase();
     const title=window.prompt("اسم المنهج:",`المنهج ${countryName.trim()}`);
     if(!title?.trim())return;
-    const item:RegistrySystem=createRegistryItem({countryCode:countryCode||"XX",countryName:countryName.trim(),title:title.trim(),language:"العربية",grades:[]});
+    const item:RegistrySystem=createRegistryItem({order:registry.systems.length+1,countryCode:countryCode||"XX",countryName:countryName.trim(),title:title.trim(),language:"العربية",grades:[]});
     const next={...registry,systems:[...registry.systems,item]};
     commit(next,"أُضيف المنهج الجديد.");setSystemId(item.id);setGradeId("");setSubjectId("");setBookId("");setUnitId("");setLessonId("");
   }
@@ -78,7 +78,7 @@ export default function CurriculumLibraryPage() {
     if(!system)return;
     const title=window.prompt("اسم المرحلة أو الصف:");
     if(!title?.trim())return;
-    const item:RegistryGrade=createRegistryItem({title:title.trim(),subjects:[]});
+    const item:RegistryGrade=createRegistryItem({order:system.grades.length+1,title:title.trim(),subjects:[]});
     const next={...registry,systems:registry.systems.map(x=>x.id===system.id?{...x,grades:[...x.grades,item]}:x)};
     commit(next,"أُضيف الصف.");setGradeId(item.id);setSubjectId("");setBookId("");setUnitId("");setLessonId("");
   }
@@ -87,7 +87,7 @@ export default function CurriculumLibraryPage() {
     const title=window.prompt("اسم المادة:");
     if(!title?.trim())return;
     const domain=window.prompt("مجال المادة أو محرك التعلم (اختياري):","general")??"general";
-    const item:RegistrySubject=createRegistryItem({title:title.trim(),domain:domain.trim()||"general",capabilities:[],books:[]});
+    const item:RegistrySubject=createRegistryItem({order:grade.subjects.length+1,title:title.trim(),domain:domain.trim()||"general",capabilities:[],books:[]});
     const next={...registry,systems:registry.systems.map(s=>s.id!==system.id?s:{...s,grades:s.grades.map(g=>g.id!==grade.id?g:{...g,subjects:[...g.subjects,item]})})};
     commit(next,"أُضيفت المادة.");setSubjectId(item.id);setBookId("");setUnitId("");setLessonId("");
   }
@@ -97,7 +97,7 @@ export default function CurriculumLibraryPage() {
     if(!title?.trim())return;
     const role=(window.prompt("نوع الكتاب: student / activity / workbook / reference","student")??"student").trim();
     if(!["student","activity","workbook","reference"].includes(role)){setStatus("نوع الكتاب غير معروف؛ استخدم student أو activity أو workbook أو reference.");return;}
-    const item:RegistryBook=createRegistryItem({title:title.trim(),role:role as RegistryBook["role"],editionLabel:"غير محددة",language:"العربية",rightsStatus:"pending",units:[]});
+    const item:RegistryBook=createRegistryItem({order:subject.books.length+1,title:title.trim(),role:role as RegistryBook["role"],editionLabel:"غير محددة",language:"العربية",rightsStatus:"pending",units:[]});
     const next={...registry,systems:registry.systems.map(s=>s.id!==system.id?s:{...s,grades:s.grades.map(g=>g.id!==grade.id?g:{...g,subjects:g.subjects.map(sub=>sub.id!==subject.id?sub:{...sub,books:[...sub.books,item]})})})};
     commit(next,"أُضيف الكتاب.");setBookId(item.id);setUnitId("");setLessonId("");
   }
