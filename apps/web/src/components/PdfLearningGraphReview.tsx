@@ -85,7 +85,7 @@ export default function PdfLearningGraphReview({
     setGenerationMessage("");
     setActivityBank([]);
     setActivityBankMessage("");
-    void listPdfLearningActivities(documentId).then(setActivityBank).catch((error) => setActivityBankMessage(error instanceof Error ? error.message : "تعذرت قراءة بنك الأنشطة."));
+    void listPdfLearningActivities(documentId).then((items) => { if (!cancelled) setActivityBank(items); }).catch((error) => { if (!cancelled) setActivityBankMessage(error instanceof Error ? error.message : "تعذرت قراءة بنك الأنشطة."); });
     setSaved(true);
     setMessage("");
     latestGraphRef.current = null;
