@@ -137,3 +137,48 @@ test("deleting one document's ink does not delete another document with a shared
   assert.deepEqual(await pdfStore.readPdfPageInk(first), []);
   assert.deepEqual(await pdfStore.readPdfPageInk(second), strokes);
 });
+
+
+test("deletes a PDF and its page ink atomically without touching similarly prefixed documents", async () => {
+  const document = {
+    id: "book", name: "book.pdf", size: 2, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: new Uint8Array([7, 8]).buffer,
+  };
+  const strokes = [{ points: [{ x: 0.4, y: 0.4 }], color: "#000000", width: 2 }];
+  await pdfStore.saveLocalPdf(document);
+  await pdfStore.savePdfPageInk("book:page:1", strokes);
+  await pdfStore.savePdfPageInk("book-archive:page:1", strokes);
+
+  await pdfStore.deleteLocalPdf("book");
+  assert.equal(await pdfStore.readLocalPdf("book"), null);
+  assert.deepEqual(await pdfStore.readPdfPageInk("book:page:1"), []);
+  assert.deepEqual(await pdfStore.readPdfPageInk("book-archive:page:1"), strokes);
+});
+
+test("does not mutate a damaged PDF record when updating its notebook link or listing the library", async () => {
+  const valid = {
+    id: "damaged-book", name: "book.pdf", size: 2, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: new Uint8Array([1, 2]).buffer,
+  };
+  await pdfStore.saveLocalPdf(valid);
+  const damaged = { ...valid, size: 9, untouchedMarker: "preserve-me" };
+  const db = await openDatabase();
+  try {
+    const transaction = db.transaction("documents", "readwrite");
+    transaction.objectStore("documents").put(damaged);
+    await transactionDone(transaction);
+  } finally {
+    db.close();
+  }
+
+  await assert.rejects(pdfStore.updateLocalPdfNotebookLink("damaged-book", "notebook-1"), /تالف/);
+  await assert.rejects(pdfStore.listLocalPdfs(), /تالف/);
+  const after = await new Promise(async (resolve, reject) => {
+    const readDb = await openDatabase();
+    const request = readDb.transaction("documents", "readonly").objectStore("documents").get("damaged-book");
+    request.onsuccess = () => { resolve(request.result); readDb.close(); };
+    request.onerror = () => { reject(request.error); readDb.close(); };
+  });
+  assert.equal(after.size, 9);
+  assert.equal(after.untouchedMarker, "preserve-me");
+});
