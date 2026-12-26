@@ -66,7 +66,7 @@ The following are concrete, publicly documented user reports and institutional c
 - Autosave must be debounced but crash-resilient; use a recoverable journal or atomic snapshot strategy.
 - Quota errors, private browsing restrictions, and storage failures must produce actionable messages and preserve in-memory work.
 - Export a portable format containing document metadata, editable objects, source strokes, and schema version.
-- PDF export is a derived copy; never overwrite the original textbook.
+- Export student notebooks and notes as separate files; never turn official textbook pages into an annotation canvas or modify the source textbook.
 - Import must validate file type, size, schema version, and resource limits before replacing the current document.
 - Large documents need virtualization or page-level loading and must not instantiate every page's heavy content at once.
 
@@ -99,7 +99,7 @@ The following are concrete, publicly documented user reports and institutional c
 
 ### P2 — Collaboration and portability
 - [ ] Portable versioned document format and round-trip tests.
-- [ ] Export/import tests preserving exact geometry and page coordinates.
+- [ ] Notebook export/import tests preserving exact geometry and notebook-page coordinates.
 - [ ] Collaboration operation log, acknowledgements, reconnect and conflict recovery—only when collaboration is implemented.
 - [ ] Cross-device sync with explicit conflict handling—only after authenticated account storage exists.
 
@@ -118,7 +118,7 @@ The following are concrete, publicly documented user reports and institutional c
 | Draw with finger/stylus/mouse | Equivalent document-space geometry within defined tolerance |
 | Reload after autosave | Last acknowledged local snapshot restores |
 | Storage quota failure | Work remains in memory and user sees a clear recovery path |
-| Export then import | Object count, styles, geometry, coordinates, and page mapping round-trip |
+| Export then import notebook | Object count, styles, geometry, coordinates, and notebook-page mapping round-trip |
 
 ## Measurement plan
 
