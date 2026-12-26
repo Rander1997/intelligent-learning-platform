@@ -1082,3 +1082,14 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Expanded research with 1EdTech QTI accessibility requirements and Canvas migration/import reports: bank links and question groups can be lost, duplicate imports can create copies, and edits may not survive exports. See `docs/QUESTION_BANK_RESEARCH_AND_DESIGN.md`.
 - Limitations: no exam persistence/delivery, question reservation, server authorization, QTI package implementation or accessibility authoring/review UI yet. Point-biserial requires meaningful total scores and sufficient sample size. Official-bank permissions remain a trusted server responsibility.
 - Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Assessment result release policy — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-result-release.ts`: independent visibility rules for score, question text, student response, correctness, correct answer and feedback.
+- Each channel supports never, immediate, after-final-attempt or scheduled release with an optional exclusive hide time.
+- The projection validates canonical UTC timestamps and attempt context, rejects malformed payloads, and omits hidden properties entirely rather than returning hidden answer data as null fields.
+- Added regression tests for immediate/never release, final-attempt gating, schedule boundaries, invalid policies, attempt mismatch and answer-field non-disclosure.
+- Research documents Canvas result-visibility controls and institutional reports of feedback-release behavior that can diverge from grade posting settings. Sources and limitations are in `docs/ASSESSMENT_RESULT_RELEASE_RESEARCH.md`.
+- Important boundary: this is a pure domain projection, not a live exam integration or authorization boundary. Production must load policy and authoritative attempt state on the server; client-provided final-attempt/time values must never be trusted.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
