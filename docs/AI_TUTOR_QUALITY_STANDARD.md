@@ -88,3 +88,14 @@ Set release thresholds from a teacher-labelled baseline and report confidence in
 - No replacing teachers or making high-stakes decisions without human accountability.
 - No gamification that rewards time or clicks instead of demonstrated mastery.
 - No requirement that a student write on the PDF itself; the primary experience remains a structured, accessible lesson with separate practice and notes.
+
+
+## 8. Assessment feedback must be evidence-first
+
+The December 2026 Cambridge comparison found a gap between mathematical answer generation (93% accuracy) and judging student answers/reasoning (88% accuracy) in a small study of 24 AS-level students. Some incorrect student work received unwarranted praise. The sample is small and should not be generalized to every subject or age group, but it demonstrates why answer generation and student-work evaluation require separate validation. [Cambridge, 1 Dec 2026](https://www.cambridge.org/news-and-insights/AI-mathematics-tutors-weaker-than-human-counterparts)
+
+The OECD's 2026 review warns that a false premise in Socratic dialogue can derail a student's reasoning and that language/dialect performance gaps are a fairness concern. It recommends trusted-source grounding and evaluating learning gains beyond immediate assisted performance. [OECD Digital Education Outlook 2026](https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html)
+
+The new `apps/web/src/lib/assessment-feedback.ts` contract enforces a structured, subject-neutral record of evidence per criterion. It flags conflicting verdicts, missing student evidence, duplicate criteria, unassessed criteria, and low-confidence feedback without human review. Only internally consistent, high-confidence feedback can pass the automatic-finalization gate. This is a validation boundary, not a grading model: it cannot prove that the underlying AI judgement is factually correct. Subject-specific verifiers and teacher-labelled benchmark evaluation remain required.
+
+Multiple-choice lesson exercises must also include at least two distinct non-empty options and an answer key matching one of those options before approval. This prevents structurally incomplete choice questions from being published as ready-to-grade activities.
