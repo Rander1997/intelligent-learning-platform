@@ -49,6 +49,7 @@ export default function PdfReaderPage() {
   const [ocrSavedAt, setOcrSavedAt] = useState<string | null>(null);
   const [ocrSaving, setOcrSaving] = useState(false);
   const [ocrIndexCount, setOcrIndexCount] = useState(0);
+  const [ocrProgress, setOcrProgress] = useState<{ completed: number; total: number } | null>(null);
   const ocrRequestRef = useRef(0);
   const ocrWorkerRef = useRef<Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null>(null);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
@@ -94,6 +95,7 @@ export default function PdfReaderPage() {
     setPageOcrText("");
     setOcrEditedText("");
     setOcrSavedAt(null);
+    setOcrProgress(null);
     setPageStudyAnalysis(null);
   }, [activeId, pageNumber]);
 
@@ -358,6 +360,83 @@ export default function PdfReaderPage() {
       if (requestId === ocrRequestRef.current) setOcrBusy(false);
     }
   }
+  async function indexEntireDocument() {
+    if (!pdf || !activeDocument || ocrBusy) return;
+    const requestId = ++ocrRequestRef.current;
+    setOcrBusy(true);
+    setPageOcrQuality(null);
+    setPageOcrText("");
+    setOcrEditedText("");
+    setPageStudyAnalysis(null);
+    let worker: Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null = null;
+    try {
+      const existing = await listPdfOcrPages(activeId);
+      const indexedPages = new Set(existing.map((record) => record.pageNumber));
+      const total = pdf.numPages;
+      let completed = indexedPages.size;
+      setOcrProgress({ completed, total });
+      setStatus("جارٍ إعداد فهرسة الكتاب. ستُتجاوز الصفحات المفهرسة مسبقاً.");
+      if (completed >= total) {
+        setStatus("كل صفحات هذا الكتاب مفهرسة بالفعل. يمكنك البحث في النص المحفوظ.");
+        return;
+      }
+      const tesseract = await import("tesseract.js");
+      worker = await tesseract.createWorker("ara+eng");
+      ocrWorkerRef.current = worker;
+      for (let pageNumberToScan = 1; pageNumberToScan <= total; pageNumberToScan += 1) {
+        if (requestId !== ocrRequestRef.current) break;
+        if (indexedPages.has(pageNumberToScan)) continue;
+        const page = await pdf.getPage(pageNumberToScan);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.2, 2400 / baseViewport.width);
+        const viewport = page.getViewport({ scale });
+        const canvas = window.document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("تعذر تجهيز إحدى صفحات الكتاب للتعرف الضوئي.");
+        await page.render({ canvasContext: context, viewport }).promise;
+        if (requestId !== ocrRequestRef.current) { canvas.width = 0; canvas.height = 0; break; }
+        setStatus("جارٍ فهرسة الصفحة " + pageNumberToScan + " من " + total + "…");
+        const result = await worker.recognize(canvas);
+        canvas.width = 0;
+        canvas.height = 0;
+        if (requestId !== ocrRequestRef.current) break;
+        const text = normalizeOcrText(result.data.text);
+        const quality = assessPdfOcr(text, result.data.confidence);
+        const savedAt = new Date().toISOString();
+        await savePdfOcrPage({ id: activeId + ":" + pageNumberToScan, documentId: activeId, pageNumber: pageNumberToScan, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text, originalText: text, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
+        completed += 1;
+        indexedPages.add(pageNumberToScan);
+        setOcrProgress({ completed, total });
+      }
+      if (requestId === ocrRequestRef.current) {
+        setOcrIndexCount((await listPdfOcrPages(activeId)).length);
+        setStatus(completed >= total ? "اكتملت فهرسة الكتاب: " + completed + " من " + total + " صفحة." : "توقفت الفهرسة بعد حفظ " + completed + " من " + total + " صفحة. يمكنك المتابعة لاحقاً دون إعادة الصفحات المحفوظة.");
+      }
+    } catch (error) {
+      if (requestId === ocrRequestRef.current) setStatus(error instanceof Error ? error.message : "تعذرت فهرسة الكتاب.");
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch { /* Keep saved OCR records even if worker cleanup fails. */ } }
+      if (ocrWorkerRef.current === worker) ocrWorkerRef.current = null;
+      if (requestId === ocrRequestRef.current) {
+        setOcrBusy(false);
+        setOcrProgress(null);
+      }
+    }
+  }
+
+  function cancelOcrIndexing() {
+    if (!ocrProgress) return;
+    ocrRequestRef.current += 1;
+    const worker = ocrWorkerRef.current;
+    ocrWorkerRef.current = null;
+    if (worker) void worker.terminate().catch(() => undefined);
+    setOcrBusy(false);
+    setOcrProgress(null);
+    setStatus("أوقفت الفهرسة. الصفحات التي اكتمل حفظها باقية، ويمكنك متابعة الباقي لاحقاً.");
+  }
+
   async function analyzeCorrectedOcrText() {
     const requestId = ocrRequestRef.current;
     const documentId = activeId;
@@ -990,9 +1069,11 @@ export default function PdfReaderPage() {
             <div><strong>فهم محتوى الصفحة</strong><small>استخراج النص والتعرف الضوئي يعملان داخل المتصفح؛ لا يغيّران الملف الأصلي.</small></div>
             <div className="pdf-study-analysis-actions">
               <button type="button" onClick={() => void analyzeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{analyzingPage ? "جارٍ فحص الصفحة…" : "فحص النص المضمّن"}</button>
-              <button type="button" onClick={() => void recognizeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{ocrBusy ? "جارٍ التعرف الضوئي…" : "OCR عربي + إنجليزي"}</button>
+              <button type="button" onClick={() => void recognizeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{ocrBusy && !ocrProgress ? "جارٍ التعرف الضوئي…" : "OCR الصفحة الحالية"}</button>
+              {ocrProgress ? <button type="button" onClick={cancelOcrIndexing}>إيقاف الفهرسة</button> : <button type="button" onClick={() => void indexEntireDocument()} disabled={!pdf || !activeDocument || ocrBusy}>فهرسة الصفحات غير المفهرسة</button>}
             </div>
           </div>
+          {ocrProgress && <div className="pdf-ocr-progress" role="status" aria-live="polite"><div><span>تقدم فهرسة الكتاب</span><strong>{ocrProgress.completed} / {ocrProgress.total}</strong></div><progress max={ocrProgress.total} value={ocrProgress.completed} /><small>تُحفظ كل صفحة بعد اكتمالها؛ إذا أوقفت العملية فلن تفقد الصفحات التي حُفظت.</small></div>}
           {pageStudyAnalysis && <div className="pdf-study-analysis-result" aria-live="polite">
             <div className="pdf-study-analysis-meta"><span>الصفحة {pageStudyAnalysis.pageNumber}</span><span>{pageStudyAnalysis.wordCount} كلمة مستخرجة</span><span>{pageStudyAnalysis.characterCount} حرفاً</span></div>
             {pageOcrQuality && <div className={"pdf-ocr-quality " + pageOcrQuality.band}><strong>نتيجة OCR: {pageOcrQuality.band === "high" ? "جيدة مبدئياً" : pageOcrQuality.band === "review" ? "تحتاج مراجعة" : "غير موثوقة"}</strong><span>الثقة: {pageOcrQuality.confidence === null ? "غير متاحة" : Math.round(pageOcrQuality.confidence * 100) + "٪"}</span><span>{pageOcrQuality.wordCount} كلمة</span>{pageOcrQuality.warnings.length > 0 && <ul>{pageOcrQuality.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div>}
