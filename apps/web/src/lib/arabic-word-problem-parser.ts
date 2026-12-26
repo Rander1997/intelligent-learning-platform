@@ -83,6 +83,13 @@ export function parseArabicWordProblem(input: string): WordProblemParse {
     const smaller = total / 3, larger = 2 * smaller;
     return { status: "computed", equation: "س + ص = المجموع\nس = ٢ص", equations: [`س + ص = ${total}`, "س = ٢ص"], givens: [`مجموع العددين = ${total}`, "أحد العددين ضعف الآخر"], unknowns: ["س: العدد الأكبر", "ص: العدد الأصغر"], answer: `س = ${fmtNumber(larger)}، ص = ${fmtNumber(smaller)}`, label: "العددان", steps: [`نفرض أن العدد الأكبر س، والأصغر ص.`, `بما أن الأكبر ضعف الأصغر: س = ٢ص.`, `ومن المجموع: س + ص = ${total}.`, `نعوض: ٢ص + ص = ${total}، أي ٣ص = ${total}.`, `إذن ص = ${fmtNumber(smaller)}، وس = ٢ × ${fmtNumber(smaller)} = ${fmtNumber(larger)}.`, `التحقق: ${fmtNumber(larger)} + ${fmtNumber(smaller)} = ${total}.`], explanation: "حوّل المحلل علاقة الضعف والمجموع إلى نظام معادلتين بمجهولين." };
   }
+  if (/نسبه\\s+\\d+\\s+الي\\s+\\d+\\s+الي\\s+\\d+/.test(text) && /مجموع/.test(text) && nums.length >= 4) {
+    const [a, b, cPart, total] = nums;
+    if (a <= 0 || b <= 0 || cPart <= 0 || total <= 0) return { status: "ambiguous", message: "يجب أن تكون أجزاء النسبة والمجموع أعداداً موجبة." };
+    const parts = a + b + cPart, unit = total / parts;
+    const first = a * unit, second = b * unit, third = cPart * unit;
+    return { status: "computed", equation: "س : ص : ع = أجزاء النسبة، وس + ص + ع = المجموع", equations: [`س : ص : ع = ${a} : ${b} : ${cPart}`, `س + ص + ع = ${total}`], givens: [`أجزاء النسبة = ${a} ، ${b} ، ${cPart}`, `المجموع = ${total}`], unknowns: ["س: القيمة الأولى", "ص: القيمة الثانية", "ع: القيمة الثالثة"], answer: `س = ${fmtNumber(first)}، ص = ${fmtNumber(second)}، ع = ${fmtNumber(third)}`, label: "القيم الثلاث", steps: [`مجموع أجزاء النسبة = ${a} + ${b} + ${cPart} = ${parts}.`, `قيمة الجزء الواحد = ${total} ÷ ${parts} = ${fmtNumber(unit)}.`, `القيمة الأولى = ${a} × ${fmtNumber(unit)} = ${fmtNumber(first)}.`, `القيمة الثانية = ${b} × ${fmtNumber(unit)} = ${fmtNumber(second)}.`, `القيمة الثالثة = ${cPart} × ${fmtNumber(unit)} = ${fmtNumber(third)}.`, `التحقق: المجموع = ${fmtNumber(first + second + third)}.`], explanation: "تم استخراج ثلاثة أجزاء للنسبة والمجموع، ثم حساب قيمة الجزء الواحد وتوزيع المجموع." };
+  }
   if (/نسبه|نسبة|بنسبه|الى/.test(text) && /مجموع/.test(text) && nums.length >= 3) {
     const firstPart = nums[0], secondPart = nums[1], total = nums[2];
     if (firstPart <= 0 || secondPart <= 0 || total <= 0) return { status: "ambiguous", message: "يجب أن تكون أجزاء النسبة والمجموع أعداداً موجبة." };
