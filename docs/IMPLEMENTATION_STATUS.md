@@ -879,3 +879,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added regression coverage for source metadata preservation, invalid confidence values, missing/low confidence, manual verification, and confidence normalization.
 - Added a December 2026 evidence update to the competitive research register, including documented concerns about wrong AI answers, source mismatch, adaptive-feature discoverability, and tutor hallucinations/latency.
 - CI runs triggered by the latest commits were still queued at the time of this update. Do not treat the changes as fully validated or deployed until the final branch run completes successfully.
+
+
+## AI tutor quality and publication gate hardening — December 26, 2026
+
+- Added `docs/AI_TUTOR_QUALITY_STANDARD.md` with evidence-based tutor interaction, subject-specific verification, source integrity, accessibility, teacher workflow, and release acceptance criteria.
+- Updated competitive research with December 2026 evidence on AI answer accuracy versus student-reasoning evaluation, teacher-supported engagement, app-review complaints, and teacher workflow regressions.
+- Fixed a CI type-check regression: lesson publishing had retained a reference to the old quality inspector after approval checks were centralized.
+- Approval and publication now call the same `getLessonApprovalBlockers` policy. Incomplete choice exercises are also included in the blocker list.
+- Added lifecycle regression tests for low-confidence OCR rejection, missing-confidence rejection, successful reviewed publication, and rechecking quality at publish time.
+- Latest test run must be checked before claiming validation. Earlier run `51942682648` passed all 57 automated tests but failed TypeScript because of the stale inspector reference; that compile error has been corrected in subsequent commits.
