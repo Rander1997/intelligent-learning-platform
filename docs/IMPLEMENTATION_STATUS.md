@@ -648,3 +648,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The UI displays lifecycle state, version, curriculum metadata, and review history, and exports a package containing the source draft, universal lesson, and lifecycle record.
 - Lifecycle records are persisted in browser local storage on the current device only. This is a functional local workflow, not server persistence, authenticated authorization, multi-device sync, or a public student publication endpoint.
 - Existing exercise-alignment decisions remain teacher-controlled and are included in the exported package.
+
+
+## Immutable published lesson version history
+
+- Added `apps/web/src/lib/lesson-versioning.ts` to separate a published lesson release from its next editable draft.
+- A version series starts only from a structurally valid, published lifecycle record. Each release stores its own lesson snapshot, content version number, publication timestamp, and publishing actor.
+- Starting the next version creates a separate draft with the same stable lesson ID, clears stale reviewer metadata, and leaves every prior published snapshot intact.
+- Publishing the draft appends a new snapshot; it never edits or replaces the earlier published release. The series validator checks ordered unique version progression, lesson identity, publication metadata, and draft/lifecycle consistency.
+- Tightened lifecycle audit validation: only an explicit `revised` event may increment the workflow version, and it must increment it by exactly one. All other transitions must retain the current version. Optional event notes are type-checked.
+- This is a domain-layer versioning capability. It is not yet wired to a database, authenticated permissions, concurrent-write protection, or the student-facing release API. The series must be persisted atomically by a future server-side repository before production use.
