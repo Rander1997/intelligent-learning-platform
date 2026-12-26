@@ -45,3 +45,20 @@ test("returns a safe empty structure for empty or invalid geometry", () => {
     word("bad", -1, 0.1),
   ]).lines.length, 0);
 });
+
+test("does not merge distant side-by-side columns into one line or paragraph", () => {
+  const result = structure.analyzePdfOcrPageStructure([
+    word("Left", 0.08, 0.1, 0.12, 0.02),
+    word("column", 0.21, 0.1, 0.12, 0.02),
+    word("Right", 0.68, 0.1, 0.12, 0.02),
+    word("column", 0.81, 0.1, 0.12, 0.02),
+    word("Second", 0.08, 0.15, 0.12, 0.02),
+    word("left", 0.21, 0.15, 0.08, 0.02),
+    word("Second", 0.68, 0.15, 0.12, 0.02),
+    word("right", 0.81, 0.15, 0.08, 0.02),
+  ]);
+  assert.equal(result.lines.length, 4);
+  assert.equal(result.regions.length, 4);
+  assert.ok(result.lines.every((line) => !line.text.includes("Right")));
+  assert.ok(result.regions.every((region) => !region.text.includes("Left") || !region.text.includes("Right")));
+});
