@@ -11,7 +11,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, deletePdfInkForDocument, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink } from "../../lib/local-pdf-store";
 import type { PdfInkStroke, PdfPageAnnotation, PdfPageSnapshot } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
@@ -51,6 +51,7 @@ export default function PdfReaderPage() {
   const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | { kind: "polygon"; shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square" } | null>(null);
   const geometryPlacementStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const imagePickerRef = useRef<HTMLInputElement>(null);
+  const backupPickerRef = useRef<HTMLInputElement>(null);
   const objectDragRef = useRef<{ ids: string[]; pointerId: number; startX: number; startY: number; origins: Array<{ id: string; x: number; y: number }> } | null>(null);
   const objectResizeRef = useRef<{ id: string; pointerId: number; startX: number; startY: number; width: number; height: number } | null>(null);
   const shapePointDragRef = useRef<{ id: string; pointIndex: number; pointerId: number } | null>(null);
@@ -110,6 +111,40 @@ export default function PdfReaderPage() {
     finally { setBusy(false); }
   }, []);
 
+  async function exportEditableBackup() {
+    if (!activeId || busy) return;
+    setBusy(true);
+    setStatus("جارٍ تجهيز نسخة احتياطية قابلة للتحرير…");
+    try {
+      const backup = await exportLocalPdfArchive(activeId);
+      const url = URL.createObjectURL(backup);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = (activeDocument?.name ?? "book").replace(/\.pdf$/i, "") + ".rander-backup.json";
+      window.document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      setStatus("تم تجهيز النسخة الاحتياطية الأصلية. احتفظ بها خارج هذا الجهاز.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "تعذر إنشاء النسخة الاحتياطية.");
+    } finally { setBusy(false); }
+  }
+
+  async function importEditableBackup(file?: File) {
+    if (!file) return;
+    if (file.size > 160 * 1024 * 1024) { setStatus("حجم النسخة الاحتياطية يتجاوز الحد المدعوم (160 ميغابايت)."); return; }
+    setBusy(true);
+    setStatus("جارٍ التحقق من النسخة الاحتياطية واستعادة بياناتها…");
+    try {
+      const restored = await importLocalPdfArchive(await file.text());
+      await refreshDocuments();
+      await openDocument(restored.id);
+      setStatus("اكتملت الاستعادة: الكتاب والحبر والتعليقات وسجل الإصدارات محفوظة محلياً.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "تعذر استيراد النسخة الاحتياطية.");
+    } finally { setBusy(false); }
+  }
   async function importPdf(file?: File) {
     if (!file) return;
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) { setStatus("اختر ملف PDF صالحاً."); return; }
@@ -717,6 +752,7 @@ export default function PdfReaderPage() {
       <section className="pdf-library-panel">
         <label className="pdf-import-button"><Icon name="plus" size={16} /> استيراد كتاب PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={(event) => { void importPdf(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
         <span className="pdf-local-note">حتى 100 ميغابايت · لا يتم رفع الملف إلى الخادم</span>
+        <div className="pdf-backup-actions"><button type="button" onClick={() => void exportEditableBackup()} disabled={!activeId || busy}>إنشاء نسخة احتياطية قابلة للتحرير</button><label className="pdf-import-backup-button">استعادة نسخة احتياطية<input ref={backupPickerRef} type="file" accept=".rander-backup.json,application/json" disabled={busy} onChange={(event) => { void importEditableBackup(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>
         {documents.length > 0 ? <div className="pdf-document-list">{documents.map((item) => <div className={activeId === item.id ? "pdf-document active" : "pdf-document"} key={item.id}><button onClick={() => void openDocument(item.id)} disabled={busy}><strong>{item.name}</strong><small>{item.pageCount} صفحة · {(item.size / 1024 / 1024).toFixed(1)} MB</small></button><button className="pdf-delete" onClick={() => void removeDocument(item.id)} aria-label="حذف الكتاب"><Icon name="x" size={16} /></button></div>)}</div> : <p className="pdf-empty">لم تستورد أي كتاب بعد.</p>}
       </section>
       <section className="pdf-viewer">
