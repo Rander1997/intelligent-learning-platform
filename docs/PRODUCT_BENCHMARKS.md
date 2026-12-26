@@ -335,7 +335,7 @@ Relevant examples:
 
 The same reliability principle applies to curriculum ingestion: a malformed or unexpectedly large catalogue must not freeze the study workspace or be accepted as trustworthy content.
 
-- Bound each hierarchy collection to 5,000 entries and stop traversing beyond that limit while returning an explicit validation issue.
+- Bound each hierarchy collection to 5,000 entries and the complete hierarchy to 50,000 visited items; stop traversal at either limit and return an explicit validation issue.
 - Bound identifier/title/metadata lengths, subject capability count and source-page references.
 - Require safe positive integers for hierarchy ordering.
 - Keep source rights status and lesson review status as separate gates: a structurally valid record is not automatically approved for publication.
