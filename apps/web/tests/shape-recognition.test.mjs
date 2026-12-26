@@ -70,3 +70,17 @@ test("rejects degenerate strokes and safely ignores non-finite samples", () => {
   const triangle = polygonStroke([{ x: 10, y: 10 }, { x: 80, y: 10 }, { x: 80, y: 80 }]);
   assert.equal(recognition.recognizeGeometry([...triangle, { x: Number.NaN, y: 0 }])?.shape, "triangle");
 });
+
+test("preserves the actual orientation of a rotated rectangle in editable SVG points", () => {
+  const angle = Math.PI / 6;
+  const rotate = (x, y) => ({
+    x: 100 + x * Math.cos(angle) - y * Math.sin(angle),
+    y: 100 + x * Math.sin(angle) + y * Math.cos(angle),
+  });
+  const result = recognition.recognizeGeometry(polygonStroke([
+    rotate(-80, -40), rotate(80, -40), rotate(80, 40), rotate(-80, 40),
+  ]));
+  assert.equal(result?.shape, "rectangle");
+  assert.equal(result?.controlPoints?.length, 4);
+  assert.ok(result.controlPoints.some((point) => Math.abs(point.x - 5) > 10 && Math.abs(point.y - 5) > 10));
+});
