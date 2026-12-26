@@ -41,20 +41,34 @@ function assertRecord(value: LessonLifecycleRecord): void {
     throw new Error("سجل دورة حياة الدرس غير صالح أو لا يجتاز التحقق البنيوي.");
   }
   const eventIds = new Set<string>();
-  for (const event of value.events) {
+  let expectedStatus: UniversalLesson["status"] | null = null;
+  let previousVersion = 0;
+  for (const [index, event] of value.events.entries()) {
     if (!event || typeof event.id !== "string" || !event.id.trim() || eventIds.has(event.id) ||
         typeof event.actor !== "string" || !event.actor.trim() ||
         typeof event.at !== "string" || !Number.isFinite(Date.parse(event.at)) ||
         !Number.isInteger(event.version) || event.version < 1 ||
         !["created", "submitted", "approved", "published", "returned", "revised"].includes(event.action) ||
         !["draft", "needs-review", "approved", "published"].includes(event.to) ||
-        (event.from !== null && !["draft", "needs-review", "approved", "published"].includes(event.from))) {
-      throw new Error("يحتوي سجل المراجعة على حدث غير صالح أو معرّف مكرر.");
+        (event.from !== null && !["draft", "needs-review", "approved", "published"].includes(event.from)) ||
+        (index === 0 ? event.action !== "created" || event.from !== null || event.to !== "draft" || event.version !== 1
+          : event.from !== expectedStatus || event.version < previousVersion || event.version > previousVersion + 1)) {
+      throw new Error("يحتوي سجل المراجعة على حدث غير صالح أو تسلسل حالات غير متطابق.");
     }
+    const validTransition =
+      (event.action === "created" && event.from === null && event.to === "draft") ||
+      (event.action === "submitted" && event.from === "draft" && event.to === "needs-review") ||
+      (event.action === "approved" && event.from === "needs-review" && event.to === "approved") ||
+      (event.action === "published" && event.from === "approved" && event.to === "published") ||
+      (event.action === "returned" && (event.from === "needs-review" || event.from === "approved") && event.to === "draft") ||
+      (event.action === "revised" && event.from !== null && event.from !== "published" && event.to === "draft" && event.version === previousVersion + 1);
+    if (!validTransition) throw new Error("انتقال غير مسموح في سجل تدقيق الدرس.");
     eventIds.add(event.id);
+    expectedStatus = event.to;
+    previousVersion = event.version;
   }
-  if (value.events.some((event) => event.version > value.version)) {
-    throw new Error("إصدار أحد أحداث المراجعة يتجاوز إصدار الدرس الحالي.");
+  if (!value.events.length || expectedStatus !== value.lesson.status || previousVersion !== value.version) {
+    throw new Error("حالة الدرس أو إصداره لا تطابق آخر حدث في سجل المراجعة.");
   }
 }
 
