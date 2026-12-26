@@ -1114,3 +1114,15 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Research and production boundaries: `docs/ASSESSMENT_ATTEMPT_SNAPSHOTS.md`. The integrity digest is a non-cryptographic corruption checksum, not a signature. This is a pure domain layer; it does not persist attempts, authenticate learners, hide answer keys, or deliver exams. Production must atomically persist the snapshot server-side and project only permitted fields to the learner.
 - Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
 Added exact objective quotas and optional difficulty quotas to the persisted snapshot contract; both creation and validation verify that the pinned items satisfy the blueprint distribution, not merely the total question count.
+
+
+## Assessment attempt autosave, resume and finalization runtime — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-runtime.ts`: a pure aggregate for in-progress, submitted and expired attempts around a pinned assessment snapshot.
+- Answer saves use unique command IDs and an expected aggregate revision. Identical retries return already-applied; reusing an ID with different content conflicts; stale tabs cannot overwrite a newer answer.
+- The runtime rejects answers for IDs outside the pinned question set, invalid JSON payloads, writes after submission and writes at/after the configured deadline.
+- Final submission freezes the answer map, records a submission receipt ID and answer digest, rejects stale revisions, and recognizes identical retries. A later mutation invalidates the final digest.
+- Expiry is a separate transition requiring trusted server time. The learner projection strips the scoring object from every question.
+- Added tests for autosave, retry idempotency, changed retry conflict, stale tabs, unknown question IDs, finalization, stale submission, expiry, answer-key non-disclosure and post-submit tampering.
+- Research and production requirements: `docs/ASSESSMENT_ATTEMPT_AUTOSAVE_AND_RESUME.md`. This remains a pure domain layer, not a live UI, server endpoint, database transaction, offline queue or cross-device resume implementation. The trusted service must fully validate the snapshot before runtime creation, persist state and receipts atomically using compare-and-swap plus a unique (attemptId, commandId) constraint, and keep scoring keys server-side.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
