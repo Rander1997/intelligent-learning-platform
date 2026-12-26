@@ -71,6 +71,8 @@ export default function LearningProgressPanel() {
     return overview.skills.filter((skill) =>
       skill.displayName.toLocaleLowerCase().includes(query) ||
       skill.skillId.toLocaleLowerCase().includes(query) ||
+      skill.subjectId.toLocaleLowerCase().includes(query) ||
+      (skill.curriculumId ?? "").toLocaleLowerCase().includes(query) ||
       statusLabel(skill).toLocaleLowerCase().includes(query)
     );
   }, [overview, skillQuery]);
@@ -166,9 +168,16 @@ export default function LearningProgressPanel() {
           ) : (
           <div className={styles.skillList}>
             {visibleSkills.slice(0, showAllSkills ? visibleSkills.length : 8).map((skill) => (
-              <article className={styles.skill} key={skill.skillId}>
+              <article className={styles.skill} key={skill.key}>
                 <div className={styles.skillTop}>
-                  <strong>{skill.displayName}</strong>
+                  <div>
+                    <strong>{skill.displayName}</strong>
+                    <small className={styles.lastAttempt}>
+                      {skill.subjectId.replace(/[_-]+/g, " ")}
+                      {skill.curriculumId ? " · " + skill.curriculumId : ""}
+                      {skill.textbookEditionId ? " · " + skill.textbookEditionId : ""}
+                    </small>
+                  </div>
                   <span className={skill.progress.status === "mastered" ? styles.mastered : skill.progress.status === "needs-review" ? styles.needsReview : styles.status}>
                     {statusLabel(skill)}
                   </span>
