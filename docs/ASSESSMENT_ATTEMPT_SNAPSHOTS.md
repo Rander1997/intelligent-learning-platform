@@ -28,3 +28,10 @@
 - Tests were authored but not executed; typecheck, lint and build were not run.
 
 - The snapshot also stores the blueprint's exact objective quotas and optional difficulty quotas. Creation and later validation recount the pinned items and reject any distribution that does not satisfy those exact targets.
+
+
+## Runtime lifecycle
+
+The immutable snapshot is now complemented by a pure attempt runtime in `apps/web/src/lib/assessment-attempt-runtime.ts`. It provides revision-checked answer saves, idempotent command receipts, stale-tab conflict detection, deadline transitions, immutable final submission and a learner projection that removes scoring keys. See [autosave, resume and final submission research](./ASSESSMENT_ATTEMPT_AUTOSAVE_AND_RESUME.md).
+
+The runtime is not persistence or delivery. The trusted server must validate the complete snapshot, atomically store state and receipts, and return only the learner-safe projection.
