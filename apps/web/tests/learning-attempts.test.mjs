@@ -1,0 +1,119 @@
+import test, { beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const engine = await loadTypeScriptModule(new URL("../src/lib/learning-attempts.ts", import.meta.url));
+const store = await loadTypeScriptModule(new URL("../src/lib/local-learning-attempt-store.ts", import.meta.url));
+
+class MemoryStorage {
+  values = new Map();
+  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; }
+  setItem(key, value) { this.values.set(key, String(value)); }
+  removeItem(key) { this.values.delete(key); }
+}
+
+beforeEach(() => { globalThis.window = { localStorage: new MemoryStorage() }; });
+
+function attempt(overrides = {}) {
+  return {
+    schemaVersion: "learning-attempt/1.0", attemptId: "attempt-1",
+    learnerId: "local:learner-1", curriculumId: "iraq-national",
+    textbookEditionId: "edition-2026", lessonId: "lesson-1",
+    exerciseId: "exercise-1", subjectId: "biology", skillIds: ["cell-structure"],
+    response: { kind: "text", value: "The cell membrane controls movement." },
+    assistance: { hintLevel: 0, usedWorkedExample: false, revealedAnswer: false },
+    assessment: {
+      verdict: "correct", score: 1, confidence: 0.96, reviewRequired: false,
+      criteria: [{ criterionId: "meaning", outcome: "met", expected: "Explain the role", observed: "Controls movement", sourceRefs: ["book:p12"] }],
+    },
+    submittedAt: "2026-12-20T10:00:00.000Z", sessionId: "session-1", ...overrides,
+  };
+}
+
+test("accepts a complete evidence-backed attempt", () => {
+  assert.equal(engine.validateLearningAttempt(attempt()), true);
+});
+
+test("rejects a correct verdict when criteria are partial or unassessed", () => {
+  for (const outcome of ["partially-met", "not-assessed"]) {
+    const invalid = attempt({ assessment: { ...attempt().assessment, criteria: [{ criterionId: "meaning", outcome, expected: "Explain", observed: "Partial" }] } });
+    assert.equal(engine.validateLearningAttempt(invalid), false);
+  }
+});
+
+test("rejects low-confidence feedback without a review flag", () => {
+  const invalid = attempt({ assessment: { ...attempt().assessment, confidence: 0.6 } });
+  assert.equal(engine.validateLearningAttempt(invalid), false);
+});
+
+test("assisted correct answers do not count as independent mastery", () => {
+  const assisted = attempt({ assistance: { hintLevel: 2, usedWorkedExample: false, revealedAnswer: false } });
+  assert.equal(engine.isIndependentAttempt(assisted), false);
+  const progress = engine.deriveSkillProgress([assisted], "cell-structure");
+  assert.equal(progress.independentCorrect, 0);
+  assert.equal(progress.assistedCorrect, 1);
+  assert.equal(progress.status, "practicing");
+});
+
+test("mastery requires repeated independent success across separate days", () => {
+  const attempts = [
+    attempt({ attemptId: "a1", submittedAt: "2026-12-20T10:00:00.000Z", sessionId: "s1" }),
+    attempt({ attemptId: "a2", submittedAt: "2026-12-21T10:00:00.000Z", sessionId: "s2" }),
+    attempt({ attemptId: "a3", submittedAt: "2026-12-21T12:00:00.000Z", sessionId: "s3" }),
+  ];
+  const progress = engine.deriveSkillProgress(attempts, "cell-structure");
+  assert.equal(progress.status, "mastered");
+  assert.equal(progress.independentCorrect, 3);
+  assert.equal(progress.distinctIndependentStudyDays, 2);
+});
+
+test("a recent incorrect attempt prevents mastery", () => {
+  const wrong = attempt({
+    attemptId: "a4", submittedAt: "2026-12-22T10:00:00.000Z",
+    assessment: { verdict: "incorrect", score: 0, confidence: 0.96, reviewRequired: false,
+      criteria: [{ criterionId: "meaning", outcome: "not-met", expected: "Explain", observed: "Incorrect explanation" }] },
+  });
+  const attempts = [
+    attempt({ attemptId: "a1", submittedAt: "2026-12-20T10:00:00.000Z" }),
+    attempt({ attemptId: "a2", submittedAt: "2026-12-21T10:00:00.000Z" }),
+    attempt({ attemptId: "a3", submittedAt: "2026-12-21T12:00:00.000Z" }), wrong,
+  ];
+  assert.notEqual(engine.deriveSkillProgress(attempts, "cell-structure").status, "mastered");
+});
+
+test("the attempt and mastery model is subject-neutral", () => {
+  for (const subjectId of ["english", "physics", "chemistry", "biology", "history", "geography"]) {
+    const item = attempt({ subjectId, skillIds: [subjectId + "-skill"] });
+    assert.equal(engine.deriveSkillProgress([item], subjectId + "-skill").independentCorrect, 1);
+  }
+});
+
+test("review scheduling returns deterministic intervals", () => {
+  const wrong = attempt({ assessment: { verdict: "incorrect", score: 0, confidence: 0.96, reviewRequired: false,
+    criteria: [{ criterionId: "meaning", outcome: "not-met", expected: "Explain", observed: "Incorrect" }] } });
+  assert.equal(engine.getNextReviewAt(wrong, 5), "2026-12-21T10:00:00.000Z");
+  assert.equal(engine.getNextReviewAt(attempt(), 3), "2026-12-27T10:00:00.000Z");
+});
+
+test("attempt persistence is idempotent by attemptId", () => {
+  const item = attempt();
+  assert.equal(store.appendLocalLearningAttempt(item).status, "saved");
+  assert.equal(store.appendLocalLearningAttempt(item).status, "already-exists");
+  assert.equal(store.loadLocalLearningAttempts().attempts.length, 1);
+});
+
+test("invalid submissions cannot overwrite the healthy attempt log", () => {
+  const item = attempt();
+  store.appendLocalLearningAttempt(item);
+  const before = window.localStorage.getItem("rander.learning-attempts.v1");
+  assert.throws(() => store.appendLocalLearningAttempt({ ...item, attemptId: "bad", assessment: { ...item.assessment, criteria: [] } }));
+  assert.equal(window.localStorage.getItem("rander.learning-attempts.v1"), before);
+});
+
+test("malformed attempt history is preserved and blocks unsafe appends", () => {
+  window.localStorage.setItem("rander.learning-attempts.v1", "{broken");
+  const loaded = store.loadLocalLearningAttempts();
+  assert.equal(loaded.recoveryRequired, true);
+  assert.equal(store.readLocalLearningAttemptsRecovery(), "{broken");
+  assert.throws(() => store.appendLocalLearningAttempt(attempt()), /يحتاج إلى استعادة/);
+});
