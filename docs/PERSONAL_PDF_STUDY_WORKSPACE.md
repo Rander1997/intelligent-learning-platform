@@ -147,7 +147,7 @@ Implemented in the web reader:
 - A page-level text inspection preview that preserves source offsets, reports page number and extraction volume, flags empty/scanned or low-quality text, and presents extractive key-point candidates with self-review prompts.
 
 Not yet implemented or not yet verified as production services:
-- On-demand, single-page Arabic/English OCR is implemented as a first slice. Full-document/background OCR, persisted searchable OCR layers, word/region coordinates, RTL reading-order correction and an OCR correction UI remain unimplemented.
+- On-demand single-page OCR, resumable user-triggered whole-book OCR indexing, persistent local OCR page records, manual correction, word-level hOCR geometry and baseline Arabic/English line ordering are implemented. Automatic background scheduling, clickable word overlays, full region/column segmentation and cloud synchronization remain unimplemented.
 - AI explanations, summaries, question generation, answer-key validation, flashcards or cross-document retrieval.
 - Server-side private storage, multi-device synchronization, account-level ownership enforcement and cloud recovery.
 - Direct editing of the PDF's original text/image objects, page insertion/reordering/rotation/deletion, and flattened annotated-PDF export.
@@ -176,7 +176,7 @@ The reader now offers on-demand Arabic + English OCR for the currently open page
 - The original PDF bytes and its annotation layer are not modified by OCR.
 
 Important limitations:
-- This is single-page OCR initiated by the learner, not automatic whole-document OCR or a searchable OCR text layer saved into the PDF.
+- This first OCR slice was initially page-triggered; later updates added user-triggered whole-book indexing and a separate searchable local sidecar. It still does not write an OCR text layer into the PDF itself.
 - Tesseract.js processes images, not PDF files directly; PDF.js must render a page image first.
 - OCR output is plain extracted text with page-level provenance at this stage; stable word/region bounding boxes and visual correction UI are not yet implemented.
 - Arabic/English recognition quality varies with scan quality, fonts, skew, tables, mathematics and reading order. A high engine confidence is only a screening signal, never proof of correctness.
@@ -218,7 +218,7 @@ These tests are committed but have not yet been executed in a local environment.
 
 ## 13. OCR review and correction workflow
 
-The page-level Arabic + English OCR prototype now exposes the recognized text for manual review before it is used to create study prompts. The student can correct recognition mistakes, rebuild the page study-point preview from the corrected text, copy the text, or discard corrections. Corrections are session-only at this stage: they do not overwrite the PDF and are not yet persisted as a searchable OCR layer.
+The page-level Arabic + English OCR workflow exposes recognized text for manual review before it is used to create study prompts. The student can correct recognition mistakes, rebuild the page study-point preview, copy text and save corrections in the persistent local OCR sidecar. The raw recognized text remains available as originalText; neither corrections nor geometry overwrite the PDF.
 
 OCR text normalization preserves line boundaries and Unicode direction marks, removes non-printing control characters, and applies NFC normalization. It must not flatten mixed Arabic/English lines or claim that Unicode normalization repairs reading order. Confidence remains a review signal, not a correctness guarantee.
 
