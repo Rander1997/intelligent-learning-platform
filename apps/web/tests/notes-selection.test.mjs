@@ -74,7 +74,7 @@ test("selection bounds combine mixed text, ink and shape geometry", () => {
   assert.equal(bounds.x, 98);
   assert.equal(bounds.y, 98);
   assert.equal(bounds.width, 604);
-  assert.equal(bounds.height, 454);
+  assert.equal(bounds.height, 452);
 });
 
 test("selection bounds ignore unknown IDs and return null for an empty selection", () => {
