@@ -4,7 +4,7 @@ An AI-powered learning ecosystem that transforms official textbooks into structu
 
 > **Project status:** Strategic foundation  
 > **Current phase:** Product definition and architecture  
-> **Implementation policy:** Do not begin production application coding until the MVP scope, educational methodology, architecture, and quality gates are approved.
+> **Implementation policy:** Develop incrementally against the approved product direction. Validate locally and through direct code review; do not depend on GitHub Actions.
 
 ## Vision
 
@@ -94,7 +94,7 @@ The primary student journey is curriculum-first:
 
 The Student Book is the primary conceptual source; a linked Activity Book supplies aligned practice where available. The official textbook is a source for teaching—not a PDF canvas on which students are expected to write or draw as the main learning experience.
 
-PDF ingestion, OCR, page rendering, and source review may support internal textbook processing and source verification. A PDF annotation workspace is not part of the core student product scope and must not displace the structured lesson experience. Student notes and practice attempts remain separate from official curriculum sources.
+PDF ingestion, OCR, page rendering, and source review support both owner-managed official textbook preparation and a distinct student-owned personal PDF workspace. The student workspace is a first-class capability alongside structured curriculum lessons; it must not be confused with, or write into, the official curriculum catalogue.
 
 See [binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md) and [competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md).
 
@@ -117,3 +117,14 @@ See [Learner Progress and Mastery](docs/LEARNER_PROGRESS_AND_MASTERY.md). The da
 Notebook typography and formatting rules are documented in [NOTEBOOK_TYPOGRAPHY_STANDARD.md](docs/NOTEBOOK_TYPOGRAPHY_STANDARD.md), including stable presets, custom line spacing, backward compatibility and rendering limitations.
 
 Pen rendering and handwriting behavior are documented in [INK_RENDERING_AND_PEN_QUALITY.md](docs/INK_RENDERING_AND_PEN_QUALITY.md), including adjustable smoothing, fine pen sizing, source-point preservation, performance limits and competitive research.
+
+
+## Personal PDF study workspace
+
+Students can upload their own PDFs into a private workspace, annotate them without altering the original file, and use page-level study tools. This is a separate product domain from the official curriculum catalogue, which remains owner-managed. The current reader supports local PDF storage, page rendering, annotation layers, editable backups, and a conservative page-text inspection preview. The preview detects empty/scanned or low-quality extraction and preserves page offsets; it is not yet an AI tutor, OCR service, or validated quiz generator.
+
+The next implementation stages are OCR with per-page quality review, structured Arabic/English extraction, evidence-grounded AI explanations and summaries, and validated question generation. Never label a heuristic preview as AI-generated learning content.
+
+## Development and verification without GitHub Actions
+
+GitHub Actions is not a required development dependency. Commits on the active feature branch use the `[skip ci]` marker to avoid push-triggered workflows. Run unit tests, TypeScript, lint and production builds in a local development environment when available; report which checks were actually executed. Direct GitHub code commits and review do not, by themselves, prove a build or deployment is healthy.
