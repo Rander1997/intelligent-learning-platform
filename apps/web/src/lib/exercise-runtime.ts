@@ -9,6 +9,7 @@ import {
   type LearningAttempt,
   type AttemptResponseKind,
 } from "./learning-attempts";
+import { appendLocalLearningAttempt } from "./local-learning-attempt-store";
 
 export type ExerciseGradingStatus = "graded" | "needs-review" | "unsupported";
 export type ExerciseGradingResult = {
