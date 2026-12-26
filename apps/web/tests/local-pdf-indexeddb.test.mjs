@@ -272,3 +272,50 @@ test("library listing and single-document reads reject malformed stored values s
   await assert.rejects(pdfStore.listLocalPdfs(), /تالف/);
   await assert.rejects(pdfStore.readLocalPdf("broken-record"), /تالفة|غير مكتملة/);
 });
+
+
+test("upgrades an existing version-2 PDF database without losing stored page ink", async () => {
+  const request = indexedDB.open(DB_NAME, 2);
+  const legacyDb = await new Promise((resolve, reject) => {
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      db.createObjectStore("documents", { keyPath: "id" });
+      db.createObjectStore("page-ink", { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  await new Promise((resolve, reject) => {
+    const tx = legacyDb.transaction("page-ink", "readwrite");
+    tx.objectStore("page-ink").put({
+      id: "legacy-book:page:1",
+      strokes: [{ points: [{ x: 0.25, y: 0.75 }], color: "#111111", width: 2 }],
+    });
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+  legacyDb.close();
+
+  assert.deepEqual(await pdfStore.readPdfPageInk("legacy-book:page:1"), [
+    { points: [{ x: 0.25, y: 0.75 }], color: "#111111", width: 2 },
+  ]);
+  assert.deepEqual(await pdfStore.listPdfPageSnapshots("legacy-book:page:1"), []);
+});
+
+test("deleting a source PDF removes its page revisions in the same cleanup path", async () => {
+  await pdfStore.saveLocalPdf({
+    id: "revision-book", name: "revision.pdf", size: 2, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: new Uint8Array([1, 2]).buffer,
+  });
+  const pageId = "revision-book:page:1";
+  await pdfStore.savePdfPageInk(pageId, [
+    { points: [{ x: 0.1, y: 0.1 }], color: "#111111", width: 2 },
+  ]);
+  await pdfStore.savePdfPageInk(pageId, [
+    { points: [{ x: 0.9, y: 0.9 }], color: "#222222", width: 3 },
+  ]);
+  assert.equal((await pdfStore.listPdfPageSnapshots(pageId)).length, 1);
+  await pdfStore.deleteLocalPdf("revision-book");
+  assert.deepEqual(await pdfStore.listPdfPageSnapshots(pageId), []);
+  assert.deepEqual(await pdfStore.readPdfPageInk(pageId), []);
+});
