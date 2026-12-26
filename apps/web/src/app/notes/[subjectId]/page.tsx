@@ -14,7 +14,7 @@ import { getNotebookTextStylePatch, NOTEBOOK_TEXT_STYLES } from "@/lib/notebook-
 import { clonePage, createEmptyDocument, createId, createPage, loadDocument, MAX_DOCUMENT_ELEMENTS, MAX_DOCUMENT_POINTS, MAX_DOCUMENT_TEXT_LENGTH, MAX_NOTEBOOK_PAGES, MAX_NOTE_TEXT_LENGTH, MAX_PAGE_ELEMENTS, saveDocument } from "@/lib/notes/editor/storage";
 import { createTextElement, toNormalizedPoint } from "@/lib/notes/editor/geometry";
 import { eraseStrokeAtPoint, isPointNearStroke } from "@/lib/notes-eraser";
-import { duplicateNoteElements, lassoSelectElements, normalizeLasso } from "@/lib/notes-selection";
+import { duplicateNoteElements, getSelectionBounds, lassoSelectElements, normalizeLasso, translateNoteElement } from "@/lib/notes-selection";
 import { recognizeInkStroke, restoreShapeSource } from "@/lib/notes/editor/shapes";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import type { InkStroke, NoteDocument, NotePage, PageBackground, ShapeElement, TextElement } from "@/lib/notes/editor/types";
@@ -24,6 +24,7 @@ type Tool = "select" | "lasso" | "text" | "pen" | "eraser";
 type ActiveErase = { pointerId: number; lastX: number; lastY: number };
 type SaveState = "loading" | "saved" | "saving" | "local" | "memory";
 type ActiveStroke = { pointerId: number; stroke: InkStroke };
+type ActiveGroupMove = { pointerId: number; startX: number; startY: number; bounds: { x: number; y: number; width: number; height: number }; elements: NotePage["elements"] };
 const PEN_PREFERENCES_KEY = "rander.notes.editor.pen.v1";
 
 export default function NotebookEditorPage() {
@@ -51,6 +52,7 @@ export default function NotebookEditorPage() {
   const strokeRef = useRef<ActiveStroke | null>(null);
   const eraserRef = useRef<ActiveErase | null>(null);
   const lassoRef = useRef<{ pointerId: number; points: Array<{ x: number; y: number }> } | null>(null);
+  const groupMoveRef = useRef<ActiveGroupMove | null>(null);
   useEffect(() => {
     if (tool !== "eraser") {
       eraserRef.current = null;
@@ -124,6 +126,7 @@ export default function NotebookEditorPage() {
     if (!document) return null;
     return document.pages.find((page) => page.id === document.activePageId) ?? document.pages[0] ?? null;
   }, [document]);
+  const selectionBounds = useMemo(() => getSelectionBounds(activePage?.elements ?? [], selectedIds), [activePage, selectedIds]);
   const selectedText = activePage?.elements.find((element): element is TextElement => element.type === "text" && element.id === selectedId) ?? null;
   const selectedInk = activePage?.elements.find((element): element is InkStroke => element.type === "ink" && element.id === selectedId) ?? null;
   const selectedShape = activePage?.elements.find((element): element is ShapeElement => element.type === "shape" && element.id === selectedId) ?? null;
@@ -229,6 +232,34 @@ export default function NotebookEditorPage() {
     });
     setSelectedId(null);
     setSelectedIds([]);
+  };
+
+  const startGroupMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!activePage || !selectionBounds || selectedIds.length < 2) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const selected = new Set(selectedIds);
+    const elements = activePage.elements.filter((element) => selected.has(element.id));
+    groupMoveRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, bounds: selectionBounds, elements };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveGroup = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const active = groupMoveRef.current;
+    const page = pageRef.current;
+    if (!active || active.pointerId !== event.pointerId || !page) return;
+    const rect = page.getBoundingClientRect();
+    const rawX = (event.clientX - active.startX) / Math.max(1, rect.width) * 1000;
+    const rawY = (event.clientY - active.startY) / Math.max(1, rect.height) * 1000;
+    const dx = Math.max(-active.bounds.x, Math.min(1000 - active.bounds.x - active.bounds.width, rawX));
+    const dy = Math.max(-active.bounds.y, Math.min(1000 - active.bounds.y - active.bounds.height, rawY));
+    const originals = new Map(active.elements.map((element) => [element.id, element]));
+    const ids = new Set(originals.keys());
+    updatePage((current) => ({ ...current, elements: current.elements.map((element) => ids.has(element.id) ? translateNoteElement(originals.get(element.id) ?? element, { x: dx, y: dy }) : element) }));
+  };
+
+  const endGroupMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (groupMoveRef.current?.pointerId === event.pointerId) groupMoveRef.current = null;
   };
 
   const startLasso = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -590,6 +621,7 @@ export default function NotebookEditorPage() {
           </svg>
           <canvas ref={liveCanvasRef} className={styles.liveInkCanvas} aria-hidden="true" />
           {tool === "lasso" && lassoPoints.length > 1 && <svg className={styles.lassoOverlay} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline points={lassoPoints.map((point) => point.x + "," + point.y).join(" ")} /></svg>}
+          {tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} role="button" tabIndex={0} aria-label="تحريك المجموعة المحددة" />}
           {tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
           {activePage.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
             <ShapeObject key={element.id} element={element} selected={selectedId === element.id || selectedIds.includes(element.id)} pageRef={pageRef} onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }} onChange={updateShape} />
