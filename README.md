@@ -142,3 +142,8 @@ Personal PDF OCR now has a persistent per-page text index, editable corrections,
 
 
 The reader also supports resumable whole-book OCR indexing: one reused OCR worker processes only pages not already indexed, saves each page incrementally, displays progress, and allows stopping without losing completed pages. This remains a user-triggered, device-local process.
+
+
+### OCR word-level geometry — 26 December 2026
+
+OCR now requests Tesseract.js hOCR output and persists validated word-level page-relative boxes, per-word confidence and basic Arabic RTL / English LTR reading order. Geometry remains a separate OCR sidecar and is included in the existing version-2 backup integrity checksum. The parser enforces input/word limits, strips markup rather than rendering it, and validates normalized coordinates. Clickable visual word overlays and full multi-column/table layout reconstruction are not yet implemented. See `docs/OCR_WORD_GEOMETRY_AND_READING_ORDER.md`; tests are committed but have not been executed locally.
