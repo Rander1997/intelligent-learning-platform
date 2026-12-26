@@ -395,3 +395,10 @@ Rander now keeps up to 12 validated, editable revisions per PDF page in a dedica
 ### Explicit boundaries
 
 This is local page-level version history, not an independent backup or cloud sync. Browser storage remains device-local and quota-limited. The automated test double cannot prove real Safari/iPadOS durability, lifecycle recovery, or stylus latency. The next product layer should expose revision history to learners, provide a verified portable editable archive, and eventually implement authenticated cross-device sync with explicit conflict resolution rather than last-write-wins.
+
+
+### Learner workflow: visible page revision history
+
+The revision mechanism is now reachable from the PDF reader rather than being only a storage API. A learner can inspect the current page's local editable versions, distinguish them by timestamp and content counts, and restore one. The current state is checkpointed before replacement. This directly addresses the user-facing part of the lost-work problem: recovery must be discoverable and understandable, not merely technically possible.
+
+The UI intentionally labels revisions as local-device copies. It does not claim cloud backup, account synchronization, or a complete notebook archive.
