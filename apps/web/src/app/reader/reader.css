@@ -85,3 +85,25 @@
 
 
 .polygon-dimension-overlay{pointer-events:none;overflow:visible}.polygon-side-label,.polygon-area-label{fill:var(--ink,#202632);stroke:#fff;stroke-width:2.6px;stroke-linejoin:round;paint-order:stroke;dominant-baseline:middle;text-anchor:middle;font-size:6.5px;font-weight:700}.polygon-area-label{font-size:6.8px}
+
+/* Unified learner navigation and calmer reading surface */
+.pdf-reader{background:#f6f7fa;color:#17243a;padding:0 24px 42px}
+.pdf-reader-header{max-width:1200px;height:72px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:18px;background:transparent;border-bottom:1px solid #e6eaf1}
+.pdf-reader-brand{display:flex;align-items:center;gap:10px;color:#17243a;text-decoration:none;font-size:15px;font-weight:800}
+.pdf-reader-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#edf2ff;color:#355fd4}
+.pdf-reader-brand>span:last-child{display:grid;gap:2px}.pdf-reader-brand small{font-size:9px;color:#929caf;font-weight:500}
+.pdf-reader-nav{height:100%;display:flex;align-items:center;gap:5px}
+.pdf-reader-nav a{height:100%;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:2px solid transparent;color:#68768d;text-decoration:none;font-size:10px;transition:color .15s,border-color .15s}
+.pdf-reader-nav a:hover{color:#355fd4;border-bottom-color:#cbd8fb}
+.pdf-reader-intro{max-width:1100px;padding:37px 0 21px}
+.pdf-reader-intro>span{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#355fd4;font-weight:750}
+.pdf-reader-intro h1{font-size:clamp(25px,3vw,32px);letter-spacing:-.6px;margin:10px 0 7px;color:#17243a}
+.pdf-reader-intro p{font-size:12px;color:#78859a;line-height:1.9;max-width:720px}
+.pdf-library-panel,.pdf-viewer{max-width:1100px;border:1px solid #e6eaf1;border-radius:15px;box-shadow:0 10px 28px #23334d08}
+.pdf-viewer{padding:18px}
+.pdf-ink-toolbar{padding:10px;border:1px solid #edf0f5;border-radius:12px;background:#fafbfe}
+.pdf-ink-toolbar button{min-height:34px;padding:8px 11px;border-color:#e6eaf1;border-radius:8px;font-size:10px}
+.pdf-ink-toolbar button.active{background:#edf2ff;border-color:#cfdbfb;color:#315bd2}
+.pdf-page-stage{background:#f0f3f8;border:1px solid #e8edf4;border-radius:12px}
+.pdf-reader a:focus-visible,.pdf-reader button:focus-visible,.pdf-reader input:focus-visible,.pdf-reader select:focus-visible{outline:3px solid #a8baf0;outline-offset:2px}
+@media(max-width:760px){.pdf-reader{padding:0 12px 26px}.pdf-reader-header{height:auto;min-height:61px;flex-wrap:wrap;padding:9px 0 0}.pdf-reader-nav{order:3;width:100%;height:39px;overflow-x:auto}.pdf-reader-nav a{height:39px;flex:none;padding:0 9px;font-size:9px}.pdf-reader-brand{font-size:14px}.pdf-reader-brand-mark{width:34px;height:34px}.pdf-reader-intro{padding:25px 0 16px}.pdf-reader-intro h1{font-size:23px}.pdf-library-panel,.pdf-viewer{padding:13px;border-radius:13px}.pdf-ink-toolbar{padding:7px}.pdf-ink-toolbar button{padding:7px 9px;font-size:9px}}
