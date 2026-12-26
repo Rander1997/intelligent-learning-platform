@@ -9,7 +9,7 @@ function validRegistry() {
     schemaVersion: "rander-curriculum-registry/1",
     updatedAt: "2026-12-26T00:00:00.000Z",
     systems: [{
-      id: "system-iraq", countryCode: "IQ", countryName: "Iraq", title: "National curriculum", language: "ar",
+      id: "system-iraq", order: 1, countryCode: "IQ", countryName: "Iraq", title: "National curriculum", language: "ar",
       grades: [{
         id: "grade-1", title: "Grade 1", order: 1,
         subjects: [{
