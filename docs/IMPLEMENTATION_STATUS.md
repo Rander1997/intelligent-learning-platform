@@ -731,3 +731,6 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 - The first CI execution of the new regression suite correctly failed before running assertions because the test fixtures used an incorrect relative path to the TypeScript source modules.
 - Corrected both fixture paths to resolve from `apps/web/tests` into `apps/web/src/lib`. The failing run is retained as evidence; the corrected suite must pass in a subsequent CI run before the test gate is considered green.
+
+- Expanded the regression suite with PDF persistence validator tests: binary size must match metadata, page counts must be valid, stroke coordinates must be finite, and annotation IDs/geometry must pass validation. The validators are exported for deterministic testing; IndexedDB transaction behavior still needs a real browser-backed integration suite.
+- The first regression CI attempt exposed a missing `order` value in the system fixture. The fixture now reflects the registry's ordered-hierarchy contract. Subsequent CI must confirm all tests, type checking, lint, and build together.
