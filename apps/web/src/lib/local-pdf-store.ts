@@ -551,7 +551,9 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
   };
   const json = JSON.stringify(archive);
   if (json.length > 160 * 1024 * 1024) throw new Error("حجم النسخة الاحتياطية أكبر من الحد المدعوم (160 ميغابايت). صدّر الكتاب بعد تقليل المحتوى أو قسّمه.");
-  return new Blob([json], { type: "application/vnd.rander.editable-pdf-backup+json" });
+  const blob = new Blob([json], { type: "application/vnd.rander.editable-pdf-backup+json" });
+  if (blob.size > 160 * 1024 * 1024) throw new Error("حجم النسخة الاحتياطية بعد الترميز يتجاوز الحد المدعوم (160 ميغابايت).");
+  return blob;
 }
 
 /** Imports an editable backup atomically and refuses to overwrite an existing document ID. */
@@ -584,13 +586,19 @@ export async function importLocalPdfArchive(json: string): Promise<LocalPdfDocum
   catch { throw new Error("تعذر فك ترميز ملف PDF داخل النسخة الاحتياطية."); }
   const data = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) data[index] = binary.charCodeAt(index);
+  if (typeof source.id !== "string" || typeof source.name !== "string" ||
+      typeof source.size !== "number" || typeof source.pageCount !== "number" ||
+      typeof source.updatedAt !== "string" ||
+      (source.linkedNotebookId !== undefined && typeof source.linkedNotebookId !== "string")) {
+    throw new Error("بيانات تعريف الكتاب في النسخة الاحتياطية غير مكتملة أو من نوع غير صحيح.");
+  }
   const document: StoredPdf = {
-    id: String(source.id ?? ""),
-    name: String(source.name ?? ""),
-    size: Number(source.size),
-    pageCount: Number(source.pageCount),
-    updatedAt: String(source.updatedAt ?? ""),
-    ...(typeof source.linkedNotebookId === "string" ? { linkedNotebookId: source.linkedNotebookId } : {}),
+    id: source.id,
+    name: source.name,
+    size: source.size,
+    pageCount: source.pageCount,
+    updatedAt: source.updatedAt,
+    ...(source.linkedNotebookId !== undefined ? { linkedNotebookId: source.linkedNotebookId } : {}),
     data: data.buffer,
   };
   if (!isValidPdfDocument(document) || data.length < 5 ||
