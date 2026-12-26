@@ -103,3 +103,7 @@ The development branch includes a local PDF text-extraction/review prototype at 
 ## Learning attempts and mastery
 
 See [Learning Attempts, Feedback and Mastery](docs/LEARNING_ATTEMPTS_AND_MASTERY.md) for the subject-neutral attempt contract, independent-mastery policy, review scheduling, local persistence safeguards and integration boundaries.
+
+## Safe exercise runtime
+
+See [Exercise Runtime and Safe Grading](docs/EXERCISE_RUNTIME_AND_SAFE_GRADING.md) for deterministic choice/numeric/accepted-answer grading, source-linked attempt creation, skill mapping metadata, and explicit review routing for unsupported response formats.
