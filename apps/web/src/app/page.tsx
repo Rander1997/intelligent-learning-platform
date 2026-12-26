@@ -847,7 +847,8 @@ export default function HomePage() {
       context.lineWidth = stroke.width;
       context.lineCap = "round";
       context.lineJoin = "round";
-      context.fillStyle = stroke.color;\n      lastLivePointRef.current = drawPressureStrokeSamples(context, lastLivePointRef.current, points, stroke.width);
+      context.fillStyle = stroke.color;
+      lastLivePointRef.current = drawPressureStrokeSamples(context, lastLivePointRef.current, points, stroke.width);
       context.restore();
     }
     livePendingPointsRef.current = [];
