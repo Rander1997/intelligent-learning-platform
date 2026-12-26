@@ -81,3 +81,12 @@ test("selection bounds ignore unknown IDs and return null for an empty selection
   assert.equal(selection.getSelectionBounds([text("t", 0.1, 0.1)], ["missing"]), null);
   assert.equal(selection.getSelectionBounds([text("t", 0.1, 0.1)], []), null);
 });
+
+test("group duplication clamps one shared offset and preserves spacing at page edges", () => {
+  let next = 0;
+  const elements = [text("left", 0.8, 0.2, 0.1), text("right", 0.9, 0.2, 0.1)];
+  const copies = selection.duplicateNoteElements(elements, ["left", "right"], () => "edge-" + (++next), 24);
+  assert.equal(copies[0].x, 0.8);
+  assert.equal(copies[1].x, 0.9);
+  assert.equal(copies[1].x - copies[0].x, 0.1);
+});
