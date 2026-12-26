@@ -323,6 +323,9 @@ export default function PdfReaderPage() {
     if (!pdf || analyzingPage) return;
     const requestId = ocrRequestRef.current;
     setAnalyzingPage(true);
+    setPageOcrQuality(null);
+    setPageOcrText("");
+    setOcrEditedText("");
     setPageStudyAnalysis(null);
     try {
       const page = await pdf.getPage(pageNumber);
