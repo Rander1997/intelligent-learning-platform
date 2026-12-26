@@ -1078,8 +1078,8 @@ export default function HomePage() {
               </>}
               <button onClick={() => { setShowPageNavigator((value) => !value); setPageSelectMode(false); setSelectedPageNumbers([]); }} aria-expanded={showPageNavigator} title="عرض كل الصفحات" aria-label="عرض كل الصفحات"><Icon name="layers" size={15} /></button>{!linkedPdf && <button className={pageSelectMode ? "page-select-toggle active" : "page-select-toggle"} onClick={() => { setPageSelectMode((value) => !value); setSelectedPageNumbers([]); setShowPageNavigator(true); }} aria-pressed={pageSelectMode} title="تحديد عدة صفحات"><Icon name="check" size={15} /></button>}{pageSelectMode && <button onClick={deleteSelectedPages} disabled={selectedPageNumbers.length === 0 || selectedPageNumbers.length >= pageCount} title="حذف الصفحات المحددة"><Icon name="trash" size={15} /> {selectedPageNumbers.length}</button>}
             </div>
-            {showPageNavigator && <div className="page-thumbnail-strip">
-              {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => {
+            {showPageNavigator && <><div className="page-thumbnail-tools"><button className={showBookmarkedOnly ? "active" : ""} onClick={() => setShowBookmarkedOnly((value) => !value)} aria-pressed={showBookmarkedOnly}><Icon name="bookmark" size={13} /> {showBookmarkedOnly ? "عرض كل الصفحات" : "الإشارات المرجعية"}</button><span>{visiblePageNumbers.length} صفحة</span></div><div className="page-thumbnail-strip">
+              {visiblePageNumbers.map((pageNumber) => {
                 const key = `${selected}:page:${pageNumber}`;
                 const drawingCount = drawings[key]?.length ?? 0;
                 const annotationCount = annotations[key]?.length ?? 0;
@@ -1089,7 +1089,7 @@ export default function HomePage() {
                   <small>{drawingCount + annotationCount} عنصر · {pageNumber}</small>
                 </button>;
               })}
-            </div>}
+            </div></>}
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
