@@ -154,8 +154,6 @@ export function resizeNoteElements(
   const bounds = getSelectionBounds(elements, selectedIds);
   if (!bounds || bounds.width <= EPSILON || bounds.height <= EPSILON) return null;
   const selected = new Set(selectedIds);
-  const right = bounds.x + bounds.width;
-  const bottom = bounds.y + bounds.height;
   const maximumScaleX = Math.min(4, (1000 - bounds.x) / bounds.width);
   const maximumScaleY = Math.min(4, (1000 - bounds.y) / bounds.height);
   const minimumScaleX = Math.min(0.12, maximumScaleX);
@@ -193,8 +191,8 @@ export function resizeNoteElements(
   });
   return {
     elements: transformed,
-    scaleX: right === bounds.x ? 1 : scaleX,
-    scaleY: bottom === bounds.y ? 1 : scaleY,
+    scaleX,
+    scaleY,
     bounds: { x: bounds.x, y: bounds.y, width: bounds.width * scaleX, height: bounds.height * scaleY },
   };
 }
