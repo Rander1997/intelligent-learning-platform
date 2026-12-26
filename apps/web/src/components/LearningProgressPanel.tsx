@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { exportLocalLearningAttemptsArchive, loadLocalLearningAttempts, readLocalLearningAttemptsBackup, restoreLocalLearningAttemptsFromBackupSafely } from "@/lib/local-learning-attempt-store";
 import {
   buildLearningProgressOverview,
@@ -30,6 +30,8 @@ export default function LearningProgressPanel() {
   const [loadError, setLoadError] = useState("");
   const [hasBackup, setHasBackup] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState("");
+  const [skillQuery, setSkillQuery] = useState("");
+  const [showAllSkills, setShowAllSkills] = useState(false);
 
   const refresh = useCallback(() => {
     try {
@@ -61,6 +63,17 @@ export default function LearningProgressPanel() {
       setRecoveryMessage("تعذر إنشاء ملف التصدير؛ تحقق من مساحة التخزين وحاول مجدداً.");
     }
   }, []);
+
+  const visibleSkills = useMemo(() => {
+    const query = skillQuery.trim().toLocaleLowerCase();
+    if (!overview) return [];
+    if (!query) return overview.skills;
+    return overview.skills.filter((skill) =>
+      skill.displayName.toLocaleLowerCase().includes(query) ||
+      skill.skillId.toLocaleLowerCase().includes(query) ||
+      statusLabel(skill).toLocaleLowerCase().includes(query)
+    );
+  }, [overview, skillQuery]);
 
   const restoreBackup = useCallback(() => {
     try {
@@ -131,8 +144,28 @@ export default function LearningProgressPanel() {
             </p>
           )}
 
+          <div className={styles.skillTools}>
+            <label className={styles.searchWrap}>
+              <span className={styles.srOnly}>ابحث عن مهارة</span>
+              <input
+                type="search"
+                value={skillQuery}
+                onChange={(event) => { setSkillQuery(event.target.value); setShowAllSkills(false); }}
+                placeholder="ابحث باسم المهارة أو حالتها"
+                aria-label="ابحث عن مهارة"
+              />
+            </label>
+            {visibleSkills.length > 8 && (
+              <button className={styles.showAll} type="button" onClick={() => setShowAllSkills((value) => !value)}>
+                {showAllSkills ? "عرض أقل" : "عرض جميع المهارات (" + visibleSkills.length + ")"}
+              </button>
+            )}
+          </div>
+          {visibleSkills.length === 0 ? (
+            <p className={styles.muted}>لا توجد مهارات تطابق بحثك.</p>
+          ) : (
           <div className={styles.skillList}>
-            {overview.skills.slice(0, 8).map((skill) => (
+            {visibleSkills.slice(0, showAllSkills ? visibleSkills.length : 8).map((skill) => (
               <article className={styles.skill} key={skill.skillId}>
                 <div className={styles.skillTop}>
                   <strong>{skill.displayName}</strong>
@@ -157,8 +190,9 @@ export default function LearningProgressPanel() {
               </article>
             ))}
           </div>
-          {overview.skills.length > 8 && (
-            <p className={styles.more}>يعرض الملخص أحدث 8 مهارات من أصل {overview.skills.length}.</p>
+          )}
+          {visibleSkills.length > 8 && !showAllSkills && (
+            <p className={styles.more}>تظهر أول 8 نتائج مرتبة حسب أولوية المراجعة. استخدم البحث للوصول إلى مهارة محددة.</p>
           )}
           <p className={styles.privacy}>سجل التعلّم المعروض محفوظ محلياً على هذا الجهاز، وليس متزامناً مع حساب سحابي.</p>
         </>
