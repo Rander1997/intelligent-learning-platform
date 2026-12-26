@@ -1,0 +1,136 @@
+import "fake-indexeddb/auto";
+import test, { beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const DB_NAME = "rander-local-pdfs";
+const pdfStore = await loadTypeScriptModule(new URL("../src/lib/local-pdf-store.ts", import.meta.url));
+
+function deleteDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DB_NAME);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("Database deletion was blocked by an open test connection."));
+  });
+}
+
+beforeEach(async () => {
+  await deleteDatabase();
+});
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 2);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function transactionDone(transaction) {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error ?? new Error("Transaction aborted."));
+  });
+}
+
+async function readRawPage(id) {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction("page-ink", "readonly").objectStore("page-ink").get(id);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+test("persists, lists, links, reads and deletes PDF documents through IndexedDB", async () => {
+  const document = {
+    id: "book-1", name: "science.pdf", size: 4, pageCount: 2,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: new Uint8Array([1, 2, 3, 4]).buffer,
+  };
+  await pdfStore.saveLocalPdf(document);
+  const loaded = await pdfStore.readLocalPdf("book-1");
+  assert.equal(loaded.name, "science.pdf");
+  assert.deepEqual([...new Uint8Array(loaded.data)], [1, 2, 3, 4]);
+  assert.deepEqual((await pdfStore.listLocalPdfs()).map(({ id, name }) => ({ id, name })), [
+    { id: "book-1", name: "science.pdf" },
+  ]);
+
+  await pdfStore.updateLocalPdfNotebookLink("book-1", "notebook-1");
+  assert.equal((await pdfStore.readLocalPdf("book-1")).linkedNotebookId, "notebook-1");
+  await pdfStore.deleteLocalPdf("book-1");
+  assert.equal(await pdfStore.readLocalPdf("book-1"), null);
+  assert.deepEqual(await pdfStore.listLocalPdfs(), []);
+});
+
+test("ink and annotations survive separate transactional writes and reads", async () => {
+  const pageId = "book-1:page:1";
+  const strokes = [{ points: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }], color: "#123456", width: 2 }];
+  const annotations = [{ id: "note-1", type: "text", x: 0.2, y: 0.3, text: "ملاحظة" }];
+
+  await pdfStore.savePdfPageInk(pageId, strokes);
+  await pdfStore.savePdfPageAnnotations(pageId, annotations);
+
+  assert.deepEqual(await pdfStore.readPdfPageInk(pageId), strokes);
+  assert.deepEqual(await pdfStore.readPdfPageAnnotations(pageId), annotations);
+  const raw = await readRawPage(pageId);
+  assert.deepEqual(raw.strokes, strokes);
+  assert.deepEqual(raw.annotations, annotations);
+});
+
+test("rejects invalid page writes without changing the previously committed ink", async () => {
+  const pageId = "book-1:page:2";
+  const valid = [{ points: [{ x: 0.5, y: 0.5 }], color: "#000000", width: 2 }];
+  await pdfStore.savePdfPageInk(pageId, valid);
+
+  await assert.rejects(
+    pdfStore.savePdfPageInk(pageId, [{ points: [{ x: Number.NaN, y: 0.5 }], color: "#000000", width: 2 }]),
+    /غير صالحة/,
+  );
+  assert.deepEqual(await pdfStore.readPdfPageInk(pageId), valid);
+});
+
+test("aborts both ink and annotation writes when the stored page record is damaged", async () => {
+  const pageId = "book-1:page:3";
+  const damaged = {
+    id: pageId,
+    strokes: [{ points: [], color: "#000000", width: 2 }],
+    annotations: [],
+    untouchedMarker: "preserve-me",
+  };
+  const db = await openDatabase();
+  try {
+    const transaction = db.transaction("page-ink", "readwrite");
+    transaction.objectStore("page-ink").put(damaged);
+    await transactionDone(transaction);
+  } finally {
+    db.close();
+  }
+
+  await assert.rejects(
+    pdfStore.savePdfPageInk(pageId, [{ points: [{ x: 0.1, y: 0.1 }], color: "#000000", width: 2 }]),
+    /تالف/,
+  );
+  await assert.rejects(
+    pdfStore.savePdfPageAnnotations(pageId, [{ id: "new", type: "text", x: 0.1, y: 0.1, text: "new" }]),
+    /تالف/,
+  );
+  assert.deepEqual(await readRawPage(pageId), damaged);
+});
+
+test("deleting one document's ink does not delete another document with a shared prefix", async () => {
+  const first = "book:page:1";
+  const second = "book-archive:page:1";
+  const strokes = [{ points: [{ x: 0.1, y: 0.1 }], color: "#000000", width: 2 }];
+  await pdfStore.savePdfPageInk(first, strokes);
+  await pdfStore.savePdfPageInk(second, strokes);
+
+  await pdfStore.deletePdfInkForDocument("book");
+  assert.deepEqual(await pdfStore.readPdfPageInk(first), []);
+  assert.deepEqual(await pdfStore.readPdfPageInk(second), strokes);
+});
