@@ -18,7 +18,18 @@ Implemented in `apps/web/src/lib/pdf-learning-activities.ts`:
 - Source evidence remains separate from the display text and includes page number, exact excerpt, OCR word indexes, confidence, and graph provenance IDs.
 - Invalid graphs and invalid confidence thresholds produce no activities.
 
-The personal PDF review panel now offers an on-demand, temporary preview of generated candidates, displays answer keys and source evidence behind a disclosure, and resets the preview when the selected document changes. The preview is intentionally not persisted or published in this slice; a durable review decision and activity bank require a separate storage/audit design. The preview never writes to the official curriculum.
+The personal PDF review panel offers an on-demand preview, then allows the student to save candidates into a persistent activity bank belonging only to the selected personal PDF. The source knowledge graph must be saved before generation; editing that graph clears stale preview candidates. Existing activity IDs are idempotent and saving them again never resets a learner's review progress. Each candidate stays proposed until a person approves or rejects it. Approved activities can be reviewed with Again / Hard / Good / Easy ratings; decisions and a bounded review history are stored locally in IndexedDB. The bank is removed atomically with its source PDF. The schema is isolated from the official curriculum library.
+
+The first scheduling implementation is intentionally transparent and conservative, not FSRS: Again schedules a short retry and resets the repetition streak; Hard, Good and Easy increase intervals using a small ease factor with bounds. A default daily session limit of 20 overdue approved activities prevents the interface from presenting an unbounded backlog at once. The selector prioritizes the earliest due items and then lapse count. This is an initial policy to validate with learner data, not a claim of optimal retention. The schedule engine is isolated so it can later be replaced by a tested FSRS implementation without changing the activity provenance model.
+
+## Competitive research and product decisions (December 2026)
+
+- A 2026 quantitative usability study of Anki Desktop (20 participants; 75% had not previously used that desktop client) found cognitive overload, fragmented card-management views, hidden actions, terminology barriers and weak feedback. Rander therefore keeps the beginner workflow contextual and labels moderation and scheduling decisions in plain Arabic: https://quantux.telecom-paris.fr/2026/03/02/a-quantative-analysis-of-anki-desktop/
+- A 2026 BMC Medical Education cross-sectional study of medical students reported that about 42.5% of Anki users encountered technical issues; creating cards, keeping up with reviews and managing large decks were recurring challenges, and card creation was time-consuming for about half of respondents. This is a specific student sample, not a universal rate: https://pmc.ncbi.nlm.nih.gov/articles/PMC13126877/
+- Quizlet review pages include complaints about ambiguous duplicate answers, large-set synchronization, limited structure for longer content, and repetitive or poorly matched test choices: https://www.capterra.com/p/202775/Quizlet/reviews/ and https://www.g2.com/categories/study-tools
+- A recent user report described AI-created questions with wrong answers; Quizlet's own help center acknowledges that user-created sets can contain typos or incorrect information: https://www.reddit.com/r/quizlet/comments/1x3tkga/ai_is_ruining_quizlet/ and https://help.quizlet.com/hc/en-us/articles/360030894831-Typos-or-incorrect-information
+
+These reports informed safeguards rather than a claim that Rander is already better in measured outcomes: source-linked answers, human approval, duplicate-safe persistence, per-document ownership, visible review history, and a bounded default session. The daily cap is a usability guardrail; the student can still see total due volume and the scheduling policy should be tuned using future usability studies.
 
 True/false generation is intentionally withheld in this schema version: there is no explicit assertion/negation or verified-false relationship. Converting arbitrary statements into false statements would require inventing or mutating facts. Add a dedicated, reviewed proposition model before supporting that activity type.
 
@@ -36,3 +47,10 @@ Rander's response in this slice is deliberately conservative: no answer inferenc
 ## Verification status
 
 Eleven regression tests were authored in `apps/web/tests/pdf-learning-activities.test.mjs`. They cover confirmed-only inputs, missing and ambiguous answers, option matching, low-confidence evidence, manually confirmed evidence without a confidence score, duplicate suppression, stable IDs, invalid graph scope, provenance, exclusion of unconfirmed options, and ambiguous short-answer rejection. Tests, typecheck, lint, build, browser testing and deployment have not been run in this environment.
+
+
+## Persistence and regression coverage
+
+The local PDF database is upgraded from schema version 5 to 6 with a separate `learning-activities` object store and indexes for document ownership and due date. The bank supports idempotent candidate saves, validated per-document listing, one-way proposed-to-approved/rejected decisions, review ratings and atomic cascade deletion with the source PDF. Activities cannot be stored across mixed document IDs or with evidence page numbers outside the source document.
+
+Four bank-domain tests and three storage lifecycle tests were added, in addition to the eleven generator tests. The suite now contains authored coverage for interval progression, failed recall, daily session limits, manual approval, document isolation, page bounds, idempotent saves and cascade deletion. These tests have not been executed in this environment.
