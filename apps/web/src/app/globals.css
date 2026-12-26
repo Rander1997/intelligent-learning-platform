@@ -504,3 +504,32 @@ a{color:inherit}
 }
 
 .note-page-match{display:block;margin-top:3px;color:#83a1ff!important;font-size:8px!important;font-weight:650}
+
+
+/* Folder-based library organization, kept compact for tablet and desktop. */
+.sidebar-section-actions{display:flex;align-items:center;gap:5px}
+.sidebar-section-actions button{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border:1px solid #ffffff16;border-radius:7px;background:#ffffff0b;color:#aebbd7;cursor:pointer}
+.sidebar-section-actions button:hover{background:#ffffff18;color:#fff}
+.folder-filter-list{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:0 2px}
+.folder-filter-row{display:flex;align-items:center;gap:3px;min-width:0}
+.folder-filter{display:flex;flex:1;align-items:center;gap:9px;min-width:0;min-height:33px;padding:5px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aebbd2;text-align:right;font:inherit;font-size:10px;cursor:pointer}
+.folder-filter>span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-filter small{color:#8392b1;font-size:9px;font-variant-numeric:tabular-nums}
+.folder-filter:hover{background:#ffffff0a;color:#f2f5ff}
+.folder-filter.active{border-color:#8193ff2c;background:#657cf020;color:#fff}
+.folder-filter.active small{color:#b9c7ff}
+.folder-color-dot{width:8px;height:8px;flex:none;border-radius:3px;box-shadow:0 0 0 2px #ffffff18}
+.folder-inline-actions{display:flex;align-items:center;gap:2px}
+.folder-inline-actions button{display:inline-flex;align-items:center;justify-content:center;width:23px;height:25px;border:1px solid #ffffff13;border-radius:6px;background:#ffffff08;color:#aab7d2;cursor:pointer}
+.folder-inline-actions button:hover{background:#ffffff16;color:#fff}
+.notebook-folder-select{display:flex;align-items:center;gap:6px;padding:4px 7px;border:1px solid #e3e8f1;border-radius:9px;background:#fff;color:#8490a4;font-size:9px}
+.notebook-folder-select select{max-width:125px;border:0;outline:0;background:transparent;color:#4e5d77;font:inherit;font-size:10px}
+@media(max-width:760px){
+  .folder-filter-list{flex-direction:row;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
+  .folder-filter-list::-webkit-scrollbar{display:none}
+  .folder-filter-row{flex:none}
+  .folder-filter{flex:none;min-width:108px}
+  .folder-inline-actions{display:none}
+  .notebook-folder-select{max-width:135px}
+  .notebook-folder-select select{max-width:90px}
+}
