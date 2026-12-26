@@ -769,7 +769,7 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 ## Curriculum registry resource and metadata hardening — December 26, 2026
 
-- Added a bounded traversal policy for curriculum hierarchy collections: each collection is limited to 5,000 entries, and oversized arrays produce an explicit `collection-too-large` validation issue rather than being fully traversed.
+- Added a bounded traversal policy for curriculum hierarchy collections: each collection is limited to 5,000 entries and the complete hierarchy to 50,000 visited items; oversized arrays/registries produce explicit `collection-too-large` or `registry-too-large` validation issues rather than being fully traversed.
 - Added field-size and normalization limits for stable IDs, titles, system/book metadata, subject domains, capabilities, and linked-book references. This reduces malformed-import risk and prevents oversized strings from being accepted as valid catalogue metadata.
 - Subject capability lists are limited to 100 unique, non-empty values; source page references are limited to a documented safe upper bound of 1,000,000; ordering values must be safe positive integers.
 - Added regression tests for oversized collections, excessive metadata, unsafe page references, and imprecise numeric order values.
