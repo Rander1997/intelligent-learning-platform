@@ -943,3 +943,10 @@ Implemented on feat/mvp-foundation:
 - Added tests for choice ambiguity, Arabic/Persian digits, numeric tolerance, safe text matching, unsupported response modes, source traceability and attempt conversion.
 
 Not yet integrated into a learner-facing lesson execution page. The current curriculum selector still contains demo content unless a managed published registry is loaded. No production AI grader, teacher review UI, authenticated persistence or cross-device sync is claimed. See docs/EXERCISE_RUNTIME_AND_SAFE_GRADING.md.
+
+### Learner exercise interaction — follow-up
+
+- Added reusable client component `apps/web/src/components/LearningExercise.tsx` for choice, numeric and short-text responses.
+- The component submits through `submitLearningExercise`, shows a clear result/next step, and reports that the record is device-local.
+- Drawing, oral and custom formats are not represented by a misleading text field; the component explicitly states that a dedicated input tool is required.
+- The component is not mounted on the curriculum route yet because the current catalogue does not deliver published UniversalLesson records. The runtime and component are ready to be embedded by that future lesson route.
