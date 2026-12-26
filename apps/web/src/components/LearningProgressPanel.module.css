@@ -103,7 +103,7 @@
 .needsReview { color: #765016; background: #fff4df; }
 .evidence { display: flex; flex-wrap: wrap; gap: 7px 14px; margin-top: 12px; color: var(--muted, #737b8d); font-size: 11px; }
 .explanation { margin: 9px 0 6px; color: var(--foreground, #40485a); font-size: 12px; line-height: 1.8; }
-.lastAttempt { color: var(--muted, #737b8d); font-size: 10px; }
+.lastAttempt { display: block; margin-top: 4px; color: var(--muted, #737b8d); font-size: 10px; line-height: 1.6; }
 .reviewNotice, .warning {
   margin: 0;
   padding: 12px 14px;
