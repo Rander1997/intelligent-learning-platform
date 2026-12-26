@@ -62,7 +62,7 @@ The next editor slice adds a reusable, document-model-level selection engine wit
 - Group duplication creates fresh element IDs and fresh retained-source IDs while preserving formatting, geometry and vector control points.
 - A dedicated budget predicate prevents callers from duplicating a selection beyond the document element limit.
 
-The notebook page now exposes a dedicated freehand lasso tool. The gesture captures pointer samples, renders a lightweight SVG preview, selects intersecting text/ink/shape bounds, and supports group duplication and deletion. Single-element selections continue to feed the existing text/shape editing controls. Switching back to the standard selection tool reveals a group boundary that can be dragged to move the entire selection as one unit. The translation is computed from the gesture's original snapshot and clamped against the aggregate selection bounds, preserving relative spacing and keeping every selected object on the page. A proportional resize handle is now attached to the lower-right of the group boundary. It scales the selected text boxes, ink samples, stroke widths, vector-shape bounds and retained source ink from a shared top-left anchor; page-edge constraints are applied by the geometry engine. Group rotation is intentionally not exposed yet because it requires a persisted rotation model and consistent rendering/hit-testing across text, ink and vector shapes. Validate lasso pointer capture, dense and sparse paths, touch, Apple Pencil, copy/delete undo/redo, and all document budgets on iPad Safari before production release.
+The notebook page now exposes a dedicated freehand lasso tool. The gesture captures pointer samples, renders a lightweight SVG preview, selects intersecting text/ink/shape bounds, and supports group duplication and deletion. Single-element selections continue to feed the existing text/shape editing controls. Switching back to the standard selection tool reveals a group boundary that can be dragged to move the entire selection as one unit. The translation is computed from the gesture's original snapshot and clamped against the aggregate selection bounds, preserving relative spacing and keeping every selected object on the page. A proportional resize handle is now attached to the lower-right of the group boundary. It scales the selected text boxes, ink samples, stroke widths, vector-shape bounds and retained source ink from a shared top-left anchor; page-edge constraints are applied by the geometry engine. Group rotation uses a persisted, backward-compatible rotation field for text and vector objects, rotates freehand samples and retained shape-source ink around one shared group pivot, and computes visual bounds from rotated corners. Validate lasso pointer capture, dense and sparse paths, touch, Apple Pencil, copy/delete undo/redo, and all document budgets on iPad Safari before production release.
 
 ### Group resize safeguards
 
@@ -76,3 +76,13 @@ The notebook page now exposes a dedicated freehand lasso tool. The gesture captu
 ## Duplicate-page identity integrity
 
 A duplicated recognized shape receives two independent stable identifiers: one for the visible vector object and a separate one for its retained original-ink payload. The retained source geometry is deep-copied, so edits or erasure restoration on the duplicate cannot alias the original page's data. A regression test verifies identifier separation and nested-array independence.
+
+
+## Group rotation
+
+- Multi-selection rotation is performed around the aggregate visual center. Text and vector-object centers orbit the shared pivot while their own orientation is updated; freehand ink and retained source strokes rotate sample-by-sample with pressure preserved.
+- Rotated text and vector shapes render from their persisted angle, and selection/lasso bounds use the rotated visual envelope rather than the unrotated rectangle.
+- A touch-sized rotation handle supports pointer capture and live preview from an immutable gesture snapshot. Keyboard users can rotate with left/right arrows; Shift applies a larger angular step.
+- The rotation engine clamps the resulting visual group to the page as one unit, preserving relative placement and preventing off-page content.
+- Existing schema-version-1 documents remain compatible: missing or malformed rotation values normalize to zero degrees.
+- Regression tests cover mixed text/ink/shape rotation, source-stroke integrity, pressure preservation, rotated bounds, invalid input, edge clamping and immutable originals.
