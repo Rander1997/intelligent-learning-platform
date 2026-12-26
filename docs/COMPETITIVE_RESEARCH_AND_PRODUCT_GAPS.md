@@ -384,3 +384,34 @@ This review covers products that let a learner or knowledge worker import their 
 ### Current implementation boundary
 
 The reader already stores personal PDFs locally, renders pages, supports annotation overlays and page revision snapshots, and exports/restores editable backups. This change adds a conservative page-text inspection utility and a reader panel that preserves page offsets, reports empty/low-quality extraction, and produces transparent self-review cues. It is not an OCR engine, a hosted AI model, or a validated quiz generator. The next production step is a private document-processing API with OCR and a source-grounded generation/validation pipeline.
+
+
+## December 26, 2026 — Arabic OCR and annotation reliability review
+
+### Findings
+
+- Tesseract.js is an image OCR wrapper, not a PDF parser. Its official documentation explicitly recommends rendering PDF pages to images in the host application, reusing workers for multiple images, and avoiding loading OCR assets for users who do not need OCR.
+- OCR language models can be a material first-use download. Eagerly loading them on every reader visit would penalize students who only want to read or annotate.
+- Arabic OCR support remains uneven across mainstream PDF workflows. An Adobe community support response in 2025 stated that Acrobat's built-in OCR did not officially support Arabic at that time; users were still asking about Arabic OCR in 2026. This is a dated support/community signal, not a guarantee of current Acrobat behavior across every plan or release.
+- A December 2026 Goodnotes community report describes disappearing/glitching pen strokes, sync/export failures and battery drain. This is one user's experience, not a prevalence statistic, but it is a high-impact failure mode for any student annotation product.
+
+### Product and engineering response
+
+1. OCR is explicitly user-triggered and page-scoped; the worker is not initialized during ordinary reading.
+2. PDF.js renders the page into a bounded-resolution in-memory canvas; Tesseract.js receives an image, not the PDF.
+3. OCR confidence is normalized once to 0–1 and never interpreted as proof of correctness.
+4. Empty output, missing confidence, low confidence and medium confidence have distinct outcomes and review warnings.
+5. Switching page/document invalidates the old request and terminates its worker; stale output must never appear under a different page.
+6. OCR does not modify original PDF bytes, handwriting, annotation overlays or page snapshots.
+7. First-use engine/language downloads and the current lack of word-level region mapping are disclosed; do not imply the PDF itself is uploaded to an OCR provider.
+
+References:
+- Tesseract.js scope and worker lifecycle: https://github.com/naptha/tesseract.js/blob/master/README.md
+- Tesseract.js performance and lazy loading: https://github.com/naptha/tesseract.js/blob/master/docs/performance.md
+- Tesseract.js worker reuse: https://github.com/naptha/tesseract.js/blob/master/docs/workers_vs_schedulers.md
+- Adobe Arabic OCR support discussion: https://community.adobe.com/questions-9/ocr-for-arabic-text-1301988
+- Goodnotes reliability complaint (anecdotal): https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/this_app_has_become_unusable/
+
+### Remaining risks
+
+This implementation is a first OCR slice, not a full document understanding system. It does not yet persist OCR text, create a PDF text layer, map recognized words to visual coordinates, correct RTL reading order, understand tables/diagrams/equations, or provide a correction UI. A single global engine confidence cannot replace script-specific character error rate and human review.
