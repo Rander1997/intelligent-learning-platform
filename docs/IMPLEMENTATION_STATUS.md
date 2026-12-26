@@ -705,3 +705,6 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Learners can export the previous safety snapshot or restore it after a confirmation prompt. Restore validates the snapshot and preserves the current workspace in the safety slot first.
 - Automatic saving is paused while an unrepaired recovery payload exists. This prevents starter/default state from overwriting the original damaged workspace before the learner exports or reviews it.
 - Save failures now surface the actual storage/validation error instead of a generic quota-only message.
+
+
+- PDF page reads now validate the complete stored ink/annotation record before returning content. Malformed records raise an explicit recovery error instead of appearing as empty pages; shape metadata, measurement fields, IDs, and geometry are validated as well.
