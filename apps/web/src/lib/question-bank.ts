@@ -210,3 +210,48 @@ export function inspectQuestionBankIds(items: Array<{ id: string }>): QuestionBa
   }
   return issues;
 }
+
+
+export type QuestionRevisionIssue = {
+  code: "id-changed" | "version-not-incremented" | "revision-already-approved" | "revision-invalid";
+  message: string;
+};
+
+/**
+ * Approved content is immutable. A correction must create the next version
+ * under the same stable ID and return it to review, never silently rewrite
+ * the approved record already used in assessments.
+ */
+export function inspectQuestionRevision(
+  previous: QuestionBankItem,
+  next: unknown,
+): QuestionRevisionIssue[] {
+  if (!validateQuestionBankItem(next)) {
+    return [{ code: "revision-invalid", message: "الإصدار الجديد لا يجتاز التحقق من بنية السؤال ومصدره وتصحيحه." }];
+  }
+  const issues: QuestionRevisionIssue[] = [];
+  if (next.id !== previous.id) {
+    issues.push({ code: "id-changed", message: "يجب الحفاظ على المعرّف الثابت للسؤال عند إنشاء إصدار جديد." });
+  }
+  if (next.version !== previous.version + 1) {
+    issues.push({ code: "version-not-incremented", message: "يجب أن يزيد رقم الإصدار بمقدار واحد فقط." });
+  }
+  if (previous.lifecycle === "approved" && next.lifecycle !== "needs-review") {
+    issues.push({ code: "revision-already-approved", message: "تعديل سؤال معتمد ينشئ إصداراً جديداً يحتاج مراجعة؛ لا يعتمد تلقائياً." });
+  }
+  return issues;
+}
+
+/** Editorial workflow; caller must separately enforce owner authorization. */
+export function canTransitionQuestionLifecycle(
+  from: QuestionLifecycle,
+  to: QuestionLifecycle,
+): boolean {
+  const allowed: Record<QuestionLifecycle, QuestionLifecycle[]> = {
+    draft: ["needs-review"],
+    "needs-review": ["draft", "approved"],
+    approved: ["retired"],
+    retired: [],
+  };
+  return allowed[from].includes(to);
+}
