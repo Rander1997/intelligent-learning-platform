@@ -361,3 +361,8 @@ Engineering responses added in this iteration:
 - Add tests that assert import rejection, recovery preservation, and non-mutation on rejected oversized saves.
 
 Remaining non-negotiable gaps: localStorage recovery is not durable backup; no cross-device synchronization or conflict resolution is implemented by these changes; browser test doubles do not measure Apple Pencil latency, iPadOS storage pressure, battery consumption, or real WebKit behavior. Do not market these protections as solving those unsolved problems.
+
+
+### Curriculum administration reliability lesson
+
+A hierarchy editor must share one schema contract with its validator. A UI that accepts a new system/grade/subject/book but cannot persist it creates silent workflow failure and undermines trust. The editor now supplies stable one-based ordering for every hierarchy level, and the v1 loader/import path backfills only missing legacy order fields while preserving explicit invalid values for correction. Migration itself is traversal-bounded.
