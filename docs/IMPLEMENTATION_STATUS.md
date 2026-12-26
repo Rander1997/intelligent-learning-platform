@@ -889,3 +889,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Approval and publication now call the same `getLessonApprovalBlockers` policy. Incomplete choice exercises are also included in the blocker list.
 - Added lifecycle regression tests for low-confidence OCR rejection, missing-confidence rejection, successful reviewed publication, and rechecking quality at publish time.
 - Latest test run must be checked before claiming validation. Earlier run `51942682648` passed all 57 automated tests but failed TypeScript because of the stale inspector reference; that compile error has been corrected in subsequent commits.
+
+
+## Evidence-first assessment feedback and exercise integrity — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-feedback.ts`, a subject-neutral contract for evidence-backed assessment feedback. It requires criterion-level expected and observed evidence, validates normalized confidence values, detects verdict/evidence conflicts, flags unassessed criteria, and routes low-confidence or incomplete results to human review.
+- Added `apps/web/tests/assessment-feedback.test.mjs` covering safe finalization, invalid confidence, contradictory verdicts, low-confidence escalation, missing evidence, duplicate criteria, and unassessed criteria.
+- Strengthened lesson quality checks: multiple-choice exercises now require at least two distinct, non-empty options and an answer key that exactly matches one of those options. This is a publication gate, not a general answer grader.
+- Research basis: Cambridge's December 2026 small controlled comparison reported different accuracy for answer generation and student-reasoning evaluation; OECD 2026 identifies hallucination and language fairness risks in dialogue-based tutors.
+- The assessment contract validates structure and internal consistency only. It does not establish factual grading accuracy or replace subject-specific verification and teacher oversight.
+- Latest CI runs for these changes are queued/in progress; do not claim the new tests, typecheck, lint, or build have passed until the run for the latest commit completes.
