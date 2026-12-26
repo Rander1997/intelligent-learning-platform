@@ -46,3 +46,57 @@ export function drawLiveStrokeSamples(
   }
   return points[points.length - 1];
 }
+
+export type EraserPreviewContext = Pick<
+  CanvasRenderingContext2D,
+  "clearRect" | "drawImage" | "save" | "restore" | "beginPath" | "moveTo" |
+  "lineTo" | "stroke" | "arc" | "setLineDash"
+> & {
+  globalCompositeOperation: GlobalCompositeOperation;
+  strokeStyle: string | CanvasGradient | CanvasPattern;
+  lineWidth: number;
+  lineCap: CanvasLineCap;
+  lineJoin: CanvasLineJoin;
+};
+
+export function drawEraserPreview(
+  context: EraserPreviewContext,
+  committedCanvas: HTMLCanvasElement | null,
+  points: readonly DrawingPoint[],
+  width: number,
+  canvasWidth: number,
+  canvasHeight: number,
+): void {
+  context.clearRect(0, 0, canvasWidth, canvasHeight);
+  if (committedCanvas) context.drawImage(committedCanvas, 0, 0, canvasWidth, canvasHeight);
+  if (!points.length) return;
+
+  context.save();
+  context.globalCompositeOperation = "destination-out";
+  context.lineWidth = Math.max(1, width);
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.beginPath();
+  context.moveTo(points[0].x, points[0].y);
+  for (let index = 1; index < points.length; index += 1) {
+    context.lineTo(points[index].x, points[index].y);
+  }
+  if (points.length === 1) {
+    context.arc(points[0].x, points[0].y, Math.max(0.5, width / 2), 0, Math.PI * 2);
+  }
+  context.stroke();
+  context.restore();
+
+  const last = points[points.length - 1];
+  context.save();
+  context.globalCompositeOperation = "source-over";
+  context.strokeStyle = "rgba(92, 105, 126, 0.8)";
+  context.lineWidth = 1.25;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.setLineDash([3, 3]);
+  context.beginPath();
+  context.arc(last.x, last.y, Math.max(1, width / 2), 0, Math.PI * 2);
+  context.stroke();
+  context.restore();
+}
