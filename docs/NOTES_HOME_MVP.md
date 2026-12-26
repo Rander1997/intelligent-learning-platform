@@ -8,7 +8,7 @@
 - Arabic-first, right-to-left home screen with tablet-first responsive layout.
 - Six subject notebooks matching the supplied `design/notes-preview.html` home catalogue: Mathematics, Physics, Chemistry, Biology, English and Arabic.
 - Each notebook has a stable subject ID, a dedicated inline SVG glyph and the prototype's subject color.
-- Search filters notebook titles and normalizes common Arabic orthographic variants (hamza forms, diacritics, tatweel and final alif maqsurah) without changing the displayed subject names.
+- Search filters notebook titles and normalizes common Arabic orthographic variants (hamza forms, diacritics, tatweel, final alif maqsurah and taa marbuta) without changing the displayed subject names.
 - Grid/list presentation can be switched without navigating away.
 - Font controls change the home screen typography: IBM Plex Sans Arabic/native sans-serif, serif reading style, or Tahoma; font size is adjustable from 14px to 22px.
 - No emoji assets are used. Icons are inline SVG artwork.
