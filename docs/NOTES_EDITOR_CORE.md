@@ -103,3 +103,9 @@ A duplicated recognized shape receives two independent stable identifiers: one f
 - When multiple elements overlap at the same hit distance, tie-breaking follows the editor's actual paint layers (ink, vector shapes, then text), and then document order within each layer.
 - Tapping near an element while the selection tool is active can select it even when the pointer lands just outside its visible edge; tapping empty space still clears selection.
 - Tests cover overlapping objects, rotated text, thin ink paths, recognized vector paths, invalid pointer coordinates and touch tolerance.
+
+### Recognition input resilience
+
+- Shape conversion now derives its editable bounds and fallback endpoints from the same finite coordinate samples accepted by the recognizer. A malformed pointer sample can no longer turn otherwise valid shape geometry into non-finite coordinates.
+- The retained source-ink payload remains an exact copy of the original stroke, including samples excluded from geometric fitting, so restoration does not silently rewrite the learner's original input.
+- Regression coverage verifies finite editable control points and exact source-payload retention when interrupted or malformed samples are present.
