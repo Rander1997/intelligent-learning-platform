@@ -246,6 +246,10 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
       shape = "diamond";
       confidence = 0.84;
     }
+  } else if (corners >= 5 && ratio > 1.16 && ratio <= 3.2 && radialFitError < 0.12 && sideSpread > 0.12) {
+    // A stretched ellipse may simplify to only five or six dominant points.
+    shape = "ellipse";
+    confidence = clamp(0.9 - radialFitError * 0.3, 0.82, 0.9);
   } else if (corners === 5 && radialFitError < 0.22 && sideSpread < 0.38) {
     shape = "pentagon";
     confidence = 0.84;
