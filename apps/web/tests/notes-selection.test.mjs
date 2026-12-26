@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const selection = await loadTypeScriptModule(new URL("../src/lib/notes-selection.ts", import.meta.url));
+const text = (id, x, y, width = 0.2, height = 0.08) => ({ id, type: "text", x, y, width, height, text: "ملاحظة", fontSize: 18, lineHeight: 1.4, fontWeight: 400, stylePreset: "body", color: "#17243b", align: "right", italic: false, underline: false, background: null });
+const ink = (id, points) => ({ id, type: "ink", points, color: "#17243b", width: 4 });
+const shape = { id: "shape-1", type: "shape", shape: "rectangle", x: 0.4, y: 0.4, width: 0.2, height: 0.15, controlPoints: [{ x: 0, y: 0 }, { x: 100, y: 100 }], color: "#17243b", strokeWidth: 3, confidence: 0.9, sourceStroke: ink("source-1", [{ x: 400, y: 400 }, { x: 600, y: 550 }]) };
+
+test("lasso normalization removes invalid and near-duplicate samples and clamps to page", () => {
+  assert.deepEqual(selection.normalizeLasso([{ x: -5, y: 5 }, { x: 0, y: 5.2 }, { x: 50, y: 50 }, { x: Infinity, y: 1 }]), [{ x: 0, y: 5 }, { x: 50, y: 50 }]);
+});
+
+test("point-in-polygon includes boundary points and excludes outside points", () => {
+  const polygon = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
+  assert.equal(selection.pointInLasso({ x: 50, y: 50 }, polygon), true);
+  assert.equal(selection.pointInLasso({ x: 0, y: 50 }, polygon), true);
+  assert.equal(selection.pointInLasso({ x: 120, y: 50 }, polygon), false);
+});
+
+test("lasso selects elements enclosed by or crossing its boundary", () => {
+  const elements = [text("inside", 0.2, 0.2), text("outside", 0.8, 0.8), text("crossing", 0.45, 0.2, 0.3, 0.2)];
+  const polygon = [{ x: 100, y: 100 }, { x: 600, y: 100 }, { x: 600, y: 600 }, { x: 100, y: 600 }];
+  assert.deepEqual(selection.lassoSelectElements(elements, polygon), ["inside", "crossing"]);
+});
+
+test("lasso selects a stroke from its physical bounding box", () => {
+  const elements = [ink("stroke", [{ x: 200, y: 200 }, { x: 400, y: 400 }]), ink("far", [{ x: 800, y: 800 }, { x: 900, y: 900 }])];
+  assert.deepEqual(selection.lassoSelectElements(elements, [{ x: 150, y: 150 }, { x: 450, y: 150 }, { x: 450, y: 450 }, { x: 150, y: 450 }]), ["stroke"]);
+});
+
+test("group translation preserves element data and clamps at page edges", () => {
+  const original = text("t", 0.8, 0.8);
+  const moved = selection.translateNoteElement(original, { x: 400, y: 400 });
+  assert.equal(moved.x, 0.8);
+  assert.equal(moved.y, 0.92);
+  assert.equal(original.x, 0.8);
+  assert.equal(original.y, 0.8);
+});
+
+test("ink translation preserves pressure and moves all samples", () => {
+  const original = ink("i", [{ x: 100, y: 200, pressure: 0.2 }, { x: 300, y: 400, pressure: 0.8 }]);
+  const moved = selection.translateNoteElement(original, { x: 20, y: -30 });
+  assert.deepEqual(moved.points, [{ x: 120, y: 170, pressure: 0.2 }, { x: 320, y: 370, pressure: 0.8 }]);
+});
+
+test("recognized shape translation also moves its retained source ink", () => {
+  const moved = selection.translateNoteElement(shape, { x: 50, y: 25 });
+  assert.equal(moved.x, 0.45);
+  assert.equal(moved.y, 0.425);
+  assert.deepEqual(moved.sourceStroke.points, [{ x: 450, y: 425 }, { x: 650, y: 575 }]);
+  assert.deepEqual(shape.sourceStroke.points[0], { x: 400, y: 400 });
+});
+
+test("duplicate selection creates independent IDs and offsets a group", () => {
+  let next = 0;
+  const copies = selection.duplicateNoteElements([text("a", 0.1, 0.1), shape], ["a", "shape-1"], () => "copy-" + (++next));
+  assert.equal(copies.length, 2);
+  assert.equal(copies[0].id, "copy-1");
+  assert.equal(copies[1].id, "copy-2");
+  assert.equal(copies[1].sourceStroke.id, "copy-3");
+  assert.equal(copies[0].x, 0.124);
+  assert.equal(copies[1].x, 0.424);
+});
+
+test("document budget check rejects invalid and over-limit duplication", () => {
+  assert.equal(selection.isSelectionWithinDocumentBudget(8, 2, 10), true);
+  assert.equal(selection.isSelectionWithinDocumentBudget(9, 2, 10), false);
+  assert.equal(selection.isSelectionWithinDocumentBudget(-1, 1, 10), false);
+});
