@@ -140,7 +140,7 @@ export function inspectAssessmentAttemptRuntime(v: unknown): RuntimeIssue[] {
 }
 function baseIssues(state: AssessmentAttemptRuntime, commandId: string, expectedRevision: number, at: string): RuntimeIssue[] {
   if (inspectAssessmentAttemptRuntime(state).length) return [err("invalid-runtime", "حالة المحاولة الحالية غير صالحة.")];
-  if (!text(commandId) || !Number.isInteger(expectedRevision) || expectedRevision < 0 || !utc(at)) {
+  if (!text(commandId) || commandId.length > 200 || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || !utc(at)) {
     return [err("invalid-command", "بيانات العملية أو وقتها غير صالح.")];
   }
   if (Date.parse(at) < Date.parse(state.startedAt)) return [err("invalid-timestamp", "وقت العملية يسبق بدء المحاولة.")];
@@ -204,6 +204,11 @@ export function submitAssessmentAttempt(state: AssessmentAttemptRuntime, command
 export function expireAssessmentAttempt(state: AssessmentAttemptRuntime, trustedNow: string): CommandResult {
   const invalid = baseIssues(state, "system-expire", state.revision, trustedNow);
   if (invalid.length) return { status: "rejected", runtime: copy(state), issues: invalid };
+  if (state.status === "expired") {
+    return state.expiredAt === trustedNow
+      ? { status: "already-applied", runtime: copy(state) }
+      : { status: "conflict", runtime: copy(state), issues: [err("expiry-already-recorded", "سُجل انتهاء المحاولة مسبقاً بوقت موثوق مختلف.")] };
+  }
   if (state.status !== "in-progress" || !state.expiresAt || Date.parse(trustedNow) < Date.parse(state.expiresAt)) {
     return { status: "rejected", runtime: copy(state), issues: [err("invalid-command", "لا يمكن إنهاء المحاولة قبل موعد انتهائها أو بعد إغلاقها.")] };
   }
