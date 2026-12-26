@@ -2,6 +2,21 @@ export type LocalPdfDocument = { id: string; name: string; size: number; pageCou
 type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
 const STORE_NAME = "documents";
+function isValidPdfDocument(document: StoredPdf): boolean {
+  return typeof document.id === "string" && document.id.length > 0 && document.id.length <= 200 &&
+    typeof document.name === "string" && document.name.length > 0 && document.name.length <= 512 &&
+    Number.isSafeInteger(document.size) && document.size > 0 && document.size <= 100 * 1024 * 1024 &&
+    document.data instanceof ArrayBuffer && document.data.byteLength === document.size &&
+    Number.isInteger(document.pageCount) && document.pageCount > 0 && document.pageCount <= 100000 &&
+    typeof document.updatedAt === "string" && Number.isFinite(Date.parse(document.updatedAt)) &&
+    (document.linkedNotebookId === undefined || (typeof document.linkedNotebookId === "string" && document.linkedNotebookId.length <= 200));
+}
+
+function storageError(error: unknown, fallback: string): Error {
+  const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
+  if (name === "QuotaExceededError") return new Error("مساحة تخزين المتصفح غير كافية لحفظ هذا الملف أو التعديل. حرّر مساحة أو صدّر ملفاتك المهمة ثم أعد المحاولة.");
+  return error instanceof Error ? error : new Error(fallback);
+}
 function openPdfDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 2);
@@ -10,8 +25,13 @@ function openPdfDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
       if (!db.objectStoreNames.contains(INK_STORE)) db.createObjectStore(INK_STORE, { keyPath: "id" });
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     request.onerror = () => reject(request.error ?? new Error("تعذر فتح مخزن ملفات PDF."));
+    request.onblocked = () => reject(new Error("تحديث مخزن الملفات متوقف لأن تبويباً آخر ما زال يستخدم إصداراً قديماً. أغلق التبويبات الأخرى ثم أعد المحاولة."));
   });
 }
 export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
@@ -24,13 +44,14 @@ export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
   });
 }
 export async function saveLocalPdf(document: StoredPdf): Promise<void> {
+  if (!isValidPdfDocument(document)) throw new Error("بيانات ملف PDF غير صالحة أو تجاوزت الحد المسموح؛ لم يُحفظ الملف.");
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readwrite");
     transaction.objectStore(STORE_NAME).put(document);
     transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => { db.close(); reject(transaction.error); };
-    transaction.onabort = () => { db.close(); reject(transaction.error); };
+    transaction.onerror = () => { db.close(); reject(storageError(transaction.error, "تعذر حفظ ملف PDF.")); };
+    transaction.onabort = () => { db.close(); reject(storageError(transaction.error, "تم إلغاء حفظ ملف PDF.")); };
   });
 }
 export async function updateLocalPdfNotebookLink(id: string, linkedNotebookId: string | null): Promise<void> {
@@ -41,12 +62,13 @@ export async function updateLocalPdfNotebookLink(id: string, linkedNotebookId: s
     const request = store.get(id);
     request.onsuccess = () => {
       const document = request.result as StoredPdf | undefined;
-      if (!document) return;
+      if (!document) { transaction.abort(); return; }
       if (linkedNotebookId) store.put({ ...document, linkedNotebookId, updatedAt: new Date().toISOString() });
       else { const next = { ...document, updatedAt: new Date().toISOString() }; delete next.linkedNotebookId; store.put(next); }
     };
     transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث ارتباط الكتاب.")); };
+    transaction.onabort = () => { db.close(); reject(new Error("لم يتم تحديث ارتباط الكتاب لأن المعاملة أُلغيت.")); };
   });
 }
 export async function readLocalPdf(id: string): Promise<StoredPdf | null> {
@@ -54,7 +76,11 @@ export async function readLocalPdf(id: string): Promise<StoredPdf | null> {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readonly");
     const request = transaction.objectStore(STORE_NAME).get(id);
-    request.onsuccess = () => resolve((request.result as StoredPdf | undefined) ?? null);
+    request.onsuccess = () => {
+      const result = (request.result as StoredPdf | undefined) ?? null;
+      if (result && !isValidPdfDocument(result)) { reject(new Error("بيانات ملف PDF المحفوظ غير مكتملة أو تالفة. لم يتم تعديل الملف.")); return; }
+      resolve(result);
+    };
     request.onerror = () => reject(request.error);
     transaction.oncomplete = () => db.close();
   });
@@ -73,19 +99,36 @@ export type PdfInkStroke = { points: Array<{ x: number; y: number }>; color: str
 export type PdfPageAnnotation = { id: string; type: "text" | "shape" | "image"; x: number; y: number; text?: string; shape?: "rectangle" | "square" | "ellipse" | "circle" | "line" | "arrow" | "angle" | "arc" | "curve" | "triangle" | "diamond" | "pentagon" | "hexagon"; width?: number; height?: number; color?: string; strokeWidth?: number; rotation?: number; controlPoints?: Array<{ x: number; y: number }>;
   showAngleMeasures?: boolean; showAngleMarks?: boolean; showSideMeasures?: boolean; showAreaMeasures?: boolean; measurementScale?: number; measurementUnit?: "mm" | "cm" | "m"; dataUrl?: string; alt?: string };
 export type PdfPageInk = { id: string; strokes: PdfInkStroke[]; annotations?: PdfPageAnnotation[] };
-const INK_STORE = "page-ink";
-function openInkDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
-      if (!db.objectStoreNames.contains(INK_STORE)) db.createObjectStore(INK_STORE, { keyPath: "id" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("تعذر فتح قاعدة بيانات التعليقات."));
-  });
+
+function isFinitePoint(point: unknown): point is { x: number; y: number } {
+  return Boolean(point && typeof point === "object" && "x" in point && "y" in point &&
+    typeof point.x === "number" && Number.isFinite(point.x) && Math.abs(point.x) <= 100000 &&
+    typeof point.y === "number" && Number.isFinite(point.y) && Math.abs(point.y) <= 100000);
 }
+
+function isValidPdfInkStroke(stroke: PdfInkStroke): boolean {
+  return Boolean(stroke && typeof stroke.color === "string" && stroke.color.length <= 100 &&
+    typeof stroke.width === "number" && Number.isFinite(stroke.width) && stroke.width > 0 && stroke.width <= 100 &&
+    (stroke.erase === undefined || typeof stroke.erase === "boolean") && Array.isArray(stroke.points) &&
+    stroke.points.length > 0 && stroke.points.length <= 20000 && stroke.points.every(isFinitePoint));
+}
+
+function isValidPdfAnnotation(item: PdfPageAnnotation): boolean {
+  if (!item || typeof item.id !== "string" || !item.id || item.id.length > 200 ||
+      !isFinitePoint({ x: item.x, y: item.y })) return false;
+  if (item.type === "text") return typeof item.text === "string" && item.text.length <= 20000 &&
+    (item.width === undefined || (Number.isFinite(item.width) && item.width > 0)) &&
+    (item.height === undefined || (Number.isFinite(item.height) && item.height > 0));
+  if (item.type === "image") return typeof item.dataUrl === "string" && item.dataUrl.length <= 12_000_000 &&
+    typeof item.alt === "string" && item.alt.length <= 1000 && Number.isFinite(item.width) && Number(item.width) > 0 &&
+    Number.isFinite(item.height) && Number(item.height) > 0;
+  const shapes = ["rectangle", "square", "ellipse", "circle", "line", "arrow", "angle", "arc", "curve", "triangle", "diamond", "pentagon", "hexagon"];
+  return item.type === "shape" && typeof item.shape === "string" && shapes.includes(item.shape) &&
+    Number.isFinite(item.width) && Number(item.width) >= 0 && Number.isFinite(item.height) && Number(item.height) >= 0 &&
+    (item.controlPoints === undefined || (Array.isArray(item.controlPoints) && item.controlPoints.length <= 100 && item.controlPoints.every(isFinitePoint)));
+}
+const INK_STORE = "page-ink";
+function openInkDatabase(): Promise<IDBDatabase> { return openPdfDatabase(); }
 export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
   const db = await openInkDatabase();
   return new Promise((resolve, reject) => {
@@ -97,6 +140,7 @@ export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
   });
 }
 export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promise<void> {
+  if (!id || id.length > 300 || !Array.isArray(strokes) || strokes.length > 100000 || !strokes.every(isValidPdfInkStroke)) throw new Error("بيانات الكتابة على الصفحة غير صالحة؛ لم تُحفظ التعديلات.");
   const db = await openInkDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(INK_STORE, "readwrite");
@@ -139,6 +183,9 @@ export async function readPdfPageAnnotations(id: string): Promise<PdfPageAnnotat
   });
 }
 export async function savePdfPageAnnotations(id: string, annotations: PdfPageAnnotation[]): Promise<void> {
+  if (!id || id.length > 300 || !Array.isArray(annotations) || annotations.length > 10000 || !annotations.every(isValidPdfAnnotation)) throw new Error("بيانات التعليقات أو الأشكال غير صالحة؛ لم تُحفظ التعديلات.");
+  const ids = new Set(annotations.map((item) => item.id));
+  if (ids.size !== annotations.length) throw new Error("توجد معرّفات مكررة للتعليقات؛ لم تُحفظ التعديلات.");
   const db = await openInkDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(INK_STORE, "readwrite");
