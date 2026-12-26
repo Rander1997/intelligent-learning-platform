@@ -147,7 +147,7 @@ Implemented in the web reader:
 - A page-level text inspection preview that preserves source offsets, reports page number and extraction volume, flags empty/scanned or low-quality text, and presents extractive key-point candidates with self-review prompts.
 
 Not yet implemented or not yet verified as production services:
-- OCR for scanned pages and Arabic/English OCR quality review.
+- On-demand, single-page Arabic/English OCR is implemented as a first slice. Full-document/background OCR, persisted searchable OCR layers, word/region coordinates, RTL reading-order correction and an OCR correction UI remain unimplemented.
 - AI explanations, summaries, question generation, answer-key validation, flashcards or cross-document retrieval.
 - Server-side private storage, multi-device synchronization, account-level ownership enforcement and cloud recovery.
 - Direct editing of the PDF's original text/image objects, page insertion/reordering/rotation/deletion, and flattened annotated-PDF export.
@@ -158,7 +158,7 @@ The current page inspection preview is intentionally not called an AI explanatio
 
 Before calling the PDF study workflow production-ready, test at minimum:
 - Native Arabic PDF, English PDF, mixed RTL/LTR pages, Arabic-Indic and Western numerals, and pages containing diacritics.
-- Image-only scans at multiple resolutions, rotated/skewed pages, low contrast, two-column reading order, tables, footnotes, equations, chemical notation and diagrams.
+- Image-only scans at multiple resolutions, rotated/skewed pages, low contrast, two-column reading order, tables, footnotes, equations, chemical notation and diagrams; measure character error rate separately for Arabic, English and mixed-script pages.
 - Page navigation while an analysis job is running; switching documents must cancel stale results and never show another file's text.
 - Reload, tab crash, quota exhaustion, interrupted save, backup restore and duplicate-import conflict.
 - AI answers with correct citations, deliberately misleading citations, unsupported claims, conflicting passages and insufficient evidence.
@@ -203,3 +203,14 @@ References:
 - Add word/line bounding boxes and a visual review/correction layer before exposing text as a source for AI answers.
 - Compare OCR against manually transcribed samples and report character error rate by script and content type; do not use one global confidence score as the only quality measure.
 - Test low-memory devices, first-use download cost, worker termination, page switching, repeated OCR and interrupted sessions.
+
+
+## 12. OCR quality implementation tests
+
+The new OCR quality helper has unit coverage for:
+- Converting Tesseract's 0–100 confidence into the platform's 0–1 representation.
+- Rejecting out-of-range, non-finite and missing confidence values.
+- Marking high-confidence text as provisional, medium confidence as requiring review, and empty/unknown/low-confidence output as unreliable.
+- Requiring manual review for suspiciously short OCR output even when the engine reports high confidence.
+
+These tests are committed but have not yet been executed in a local environment. Do not treat the presence of tests as evidence that they pass.
