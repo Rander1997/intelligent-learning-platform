@@ -131,3 +131,8 @@ GitHub Actions is not a required development dependency. Commits on the active f
 
 
 The personal PDF reader now includes an on-demand Arabic + English, page-scoped OCR preview for scanned pages. OCR is processed in the browser after PDF.js renders the selected page; the original file and annotations remain unchanged. Confidence is shown as a review signal, not a correctness guarantee. Full-document OCR, persisted OCR layers, visual correction, and source-grounded AI study generation remain future work.
+
+
+### OCR review and correction
+
+The personal PDF reader now exposes page-level Arabic/English OCR text for manual correction and copying before rebuilding the page study preview. Corrections are session-only and do not alter the original PDF; persistent OCR indexing and coordinate-aware text selection remain future work.
