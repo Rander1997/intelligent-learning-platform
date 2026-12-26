@@ -600,3 +600,33 @@ test("continues to import version 3 archives without an activity bank", async ()
   await pdfStore.importLocalPdfArchive(JSON.stringify(archive));
   assert.deepEqual(await pdfStore.listPdfLearningActivities(id), []);
 });
+
+
+test("rejects an activity-bank backup whose contents were changed after export", async () => {
+  const id = "activity-backup-tamper";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "private.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const activity = {
+    id: "activity-backup-tamper-card", documentId: id, kind: "flashcard",
+    prompt: "Cell", options: [], expectedAnswer: "The basic unit of life.",
+    explanation: null, reviewState: "proposed",
+    evidence: [{
+      documentId: id, pageNumber: 1, evidenceText: "The cell is the basic unit of life.",
+      sourceWordIndexes: [0, 1, 2], confidence: 0.95, nodeIds: ["cell"], edgeIds: ["defines"],
+    }],
+  };
+  await pdfStore.savePdfLearningActivities([activity]);
+  const backup = await pdfStore.exportLocalPdfArchive(id);
+  const archive = JSON.parse(await backup.text());
+  archive.learningActivities[0].expectedAnswer = "Tampered answer";
+  await pdfStore.deleteLocalPdf(id);
+  await assert.rejects(
+    pdfStore.importLocalPdfArchive(JSON.stringify(archive)),
+    /SHA-256/,
+  );
+  assert.equal(await pdfStore.readLocalPdf(id), null);
+  assert.deepEqual(await pdfStore.listPdfLearningActivities(id), []);
+});
