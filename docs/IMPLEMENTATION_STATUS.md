@@ -932,3 +932,14 @@ Implemented on feat/mvp-foundation:
 - Tests covering evidence validation, mastery, assistance, cross-subject identifiers, review dates, duplicate submissions and damaged-storage recovery.
 
 Not yet integrated: student answer submission UI, subject-specific verifiers, live lesson/skill binding, teacher dashboard, authenticated cloud sync, and calibrated mastery thresholds. The local adapter is not a cross-device or server backup. See docs/LEARNING_ATTEMPTS_AND_MASTERY.md.
+
+## Safe exercise runtime — 26 Dec 2026
+
+Implemented on feat/mvp-foundation:
+- Added optional exercise skill IDs, teacher-authored accepted text answers and explicit numeric tolerance to the universal lesson block schema, preserving backwards compatibility.
+- Added a deterministic exercise runtime for exact normalized multiple-choice grading, unambiguous numeric grading (including Arabic-Indic/Persian digits), and exact matching against teacher-authored accepted answers.
+- Ambiguous numeric formats, free text without accepted answers, oral answers, drawings and custom responses fail closed into review instead of being guessed by a generic model.
+- Converts exercise results into source-linked LearningAttempt records; unassigned skills are visibly recorded as unmapped rather than fabricated.
+- Added tests for choice ambiguity, Arabic/Persian digits, numeric tolerance, safe text matching, unsupported response modes, source traceability and attempt conversion.
+
+Not yet integrated into a learner-facing lesson execution page. The current curriculum selector still contains demo content unless a managed published registry is loaded. No production AI grader, teacher review UI, authenticated persistence or cross-device sync is claimed. See docs/EXERCISE_RUNTIME_AND_SAFE_GRADING.md.
