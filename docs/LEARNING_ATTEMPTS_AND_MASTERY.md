@@ -99,3 +99,10 @@ When the current attempt log is malformed, the panel keeps new submissions block
 A damaged current snapshot is copied to the dedicated recovery slot before restoration. The previous backup is not silently discarded. If the browser refuses the write because storage is unavailable or full, the operation reports failure instead of claiming recovery.
 
 This remains device-local protection. The JSON archive is an export, not yet an import/synchronization format; it does not create cloud backup, account identity, or cross-device restore. The archive may contain learner work and should be stored privately.
+
+
+## Progress isolation across learning contexts
+
+A skill identifier is not globally unique. The progress projection therefore scopes each mastery series by learner, subject, curriculum and textbook edition, in addition to the skill ID. Identically named skills in Biology and History, or in two editions of a curriculum, must never pool attempts or transfer mastery evidence between contexts. The learner panel shows the subject and available curriculum/edition context and supports searching those identifiers.
+
+This is a data-integrity boundary, not merely a display grouping. The lower-level progress derivation accepts an optional scope filter so existing subject-neutral callers remain backwards compatible while scoped callers can request isolated evidence. Regression tests cover cross-subject and cross-edition collisions.
