@@ -29,7 +29,7 @@ export function inspectAssessmentSourceTraceability(
   const lessonRefs = new Set<string>();
   for (const block of lesson.blocks) {
     lessonRefs.add(block.id);
-    for (const citation of block.citations) lessonRefs.add(citation.sourceId);
+    for (const citation of block.citations) {\n      lessonRefs.add(citation.sourceId);\n      if (citation.pageNumber !== undefined) {\n        lessonRefs.add(`${citation.sourceId}:page:${citation.pageNumber}`);\n      }\n    }
   }
 
   const issues: AssessmentSourceTraceabilityIssue[] = [];
