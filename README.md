@@ -147,3 +147,6 @@ The reader also supports resumable whole-book OCR indexing: one reused OCR worke
 ### OCR word-level geometry — 26 December 2026
 
 OCR now requests Tesseract.js hOCR output and persists validated word-level page-relative boxes, per-word confidence and basic Arabic RTL / English LTR reading order. Geometry remains a separate OCR sidecar and is included in the existing version-2 backup integrity checksum. The parser enforces input/word limits, strips markup rather than rendering it, and validates normalized coordinates. Clickable visual word overlays and full multi-column/table layout reconstruction are not yet implemented. See `docs/OCR_WORD_GEOMETRY_AND_READING_ORDER.md`; tests are committed but have not been executed locally.
+
+
+Selectable OCR word geometry is now exposed in the PDF reader: enable the word overlay on an OCR-indexed page, select a word at its detected page position, inspect direction/confidence, and copy it. Matching individual words are highlighted when a search query is entered. The overlay is capped at 5,000 rendered controls per page and yields to drawing/annotation tools to avoid intercepting pen input. See `docs/OCR_PRODUCT_RESEARCH_AND_FAILURE_MODES.md`.
