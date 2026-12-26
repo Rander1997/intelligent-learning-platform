@@ -29,7 +29,7 @@ export type AssessmentOutboxSnapshot = {
   blocked: boolean;
   blockedAt: number | null;
 };
-type StoredEntry = AssessmentOutboxEntry & { key: string };
+type StoredEntry = AssessmentOutboxEntry;
 const DB_NAME = "rander-assessment-outbox";
 const DB_VERSION = 1;
 const STORE = "commands";
@@ -58,9 +58,6 @@ function validJson(value: unknown, depth = 0): boolean {
   return isRecord(value) && Object.keys(value).length <= 1000 &&
     Object.entries(value).every(([key, child]) => key.length <= 200 && child !== undefined && validJson(child, depth + 1));
 }
-function entryKey(attemptId: string, commandId: string): string {
-  return attemptId + "\u0000" + commandId;
-}
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -78,8 +75,7 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 function asEntry(value: StoredEntry): AssessmentOutboxEntry {
-  const { key: _key, ...entry } = value;
-  return clone(entry);
+  return clone(value);
 }
 function validateInput(input: {
   accountScope: string; attemptId: string; commandId: string; commandType: AssessmentOutboxCommandType;
@@ -174,7 +170,7 @@ export class AssessmentAttemptOutbox {
       return { status: same ? "already-queued" : "idempotency-conflict", entry: asEntry(existing) };
     }
     const entry: Omit<StoredEntry, "sequence"> = {
-      key: entryKey(input.accountScope, input.attemptId, input.commandId), accountScope: input.accountScope, attemptId: input.attemptId,
+      accountScope: input.accountScope, attemptId: input.attemptId,
       commandId: input.commandId, commandType: input.commandType,
       expectedRevision: input.expectedRevision, payload: clone(input.payload),
       createdAt: input.createdAt, status: "pending", retryCount: 0, lastError: null,
