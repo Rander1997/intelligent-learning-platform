@@ -137,3 +137,30 @@ Do not optimize time-on-app as the primary success metric.
 - Publishing unreviewed AI output as authoritative curriculum.
 - Treating a PDF annotation canvas as the core teaching experience.
 - Making expensive 3D avatars or generated video a prerequisite for proving learning value.
+
+
+## December 2026 evidence update — AI reliability and textbook extraction
+
+The additional review round reinforces that the main competitive risk is not missing features; it is loss of trust when the product confidently produces a wrong answer or silently mishandles a learner's source material.
+
+### New evidence signals
+
+- A 2026 review sample of 791 low-rated homework-app reviews found wrong answers as its largest coded complaint theme (238 reviews, 30%); paywalls/limits and photo-question mismatch were also recurring themes. This is a publisher-curated sample of seven apps and should not be generalized to all users: https://learn.askpoppy.ai/research/homework-app-reviews-2026/
+- A separate 2026 review analysis of 11,195 reviews across 31 learning apps found AI/wrong-answer complaints were prominent among low-rated AI homework-helper reviews. It is an independent sample with its own sampling and classification limitations: https://snackiq.app/research/learning-app-complaints-2026
+- The OECD Digital Education Outlook 2026 discusses AI tutoring prototypes and notes practical issues including latency and hallucinated facts. This supports grounding, uncertainty handling, and fast response design rather than assuming conversational fluency equals correctness: https://www.cedefop.europa.eu/files/062a7394-en.pdf
+- A 2025 study of AI-enabled learning interfaces found that adaptive features were not always noticed by participants, while interactive exercises and immediate feedback were valued. The study is small (N=23) and should be interpreted as a usability signal, not a market-wide estimate: https://www.frontiersin.org/journals/computer-science/articles/10.3389/fcomp.2025.1672081/full
+- A 2025 study of an AI mathematics learning environment documented failures in drawing recognition, image parsing, answer verification, and complete solution handling. This directly supports testing handwritten and diagram-based input against adversarial examples before relying on it for assessment: https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2025.1669360/full
+
+### Engineering controls now required
+
+1. Normalize OCR confidence at the extraction boundary and store it in a single documented 0–1 range. Never mix percentage and normalized scales.
+2. Preserve book role, edition, page number, extraction method, and OCR confidence in lesson citations.
+3. Treat missing OCR confidence as unknown—not as high confidence.
+4. Block teacher approval when OCR confidence is below 0.85 or missing. The extracted text must be corrected and re-imported as manually verified before approval.
+5. Keep the original source immutable and distinguish machine extraction from manual correction.
+6. Test image-to-question matching, handwritten math, Arabic diacritics, mixed Arabic/English text, tables, superscripts, and low-resolution scans independently.
+7. Display response latency and uncertainty honestly; never fabricate a source reference or claim that an answer was checked when it was not.
+
+### Implementation note
+
+The current branch now carries OCR confidence and source-role/edition provenance through the lesson contract, centralizes approval blockers, and normalizes Tesseract's 0–100 confidence output to the 0–1 scale expected by lesson metadata. Automated tests cover these boundaries. This is a code-level improvement, not a claim that the entire ingestion or lesson-generation workflow is production-ready.
