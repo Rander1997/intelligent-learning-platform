@@ -1,7 +1,17 @@
+import { prepareStrokePoints } from "./stroke-processing";
+
 export type StrokePoint = { x: number; y: number };
 
-/** Draws a smooth path through sampled pointer points using quadratic curves. */
-export function drawSmoothStroke(context: CanvasRenderingContext2D, points: readonly StrokePoint[]): void {
+/**
+ * Render a locally-smoothed path. The caller retains the untouched source points
+ * for recognition, undo, replay and persistence.
+ */
+export function drawSmoothStroke(
+  context: CanvasRenderingContext2D,
+  sourcePoints: readonly StrokePoint[],
+  smoothing = 0.25,
+): void {
+  const points = prepareStrokePoints(sourcePoints, smoothing);
   if (points.length === 0) return;
   context.beginPath();
   context.moveTo(points[0].x, points[0].y);
