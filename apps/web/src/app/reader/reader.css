@@ -129,3 +129,66 @@
 .pdf-object-context-toolbar button.danger{color:#b45465;border-color:#f0dfe4}
 .pdf-object-context-toolbar button.danger:hover{background:#fff5f6;border-color:#e9cbd2}
 @media(max-width:560px){.pdf-object-context-toolbar{top:6px;right:6px;left:6px;max-width:none;justify-content:center;gap:4px;padding:5px}.pdf-object-context-toolbar>span{font-size:9px;padding:0 3px}.pdf-object-context-toolbar button{min-height:33px;padding:0 7px;font-size:9px}}
+
+.pdf-page-revisions {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--reader-border, #d9deea);
+  border-radius: 12px;
+  background: var(--reader-panel, #fff);
+  color: var(--reader-text, #202638);
+}
+.pdf-page-revisions-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.pdf-page-revisions-heading span,
+.pdf-page-revisions li small {
+  color: var(--reader-muted, #687184);
+  font-size: 12px;
+}
+.pdf-page-revisions ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pdf-page-revisions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--reader-border, #e7eaf0);
+}
+.pdf-page-revisions li > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.pdf-page-revisions li button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--reader-border, #cfd5e2);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pdf-page-revisions li button:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+@media (max-width: 640px) {
+  .pdf-page-revisions-heading,
+  .pdf-page-revisions li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
