@@ -304,3 +304,16 @@ Engineering response:
 2. Treat an aborted IndexedDB transaction as a first-class failure path. Every returned promise must settle and every database connection must close on success, error, or abort.
 3. Keep a clear boundary between emulator coverage and real Safari/iPadOS behavior. fake-indexeddb is an in-memory IndexedDB implementation for Node tests; it is not a substitute for quota, lifecycle, crash, or Pencil performance testing.
 4. Continue to keep optional indexing and previews away from the durable write path. Never trade away the learner's committed work to improve perceived performance.
+
+
+## Additional storage-safety design: corrupt-record overwrite prevention — December 26, 2026
+
+Goodnotes distinguishes native editable backups from PDF exports and notes that export is not a restorable native backup on some platforms; its backup guidance also notes background backup cadence can leave recent work outside the cloud copy until the next successful run. Notability similarly distinguishes one-way third-party backup from two-way sync. These product distinctions make it important not to present an exported PDF as a complete editable recovery copy.
+
+Sources:
+- Goodnotes export format limitations: https://support.goodnotes.com/hc/en-us/articles/7353742824975-Export-documents-or-pages
+- Goodnotes auto-backup frequency and sync distinction: https://support.goodnotes.com/hc/en-us/articles/7352786555279-How-to-Set-Up-Auto-Backup-in-Goodnotes
+- Notability third-party backup vs sync: https://support.gingerlabs.com/en-us/articles/16300117-auto-backup-third-party-backup-guide
+- Goodnotes recovery after reinstall: https://support.goodnotes.com/hc/en-us/articles/11044487961231-I-deleted-Goodnotes-and-reinstalled-it-and-some-or-all-of-my-notebooks-are-lost-or-inaccessible-greyed-out
+
+Rander safeguard added in this increment: an import with a colliding document ID may replace a healthy existing document, but it cannot silently overwrite a damaged record. Read transactions now explicitly settle on abort/error and release their database connections. This is local corruption protection, not a substitute for independent versioned backups or cloud sync.
