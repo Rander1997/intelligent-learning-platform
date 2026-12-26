@@ -130,3 +130,62 @@ References:
 - Specify cloud sync as a conflict-aware protocol rather than a blind last-write-wins upload.
 - Benchmark Apple Pencil input latency and large-PDF navigation on actual iPad hardware.
 - Conduct structured usability tests with students and teachers across different subjects and grades.
+
+
+## Additional evidence review — December 2026
+
+### Goodnotes: backup cadence, editable ownership, and portability
+
+Official Goodnotes documentation distinguishes two-way iCloud sync from one-way automatic backup. Its automatic backup can run less frequently by default to reduce battery and data use; its documentation warns that recent work may not yet be in the backup. Goodnotes also distinguishes its editable native document backup from flattened PDF output, which cannot be restored as the same editable notebook. PDF export choices can also trade off editability, searchability, outlines, and original hyperlinks.
+
+User reports in December 2026 describe missing or glitching strokes, sync/export trouble, and heavy battery impact. These are individual community reports and not prevalence estimates.
+
+**Rander requirements**
+- Show separate states for saved locally, backed up, and synced to another device.
+- Show the time and scope of the last successful backup; never imply that an unsent change is protected.
+- Keep an editable, documented archive format as well as PDF and image exports.
+- Verify exported files by reopening and checking page/object counts before reporting success.
+- Never require cloud login just to open a user's local notebook.
+
+References:
+- https://support.goodnotes.com/hc/en-us/articles/7352786555279-How-to-Set-Up-Auto-Backup-in-Goodnotes
+- https://support.goodnotes.com/hc/en-us/articles/7353742824975-Export-documents-or-pages
+- https://support.goodnotes.com/hc/en-us/articles/8537070839183-Choose-Between-Editable-and-Flattened-PDF-Export
+- https://www.reddit.com/r/GoodNotes/comments/1ybjjm4/this_app_has_become_unusable/
+
+### Notability: migration, search, and access continuity
+
+Recent App Store and community reports include notes temporarily disappearing during sync, stalled downloads, crashes, and migration/search indexing taking days in very large libraries. These reports are not controlled reliability measurements, but they identify high-impact failure modes that deserve explicit recovery design.
+
+**Rander requirements**
+- Migration must be resumable, observable, and non-destructive; never remove the source library until verification passes.
+- Indexing must run incrementally and expose progress and retry status.
+- Search must distinguish "no match" from "not indexed yet" and "temporarily unavailable".
+- Keep local read access if account or cloud services are unavailable.
+
+References:
+- https://apps.apple.com/iq/app/notability-ai-notes-pdf-app/id360593530?platform=ipad&see-all=reviews
+- https://www.reddit.com/r/NotabilityApp/comments/1x73crx/is_notability_classic_really_worth_it_5000_notes/
+- https://www.reddit.com/r/notabilityapp/comments/1r647gv/notes_keep_disappearing_but_then_slowly_return/
+
+### Apple Pencil: input latency is a product-critical requirement
+
+Apple's PencilKit engineering session emphasizes serial stroke handling, low-latency rendering, predicted touches, and avoiding expensive transparent overlays and blur effects above the drawing surface. A 2026 iPad user report also describes missed characters and severe pen lag; this is a user report, not proof of a platform-wide issue.
+
+**Rander requirements**
+- Keep pointer input handling isolated from AI, OCR, network, and expensive layout work.
+- Capture coalesced/predicted pointer samples where the target runtime supports them; render confirmed samples separately from prediction.
+- Avoid re-rendering the whole page on every pointer event.
+- Benchmark stroke latency and dropped-point rate on real iPad hardware; browser CI cannot certify Apple Pencil feel.
+- Make the pen tool usable without network connectivity.
+
+References:
+- https://developer.apple.com/videos/play/wwdc2019/221/
+- https://www.reddit.com/r/ipad/comments/1rirxcb
+
+## New engineering decisions from this evidence
+
+- Curriculum registry validation now reports actionable integrity issues, validates stable IDs and source-page ranges, checks linked books, and preserves invalid local JSON in a recovery key before falling back to an empty working view.
+- A textbook cannot be used in a published lesson unless its rights status is explicitly approved.
+- The registry remains local-only; this is data-integrity hardening, not a claim of central storage, server authorization, or guaranteed backup.
+- Pencil latency remains a measured release gate, not a feature checkbox. The current browser implementation must not be described as equivalent to native PencilKit or as hardware-validated.
