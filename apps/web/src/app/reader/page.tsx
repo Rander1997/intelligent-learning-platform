@@ -19,6 +19,8 @@ import { drawSmoothStroke } from "../../lib/smooth-stroke";
 import { useEditHistory } from "../../lib/use-edit-history";
 import { analyzePdfPageText } from "../../lib/pdf-page-study-analysis";
 import type { PdfPageStudyAnalysis } from "../../lib/pdf-page-study-analysis";
+import { assessPdfOcr } from "../../lib/pdf-ocr-quality";
+import type { PdfOcrQuality } from "../../lib/pdf-ocr-quality";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
@@ -40,6 +42,9 @@ export default function PdfReaderPage() {
   const [searching, setSearching] = useState(false);
   const [pageStudyAnalysis, setPageStudyAnalysis] = useState<PdfPageStudyAnalysis | null>(null);
   const [analyzingPage, setAnalyzingPage] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [pageOcrQuality, setPageOcrQuality] = useState<PdfOcrQuality | null>(null);
+  const ocrRequestRef = useRef(0);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
   const [smartShapes, setSmartShapes] = useState(true);
   const [ink, setInk] = useState<PdfInkStroke[]>([]);
@@ -71,6 +76,13 @@ export default function PdfReaderPage() {
     setStatus("تمت استعادة خطوة من سجل تعديلات الصفحة.");
   }, []);
   const history = useEditHistory(inkKey, pdfHistorySnapshot, restorePdfHistory, Boolean(inkKey && inkLoadedKey === inkKey));
+
+  useEffect(() => {
+    ocrRequestRef.current += 1;
+    setOcrBusy(false);
+    setPageOcrQuality(null);
+    setPageStudyAnalysis(null);
+  }, [activeId, pageNumber]);
 
   useEffect(() => {
     setSelectedAnnotation(null);
@@ -239,6 +251,45 @@ export default function PdfReaderPage() {
     }
   }
 
+  async function recognizeCurrentPage() {
+    if (!pdf || ocrBusy) return;
+    const requestId = ++ocrRequestRef.current;
+    setOcrBusy(true);
+    setPageOcrQuality(null);
+    setPageStudyAnalysis(null);
+    setStatus("جارٍ تجهيز الصفحة للتعرف الضوئي محلياً…");
+    let worker: { terminate: () => Promise<unknown> } | null = null;
+    try {
+      const page = await pdf.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(2.2, 2400 / baseViewport.width);
+      const viewport = page.getViewport({ scale });
+      const canvas = window.document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("تعذر تجهيز صورة الصفحة للتعرف الضوئي.");
+      await page.render({ canvasContext: context, viewport }).promise;
+      if (requestId !== ocrRequestRef.current) return;
+      setStatus("جارٍ تحميل محرك التعرف العربي والإنجليزي…");
+      const tesseract = await import("tesseract.js");
+      worker = await tesseract.createWorker("ara+eng");
+      if (requestId !== ocrRequestRef.current) return;
+      setStatus("جارٍ التعرف على النص في الصفحة؛ قد يستغرق ذلك وقتاً بحسب دقة الصورة والجهاز…");
+      const result = await worker.recognize(canvas);
+      if (requestId !== ocrRequestRef.current) return;
+      const quality = assessPdfOcr(result.data.text, result.data.confidence);
+      const analysis = analyzePdfPageText(pageNumber, result.data.text);
+      setPageOcrQuality(quality);
+      setPageStudyAnalysis(analysis);
+      setStatus(quality.band === "high" ? "اكتمل التعرف الضوئي. راجع النص قبل الاعتماد عليه." : "اكتمل التعرف الضوئي مع تحذيرات؛ راجع النص يدوياً قبل استخدامه.");
+    } catch (error) {
+      if (requestId === ocrRequestRef.current) setStatus(error instanceof Error ? error.message : "تعذر التعرف الضوئي على هذه الصفحة.");
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch { /* Cleanup must not hide the OCR result. */ } }
+      if (requestId === ocrRequestRef.current) setOcrBusy(false);
+    }
+  }
   async function analyzeCurrentPage() {
     if (!pdf || analyzingPage) return;
     setAnalyzingPage(true);
@@ -814,15 +865,19 @@ export default function PdfReaderPage() {
         </div>
         <section className="pdf-study-analysis" aria-label="فحص محتوى الصفحة">
           <div className="pdf-study-analysis-heading">
-            <div><strong>فهم محتوى الصفحة</strong><small>فحص النص محلياً مع الاحتفاظ بمرجع الصفحة؛ لا يغيّر الملف الأصلي.</small></div>
-            <button type="button" onClick={() => void analyzeCurrentPage()} disabled={!pdf || analyzingPage}>{analyzingPage ? "جارٍ فحص الصفحة…" : "فحص الصفحة الحالية"}</button>
+            <div><strong>فهم محتوى الصفحة</strong><small>استخراج النص والتعرف الضوئي يعملان داخل المتصفح؛ لا يغيّران الملف الأصلي.</small></div>
+            <div className="pdf-study-analysis-actions">
+              <button type="button" onClick={() => void analyzeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{analyzingPage ? "جارٍ فحص الصفحة…" : "فحص النص المضمّن"}</button>
+              <button type="button" onClick={() => void recognizeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{ocrBusy ? "جارٍ التعرف الضوئي…" : "OCR عربي + إنجليزي"}</button>
+            </div>
           </div>
           {pageStudyAnalysis && <div className="pdf-study-analysis-result" aria-live="polite">
             <div className="pdf-study-analysis-meta"><span>الصفحة {pageStudyAnalysis.pageNumber}</span><span>{pageStudyAnalysis.wordCount} كلمة مستخرجة</span><span>{pageStudyAnalysis.characterCount} حرفاً</span></div>
+            {pageOcrQuality && <div className={"pdf-ocr-quality " + pageOcrQuality.band}><strong>نتيجة OCR: {pageOcrQuality.band === "high" ? "جيدة مبدئياً" : pageOcrQuality.band === "review" ? "تحتاج مراجعة" : "غير موثوقة"}</strong><span>الثقة: {pageOcrQuality.confidence === null ? "غير متاحة" : Math.round(pageOcrQuality.confidence * 100) + "٪"}</span><span>{pageOcrQuality.wordCount} كلمة</span>{pageOcrQuality.warnings.length > 0 && <ul>{pageOcrQuality.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div>}
             {pageStudyAnalysis.quality === "usable" ? <p className="pdf-study-quality">النص المستخرج مناسب لمعاينة نقاط المذاكرة، مع ضرورة مراجعته بصرياً.</p> : <p className="pdf-study-quality warning">{pageStudyAnalysis.quality === "scanned-or-empty" ? "لم يظهر نص قابل للاستخراج. قد تحتاج الصفحة إلى OCR؛ لم نخترع نصاً بديلاً." : "جودة الاستخراج محدودة. راجع الصفحة الأصلية قبل الاعتماد على أي نقطة."}</p>}
             {pageStudyAnalysis.warnings.length > 0 && <ul className="pdf-study-warnings">{pageStudyAnalysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
             {pageStudyAnalysis.keyPoints.length > 0 && <><h4>مقاطع بارزة من النص الأصلي</h4><ol>{pageStudyAnalysis.keyPoints.map((point) => <li key={point.startOffset}><button type="button" onClick={() => setPageNumber(point.pageNumber)}>{point.text}</button><small>المصدر: الصفحة {point.pageNumber} · موضع المقطع في النص المستخرج {point.startOffset}–{point.endOffset}</small></li>)}</ol><h4>مراجعة ذاتية من النص</h4><ul>{pageStudyAnalysis.reviewPrompts.map((prompt) => <li key={prompt.startOffset}>{prompt.text}</li>)}</ul></>}
-            <p className="pdf-study-disclaimer">هذه معاينة استخراج محلية ونقاط مراجعة أولية، وليست شرحاً مولداً بالذكاء الاصطناعي أو اختباراً بإجابات معتمدة. سيتم ربط التوليد الذكي لاحقاً بمحرك موثّق بالمصادر.</p>
+            <p className="pdf-study-disclaimer">نتيجة OCR تقديرية وليست ضماناً لصحة النص. راجع الأسماء والأرقام والمعادلات والرسوم بصرياً. هذه معاينة استخراج محلية وليست شرحاً مولداً بالذكاء الاصطناعي أو اختباراً بإجابات معتمدة.</p>
           </div>}
         </section>
         <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!history.canUndo} title="تراجع عن آخر تعديل" aria-label="تراجع"><Icon name="undo" size={15} /></button><button onClick={redoInkStroke} disabled={!history.canRedo} title="إعادة آخر تعديل" aria-label="إعادة"><Icon name="redo" size={15} /></button><button type="button" disabled={!pdf} onClick={() => setSnapshotsOpen((value) => !value)} aria-expanded={snapshotsOpen} aria-controls="pdf-page-revisions" title="سجل إصدارات الصفحة">الإصدارات ({pageSnapshots.length})</button><button className={smartShapes ? "active smart-pdf-shapes" : "smart-pdf-shapes"} onClick={toggleSmartShapes} aria-pressed={smartShapes}>تحويل ذكي</button>{selectedPdfShape && <><span className="pdf-tool-divider" /><div className="pdf-shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="pdf-shape-edit-colors">{["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"].map((color) => <button key={color} type="button" className={selectedPdfShape.color === color ? "active" : ""} style={{ backgroundColor: color }} onClick={() => updateSelectedPdfShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedPdfShape.color === color} />)}</div><div className="pdf-shape-edit-widths">{[1.5, 2.5, 4, 6].map((width) => <button key={width} type="button" className={(selectedPdfShape.strokeWidth ?? 2.8) === width ? "active" : ""} onClick={() => updateSelectedPdfShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={(selectedPdfShape.strokeWidth ?? 2.8) === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="pdf-angle-actions"><button type="button" className={selectedPdfShape.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMeasures: !selectedPdfShape.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedPdfShape.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMarks: !selectedPdfShape.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedPdfShape.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showSideMeasures: !selectedPdfShape.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedPdfShape.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAreaMeasures: !selectedPdfShape.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={calibrateSelectedPdfShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedPdfShape.measurementScale && <button type="button" onClick={clearSelectedPdfShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && selectedPdfShape.shape && isClosedPolygonShape(selectedPdfShape.shape) && (() => { const pageRect = canvasRef.current?.getBoundingClientRect(); const aspect = pageRect && selectedPdfShape.width && selectedPdfShape.height ? (selectedPdfShape.width / selectedPdfShape.height) * (pageRect.width / pageRect.height) : (selectedPdfShape.width ?? 1) / (selectedPdfShape.height ?? 1); const validation = validatePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape)); const analysis = validation ? null : analyzePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape), aspect, selectedPdfShape.measurementScale && selectedPdfShape.measurementUnit ? { scale: selectedPdfShape.measurementScale, unit: selectedPdfShape.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div></>}<span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>نص</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>مستطيل</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>دائرة</button><button onClick={() => imagePickerRef.current?.click()}>صورة</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>
