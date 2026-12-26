@@ -188,9 +188,7 @@ export function publishLesson(
   if (!validateUniversalLesson(published)) {
     throw new Error("تعذر النشر: الدرس لا يجتاز التحقق النهائي.");
   }
-  const blocking = inspectLessonQuality(published).filter((issue) =>
-    issue.code === "no-objectives" || issue.code === "no-content" || issue.code === "uncited-content",
-  );
+  const blocking = getLessonApprovalBlockers(published);
   if (blocking.length) {
     throw new Error("النشر محظور بسبب مشكلات تحريرية: " + blocking.map((issue) => issue.message).join(" "));
   }
