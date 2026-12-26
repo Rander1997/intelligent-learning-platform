@@ -452,3 +452,23 @@ a{color:inherit}
   .tool-button.active{animation:tool-arrive .2s ease-out}
   @keyframes tool-arrive{from{transform:scale(.94);opacity:.78}to{transform:scale(1);opacity:1}}
 }
+
+
+/* Contextual actions stay close to the page and appear only for a selected object. */
+.annotation-context-toolbar{
+  position:absolute;top:12px;right:12px;z-index:38;display:flex;align-items:center;gap:5px;
+  max-width:calc(100% - 24px);padding:6px;border:1px solid #e1e7f2;border-radius:12px;
+  background:#ffffffed;box-shadow:0 9px 26px #1d2c4b1a;backdrop-filter:blur(14px);
+  direction:rtl;color:#53617a
+}
+.annotation-context-label{padding:0 8px;color:#8b96aa;font-size:10px;font-weight:700;white-space:nowrap}
+.annotation-context-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:0 9px;border:1px solid #e7ebf3;border-radius:8px;background:#fff;color:#586780;font:inherit;font-size:10px;font-weight:650;white-space:nowrap}
+.annotation-context-toolbar button:hover{border-color:#cbd6f5;background:#f5f7ff;color:#3d5ac2}
+.annotation-context-toolbar .annotation-context-danger{color:#b45465;border-color:#f0dfe4}
+.annotation-context-toolbar .annotation-context-danger:hover{background:#fff5f6;border-color:#e9cbd2}
+.annotation-context-toolbar .annotation-context-close{width:31px;padding:0;color:#8792a5}
+@media(max-width:560px){
+  .annotation-context-toolbar{top:7px;right:7px;left:7px;max-width:none;justify-content:center;gap:4px;padding:5px}
+  .annotation-context-label{font-size:9px;padding:0 4px}
+  .annotation-context-toolbar button{min-height:34px;padding:0 7px;font-size:9px}
+}
