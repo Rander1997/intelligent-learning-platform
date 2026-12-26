@@ -125,7 +125,8 @@ export function hitTestNoteElements(
   const safeTolerance = Number.isFinite(tolerance) ? Math.max(0, tolerance) : 12;
   let winner: string | null = null;
   let bestDistance = Infinity;
-  for (let index = elements.length - 1; index >= 0; index -= 1) {
+  let bestPaintOrder = -1;
+  for (let index = 0; index < elements.length; index += 1) {
     const element = elements[index];
     let distance = Infinity;
     if (element.type === "ink") {
@@ -143,8 +144,12 @@ export function hitTestNoteElements(
         }
       }
     }
-    if (distance <= safeTolerance && distance < bestDistance) {
+    const layerPriority = element.type === "ink" ? 0 : element.type === "shape" ? 1 : 2;
+    const paintOrder = layerPriority * (elements.length + 1) + index;
+    if (distance <= safeTolerance && (distance < bestDistance - EPSILON
+      || (Math.abs(distance - bestDistance) <= EPSILON && paintOrder > bestPaintOrder))) {
       bestDistance = distance;
+      bestPaintOrder = paintOrder;
       winner = element.id;
     }
   }
