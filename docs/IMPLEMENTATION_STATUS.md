@@ -813,3 +813,20 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Local browser storage remains a single-device editing store. These changes do not implement server authorization, shared publication, or cloud synchronization.
 
 - Follow-up hardening: new items now receive `max(existing order) + 1`, not `array.length + 1`, so deleting an item cannot cause a duplicate order value and block the next save.
+
+
+## Versioned editable page recovery — December 26, 2026
+
+- Upgraded the local PDF IndexedDB database from schema version 2 to 3 and added a dedicated page-snapshot object store indexed by page ID.
+- Every distinct successful page-ink or page-annotation update now checkpoints the previous validated editable page record in the same IndexedDB read-write transaction as the new page write. If the checkpoint cannot be read or written, the page update aborts rather than silently overwriting the previous state.
+- Retains the newest 12 snapshots per page. Snapshot history has deterministic timestamp ordering, validates every stored revision, and refuses to continue if the history itself contains a damaged record.
+- Added APIs to list validated revisions and restore a selected revision. Restore first checkpoints the current page so the displaced state remains recoverable.
+- Deleting a source PDF also deletes its page ink and page snapshots in the same transaction, preventing orphaned revision data.
+- Added automated tests for editable revision round-tripping, restoration, bounded retention, and damaged-current-record protection.
+
+### Scope and remaining limits
+
+- These revisions are local to the current browser profile/device. They are not cloud backups, do not sync across devices, and can still be lost if browser site data is cleared or the device is lost.
+- The 12-version cap is per page; large image annotations can still consume substantial browser quota. A quota failure intentionally aborts the page write and leaves the prior committed version intact.
+- The snapshot APIs are storage primitives; a dedicated learner-facing revision-history panel and exportable full-notebook archive remain to be built.
+- fake-indexeddb tests validate IndexedDB transaction logic in Node, not Safari/WebKit lifecycle behavior, real iPadOS quota pressure, crashes, battery impact, or Apple Pencil latency. Those require physical-device testing.
