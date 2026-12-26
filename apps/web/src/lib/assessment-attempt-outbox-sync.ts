@@ -32,20 +32,21 @@ export type AssessmentOutboxFlushResult = {
  */
 export async function flushAssessmentAttemptOutbox(input: {
   outbox: AssessmentAttemptOutbox;
+  accountScope: string;
   attemptId: string;
   send: (entry: AssessmentOutboxEntry) => Promise<AssessmentOutboxServerReceipt>;
   maxCommands?: number;
 }): Promise<AssessmentOutboxFlushResult> {
   const max = input.maxCommands ?? 20;
-  if (!input || !input.outbox || typeof input.attemptId !== "string" || !input.attemptId.trim() ||
+  if (!input || !input.outbox || typeof input.accountScope !== "string" || !input.accountScope.trim() || typeof input.attemptId !== "string" || !input.attemptId.trim() ||
       typeof input.send !== "function" || !Number.isSafeInteger(max) || max < 1 || max > 100) {
     throw new Error("إعدادات مزامنة المحاولة غير صالحة.");
   }
   let acknowledged = 0;
   for (let count = 0; count < max; count += 1) {
-    const entry = await input.outbox.next(input.attemptId);
+    const entry = await input.outbox.next(input.accountScope, input.attemptId);
     if (!entry) {
-      const state = await input.outbox.snapshot(input.attemptId);
+      const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
       return {
         status: state.entries.length ? "blocked" : acknowledged ? "flushed" : "empty",
         acknowledged,
@@ -57,7 +58,7 @@ export async function flushAssessmentAttemptOutbox(input: {
     try {
       receipt = await input.send(entry);
     } catch (error) {
-      await input.outbox.markRetry(input.attemptId, entry.commandId,
+      await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
         error instanceof Error ? error.message : "Network request failed.");
       const state = await input.outbox.snapshot(input.attemptId);
       return { status: "network-error", acknowledged, remaining: state.entries.length,
@@ -70,7 +71,7 @@ export async function flushAssessmentAttemptOutbox(input: {
         stoppedAtCommandId: entry.commandId };
     }
     if (receipt.outcome === "conflict" || receipt.outcome === "rejected") {
-      await input.outbox.markConflict(input.attemptId, entry.commandId, receipt.reason);
+      await input.outbox.markConflict(input.accountScope, input.attemptId, entry.commandId, receipt.reason);
       const state = await input.outbox.snapshot(input.attemptId);
       return { status: "blocked", acknowledged, remaining: state.entries.length,
         stoppedAtCommandId: entry.commandId };
@@ -86,7 +87,7 @@ export async function flushAssessmentAttemptOutbox(input: {
     }
     // A false result means another tab already removed this same acknowledged
     // command after validating its own server receipt.
-    await input.outbox.acknowledge(input.attemptId, entry.commandId, receipt.acknowledgedRevision);
+    await input.outbox.acknowledge(input.accountScope, input.attemptId, entry.commandId, receipt.acknowledgedRevision);
     acknowledged += 1;
   }
   const state = await input.outbox.snapshot(input.attemptId);
