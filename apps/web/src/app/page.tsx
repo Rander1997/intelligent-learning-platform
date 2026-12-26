@@ -56,7 +56,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
   },
 };
 
-type Point = { x: number; y: number };
+type Point = { x: number; y: number; pressure?: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
 type Notebook = { id: string; title: string; subject: string; meta: string; date: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
@@ -311,7 +311,12 @@ export default function HomePage() {
         context.lineWidth = stroke.width;
         context.lineCap = "round";
         context.lineJoin = "round";
-        drawSmoothStroke(context, stroke.points, strokeSmoothing);
+        if (stroke.points.some((point) => typeof point.pressure === "number")) {
+          context.fillStyle = stroke.color;
+          drawPressureSmoothStroke(context, stroke.points, stroke.width, strokeSmoothing);
+        } else {
+          drawSmoothStroke(context, stroke.points, strokeSmoothing);
+        }
         context.restore();
       });
       syncLiveCanvas();
