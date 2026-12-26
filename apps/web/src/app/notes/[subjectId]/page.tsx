@@ -286,7 +286,7 @@ export default function NotebookEditorPage() {
     const initialWidth = Math.max(1, active.bounds.width);
     const initialHeight = Math.max(1, active.bounds.height);
     const scale = Math.max(0.12, ((initialWidth + dx) * initialWidth + (initialHeight + dy) * initialHeight) / (initialWidth * initialWidth + initialHeight * initialHeight));
-    const result = resizeNoteElements(active.elements, active.ids, scale, scale);
+    const result = resizeNoteElements(active.elements, active.ids, scale, scale, true);
     if (!result) return;
     const transformed = new Map(result.elements.filter((element) => active.ids.includes(element.id)).map((element) => [element.id, element] as const));
     updatePage((current) => ({ ...current, elements: current.elements.map((element) => transformed.get(element.id) ?? element) }));
@@ -302,7 +302,7 @@ export default function NotebookEditorPage() {
       : event.key === "ArrowLeft" || event.key === "ArrowUp" ? 1 / factor : null;
     if (scale === null || !activePage || selectedIds.length < 2) return;
     event.preventDefault();
-    const result = resizeNoteElements(activePage.elements, selectedIds, scale, scale);
+    const result = resizeNoteElements(activePage.elements, selectedIds, scale, scale, true);
     if (!result) return;
     const transformed = new Map(result.elements.filter((element) => selectedIds.includes(element.id)).map((element) => [element.id, element] as const));
     updatePage((current) => ({ ...current, elements: current.elements.map((element) => transformed.get(element.id) ?? element) }));
