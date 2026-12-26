@@ -256,7 +256,7 @@ function isDocumentPageId(pageId: string, documentId: string, pageCount: number)
 
 export type PdfOcrPageRecord = {
   id: string; documentId: string; pageNumber: number; sourceSize: number; sourcePageCount: number;
-  text: string; confidence: number | null; band: "high" | "review" | "low";
+  text: string; originalText: string; confidence: number | null; band: "high" | "review" | "low";
   wordCount: number; warnings: string[]; updatedAt: string;
 };
 export function isValidPdfOcrPageRecord(value: unknown): value is PdfOcrPageRecord {
@@ -270,6 +270,7 @@ export function isValidPdfOcrPageRecord(value: unknown): value is PdfOcrPageReco
     Number.isInteger(item.sourcePageCount) && Number(item.sourcePageCount) > 0 &&
     Number(item.pageNumber) <= Number(item.sourcePageCount) &&
     typeof item.text === "string" && item.text.length <= 1_000_000 &&
+    typeof item.originalText === "string" && item.originalText.length <= 1_000_000 &&
     (item.confidence === null || (typeof item.confidence === "number" && Number.isFinite(item.confidence) && item.confidence >= 0 && item.confidence <= 1)) &&
     ["high", "review", "low"].includes(String(item.band)) &&
     Number.isInteger(item.wordCount) && Number(item.wordCount) >= 0 && Number(item.wordCount) <= 200_000 &&
