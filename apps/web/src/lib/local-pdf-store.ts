@@ -170,6 +170,12 @@ export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promi
     const request = store.get(id);
     request.onsuccess = () => {
       const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
+      // Never let a normal save silently replace a damaged record and erase
+      // annotations that the caller did not load or understand.
+      if (!isValidPdfPageRecord(existing)) {
+        transaction.abort();
+        return;
+      }
       store.put({ ...existing, strokes });
     };
     transaction.oncomplete = () => { db.close(); resolve(); };
@@ -220,6 +226,12 @@ export async function savePdfPageAnnotations(id: string, annotations: PdfPageAnn
     const request = store.get(id);
     request.onsuccess = () => {
       const existing = (request.result as PdfPageInk | undefined) ?? { id, strokes: [] };
+      // Preserve the original record on corruption; annotation writes must not
+      // turn unreadable ink into an apparently healthy, partially empty page.
+      if (!isValidPdfPageRecord(existing)) {
+        tx.abort();
+        return;
+      }
       store.put({ ...existing, annotations });
     };
     tx.oncomplete = () => { db.close(); resolve(); };
