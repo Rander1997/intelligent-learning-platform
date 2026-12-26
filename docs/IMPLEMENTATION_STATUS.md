@@ -386,3 +386,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The panel validates positive inputs and impossible right-triangle relationships before showing a result.
 - Worked solutions display the known data, formula, substitution, arithmetic, units, and a verification step. Triangle area explicitly reminds learners that height must be perpendicular to the base.
 - The builder is client-side and does not upload or persist learner-entered problem data; closing/reloading resets the example. This is an initial guided solver for these three formula families, not a general symbolic algebra engine.
+
+## Algebra equations and structured word-problem solver
+- Added a reusable algebra builder to the notebook workspace and PDF reader, alongside the geometry problem builder.
+- One-variable linear equations support the form ax + b = cx + d, including unique-solution, no-solution, and infinitely-many-solutions cases.
+- Two-variable systems support two linear equations in x and y. Cramer's rule displays the determinants, computed values, and substitution checks; singular systems are classified as consistent or inconsistent, including the all-zero coefficient case.
+- Structured word problems support four explicit templates: an unknown plus a known amount, an unknown minus a known amount, a known multiple of an unknown, and twice an unknown plus a known amount. The learner can edit the natural-language statement and see the corresponding equation, transformations, result, and substitution check.
+- The solver validates incomplete input and uses a numerical tolerance for zero determinants. It is a deterministic local solver for the listed equation forms; it does not parse arbitrary natural-language word problems or solve general nonlinear/multi-variable algebra.
+- Entered examples are held in component state only; no server, external AI service, account, or cloud persistence is involved.
