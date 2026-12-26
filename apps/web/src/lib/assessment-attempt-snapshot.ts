@@ -183,6 +183,7 @@ export function createAssessmentAttemptSnapshot(input: {
       !isText(input.seed) || !isCanonicalUtc(input.createdAt) ||
       !Number.isInteger(input.requestedCount) || input.requestedCount < 1 || input.requestedCount > 200 ||
       !isRecord(input.objectiveTargets) || !Object.keys(input.objectiveTargets).length ||
+      Object.keys(input.objectiveTargets).some((key) => !isText(key)) ||
       Object.values(input.objectiveTargets).some((count) => !Number.isInteger(count) || (count as number) < 0) ||
       Object.values(input.objectiveTargets).reduce((sum, count) => sum + (count as number), 0) !== input.requestedCount ||
       (input.difficultyTargets !== undefined && (!isRecord(input.difficultyTargets) ||
@@ -278,6 +279,7 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
       !isText(value.attemptId) || !isText(value.blueprintId) || !isText(value.seed) ||
       !Number.isInteger(value.requestedCount) || (value.requestedCount as number) < 1 ||
       !isRecord(value.objectiveTargets) || !Object.keys(value.objectiveTargets).length ||
+      Object.keys(value.objectiveTargets).some((key) => !isText(key)) ||
       Object.values(value.objectiveTargets).some((count) => !Number.isInteger(count) || (count as number) < 0) ||
       Object.values(value.objectiveTargets).reduce((sum, count) => sum + (count as number), 0) !== value.requestedCount ||
       (value.difficultyTargets !== undefined && (!isRecord(value.difficultyTargets) ||
