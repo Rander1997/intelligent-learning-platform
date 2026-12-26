@@ -45,6 +45,7 @@ export default function PdfReaderPage() {
   const [ocrBusy, setOcrBusy] = useState(false);
   const [pageOcrQuality, setPageOcrQuality] = useState<PdfOcrQuality | null>(null);
   const ocrRequestRef = useRef(0);
+  const ocrWorkerRef = useRef<Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null>(null);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
   const [smartShapes, setSmartShapes] = useState(true);
   const [ink, setInk] = useState<PdfInkStroke[]>([]);
@@ -79,6 +80,9 @@ export default function PdfReaderPage() {
 
   useEffect(() => {
     ocrRequestRef.current += 1;
+    const runningWorker = ocrWorkerRef.current;
+    ocrWorkerRef.current = null;
+    if (runningWorker) void runningWorker.terminate().catch(() => undefined);
     setOcrBusy(false);
     setPageOcrQuality(null);
     setPageStudyAnalysis(null);
@@ -274,6 +278,7 @@ export default function PdfReaderPage() {
       setStatus("جارٍ تحميل محرك التعرف العربي والإنجليزي…");
       const tesseract = await import("tesseract.js");
       worker = await tesseract.createWorker("ara+eng");
+      ocrWorkerRef.current = worker;
       if (requestId !== ocrRequestRef.current) return;
       setStatus("جارٍ التعرف على النص في الصفحة؛ قد يستغرق ذلك وقتاً بحسب دقة الصورة والجهاز…");
       const result = await worker.recognize(canvas);
@@ -286,7 +291,7 @@ export default function PdfReaderPage() {
     } catch (error) {
       if (requestId === ocrRequestRef.current) setStatus(error instanceof Error ? error.message : "تعذر التعرف الضوئي على هذه الصفحة.");
     } finally {
-      if (worker) { try { await worker.terminate(); } catch { /* Cleanup must not hide the OCR result. */ } }
+      if (worker) { try { await worker.terminate(); } catch { /* Cleanup must not hide the OCR result. */ } if (ocrWorkerRef.current === worker) ocrWorkerRef.current = null; }
       if (requestId === ocrRequestRef.current) setOcrBusy(false);
     }
   }
