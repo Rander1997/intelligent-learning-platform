@@ -231,7 +231,10 @@ test("allows replacing a valid PDF while preserving atomic read-after-write beha
   assert.deepEqual([...new Uint8Array(loaded.data)], [3, 4, 5]);
 });
 
-test("read operations reject and close cleanly when their IndexedDB transaction aborts", async () => {
+test("read operations remain usable after an IndexedDB transaction aborts", async () => {
+  await pdfStore.savePdfPageInk("seed:page:1", [
+    { points: [{ x: 0.1, y: 0.1 }], color: "#000000", width: 2 },
+  ]);
   const db = await openDatabase();
   const transaction = db.transaction("page-ink", "readwrite");
   transaction.abort();
