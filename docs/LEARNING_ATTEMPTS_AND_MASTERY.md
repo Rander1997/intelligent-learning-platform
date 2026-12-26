@@ -79,3 +79,10 @@ Not yet integrated:
 - real-world benchmark calibration and delayed-transfer evaluation.
 
 Do not describe this as a live student assessment pipeline until those integrations exist.
+
+## Research references
+
+- WIRED, December 18, 2026, on user criticism of Duolingo's AI-first changes, forced game elements, ads, upgrade prompts and Energy restrictions: https://www.wired.com/story/duolingo-went-ai-first-and-some-power-users-are-rage-quitting/
+- Khan Academy teacher community, August 2026, on difficulty finding scores, retry needs and assignments after the redesigned experience: https://support.khanacademy.org/hc/en-us/community/posts/48147627629965-Teachers-what-do-you-think-of-the-changes-in-Khan-Academy-Reimagined
+- Khan Academy teacher community, August 2026, requesting a course-level mastery percentage for monitoring growth and reassessment readiness: https://support.khanacademy.org/hc/en-us/community/posts/47997843680141-Course-Mastery
+- Duolingo Google Play reviews, including both positive learning reports and user-reported grading bugs: https://play.google.com/store/apps/details?hl=en&id=com.duolingo
