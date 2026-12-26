@@ -851,8 +851,9 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
     snapshots: PdfPageSnapshot[];
     ocrPages: PdfOcrPageRecord[];
     learningGraph: StoredPdfLearningGraph | null;
+    learningActivities: StoredPdfLearningActivity[];
   }>((resolve, reject) => {
-    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE], "readonly");
+    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE, LEARNING_ACTIVITY_STORE], "readonly");
     const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
     const result: {
       document?: StoredPdf;
@@ -860,8 +861,9 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
       snapshots: PdfPageSnapshot[];
       ocrPages: PdfOcrPageRecord[];
       learningGraph: StoredPdfLearningGraph | null;
+      learningActivities: StoredPdfLearningActivity[];
     } = {
-      pages: [], snapshots: [], ocrPages: [], learningGraph: null,
+      pages: [], snapshots: [], ocrPages: [], learningGraph: null, learningActivities: [],
     };
     let failed = false;
     const fail = (message: string) => {
@@ -939,12 +941,28 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
       result.learningGraph = stored;
     };
     graphRequest.onerror = () => fail("تعذرت قراءة خريطة المعرفة لإنشاء النسخة الاحتياطية.");
+    const activityCursor = tx.objectStore(LEARNING_ACTIVITY_STORE).index("documentId").openCursor(IDBKeyRange.only(documentId));
+    activityCursor.onsuccess = () => {
+      const cursor = activityCursor.result;
+      if (!cursor || failed) return;
+      const item = cursor.value as unknown;
+      if (!isValidStoredPdfLearningActivity(item) || item.documentId !== documentId ||
+          item.evidence.some((source) => source.pageNumber > (result.document?.pageCount ?? 0))) {
+        fail("يوجد نشاط تعليمي تالف أو لا يطابق صفحات هذا الكتاب؛ أُوقف التصدير لحماية النسخة الاحتياطية.");
+        return;
+      }
+      result.learningActivities.push(item);
+      cursor.continue();
+    };
+    activityCursor.onerror = () => fail("تعذرت قراءة بنك الأنشطة لإنشاء النسخة الاحتياطية.");
+
     documentRequest.onerror = () => fail("تعذرت قراءة بيانات الكتاب لإنشاء النسخة الاحتياطية.");
     tx.oncomplete = () => {
       db.close();
       if (!failed && result.document && result.pages && result.snapshots) resolve({
         document: result.document, pages: result.pages, snapshots: result.snapshots,
         ocrPages: result.ocrPages, learningGraph: result.learningGraph,
+        learningActivities: result.learningActivities,
       });
     };
     tx.onerror = () => { db.close(); fail("حدث خطأ أثناء تجهيز النسخة الاحتياطية."); };
@@ -960,7 +978,7 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
   const dataBase64 = btoa(binary);
   const archive = {
     format: "rander-editable-pdf-backup",
-    version: 3,
+    version: 4,
     createdAt: new Date().toISOString(),
     document: {
       id: payload.document.id,
@@ -975,6 +993,7 @@ export async function exportLocalPdfArchive(documentId: string): Promise<Blob> {
     snapshots: payload.snapshots,
     ocrPages: payload.ocrPages,
     learningGraph: payload.learningGraph,
+    learningActivities: payload.learningActivities,
   };
   const payloadJson = JSON.stringify(archive);
   const json = JSON.stringify({ ...archive, checksum: { algorithm: "SHA-256", value: await sha256Hex(payloadJson) } });
@@ -1000,24 +1019,26 @@ export async function importLocalPdfArchive(
     format?: unknown; version?: unknown; createdAt?: unknown;
     checksum?: { algorithm?: unknown; value?: unknown };
     document?: Record<string, unknown>;
-    pages?: unknown; snapshots?: unknown; ocrPages?: unknown; learningGraph?: unknown;
+    pages?: unknown; snapshots?: unknown; ocrPages?: unknown; learningGraph?: unknown; learningActivities?: unknown;
   };
-  if (archive.format !== "rander-editable-pdf-backup" || ![1, 2, 3].includes(Number(archive.version)) ||
+  if (archive.format !== "rander-editable-pdf-backup" || ![1, 2, 3, 4].includes(Number(archive.version)) ||
       typeof archive.createdAt !== "string" || !Number.isFinite(Date.parse(archive.createdAt)) ||
       archive.checksum?.algorithm !== "SHA-256" || typeof archive.checksum.value !== "string" ||
       !/^[a-f0-9]{64}$/.test(archive.checksum.value) ||
       !archive.document || typeof archive.document !== "object" ||
       !Array.isArray(archive.pages) || !Array.isArray(archive.snapshots) ||
       (Number(archive.version) >= 2 && !Array.isArray(archive.ocrPages)) ||
-      (archive.version === 3 && archive.learningGraph !== null &&
-        (!archive.learningGraph || typeof archive.learningGraph !== "object"))) {
+      (Number(archive.version) >= 3 && archive.learningGraph !== null &&
+        (!archive.learningGraph || typeof archive.learningGraph !== "object")) ||
+      (Number(archive.version) >= 4 && !Array.isArray(archive.learningActivities))) {
     throw new Error("صيغة النسخة الاحتياطية أو إصدارها أو بيانات سلامتها غير مدعومة.");
   }
   const payloadJson = JSON.stringify({
     format: archive.format, version: archive.version, createdAt: archive.createdAt,
     document: archive.document, pages: archive.pages, snapshots: archive.snapshots,
     ...(Number(archive.version) >= 2 ? { ocrPages: archive.ocrPages } : {}),
-    ...(archive.version === 3 ? { learningGraph: archive.learningGraph } : {}),
+    ...(Number(archive.version) >= 3 ? { learningGraph: archive.learningGraph } : {}),
+    ...(Number(archive.version) >= 4 ? { learningActivities: archive.learningActivities } : {}),
   });
   if (await sha256Hex(payloadJson) !== archive.checksum.value) {
     throw new Error("فشل التحقق من سلامة النسخة الاحتياطية (SHA-256). قد يكون الملف ناقصاً أو تم تغييره؛ لم يتم استيراد أي بيانات.");
@@ -1063,12 +1084,18 @@ export async function importLocalPdfArchive(
   const pages = archive.pages as PdfPageInk[];
   const snapshots = archive.snapshots as PdfPageSnapshot[];
   const ocrPages = Number(archive.version) >= 2 ? archive.ocrPages as PdfOcrPageRecord[] : [];
-  const learningGraph = archive.version === 3 && archive.learningGraph
+  const learningGraph = Number(archive.version) >= 3 && archive.learningGraph
     ? archive.learningGraph as StoredPdfLearningGraph : null;
+  const learningActivities = Number(archive.version) >= 4
+    ? archive.learningActivities as StoredPdfLearningActivity[] : [];
   if (learningGraph && !isValidStoredPdfLearningGraph(learningGraph, document.id, document.pageCount)) {
     throw new Error("خريطة المعرفة في النسخة الاحتياطية غير صالحة أو لا تخص هذا الكتاب؛ لم يتم استيرادها.");
   }
-  if (pages.length > 100000 || snapshots.length > 120000 || ocrPages.length > document.pageCount ||
+  if (learningActivities.length > 50000 ||
+      learningActivities.some((activity) => !isValidStoredPdfLearningActivity(activity) ||
+        activity.documentId !== document.id ||
+        activity.evidence.some((source) => source.pageNumber > document.pageCount)) ||
+      pages.length > 100000 || snapshots.length > 120000 || ocrPages.length > document.pageCount ||
       ocrPages.some((record) => !isValidPdfOcrPageRecord(record) || record.documentId !== document.id || record.sourceSize !== document.size || record.sourcePageCount !== document.pageCount) ||
       pages.some((page) => !isValidPdfPageRecord(page) ||
         !isDocumentPageId(page.id, document.id, document.pageCount)) ||
@@ -1085,7 +1112,7 @@ export async function importLocalPdfArchive(
 
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE], "readwrite");
+    const tx = db.transaction([STORE_NAME, INK_STORE, PAGE_SNAPSHOT_STORE, OCR_PAGE_STORE, LEARNING_GRAPH_STORE, LEARNING_ACTIVITY_STORE], "readwrite");
     const documents = tx.objectStore(STORE_NAME);
     let abortReason: Error | null = null;
     const existingRequest = documents.get(document.id);
@@ -1103,6 +1130,8 @@ export async function importLocalPdfArchive(
       const ocrStore = tx.objectStore(OCR_PAGE_STORE);
       for (const record of ocrPages) ocrStore.add(record);
       if (learningGraph) tx.objectStore(LEARNING_GRAPH_STORE).add(learningGraph);
+      const activityStore = tx.objectStore(LEARNING_ACTIVITY_STORE);
+      for (const activity of learningActivities) activityStore.add(activity);
     };
     existingRequest.onerror = () => {
       abortReason = new Error("تعذرت قراءة المكتبة قبل الاستيراد؛ لم يتم تعديلها.");
