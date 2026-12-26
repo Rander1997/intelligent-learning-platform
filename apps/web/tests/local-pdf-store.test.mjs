@@ -197,3 +197,51 @@ test("detects modified backup contents with SHA-256 before importing", async () 
   );
   assert.equal(await pdfStore.readLocalPdf(id), null);
 });
+
+
+test("rejects page records outside the PDF page count during archive export", async () => {
+  const id = "archive-page-range-export";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "one-page.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  await pdfStore.savePdfPageInk(id + ":2", []);
+  await assert.rejects(
+    pdfStore.exportLocalPdfArchive(id),
+    /خارج نطاق صفحات هذا الكتاب/,
+  );
+});
+
+test("rejects a correctly checksummed archive whose page ID exceeds the PDF page count", async () => {
+  const id = "archive-page-range-import";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "one-page.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const blob = await pdfStore.exportLocalPdfArchive(id);
+  const archive = JSON.parse(await blob.text());
+  archive.pages.push({ id: id + ":2", strokes: [], annotations: [] });
+  const payload = {
+    format: archive.format,
+    version: archive.version,
+    createdAt: archive.createdAt,
+    document: archive.document,
+    pages: archive.pages,
+    snapshots: archive.snapshots,
+  };
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify(payload)),
+  );
+  archive.checksum = {
+    algorithm: "SHA-256",
+    value: Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+  };
+  await assert.rejects(
+    pdfStore.importLocalPdfArchive(JSON.stringify(archive)),
+    /خارج نطاق صفحات هذا الكتاب/,
+  );
+  assert.equal(await pdfStore.readLocalPdf(id + "-unexpected"), null);
+});
