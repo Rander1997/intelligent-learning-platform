@@ -23,10 +23,22 @@ Added `apps/web/src/lib/pdf-learning-graph.ts` as a pure, typed model for one st
 
 Added `apps/web/tests/pdf-learning-graph.test.mjs` with regression cases for valid question/option/answer/explanation links, document isolation, missing endpoints, incompatible relation types, provenance bounds, hierarchy cycles, duplicate IDs, self-links and review-state preservation.
 
+## Local persistence and backup lifecycle
+
+The graph now has a dedicated IndexedDB object store, `learning-graphs`, in the existing private PDF database (schema version 5):
+
+- One graph record is keyed by its owning `documentId`; saving requires the original PDF to exist and every evidence page to be within its page count.
+- Reads revalidate the graph and its source-document relationship. Invalid or orphaned records are rejected rather than presented as trustworthy learning content.
+- Deleting a personal PDF deletes its graph in the same IndexedDB transaction as the PDF, OCR pages, ink and page snapshots.
+- Editable backup format version 3 includes the graph in the SHA-256 protected payload. Import validates the graph before writing and commits the graph and document together.
+- Version 1 and 2 backups remain supported; those older formats simply contain no learning graph.
+
+Four additional storage regression cases cover private-document lifecycle, page-range rejection, version-3 backup round-trip, and tamper rejection. The existing IndexedDB tests that open the database directly were updated to schema version 5.
+
 ## Deliberate non-goals and safeguards
 
 - This is a data contract and validator, not yet an extraction model, graph database, user interface, question generator or answer engine.
-- No node or edge is saved to IndexedDB in this change. No student content is uploaded or shared.
+- No graph content is uploaded or shared. The graph is stored locally in the dedicated personal-PDF object store.
 - It is not connected to the official curriculum library. The scope guard is intentional: private student documents must not become official curriculum.
 - A confidence score is a review signal, not a calibrated probability of correctness.
 - A relation can be visually plausible and still be semantically wrong. Proposed links must be reviewed against the page image before being used as a confirmed learning fact.
