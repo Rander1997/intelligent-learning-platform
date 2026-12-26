@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+import { readFile } from "node:fs/promises";
+import { loadTypeScriptModule, loadTypeScriptSource } from "./helpers/load-typescript.mjs";
 
 const selection = await loadTypeScriptModule(new URL("../src/lib/notes-selection.ts", import.meta.url));
 const text = (id, x, y, width = 0.2, height = 0.08) => ({ id, type: "text", x, y, width, height, text: "ملاحظة", fontSize: 18, lineHeight: 1.4, fontWeight: 400, stylePreset: "body", color: "#17243b", align: "right", italic: false, underline: false, background: null });
@@ -132,4 +133,31 @@ test("group resize rejects empty or degenerate selections and sanitizes invalid 
   assert.ok(result);
   assert.equal(result.scaleX, 1);
   assert.equal(result.scaleY, 1);
+});
+
+
+test("duplicated vector shapes receive independent IDs for the shape and retained source stroke", async () => {
+  const storageSource = (await readFile(new URL("../src/lib/notes/editor/storage.ts", import.meta.url), "utf8"))
+    .replace(
+      'import { normalizeNotebookFontSize, normalizeNotebookLineHeight } from "../../notebook-typography";',
+      "const normalizeNotebookFontSize = (value) => Number.isFinite(value) ? value : 16; const normalizeNotebookLineHeight = (value) => Number.isFinite(value) ? value : 1.5;",
+    );
+  const storage = await loadTypeScriptSource(storageSource);
+  let sequence = 0;
+  const original = {
+    id: "page-original",
+    background: "dotted",
+    elements: [{ ...shape, sourceStroke: { ...shape.sourceStroke, id: "source-original", points: shape.sourceStroke.points.map((point) => ({ ...point })) } }],
+  };
+  const copy = storage.clonePage(original, () => "copy-" + (++sequence));
+  const copiedShape = copy.elements[0];
+
+  assert.equal(copy.id, "copy-3");
+  assert.equal(copiedShape.id, "copy-1");
+  assert.equal(copiedShape.sourceStroke.id, "copy-2");
+  assert.notEqual(copiedShape.id, copiedShape.sourceStroke.id);
+  copiedShape.sourceStroke.points[0].x = 999;
+  copiedShape.controlPoints[0].x = 50;
+  assert.equal(original.elements[0].sourceStroke.points[0].x, 400);
+  assert.equal(original.elements[0].controlPoints[0].x, 0);
 });
