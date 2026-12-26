@@ -15,7 +15,7 @@ export default function AlgebraProblemBuilder() {
   const [mode, setMode] = useState<Mode>("linear");
   const [values, setValues] = useState(["2", "3", "1", "9", "1", "2"]);
   const [wordKind, setWordKind] = useState<"add" | "subtract" | "multiply" | "double-add">("add");
-  const [story, setStory] = useState("عدد إذا أضفنا إليه ٥ أصبح ١٢. أوجد العدد.");
+  const [story, setStory] = useState("عدد إذا أضفنا إليه ٢ أصبح ٣. أوجد العدد.");
   const set = (index: number, value: string) => setValues((current) => current.map((item, i) => i === index ? value : item));
   const solution = useMemo(() => {
     const v = values.map(parse);
