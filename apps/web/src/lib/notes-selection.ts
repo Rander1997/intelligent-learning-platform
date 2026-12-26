@@ -113,3 +113,14 @@ export function isSelectionWithinDocumentBudget(currentCount: number, requestedC
   return Number.isInteger(currentCount) && Number.isInteger(requestedCount) && Number.isInteger(maximum)
     && currentCount >= 0 && requestedCount >= 0 && maximum >= 0 && currentCount + requestedCount <= maximum;
 }
+
+export function getSelectionBounds(elements: NoteElement[], selectedIds: string[]): SelectionBounds | null {
+  const selected = new Set(selectedIds);
+  const bounds = elements.filter((element) => selected.has(element.id)).map(getNoteElementBounds).filter((value): value is SelectionBounds => value !== null);
+  if (!bounds.length) return null;
+  const left = Math.min(...bounds.map((value) => value.x));
+  const top = Math.min(...bounds.map((value) => value.y));
+  const right = Math.max(...bounds.map((value) => value.x + value.width));
+  const bottom = Math.max(...bounds.map((value) => value.y + value.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
