@@ -206,7 +206,7 @@ test("rejects page records outside the PDF page count during archive export", as
     id, name: "one-page.pdf", size: bytes.length, pageCount: 1,
     updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
   });
-  await pdfStore.savePdfPageInk(id + ":2", [\n    { points: [{ x: 0.5, y: 0.5 }], color: "#111111", width: 2 },\n  ]);
+  await pdfStore.savePdfPageInk(id + ":2", [{ points: [{ x: 0.5, y: 0.5 }], color: "#111111", width: 2 }]);
   await assert.rejects(
     pdfStore.exportLocalPdfArchive(id),
     /خارج نطاق صفحات هذا الكتاب/,
