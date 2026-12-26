@@ -48,7 +48,7 @@ export default function AlgebraProblemBuilder() {
       const scale = Math.max(1, Math.abs(a * e), Math.abs(d * b), Math.abs(c * e), Math.abs(f * b), Math.abs(a * f), Math.abs(d * c));
       const nearZero = (n: number) => Math.abs(n) <= 1e-10 * scale;
       if (nearZero(det)) {
-        const same = nearZero(detX) && nearZero(detY);
+        const coefficientRankZero = nearZero(a) && nearZero(b) && nearZero(d) && nearZero(e);\n        const same = coefficientRankZero ? nearZero(c) && nearZero(f) : nearZero(detX) && nearZero(detY);
         return { status: same ? "infinite" : "none", steps: [
           `المحدد الرئيسي D = (${fmt(a)}×${fmt(e)}) − (${fmt(d)}×${fmt(b)}) = ${fmt(det)}.`,
           "بما أن D = ٠، فلا يمكن استخدام قاعدة كرامر لإيجاد حل وحيد.",
