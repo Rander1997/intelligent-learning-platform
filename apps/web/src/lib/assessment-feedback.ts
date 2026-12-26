@@ -15,12 +15,15 @@ export type AssessmentCriterionEvidence = {
   observedEvidence?: string;
   outcome: CriterionOutcome;
   sourceRefs?: string[];
+  evidenceType?: EvidenceType;
 };
 
 export type AssessmentFeedback = {
   schemaVersion: "assessment-feedback/1.0";
   attemptId: string;
-  verdict: AssessmentVerdict;\n  /** worked-solution requires explicit final-answer AND reasoning-step criteria. */\n  assessmentMode?: AssessmentMode;
+  verdict: AssessmentVerdict;
+  /** worked-solution requires explicit final-answer AND reasoning-step criteria. */
+  assessmentMode?: AssessmentMode;
   /** Model-reported score in the normalized 0..1 range; not a calibrated probability. */
   confidence: number;
   summary: string;
@@ -38,7 +41,10 @@ export type AssessmentFeedbackIssue = {
     | "verdict-evidence-conflict"
     | "unassessed-criterion"
     | "low-confidence-review"
-    | "review-flag-required"\n    | "missing-reasoning-criteria"\n    | "missing-final-answer-criteria"\n    | "correct-answer-flawed-reasoning";
+    | "review-flag-required"
+    | "missing-reasoning-criteria"
+    | "missing-final-answer-criteria"
+    | "correct-answer-flawed-reasoning";
   message: string;
 };
 
@@ -47,11 +53,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 const outcomes: CriterionOutcome[] = ["met", "partially-met", "not-met", "not-assessed"];
-const verdicts: AssessmentVerdict[] = ["correct", "partially-correct", "incorrect", "needs-review"];\nconst assessmentModes: AssessmentMode[] = ["answer-only", "worked-solution", "explanation"];\nconst evidenceTypes: EvidenceType[] = ["final-answer", "reasoning-step", "concept", "method", "units", "communication", "other"];
+const verdicts: AssessmentVerdict[] = ["correct", "partially-correct", "incorrect", "needs-review"];
+const assessmentModes: AssessmentMode[] = ["answer-only", "worked-solution", "explanation"];
+const evidenceTypes: EvidenceType[] = ["final-answer", "reasoning-step", "concept", "method", "units", "communication", "other"];
 
 export function validateAssessmentFeedback(value: unknown): value is AssessmentFeedback {
   if (!isRecord(value) || value.schemaVersion !== "assessment-feedback/1.0" ||
-      !isText(value.attemptId) || !verdicts.includes(value.verdict as AssessmentVerdict) ||\n      (value.assessmentMode !== undefined && !assessmentModes.includes(value.assessmentMode as AssessmentMode)) ||
+      !isText(value.attemptId) || !verdicts.includes(value.verdict as AssessmentVerdict) ||
+      (value.assessmentMode !== undefined && !assessmentModes.includes(value.assessmentMode as AssessmentMode)) ||
       typeof value.confidence !== "number" || !Number.isFinite(value.confidence) ||
       value.confidence < 0 || value.confidence > 1 ||
       !isText(value.summary) || !isText(value.nextStep) ||
@@ -64,7 +73,8 @@ export function validateAssessmentFeedback(value: unknown): value is AssessmentF
     (criterion.observedEvidence === undefined || typeof criterion.observedEvidence === "string") &&
     outcomes.includes(criterion.outcome as CriterionOutcome) &&
     (criterion.sourceRefs === undefined ||
-      (Array.isArray(criterion.sourceRefs) && criterion.sourceRefs.every(isText))),
+      (Array.isArray(criterion.sourceRefs) && criterion.sourceRefs.every(isText))) &&
+    (criterion.evidenceType === undefined || evidenceTypes.includes(criterion.evidenceType as EvidenceType)),
   );
 }
 
