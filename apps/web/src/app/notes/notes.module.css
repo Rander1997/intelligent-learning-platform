@@ -124,7 +124,7 @@
   .fontChoices { gap: 6px; }
   .fontChoice,.fontChoiceActive { padding: 8px; }
 }
-@media (max-width: 350px) {
+@media (max-width: 380px) {
   .grid { grid-template-columns: 1fr; }
   .notebookCard:first-child { grid-column: auto; }
 }
