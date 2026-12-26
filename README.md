@@ -33,6 +33,8 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Initial data model](docs/DATA_MODEL.md)
 - [Safety, privacy, and intellectual property](docs/SAFETY_AND_IP.md)
 - [Smart drawing engine](docs/SMART_DRAWING_ENGINE.md)
+- [Competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md)
+- [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
 
 ## Proposed MVP
 
@@ -78,18 +80,19 @@ Implementation choices remain proposals until validated against the MVP requirem
 All product and technical changes should preserve curriculum traceability, accessibility, privacy, and reviewability. See the strategic documents before proposing implementation work.
 
 
-## Three connected student experiences
+## Core student experience
 
-The product includes three complementary areas:
+The primary student journey is curriculum-first:
 
-1. **Smart lessons:** choose a curriculum, subject, book, unit, and lesson; generate a source-grounded explanation, organized notes, summary, examples, and questions. The Student Book is the primary source for concepts; a linked Activity Book supplies related exercises.
-2. **Complete-book library:** read the entire textbook with high-quality page rendering, navigation, zoom, and search where text extraction permits. Original files remain preserved; improved scans are separate derivatives.
-3. **Study workspace:** import an eligible PDF or open a platform book and annotate it with pen, highlighter, eraser, text, shapes, images, blank pages, notebooks, autosave, and export—an experience inspired by digital note-taking apps.
+1. **Curriculum selection:** choose country/curriculum, grade, subject, book type, unit, and lesson.
+2. **Structured smart lesson:** learn from a source-grounded explanation, worked examples, subject-appropriate diagrams, guided practice, and checks for understanding.
+3. **Practice and mastery:** solve linked exercises, receive explanatory feedback, revisit weak concepts, and track evidence-based progress.
 
-A medium-quality scan may be deskewed, denoised, contrast-corrected, upscaled, and sharpened, but enhancement must preserve the original and must not claim to recover missing detail. Student-imported PDFs and annotations remain private and separate from official curriculum sources.
+The Student Book is the primary conceptual source; a linked Activity Book supplies aligned practice where available. The official textbook is a source for teaching—not a PDF canvas on which students are expected to write or draw as the main learning experience.
 
-See [Book Library and Study Workspace](docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md) for requirements and delivery sequence.
+PDF ingestion, OCR, page rendering, and source review may support internal textbook processing and source verification. A PDF annotation workspace is not part of the core student product scope and must not displace the structured lesson experience. Student notes and practice attempts remain separate from official curriculum sources.
 
+See [binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md) and [competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md).
 
 ## Textbook intake prototype
 
