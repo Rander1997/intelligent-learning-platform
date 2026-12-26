@@ -644,6 +644,50 @@ export default function HomePage() {
     [activeKey]: (existing[activeKey] ?? []).slice(0, -1),
   }));
 
+  useEffect(() => {
+    const handleWorkspaceKeys = (event: KeyboardEvent) => {
+      const target = event.target;
+      const isEditing = target instanceof HTMLElement && (
+        target.isContentEditable || Boolean(target.closest("input, textarea, select, [contenteditable='true']"))
+      );
+      if (isEditing) return;
+
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (event.key === "Escape") {
+        if (geometryPlacement) cancelGeometryPlacement();
+        if (measuringAngle) {
+          setMeasuringAngle(false);
+          setAnglePoints([]);
+        }
+        setSelectedAnnotationId(null);
+        setActiveTool("cursor");
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const shortcuts: Record<string, string> = {
+        v: "cursor",
+        p: "pen",
+        h: "highlighter",
+        e: "eraser",
+        t: "text",
+        s: "shape",
+      };
+      const nextTool = shortcuts[event.key.toLowerCase()];
+      if (nextTool) {
+        event.preventDefault();
+        setActiveTool(nextTool);
+      }
+    };
+    window.addEventListener("keydown", handleWorkspaceKeys);
+    return () => window.removeEventListener("keydown", handleWorkspaceKeys);
+  // Workspace shortcuts intentionally operate on the current page and selected notebook.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey, geometryPlacement, measuringAngle, strokes]);
+
   return (
     <main className="workspace" dir="rtl">
       <aside className="sidebar">
@@ -689,13 +733,13 @@ export default function HomePage() {
         <nav className="tool-ribbon" aria-label="أدوات تدوين الملاحظات">
           <div className="tool-group">
             {([["cursor", "cursor", "تحديد"], ["pen", "pen", "قلم"], ["highlighter", "highlighter", "تمييز"], ["eraser", "eraser", "ممحاة"]] as const).map(([id, icon, label]) =>
-              <button key={id} type="button" title={label} aria-label={label} className={activeTool === id ? "tool-button active" : "tool-button"} onClick={() => setActiveTool(id)}><Icon name={icon} size={19} /></button>
+              <button key={id} type="button" title={`${label} (${({ cursor: "V", pen: "P", highlighter: "H", eraser: "E" } as Record<string, string>)[id]})`} aria-keyshortcuts={({ cursor: "V", pen: "P", highlighter: "H", eraser: "E" } as Record<string, string>)[id]} aria-label={label} className={activeTool === id ? "tool-button active" : "tool-button"} onClick={() => setActiveTool(id)}><Icon name={icon} size={19} /></button>
             )}
           </div>
           <span className="ribbon-divider" />
           <div className="tool-group">
-            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="إضافة نص" aria-label="إضافة نص" onClick={() => setActiveTool("text")}><Icon name="type" size={19} /></button>
-            <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="أشكال" aria-label="أشكال" onClick={() => setActiveTool("shape")}><Icon name="shapes" size={19} /></button>
+            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="إضافة نص (T)" aria-keyshortcuts="T" aria-label="إضافة نص" onClick={() => setActiveTool("text")}><Icon name="type" size={19} /></button>
+            <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="أشكال (S)" aria-keyshortcuts="S" aria-label="أشكال" onClick={() => setActiveTool("shape")}><Icon name="shapes" size={19} /></button>
             <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="إدراج صورة" aria-label="إدراج صورة" onClick={() => imageInputRef.current?.click()}><Icon name="image" size={19} /></button>
             <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={addImageFromFile} />
           </div>
@@ -729,7 +773,7 @@ export default function HomePage() {
           <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="تشغيل أو إيقاف تحويل الرسم الحر إلى شكل هندسي"><Icon name="shapes" size={16} /><span>تحويل ذكي</span></button>
           {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
           <div className="ribbon-spacer" />
-          <span className="active-tool-label">الأداة: {toolNames[activeTool]}</span>
+          <span className="active-tool-label">الأداة: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
           <button className="undo-button" onClick={undo} title="تراجع عن آخر خط" disabled={strokes.length === 0}><Icon name="undo" size={17} /></button>
           <button className="small-action" onClick={editSelectedAnnotation} disabled={!pageAnnotations.some((item) => item.id === selectedAnnotationId && item.type === "text")}>تعديل النص</button>
           <button className="small-action" onClick={deleteSelectedAnnotation} disabled={!selectedAnnotationId}>حذف العنصر</button>
