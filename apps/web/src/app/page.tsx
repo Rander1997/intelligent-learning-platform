@@ -206,6 +206,7 @@ export default function HomePage() {
           activeNotebookId: selected,
           currentPage: page,
         });
+        setBackupRaw(getLocalWorkspaceBackup());
         setSaveStatus("حُفظت بيانات الطالب محلياً على هذا الجهاز");
       } catch (error) {
         setSaveStatus(error instanceof Error ? error.message : "تعذّر حفظ مساحة الدراسة. لم يتم تأكيد حفظ التعديلات.");
@@ -288,8 +289,12 @@ export default function HomePage() {
   const exportDamagedWorkspace = () => {
     if (!recoveryRaw) return;
     downloadWorkspaceSnapshot(recoveryRaw, `rander-workspace-recovery-${new Date().toISOString().slice(0, 10)}.json`);
-    setRecoveryExported(true);
-    setSaveStatus("تم تجهيز نسخة الاسترداد للتصدير. احتفظ بها في مكان آمن قبل أي محاولة إصلاح.");
+    if (window.confirm("تم طلب تنزيل ملف الاسترداد. هل تأكدت من ظهوره في التنزيلات وحفظه في مكان آمن؟")) {
+      setRecoveryExported(true);
+      setSaveStatus("أكدت حفظ نسخة الاسترداد. يمكنك الآن مسح النسخة المحلية بعد مراجعتها.");
+    } else {
+      setSaveStatus("لم يتم تأكيد حفظ نسخة الاسترداد؛ ستبقى النسخة المحلية دون مسح.");
+    }
   };
 
   const clearExportedRecovery = () => {
