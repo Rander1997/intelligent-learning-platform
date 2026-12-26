@@ -675,3 +675,13 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added read and clear functions for the recovery payload so a future recovery UI can let the learner export the original bytes before attempting repair.
 - Valid workspace snapshots are not copied into the recovery slot. The original workspace key is not overwritten by the loader.
 - This is a best-effort browser-local recovery safeguard. If browser storage is full or unavailable, the recovery copy may not be writable; it is not a substitute for tested external backup or cloud replication.
+
+
+## Local workspace overwrite protection — December 2026
+
+- Added a separate previous-snapshot safety key for the learner workspace. On a subsequent save, the current committed JSON is copied to the safety key before the new snapshot is written.
+- If the safety copy cannot be written (for example, storage quota exhaustion), the save is rejected and the current workspace is not overwritten.
+- If the new workspace write fails, the previous workspace and its safety copy remain available.
+- Added runtime validation for folders, drawings, annotations, progress, learner scope, and the current page before saving. Invalid payloads are rejected with actionable Arabic errors rather than serialized.
+- Exposed the previous snapshot through `getLocalWorkspaceBackup()` so a recovery/export interface can present it to the learner.
+- This is a one-generation, same-browser safety copy, not cloud backup, cross-device sync, a transactional database, or a guarantee against browser data clearing. Large image annotations can still exhaust browser quota; users need an export workflow and external backup before production.
