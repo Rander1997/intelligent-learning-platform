@@ -47,7 +47,7 @@ test("rejects an invalid save without replacing the committed workspace", () => 
 
 test("preserves malformed raw workspace data for recovery", () => {
   const raw = "{broken-json";
-  window.localStorage.setItem("rander.learner-workspace.v1", raw);
+  globalThis.window.localStorage.setItem("rander.learner-workspace.v1", raw);
   store.loadLocalLearnerWorkspace([]);
   assert.equal(store.getLocalWorkspaceRecovery(), raw);
 });
