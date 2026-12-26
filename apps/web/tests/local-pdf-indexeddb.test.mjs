@@ -243,3 +243,25 @@ test("read operations reject and close cleanly when their IndexedDB transaction 
   assert.deepEqual(await pdfStore.readPdfPageInk("missing:page:1"), []);
   assert.deepEqual(await pdfStore.readPdfPageAnnotations("missing:page:1"), []);
 });
+
+
+test("runtime validators reject null and malformed records without throwing", async () => {
+  assert.equal(pdfStore.isValidPdfDocument(null), false);
+  assert.equal(pdfStore.isValidPdfDocument(undefined), false);
+  assert.equal(pdfStore.isValidPdfDocument("not-a-document"), false);
+  assert.equal(pdfStore.isValidPdfPageRecord(null), false);
+  assert.equal(pdfStore.isValidPdfPageRecord({ id: "page-1", strokes: null }), false);
+});
+
+test("library listing and single-document reads reject malformed stored values safely", async () => {
+  const db = await openDatabase();
+  try {
+    const transaction = db.transaction("documents", "readwrite");
+    transaction.objectStore("documents").put({ id: "broken-record", name: null, data: null });
+    await transactionDone(transaction);
+  } finally {
+    db.close();
+  }
+  await assert.rejects(pdfStore.listLocalPdfs(), /تالف/);
+  await assert.rejects(pdfStore.readLocalPdf("broken-record"), /تالفة|غير مكتملة/);
+});
