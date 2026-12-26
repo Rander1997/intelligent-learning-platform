@@ -52,3 +52,39 @@ Automated tests cover:
 - The current React canvas redraws the annotation layer when stroke state changes; a dedicated live-ink layer and animation-frame batching remain future performance work.
 - Browser testing on iPad Safari with Apple Pencil, touch palm contact, and low-power devices is required before claiming parity with native note apps.
 - Smoothing is not handwriting recognition and must not be described as correcting the learner's writing or changing its semantic content.
+
+## Dedicated live-ink rendering — 2026-12-26
+
+The active stroke now renders on a separate transparent canvas above the committed drawing layer.
+
+- Pointer movement no longer calls React state setters for every movement event. The active stroke and pending samples live in refs until pointer-up/cancel.
+- Pointer samples are collected from getCoalescedEvents when available, with safe fallback when the API returns no samples or throws.
+- New samples are drawn on the live canvas in requestAnimationFrame batches, rather than redrawing every historical stroke for every pointer event.
+- Pointer-up samples are flushed before commit so the final segment is not lost.
+- On commit, the persistent canvas redraws the committed stroke once using the normal smoothed renderer, then the live overlay is cleared.
+- The live canvas resynchronizes to device-pixel ratio and redraws the in-progress stroke after a resize.
+- Eraser mode displays a live circular cursor preview; the actual erase is applied to the persistent layer at commit.
+- The active stroke is not pushed into React state on each pointer movement, reducing render churn during handwriting.
+
+## New tests
+
+- Coalesced samples map to canvas-local coordinates.
+- Empty/throwing coalesced-event APIs fall back to the parent pointer event.
+- Non-finite coordinates are rejected.
+- Incremental live segments continue from the last rendered point.
+- A single-point tap creates a visible dot.
+
+## Current boundaries
+
+- The live path uses immediate line segments for low-latency feedback; the committed path is rendered with the adjustable smoothing algorithm. A small appearance transition can therefore occur at commit and should be checked visually on real hardware.
+- Eraser preview is a cursor indicator, not a live compositing erase preview.
+- The live overlay still runs on the main thread and browser canvas. It is not an OffscreenCanvas/worker renderer and cannot bypass OS/browser input latency.
+- Pressure and tilt data are not yet mapped to variable-width strokes.
+- No quantitative latency claim is made; measure pointer-to-photon latency on supported iPads and desktop browsers before setting performance targets.
+
+## Platform guidance
+
+The implementation follows the Pointer Events model and consumes coalesced samples where the browser exposes them. The W3C specification explains that user agents may merge pointer updates and that coalesced events recover finer-grained movement; MDN also notes that availability varies by browser. Do not assume getCoalescedEvents is universally available.
+- https://www.w3.org/TR/pointerevents/
+- https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent/getCoalescedEvents
+- https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events/Using_Pointer_Events
