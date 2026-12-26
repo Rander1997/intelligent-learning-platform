@@ -22,10 +22,11 @@
 
 ## Production requirements and boundaries
 
-- This is a pure domain aggregate, not yet a database adapter, HTTP endpoint, UI autosave indicator, offline queue or cross-device resume feature.
+- The domain aggregate is paired with a device-local IndexedDB outbox in `assessment-attempt-outbox.ts`. The outbox is a persistence primitive only; it is not yet wired to an assessment UI, HTTP endpoint, server database or cross-device resume.
 - Persist each state transition and command receipt in one trusted-server transaction, with compare-and-swap on aggregate revision and a unique (attemptId, commandId) constraint. Duplicate requests must return the original receipt.
-- Offline clients may queue commands locally, but must reconcile with the server revision on reconnect. Never silently use last-write-wins for competing answer mutations.
-- Derive learner identity, deadline, allowed attempt and time from trusted records. Never trust browser time, client-supplied learner IDs or client-provided snapshots.
+- The IndexedDB outbox stores stable command IDs and immutable payloads, keeps FIFO order per attempt, and stops dispatch after a conflict. A future sync worker must send only the queue head, retry timeouts with the same ID and payload, and acknowledge/remove an entry only after validating the matching server receipt and exact next revision. Never silently use last-write-wins.
+- Derive learner identity, deadline, allowed attempt and time from trusted records. Never trust browser time, client-supplied learner IDs or client-provided snapshots. Browser storage may be evicted; request persistent storage where appropriate, inspect quota, catch quota errors, and keep server acknowledgement as the only authoritative save state.
 - Keep scoring keys server-side. The projection is defense in depth, not an authorization boundary.
 - Checksums are not cryptographic signatures. Use authenticated sessions, transport security, database constraints and append-only audit records.
+- IndexedDB outbox tests were authored but not executed. Browser storage is best-effort by default and can be removed by browser/user action; persistence permission is advisory and may be denied. Do not rely on unload handlers or background sync as the sole delivery mechanism.
 - Tests were authored but not executed; typecheck, lint and build were not run.
