@@ -382,7 +382,7 @@ test("refuses to persist a learning graph whose evidence page is outside its sou
   assert.equal(await pdfStore.readPdfLearningGraph(id), null);
 });
 
-test("round-trips the personal learning graph in a version 3 backup", async () => {
+test("round-trips the personal learning graph in a version 4 backup", async () => {
   const id = "learning-graph-backup-roundtrip";
   const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
   await pdfStore.saveLocalPdf({
@@ -540,4 +540,63 @@ test("rejects an activity ID collision across personal PDF documents", async () 
   await assert.rejects(() => pdfStore.savePdfLearningActivities([source(secondId)]), /تعارض معرّف نشاط/);
   assert.equal((await pdfStore.listPdfLearningActivities(firstId)).length, 1);
   assert.deepEqual(await pdfStore.listPdfLearningActivities(secondId), []);
+});
+
+
+test("round-trips approved activity bank progress in version 4 backups", async () => {
+  const id = "activity-backup-roundtrip";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "study.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const activity = {
+    id: "activity-backup-1", documentId: id, kind: "flashcard",
+    prompt: "Mitosis", options: [], expectedAnswer: "Cell division producing two genetically identical daughter cells.",
+    explanation: null, reviewState: "proposed",
+    evidence: [{ documentId: id, pageNumber: 1, evidenceText: "Mitosis produces two daughter cells.", sourceWordIndexes: [0, 1, 2], confidence: 0.96, nodeIds: ["term", "definition"], edgeIds: ["defines"] }],
+  };
+  await pdfStore.savePdfLearningActivities([activity]);
+  await pdfStore.setPdfLearningActivityStatus(activity.id, "approved");
+  await pdfStore.recordPdfLearningActivityReview(activity.id, "good", new Date("2026-12-26T12:00:00.000Z"));
+  const backup = await pdfStore.exportLocalPdfArchive(id);
+  const archive = JSON.parse(await backup.text());
+  assert.equal(archive.version, 4);
+  assert.equal(archive.learningActivities.length, 1);
+  await pdfStore.deleteLocalPdf(id);
+  await pdfStore.importLocalPdfArchive(await backup.text());
+  const restored = await pdfStore.listPdfLearningActivities(id);
+  assert.equal(restored.length, 1);
+  assert.equal(restored[0].status, "approved");
+  assert.equal(restored[0].repetitions, 1);
+  assert.equal(restored[0].reviewHistory.length, 1);
+  assert.equal(restored[0].dueAt, "2026-12-27T12:00:00.000Z");
+});
+
+test("continues to import version 3 archives without an activity bank", async () => {
+  const id = "legacy-v3-without-activity-bank";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "legacy.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const exported = await pdfStore.exportLocalPdfArchive(id);
+  const archive = JSON.parse(await exported.text());
+  archive.version = 3;
+  delete archive.learningActivities;
+  const legacyPayload = {
+    format: archive.format, version: archive.version, createdAt: archive.createdAt,
+    document: archive.document, pages: archive.pages, snapshots: archive.snapshots,
+    ocrPages: archive.ocrPages, learningGraph: archive.learningGraph,
+  };
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(JSON.stringify(legacyPayload)),
+  );
+  archive.checksum = {
+    algorithm: "SHA-256",
+    value: Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+  };
+  await pdfStore.deleteLocalPdf(id);
+  await pdfStore.importLocalPdfArchive(JSON.stringify(archive));
+  assert.deepEqual(await pdfStore.listPdfLearningActivities(id), []);
 });
