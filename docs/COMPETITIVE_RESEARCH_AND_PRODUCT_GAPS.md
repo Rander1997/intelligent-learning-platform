@@ -452,3 +452,8 @@ User complaint signals reviewed:
 - G2 review summaries mention sync lag, performance degradation with large PDFs and handwriting-recognition errors: https://www.g2.com/products/goodnotes/reviews?page=2&qs=pros-and-cons
 
 These reports are individual/user-review signals, not representative reliability statistics. Product response: preserve source bytes, save OCR/annotations as sidecar records, include them in portable checksummed backups, reject malformed records, and keep the original document untouched. The new OCR page index is local to the browser/device; cross-device sync is not implemented.
+
+
+## Whole-book processing and worker lifecycle
+
+Tesseract.js documentation recommends reusing one worker across multiple images and terminating it after the batch, rather than repeatedly creating a worker per image. The new Rander whole-book indexing action follows that pattern, skips previously indexed pages, saves incrementally, and allows cancellation without discarding already committed pages. This also addresses the first-use worker/language initialization overhead noted in the library documentation. It remains user-triggered and sequential to limit memory pressure; parallel schedulers are intentionally not enabled for this browser workflow.
