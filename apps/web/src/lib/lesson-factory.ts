@@ -167,7 +167,7 @@ export type ExerciseAlignment = {
 const STOP_WORDS = new Set(["the", "and", "for", "with", "from", "that", "this", "are", "was", "were", "you", "your", "من", "في", "على", "الى", "إلى", "عن", "هذا", "هذه", "ذلك", "تلك", "هو", "هي", "ثم", "ما", "ماذا", "هل", "كم", "كان", "كانت", "مع", "او", "أو", "و", "ب", "ل", "الذي", "التي"]);
 
 function terms(value: string): Set<string> {
-  return new Set(value.toLocaleLowerCase().normalize("NFKC").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[^\\p{L}\\p{N}]+/gu, " ").split(/\\s+/).map((word) => word.replace(/^(ال)/, "").trim()).filter((word) => word.length > 2 && !STOP_WORDS.has(word)));
+  return new Set(value.toLocaleLowerCase().normalize("NFKC").replace(/[ًٌٍَُِّْـ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").split(/\s+/).map((word) => word.replace(/^(ال)/, "").trim()).filter((word) => word.length > 2 && !STOP_WORDS.has(word)));
 }
 
 function similarity(left: string, right: string): { score: number; shared: string[] } {
@@ -195,7 +195,7 @@ export type ExerciseItem = {
 
 function segmentExerciseBlocks(blocks: LessonSourceBlock[]): ExerciseItem[] {
   return blocks.flatMap<ExerciseItem>((block) => {
-    const lines = block.sourceText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+    const lines = block.sourceText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     // Split only on explicit question/number markers at line starts; never guess boundaries inside prose.
     const starts = lines.reduce<number[]>((indexes, line, index) => {
       if (/^(?:(?:question|q)\\s*\\d+|\\d{1,2}[.)、:-]|[٠-٩]{1,2}[.)、:-]|[a-zA-Z][.)])\\s*/i.test(line)) indexes.push(index);
@@ -205,7 +205,7 @@ function segmentExerciseBlocks(blocks: LessonSourceBlock[]): ExerciseItem[] {
     return starts.map((start, index) => ({
       id: block.id + "-item-" + (index + 1),
       parentBlockId: block.id,
-      text: lines.slice(start, starts[index + 1] ?? lines.length).join("\\n"),
+      text: lines.slice(start, starts[index + 1] ?? lines.length).join("\n"),
       segmentation: "numbered-line" as const,
       citations: block.citations,
     }));
