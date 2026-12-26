@@ -111,6 +111,9 @@ export function restoreLocalLearningAttemptsFromBackupSafely(): {
       catch { throw new Error("تعذر حفظ النسخة الحالية قبل الاستعادة؛ لم تتغير البيانات."); }
     } else {
       preserveRecovery(current);
+      if (window.localStorage.getItem(ATTEMPTS_RECOVERY_KEY) !== current) {
+        throw new Error("تعذر حفظ السجل التالف في مساحة الاسترداد؛ أوقفنا الاستعادة لحماية البيانات الأصلية.");
+      }
       preservedCorruptSnapshot = true;
     }
   }
