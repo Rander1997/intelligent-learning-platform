@@ -414,7 +414,7 @@ References:
 
 ### Remaining risks
 
-This implementation is a first OCR slice, not a full document understanding system. It does not yet persist OCR text, create a PDF text layer, map recognized words to visual coordinates, correct RTL reading order, understand tables/diagrams/equations, or provide a correction UI. A single global engine confidence cannot replace script-specific character error rate and human review.
+This implementation is a first OCR slice, not a full document understanding system. It does not yet persist OCR text, create a PDF text layer, map recognized words to visual coordinates, correct RTL reading order, understand tables/diagrams/equations, or provide durable correction history. A single global engine confidence cannot replace script-specific character error rate and human review. A session-only correction UI is now implemented, but corrections are not yet persisted.
 
 
 ## 2026-12-26 — OCR usability and trust gap
@@ -426,3 +426,12 @@ The reader now presents the recognized text in an editable review area, lets the
 The implementation follows Tesseract.js documented image-first scope: the PDF page is rendered by PDF.js before OCR, and Tesseract.js recognizes the rendered image. Tesseract.js documents optional structured outputs such as blocks/HOCR/TSV, which are candidates for the next coordinate-preserving extraction slice. Worker lifecycle and lazy language loading remain important performance considerations.
 
 Competitive complaint signals reviewed: individual Goodnotes users have reported disappearing or corrupted handwriting, synchronization/export failures, and notes becoming blank. These are anecdotal reports, not prevalence measurements. They reinforce a product rule for Rander: preserve source files, make OCR corrections reviewable, clearly label persistence/sync state, and never imply that a derived result is safely saved unless it has been durably committed.
+
+
+## Cross-product patterns and design response
+
+Official product documentation reviewed in this cycle highlights several useful patterns: Notability combines handwriting, PDF annotation, handwriting search, cross-device synchronization, and study outputs such as flashcards/quizzes; Adobe Acrobat supports OCR over selected page ranges and can create searchable text layers, while its mobile workflow can expose recognized text for editing. These are useful capability references, not proof that every feature is available in every plan or region.
+
+The corresponding user-risk signals are also important. Public user discussions about Goodnotes and Notability include individual reports of missing notes, unstable updates, sync delays, battery drain, and proprietary-format lock-in. These posts are anecdotal and may not represent typical experience. Rander's product response should be structural rather than promotional: keep the original PDF immutable; maintain recoverable versioned sidecar data; expose explicit save/sync state; offer portable export; let users inspect and correct OCR before AI use; and test interruption/recovery, page switching, large files, and mixed Arabic/English text.
+
+Sources reviewed: Notability feature/plan documentation; Adobe Acrobat OCR workflow documentation; user reports in Goodnotes and Notability communities. Product claims should be rechecked before launch because feature availability and pricing change.
