@@ -17,6 +17,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import LinkedPdfPage from "./LinkedPdfPage";
 import { drawSmoothStroke } from "../lib/smooth-stroke";
 import { useEditHistory } from "../lib/use-edit-history";
+import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
 const initialNotes = [
   { id: "english", title: "Unit 1 · My day", subject: "اللغة الإنجليزية", meta: "الصف الثالث المتوسط", date: "اليوم" },
@@ -54,7 +55,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
-type Notebook = { id: string; title: string; subject: string; meta: string; date: string };
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string; pageCount?: number; pageTitles?: Record<string, string> };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
 const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
 const shapeWidthOptions = [1.5, 2.5, 4, 6];
@@ -72,6 +73,7 @@ export default function HomePage() {
   const [smartShapes, setSmartShapes] = useState(true);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
+  const [showPageNavigator, setShowPageNavigator] = useState(false);
   const [page, setPage] = useState(1);
   const [drawings, setDrawings] = useState<DrawingMap>({});
   const [progress, setProgress] = useState<Record<string, NotebookProgress>>({});
@@ -214,7 +216,7 @@ export default function HomePage() {
       const linked = documents.find((document) => document.linkedNotebookId === selected);
       setLinkedPdf(linked ? { id: linked.id, name: linked.name } : null);
       setPdfPageCount(linked?.pageCount ?? 0);
-      setPage((currentPage) => linked ? Math.min(currentPage, linked.pageCount) : Math.min(currentPage, 3));
+      setPage((currentPage) => linked ? Math.min(currentPage, linked.pageCount) : Math.min(currentPage, Math.max(1, notebooks.find((item) => item.id === selected)?.pageCount ?? 3)));
     }).catch(() => {
       if (!cancelled) setLinkedPdf(null);
     });
@@ -707,10 +709,81 @@ export default function HomePage() {
     [query, notebooks],
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
+  const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 3);
   const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "دفتر جديد", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "دفتر شخصي", heading: "ملاحظاتي", body: "استخدم هذه الصفحة لتدوين أفكارك وملاحظاتك.", example: "", note: "يمكنك الرسم والكتابة بالقلم على مساحة الصفحة." };
   const toolNames: Record<string, string> = {
     cursor: "تحديد", pen: "قلم", highlighter: "تمييز", eraser: "ممحاة", text: "نص",
     shape: "أشكال", image: "صورة", "blue-ink": "حبر أزرق", "black-ink": "حبر أسود", "yellow-highlight": "تمييز أصفر",
+  };
+
+  const addNotebookPage = () => {
+    if (linkedPdf || !activeNotebook) return;
+    if (pageCount >= 500) { window.alert("وصل الدفتر إلى الحد المحلي البالغ 500 صفحة."); return; }
+    const nextPage = pageCount + 1;
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: nextPage, pageTitles: { ...item.pageTitles, [String(nextPage)]: "صفحة جديدة" } } : item));
+    setPage(nextPage);
+    setSelectedAnnotationId(null);
+    setSelectedAnnotationIds([]);
+    setSaveStatus("أُضيفت صفحة جديدة إلى الدفتر.");
+  };
+
+  const duplicateCurrentPage = () => {
+    if (linkedPdf || !activeNotebook) return;
+    if (pageCount >= 500) { window.alert("وصل الدفتر إلى الحد المحلي البالغ 500 صفحة."); return; }
+    const nextPage = pageCount + 1;
+    setDrawings((items) => duplicateNotebookPage(items, selected, page, nextPage));
+    setAnnotations((items) => duplicateNotebookPage(items, selected, page, nextPage));
+    const sourceTitle = activeNotebook.pageTitles?.[String(page)] ?? `صفحة ${page}`;
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: nextPage, pageTitles: { ...item.pageTitles, [String(nextPage)]: `${sourceTitle} - نسخة` } } : item));
+    setPage(nextPage);
+    setSelectedAnnotationId(null);
+    setSelectedAnnotationIds([]);
+    setSaveStatus("نُسخت الصفحة مع رسوماتها وتعليقاتها.");
+  };
+
+  const deleteCurrentPage = () => {
+    if (linkedPdf || !activeNotebook || pageCount <= 1) return;
+    if (!window.confirm(`هل تريد حذف الصفحة ${page} وكل ما تحتويه؟ لا يمكن التراجع عن حذف الصفحة بعد إغلاق سجلها.`)) return;
+    setDrawings((items) => deleteNotebookPage(items, selected, page));
+    setAnnotations((items) => deleteNotebookPage(items, selected, page));
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: pageCount - 1, pageTitles: deletePageTitle(item.pageTitles, page) } : item));
+    setProgress((items) => {
+      const current = items[selected];
+      if (!current) return items;
+      const visitedPages = current.visitedPages.filter((value) => value !== page).map((value) => value > page ? value - 1 : value);
+      return { ...items, [selected]: { ...current, lastPage: Math.max(1, current.lastPage > page ? current.lastPage - 1 : current.lastPage), visitedPages } };
+    });
+    setPage((current) => Math.max(1, current > page ? current - 1 : current === page ? Math.min(page, pageCount - 1) : current));
+    setSelectedAnnotationId(null);
+    setSelectedAnnotationIds([]);
+    setSaveStatus("حُذفت الصفحة وأُعيد ترتيب الصفحات المتبقية.");
+  };
+
+  const renameCurrentPage = () => {
+    if (linkedPdf || !activeNotebook) return;
+    const currentTitle = activeNotebook.pageTitles?.[String(page)] ?? `صفحة ${page}`;
+    const title = window.prompt("اسم الصفحة:", currentTitle);
+    if (!title?.trim()) return;
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageTitles: { ...item.pageTitles, [String(page)]: title.trim() } } : item));
+  };
+
+  const reorderCurrentPage = (direction: -1 | 1) => {
+    if (linkedPdf || !activeNotebook) return;
+    const target = page + direction;
+    if (target < 1 || target > pageCount) return;
+    setDrawings((items) => moveNotebookPage(items, selected, pageCount, page, target));
+    setAnnotations((items) => moveNotebookPage(items, selected, pageCount, page, target));
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageTitles: movePageTitles(item.pageTitles, pageCount, page, target) } : item));
+    setProgress((items) => {
+      const current = items[selected];
+      if (!current) return items;
+      const move = (value: number) => value === page ? target : direction > 0 && value > page && value <= target ? value - 1 : direction < 0 && value >= target && value < page ? value + 1 : value;
+      return { ...items, [selected]: { ...current, lastPage: move(current.lastPage), visitedPages: current.visitedPages.map(move).sort((a, b) => a - b) } };
+    });
+    setPage(target);
+    setSelectedAnnotationId(null);
+    setSelectedAnnotationIds([]);
+    setSaveStatus("أُعيد ترتيب الصفحة مع محتوياتها.");
   };
 
   const undo = history.undo;
@@ -772,7 +845,7 @@ export default function HomePage() {
           <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>راندَر</strong><span>مساحة التعلّم</span></div>
         </div>
-        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن" }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
+        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "دفتر جديد"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "ملاحظاتي", meta: "دفتر شخصي", date: "الآن", pageCount: 1 }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>دفتر جديد</span></button>
         <nav className="workspace-nav" aria-label="التنقل الرئيسي">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> الرئيسية</Link>
           <Link className="workspace-nav-link active" href="/"><Icon name="pen" size={17} /> مساحة الدراسة</Link>
@@ -856,7 +929,34 @@ export default function HomePage() {
         </nav>
 
         <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
-          <div className="page-controls"><button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="الصفحة السابقة"><Icon name="chevron-right" size={16} /></button><span>صفحة {page} من {linkedPdf ? (pdfPageCount || "…") : 3}</span><button onClick={() => setPage(Math.min(linkedPdf ? (pdfPageCount || 1) : 3, page + 1))} disabled={page >= (linkedPdf ? (pdfPageCount || 1) : 3)} aria-label="الصفحة التالية"><Icon name="chevron-left" size={16} /></button></div>
+          <section className="page-management" aria-label="إدارة صفحات الدفتر">
+            <div className="page-controls">
+              <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="الصفحة السابقة"><Icon name="chevron-right" size={16} /></button>
+              <span>{activeNotebook?.pageTitles?.[String(page)] ?? `صفحة ${page}`} · {page} / {pageCount}</span>
+              <button onClick={() => setPage(Math.min(pageCount, page + 1))} disabled={page >= pageCount} aria-label="الصفحة التالية"><Icon name="chevron-left" size={16} /></button>
+              {!linkedPdf && <>
+                <button onClick={addNotebookPage} title="إضافة صفحة" aria-label="إضافة صفحة"><Icon name="plus" size={15} /></button>
+                <button onClick={duplicateCurrentPage} title="نسخ الصفحة الحالية" aria-label="نسخ الصفحة"><Icon name="copy" size={15} /></button>
+                <button onClick={renameCurrentPage} title="إعادة تسمية الصفحة" aria-label="إعادة تسمية الصفحة"><Icon name="type" size={15} /></button>
+                <button onClick={() => reorderCurrentPage(-1)} disabled={page <= 1} title="نقل الصفحة للأمام" aria-label="نقل الصفحة للأمام"><Icon name="arrow-up" size={15} /></button>
+                <button onClick={() => reorderCurrentPage(1)} disabled={page >= pageCount} title="نقل الصفحة للخلف" aria-label="نقل الصفحة للخلف"><Icon name="arrow-down" size={15} /></button>
+                <button onClick={deleteCurrentPage} disabled={pageCount <= 1} title="حذف الصفحة" aria-label="حذف الصفحة"><Icon name="trash" size={15} /></button>
+              </>}
+              <button onClick={() => setShowPageNavigator((value) => !value)} aria-expanded={showPageNavigator} title="عرض كل الصفحات" aria-label="عرض كل الصفحات"><Icon name="layers" size={15} /></button>
+            </div>
+            {showPageNavigator && <div className="page-thumbnail-strip">
+              {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => {
+                const key = `${selected}:page:${pageNumber}`;
+                const drawingCount = drawings[key]?.length ?? 0;
+                const annotationCount = annotations[key]?.length ?? 0;
+                return <button type="button" key={pageNumber} className={pageNumber === page ? "page-thumbnail active" : "page-thumbnail"} onClick={() => setPage(pageNumber)}>
+                  <span className="page-thumbnail-preview"><Icon name="file-text" size={18} /></span>
+                  <strong>{activeNotebook?.pageTitles?.[String(pageNumber)] ?? `صفحة ${pageNumber}`}</strong>
+                  <small>{drawingCount + annotationCount} عنصر · {pageNumber}</small>
+                </button>;
+              })}
+            </div>}
+          </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
