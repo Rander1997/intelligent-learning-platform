@@ -839,3 +839,14 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Learners can restore a selected editable version. The displaced current page is retained as another revision, and the panel refreshes after restoration.
 - The panel resets on page/document navigation and is disabled when no PDF is open.
 - Revision history remains per-page and device-local; no cross-device restore or account-level history is implied.
+
+
+### Portable editable PDF backup and atomic restore
+
+- Added a versioned `rander-editable-pdf-backup` JSON archive for one selected local PDF.
+- The archive contains the original PDF bytes, validated current page ink and annotations, and the page's retained editable revision history. It is distinct from flattened PDF export.
+- Export refuses to produce a partial archive if the source document, a page record, or a revision is invalid.
+- Import validates format/version, metadata types, base64 structure, PDF signature, page/snapshot schemas, document ownership prefixes, duplicate record IDs, and configured size/count limits before writing.
+- The import commits the document, page records, and snapshots in one IndexedDB read-write transaction. Existing document IDs are never overwritten; any collision aborts the import.
+- Added learner-facing export and restore controls in the PDF library, with local-storage disclosure and size limits.
+- This is a portable per-document archive, not cloud backup, background backup, account sync, or conflict resolution. Large archives are memory-intensive because the current JSON/base64 representation temporarily holds encoded and decoded data in memory.
