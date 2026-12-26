@@ -138,3 +138,21 @@ export function schedulePdfLearningReview(
     reviewHistory: history,
   };
 }
+
+
+/** Select a bounded daily session: overdue items first, then the earliest due date. */
+export function selectDuePdfLearningActivities(
+  activities: StoredPdfLearningActivity[],
+  now = new Date(),
+  limit = 20,
+): StoredPdfLearningActivity[] {
+  if (!Number.isFinite(now.getTime()) || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new Error("حد جلسة المراجعة أو الوقت غير صالح.");
+  }
+  return activities
+    .filter((activity) => isValidStoredPdfLearningActivity(activity) &&
+      activity.status === "approved" && Date.parse(activity.dueAt) <= now.getTime())
+    .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt) ||
+      b.lapses - a.lapses || a.id.localeCompare(b.id))
+    .slice(0, limit);
+}
