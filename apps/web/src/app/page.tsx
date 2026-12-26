@@ -748,6 +748,7 @@ export default function HomePage() {
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
   const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 3);
+  useEffect(() => { setSelectedPageNumbers([]); setPageSelectMode(false); }, [selected]);
   const createFolder = () => {
     const title = window.prompt("اسم المجلد الجديد:");
     if (!title?.trim()) return;
