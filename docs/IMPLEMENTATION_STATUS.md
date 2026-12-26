@@ -595,3 +595,9 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 - رُبط محرر ارتباط دفتر الطالب بمدير مكتبة المناهج؛ يستطيع الطالب/المعلم اختيار المنهج والصف والمادة والكتاب والوحدة والدرس من الفهرس، فتُملأ بيانات الدفتر ونطاق صفحات PDF المسجل في الدرس تلقائياً.
 - يتحقق المحرر من اختلاف معرّف ملف المصدر عن PDF المرتبط بالدفتر ويعرض تنبيهاً بدلاً من حفظ مرجع مضلل. يجب ربط ملف الكتاب نفسه بالدفتر قبل فتح مصدر الدرس.
+
+## Smart drawing interaction refinement
+
+- The study workspace now reports the recognized shape in Arabic after a high-confidence conversion (confidence threshold 0.82), so the learner receives immediate confirmation that a rough stroke became editable geometry.
+- Pointer cancellation now discards the unfinished stroke instead of committing a partial drawing. Normal pointer release retains the existing local, offline recognition flow.
+- Recognition remains conservative: strokes below the threshold or without a recognized candidate stay as freehand ink. This is a deterministic geometric baseline, not semantic diagram understanding; real-device gesture evaluation and automated recognition tests are still required.
