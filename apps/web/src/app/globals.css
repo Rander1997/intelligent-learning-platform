@@ -502,3 +502,5 @@ a{color:inherit}
   .page-thumbnail-strip{max-width:calc(100vw - 16px);padding:7px}
   .page-thumbnail{flex-basis:96px;min-height:94px}
 }
+
+.note-page-match{display:block;margin-top:3px;color:#83a1ff!important;font-size:8px!important;font-weight:650}
