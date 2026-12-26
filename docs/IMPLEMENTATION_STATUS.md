@@ -950,3 +950,14 @@ Not yet integrated into a learner-facing lesson execution page. The current curr
 - The component submits through `submitLearningExercise`, shows a clear result/next step, and reports that the record is device-local.
 - Drawing, oral and custom formats are not represented by a misleading text field; the component explicitly states that a dedicated input tool is required.
 - The component is not mounted on the curriculum route yet because the current catalogue does not deliver published UniversalLesson records. The runtime and component are ready to be embedded by that future lesson route.
+
+### Learner progress and mastery overview — 26 Dec 2026
+
+- Added pure projection layer `learning-progress.ts` over validated learning attempts.
+- The learner dashboard now shows mastered skills, skills in progress, review due, total attempts and independent attempts, plus per-skill evidence.
+- Mastery requires repeated independent correct work across distinct days and a clean recent window; hints, worked examples, answer reveals and review-required answers cannot count as independent mastery.
+- Review queue prioritizes review-required or overdue skills. Unmapped skill placeholders remain visible in total attempts but are not misrepresented as named mastery skills.
+- Dashboard labels storage as device-local and preserves the existing recovery-required state without overwriting damaged attempt history.
+- Added deterministic tests for mastery thresholds, assisted answers, unsupported responses, unmapped skills, due reviews and invalid records.
+
+Limits: current skill labels are derived from IDs until a localized skill registry exists; records remain local to one browser/device; no authenticated learner identity, cloud sync, teacher/parent access or delayed transfer test is implemented. Current mastery thresholds and review intervals are provisional product policy, not validated psychometric standards.
