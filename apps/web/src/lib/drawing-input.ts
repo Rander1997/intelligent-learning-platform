@@ -1,5 +1,5 @@
-export type DrawingPoint = { x: number; y: number };
-export type PointerSampleLike = { clientX: number; clientY: number };
+export type DrawingPoint = { x: number; y: number; pressure?: number };
+export type PointerSampleLike = { clientX: number; clientY: number; pressure?: number };
 export type PointerSamplesLike = {
   clientX: number;
   clientY: number;
@@ -22,7 +22,7 @@ export function collectPointerPoints(
     }
   }
   return samples
-    .map((sample) => ({ x: sample.clientX - rect.left, y: sample.clientY - rect.top }))
+    .map((sample) => ({\n      x: sample.clientX - rect.left,\n      y: sample.clientY - rect.top,\n      ...(typeof sample.pressure === "number" && Number.isFinite(sample.pressure) && sample.pressure > 0\n        ? { pressure: Math.max(0, Math.min(1, sample.pressure)) }\n        : {}),\n    }))
     .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
 }
 
@@ -109,4 +109,41 @@ export function shouldAcceptDrawingPointer(pointerType: string, ignoreTouch: boo
 /** A gesture may only be changed by the pointer that created it. */
 export function isActiveDrawingPointer(activePointerId: number | null, eventPointerId: number): boolean {
   return activePointerId !== null && activePointerId === eventPointerId;
+}
+
+/** Convert normalized PointerEvent pressure to a bounded, legible pen width. */
+export function getPressureAdjustedWidth(baseWidth: number, pressure?: number): number {
+  const safeBase = Number.isFinite(baseWidth) ? Math.max(0.5, Math.min(32, baseWidth)) : 2;
+  const normalized = typeof pressure === "number" && Number.isFinite(pressure)
+    ? Math.max(0, Math.min(1, pressure))
+    : 0.5;
+  // Neutral pressure (0.5, also the browser fallback for non-pressure hardware) preserves the chosen width.
+  return safeBase * (0.55 + normalized * 0.9);
+}
+
+export function drawPressureStrokeSamples(
+  context: Pick<CanvasRenderingContext2D, "beginPath" | "moveTo" | "lineTo" | "stroke" | "arc" | "fill"> & { lineWidth: number },
+  previous: DrawingPoint | null,
+  points: readonly DrawingPoint[],
+  baseWidth: number,
+): DrawingPoint | null {
+  if (!points.length) return previous;
+  const sequence = previous ? [previous, ...points] : [...points];
+  if (sequence.length === 1) {
+    context.beginPath();
+    context.arc(sequence[0].x, sequence[0].y, getPressureAdjustedWidth(baseWidth, sequence[0].pressure) / 2, 0, Math.PI * 2);
+    context.fill();
+    return sequence[0];
+  }
+  for (let index = 1; index < sequence.length; index += 1) {
+    const from = sequence[index - 1];
+    const to = sequence[index];
+    const pressure = ((from.pressure ?? 0.5) + (to.pressure ?? 0.5)) / 2;
+    context.lineWidth = getPressureAdjustedWidth(baseWidth, pressure);
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
+    context.stroke();
+  }
+  return sequence[sequence.length - 1];
 }
