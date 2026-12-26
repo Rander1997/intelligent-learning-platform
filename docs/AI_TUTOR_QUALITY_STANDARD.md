@@ -122,3 +122,9 @@ Research basis:
 - OECD Digital Education Outlook 2026 describes adaptive tutoring as diagnosing misconceptions and adjusting practice, while warning about hallucinations, dialect fairness, and over-scaffolding. https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/exploring-effective-uses-of-generative-artificial-intelligence-in-education-an-overview_28c05d16.html
 
 Engineering guardrails: no diagnosis without student evidence; no automatic final diagnosis when alternatives or low confidence remain; interventions must have a target, action, and success signal; high hint levels require an independent retry; subject-specific validators and teacher-labelled evaluation remain authoritative.
+
+### 11. Assessment-to-lesson source integrity
+
+Every assessment criterion must resolve to stable evidence in the exact lesson being assessed. A criterion may reference a stable lesson-block ID or a source-document ID cited by a block. Display titles, page labels, and fuzzy text matches are not identifiers. Missing or dangling references prevent source-traceable finalization; the system must never silently attach feedback to a similarly named lesson or a different textbook edition.
+
+This gate complements, rather than replaces, the existing criterion-level observed-evidence and verdict-consistency checks. A resolved ID proves that the reference exists in the selected lesson; it does not prove the grader interpreted the student's work correctly. Subject-specific verification and teacher review remain required where uncertainty or risk warrants them. See `docs/ASSESSMENT_TRACEABILITY_RESEARCH.md`.
