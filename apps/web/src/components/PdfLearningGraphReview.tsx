@@ -148,7 +148,13 @@ export default function PdfLearningGraphReview({
       evidence: { pageNumber, sourceWordIndexes: words.map((_, index) => index), evidenceText: sourceText.trim(), confidence },
       reviewState: "proposed",
     };
-    changeGraph({ ...graph, edges: [...graph.edges, edge] });
+    const next = { ...graph, edges: [...graph.edges, edge] };
+    const issues = validatePdfLearningGraph(next);
+    if (issues.length) {
+      setMessage("لم تُضف العلاقة: " + issues.slice(0, 2).map((issue) => issue.message).join(" "));
+      return;
+    }
+    changeGraph(next);
   }
 
   function updateEdge(edgeIdValue: string, update: Partial<PdfLearningEdge>) {
