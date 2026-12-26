@@ -90,3 +90,45 @@ test("group duplication clamps one shared offset and preserves spacing at page e
   assert.equal(copies[1].x, 0.9);
   assert.equal(copies[1].x - copies[0].x, 0.1);
 });
+
+test("group resize scales text, ink, shapes and retained source ink from one shared anchor", () => {
+  const outside = text("outside", 0.7, 0.7);
+  const elements = [text("t", 0.2, 0.2, 0.2, 0.1), ink("i", [{ x: 400, y: 400, pressure: 0.7 }, { x: 500, y: 500, pressure: 0.9 }]), shape, outside];
+  const result = selection.resizeNoteElements(elements, ["t", "i", "shape-1"], 1.5, 1.5);
+  assert.ok(result);
+  assert.equal(result.scaleX, 1.5);
+  assert.equal(result.scaleY, 1.5);
+  const resizedText = result.elements.find((item) => item.id === "t");
+  assert.equal(resizedText.width, 0.3);
+  assert.equal(resizedText.height, 0.15);
+  assert.equal(resizedText.fontSize, 27);
+  const resizedInk = result.elements.find((item) => item.id === "i");
+  assert.deepEqual(resizedInk.points, [{ x: 501, y: 501, pressure: 0.7 }, { x: 651, y: 651, pressure: 0.9 }]);
+  const resizedShape = result.elements.find((item) => item.id === "shape-1");
+  assert.equal(resizedShape.width, 0.3);
+  assert.deepEqual(resizedShape.sourceStroke.points[0], { x: 501, y: 501 });
+  assert.deepEqual(result.elements.find((item) => item.id === "outside"), outside);
+  assert.equal(elements[0].width, 0.2);
+});
+
+test("group resize clamps growth to page bounds without distorting shared spacing", () => {
+  const elements = [text("a", 0.8, 0.7, 0.1, 0.1), text("b", 0.9, 0.8, 0.08, 0.08)];
+  const result = selection.resizeNoteElements(elements, ["a", "b"], 4, 4);
+  assert.ok(result);
+  assert.ok(result.bounds.x + result.bounds.width <= 1000.000001);
+  assert.ok(result.bounds.y + result.bounds.height <= 1000.000001);
+  assert.ok(result.scaleX < 4);
+  assert.ok(result.scaleY < 4);
+  const a = result.elements.find((item) => item.id === "a");
+  const b = result.elements.find((item) => item.id === "b");
+  assert.ok(Math.abs((b.x - a.x) / (0.9 - 0.8) - result.scaleX) < 1e-9);
+});
+
+test("group resize rejects empty or degenerate selections and sanitizes invalid scales", () => {
+  assert.equal(selection.resizeNoteElements([text("t", 0.2, 0.2, 0, 0.1)], ["t"], 2, 2), null);
+  assert.equal(selection.resizeNoteElements([text("t", 0.2, 0.2)], ["missing"], 2, 2), null);
+  const result = selection.resizeNoteElements([text("t", 0.2, 0.2)], ["t"], Number.NaN, Number.POSITIVE_INFINITY);
+  assert.ok(result);
+  assert.equal(result.scaleX, 1);
+  assert.equal(result.scaleY, 1);
+});
