@@ -405,12 +405,14 @@ export default function PdfReaderPage() {
         if (requestId !== ocrRequestRef.current) { canvas.width = 0; canvas.height = 0; break; }
         setStatus("جارٍ فهرسة الصفحة " + pageNumberToScan + " من " + total + "…");
         const result = await worker.recognize(canvas, {}, { hocr: true });
+        const renderedWidth = canvas.width;
+        const renderedHeight = canvas.height;
         canvas.width = 0;
         canvas.height = 0;
         if (requestId !== ocrRequestRef.current) break;
         const text = normalizeOcrText(result.data.text);
         const quality = assessPdfOcr(text, result.data.confidence);
-        const layout = parsePdfOcrHocr(result.data.hocr ?? "", canvas.width, canvas.height);
+        const layout = parsePdfOcrHocr(result.data.hocr ?? "", renderedWidth, renderedHeight);
         const savedAt = new Date().toISOString();
         await savePdfOcrPage({ id: activeId + ":" + pageNumberToScan, documentId: activeId, pageNumber: pageNumberToScan, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text, originalText: text, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
         completed += 1;
