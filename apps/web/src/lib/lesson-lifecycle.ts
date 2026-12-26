@@ -81,7 +81,10 @@ function appendEvent(
   version = record.version,
 ): LessonLifecycleRecord {
   assertActorAndTime(input);
-  assertRecord(record);
+  if (record.events.length) assertRecord(record);
+  else if (record.version !== 1 || record.lesson.status !== "draft" || !validateUniversalLesson(record.lesson)) {
+    throw new Error("لا يمكن بدء سجل مراجعة من حالة أو إصدار غير صالح.");
+  }
   if (record.events.some((event) => event.id === input.eventId)) {
     throw new Error("معرّف حدث المراجعة مستخدم مسبقاً.");
   }
@@ -236,14 +239,11 @@ export function reviseLesson(
     throw new Error("الإصدار المعدّل لا يجتاز التحقق البنيوي.");
   }
   const nextVersion = record.version + 1;
-  return appendEvent(
-    { ...record, lesson: nextLesson, version: nextVersion },
-    "revised",
-    record.lesson.status,
-    "draft",
-    input,
-    nextVersion,
-  );
+  return {
+    ...appendEvent(record, "revised", record.lesson.status, "draft", input, nextVersion),
+    lesson: nextLesson,
+    version: nextVersion,
+  };
 }
 
 /** Validate an imported lifecycle record before displaying or persisting it. */
