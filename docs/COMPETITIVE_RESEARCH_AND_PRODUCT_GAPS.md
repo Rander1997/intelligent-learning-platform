@@ -135,7 +135,7 @@ Do not optimize time-on-app as the primary success metric.
 - Copying the full feature set of any competitor.
 - Using gamification to maximize compulsive engagement.
 - Publishing unreviewed AI output as authoritative curriculum.
-- Treating a PDF annotation canvas as the core teaching experience.
+- Treating the personal PDF annotation workspace as a replacement for the structured, owner-managed curriculum teaching experience.
 - Making expensive 3D avatars or generated video a prerequisite for proving learning value.
 
 
