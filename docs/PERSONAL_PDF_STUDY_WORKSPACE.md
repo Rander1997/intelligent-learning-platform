@@ -249,3 +249,10 @@ This is an explicit user-triggered operation, not background processing. It may 
 
 
 OCR page records retain both the first recognized text (`originalText`) and the learner-corrected searchable text (`text`). Restoring the raw recognition result therefore remains possible after a correction has been saved and the page is reopened. The UI distinguishes the last saved text from unsaved edits.
+
+
+## 17. OCR word geometry and baseline RTL reading order
+
+The OCR pipeline now requests hOCR from Tesseract.js and persists normalized word boxes (x, y, width, height), optional word confidence and a per-word direction marker. Geometry is kept in the OCR sidecar, validated before storage/import and covered by the existing version-2 backup checksum. The parser strips markup, limits the hOCR payload to 8 MB and the page to 20,000 words, rejects malformed boxes and clips coordinates to page bounds.
+
+A baseline reading order groups tokens by vertical position and sorts majority-Arabic lines right-to-left and other lines left-to-right. This does not solve multi-column layouts, tables, complex mixed-direction lines or mathematical notation. Clickable word overlays and region-level correction remain future work. The implementation and known limits are documented in `docs/OCR_WORD_GEOMETRY_AND_READING_ORDER.md`.
