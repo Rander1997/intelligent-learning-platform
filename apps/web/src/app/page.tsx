@@ -107,6 +107,13 @@ export default function HomePage() {
   const isDrawing = ["pen", "highlighter", "eraser", "blue-ink", "black-ink", "yellow-highlight"].includes(activeTool);
 
   useEffect(() => {
+    setSelectedAnnotationId(null);
+    setSelectedAnnotationIds([]);
+    setMultiSelectMode(false);
+    annotationGroupDrag.current = null;
+  }, [activeKey]);
+
+  useEffect(() => {
     try {
       const saved = loadLocalLearnerWorkspace(initialNotes);
       setLearnerId(saved.learnerId);
