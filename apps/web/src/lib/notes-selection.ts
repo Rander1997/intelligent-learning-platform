@@ -37,7 +37,16 @@ export function pointInLasso(point: SelectionPoint, polygon: SelectionPoint[]): 
 
 export function getNoteElementBounds(element: NoteElement): SelectionBounds | null {
   if (element.type === "text" || element.type === "shape") {
-    return { x: element.x * 1000, y: element.y * 1000, width: element.width * 1000, height: element.height * 1000 };
+    const x = element.x * 1000, y = element.y * 1000, width = element.width * 1000, height = element.height * 1000;
+    const angle = ((element.rotationDeg ?? 0) * Math.PI) / 180;
+    if (Math.abs(angle) <= EPSILON) return { x, y, width, height };
+    const centerX = x + width / 2, centerY = y + height / 2;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const corners = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }]
+      .map((point) => ({ x: centerX + (point.x - centerX) * cos - (point.y - centerY) * sin, y: centerY + (point.x - centerX) * sin + (point.y - centerY) * cos }));
+    const left = Math.min(...corners.map((point) => point.x)), top = Math.min(...corners.map((point) => point.y));
+    const right = Math.max(...corners.map((point) => point.x)), bottom = Math.max(...corners.map((point) => point.y));
+    return { x: left, y: top, width: right - left, height: bottom - top };
   }
   if (!element.points.length) return null;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -195,4 +204,47 @@ export function resizeNoteElements(
     scaleY,
     bounds: { x: bounds.x, y: bounds.y, width: bounds.width * scaleX, height: bounds.height * scaleY },
   };
+}
+
+
+function rotatePoint(point: SelectionPoint, center: SelectionPoint, radians: number): SelectionPoint {
+  const cos = Math.cos(radians), sin = Math.sin(radians);
+  const x = point.x - center.x, y = point.y - center.y;
+  return { x: center.x + x * cos - y * sin, y: center.y + x * sin + y * cos };
+}
+
+function rotateStroke(stroke: InkStroke, center: SelectionPoint, radians: number): InkStroke {
+  return { ...stroke, points: stroke.points.map((point) => ({ ...point, ...rotatePoint(point, center, radians) })) };
+}
+
+/** Rotate a mixed selection around its visual center and keep the complete group inside the page. */
+export function rotateNoteElements(elements: NoteElement[], selectedIds: string[], deltaDegrees: number): NoteElement[] | null {
+  const bounds = getSelectionBounds(elements, selectedIds);
+  if (!bounds || !Number.isFinite(deltaDegrees) || Math.abs(deltaDegrees) <= EPSILON) return null;
+  const selected = new Set(selectedIds);
+  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const radians = (deltaDegrees * Math.PI) / 180;
+  const rotated = elements.map((element) => {
+    if (!selected.has(element.id)) return element;
+    if (element.type === "ink") return rotateStroke(element, center, radians);
+    if (element.type === "shape") return {
+      ...element,
+      rotationDeg: (((element.rotationDeg ?? 0) + deltaDegrees) % 360 + 360) % 360,
+      sourceStroke: rotateStroke(element.sourceStroke, center, radians),
+    };
+    return { ...element, rotationDeg: (((element.rotationDeg ?? 0) + deltaDegrees) % 360 + 360) % 360 };
+  });
+  const nextBounds = getSelectionBounds(rotated, selectedIds);
+  if (!nextBounds) return rotated;
+  const dx = Math.max(-nextBounds.x, Math.min(1000 - nextBounds.x - nextBounds.width, 0));
+  const dy = Math.max(-nextBounds.y, Math.min(1000 - nextBounds.y - nextBounds.height, 0));
+  if (Math.abs(dx) <= EPSILON && Math.abs(dy) <= EPSILON) return rotated;
+  return rotated.map((element) => {
+    if (!selected.has(element.id)) return element;
+    if (element.type === "text" || element.type === "shape") {
+      const moved = { ...element, x: element.x + dx / 1000, y: element.y + dy / 1000 };
+      return element.type === "shape" ? { ...moved, sourceStroke: translateStroke(element.sourceStroke, dx, dy) } : moved;
+    }
+    return translateStroke(element, dx, dy);
+  });
 }
