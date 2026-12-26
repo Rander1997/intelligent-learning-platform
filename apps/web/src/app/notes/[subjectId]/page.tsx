@@ -253,7 +253,7 @@ export default function NotebookEditorPage() {
     const rawY = (event.clientY - active.startY) / Math.max(1, rect.height) * 1000;
     const dx = Math.max(-active.bounds.x, Math.min(1000 - active.bounds.x - active.bounds.width, rawX));
     const dy = Math.max(-active.bounds.y, Math.min(1000 - active.bounds.y - active.bounds.height, rawY));
-    const originals = new Map(active.elements.map((element) => [element.id, element]));
+    const originals = new Map<string, NotePage["elements"][number]>(active.elements.map((element) => [element.id, element] as const));
     const ids = new Set(originals.keys());
     updatePage((current) => ({ ...current, elements: current.elements.map((element) => ids.has(element.id) ? translateNoteElement(originals.get(element.id) ?? element, { x: dx, y: dy }) : element) }));
   };
