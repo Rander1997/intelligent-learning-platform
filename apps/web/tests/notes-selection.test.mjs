@@ -240,3 +240,34 @@ test("rotated footprint corners match the rendered rectangle rotation", () => {
   assert.ok(Math.abs(polygon[1].x - 550) < 1e-8);
   assert.ok(Math.abs(polygon[1].y - 700) < 1e-8);
 });
+
+
+test("precision hit testing chooses the nearest topmost overlapping object", () => {
+  const lower = text("lower", 0.2, 0.2, 0.3, 0.2);
+  const upper = text("upper", 0.2, 0.2, 0.3, 0.2);
+  assert.equal(selection.hitTestNoteElements([lower, upper], { x: 300, y: 300 }), "upper");
+  assert.equal(selection.hitTestNoteElements([lower, upper], { x: 300, y: 300 }, 0), "upper");
+});
+
+test("precision hit testing follows rotated text geometry, not its empty envelope", () => {
+  const rotated = { ...text("rotated", 0.3, 0.45, 0.4, 0.1), rotationDeg: 45 };
+  assert.equal(selection.hitTestNoteElements([rotated], { x: 330, y: 330 }, 2), null);
+  assert.equal(selection.hitTestNoteElements([rotated], { x: 500, y: 500 }, 2), "rotated");
+});
+
+test("precision hit testing uses stroke distance and pressure-independent touch tolerance", () => {
+  const stroke = ink("stroke", [{ x: 100, y: 100, pressure: 0.2 }, { x: 300, y: 100, pressure: 0.9 }]);
+  assert.equal(selection.hitTestNoteElements([stroke], { x: 200, y: 108 }, 8), "stroke");
+  assert.equal(selection.hitTestNoteElements([stroke], { x: 200, y: 120 }, 8), null);
+  assert.equal(selection.hitTestNoteElements([stroke], { x: Number.NaN, y: 100 }), null);
+});
+
+test("precision hit testing follows a recognized shape source path instead of its empty interior", () => {
+  const lineShape = {
+    ...shape,
+    shape: "line",
+    sourceStroke: ink("line-source", [{ x: 400, y: 400 }, { x: 600, y: 550 }]),
+  };
+  assert.equal(selection.hitTestNoteElements([lineShape], { x: 500, y: 475 }, 5), "shape-1");
+  assert.equal(selection.hitTestNoteElements([lineShape], { x: 590, y: 410 }, 5), null);
+});
