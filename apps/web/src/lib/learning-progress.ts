@@ -60,8 +60,8 @@ export function buildLearningProgressOverview(
       const scope: LearningAttemptScope = {
         learnerId: attempt.learnerId,
         subjectId: attempt.subjectId,
-        ...(attempt.curriculumId ? { curriculumId: attempt.curriculumId } : {}),
-        ...(attempt.textbookEditionId ? { textbookEditionId: attempt.textbookEditionId } : {}),
+        curriculumId: attempt.curriculumId,
+        textbookEditionId: attempt.textbookEditionId,
       };
       const key = JSON.stringify([
         scope.learnerId, scope.subjectId, scope.curriculumId ?? null,
