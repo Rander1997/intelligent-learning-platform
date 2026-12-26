@@ -8,6 +8,7 @@ export type AssessmentOutboxCommandType = "answer" | "submit" | "expire";
 export type AssessmentOutboxStatus = "pending" | "conflict" | "blocked";
 export type AssessmentOutboxEntry = {
   sequence: number;
+  accountScope: string;
   attemptId: string;
   commandId: string;
   commandType: AssessmentOutboxCommandType;
@@ -81,10 +82,11 @@ function asEntry(value: StoredEntry): AssessmentOutboxEntry {
   return clone(entry);
 }
 function validateInput(input: {
-  attemptId: string; commandId: string; commandType: AssessmentOutboxCommandType;
+  accountScope: string; attemptId: string; commandId: string; commandType: AssessmentOutboxCommandType;
   expectedRevision: number; payload: Record<string, unknown>; createdAt: string;
 }): void {
-  if (!input || typeof input.attemptId !== "string" || !input.attemptId.trim() || input.attemptId.length > 200 ||
+  if (!input || typeof input.accountScope !== "string" || !input.accountScope.trim() || input.accountScope.length > 200 ||
+      typeof input.attemptId !== "string" || !input.attemptId.trim() || input.attemptId.length > 200 ||
       typeof input.commandId !== "string" || !input.commandId.trim() || input.commandId.length > 200 ||
       !["answer", "submit", "expire"].includes(input.commandType) ||
       !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0 ||
@@ -121,9 +123,9 @@ export class AssessmentAttemptOutbox {
           ? request.transaction!.objectStore(STORE)
           : db.createObjectStore(STORE, { keyPath: "sequence", autoIncrement: true });
         if (!store.indexNames.contains(KEY_INDEX)) {
-          store.createIndex(KEY_INDEX, ["attemptId", "commandId"], { unique: true });
+          store.createIndex(KEY_INDEX, ["accountScope", "attemptId", "commandId"], { unique: true });
         }
-        if (!store.indexNames.contains(ATTEMPT_INDEX)) store.createIndex(ATTEMPT_INDEX, "attemptId");
+        if (!store.indexNames.contains(ATTEMPT_INDEX)) store.createIndex(ATTEMPT_INDEX, ["accountScope", "attemptId"]);
       };
       request.onblocked = () => {
         if (!settled) {
@@ -154,7 +156,7 @@ export class AssessmentAttemptOutbox {
   }
 
   async enqueue(input: {
-    attemptId: string; commandId: string; commandType: AssessmentOutboxCommandType;
+    accountScope: string; attemptId: string; commandId: string; commandType: AssessmentOutboxCommandType;
     expectedRevision: number; payload: Record<string, unknown>; createdAt: string;
   }): Promise<AssessmentOutboxEnqueueResult> {
     validateInput(input);
@@ -163,7 +165,7 @@ export class AssessmentAttemptOutbox {
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
     const index = store.index(KEY_INDEX);
-    const existing = await requestResult(index.get([input.attemptId, input.commandId])) as StoredEntry | undefined;
+    const existing = await requestResult(index.get([input.accountScope, input.attemptId, input.commandId])) as StoredEntry | undefined;
     if (existing) {
       await done;
       const same = existing.commandType === input.commandType &&
@@ -172,7 +174,7 @@ export class AssessmentAttemptOutbox {
       return { status: same ? "already-queued" : "idempotency-conflict", entry: asEntry(existing) };
     }
     const entry: Omit<StoredEntry, "sequence"> = {
-      key: entryKey(input.attemptId, input.commandId), attemptId: input.attemptId,
+      key: entryKey(input.accountScope, input.attemptId, input.commandId), accountScope: input.accountScope, attemptId: input.attemptId,
       commandId: input.commandId, commandType: input.commandType,
       expectedRevision: input.expectedRevision, payload: clone(input.payload),
       createdAt: input.createdAt, status: "pending", retryCount: 0, lastError: null,
@@ -182,12 +184,12 @@ export class AssessmentAttemptOutbox {
     return { status: "queued", entry: { ...entry, sequence } };
   }
 
-  async snapshot(attemptId: string): Promise<AssessmentOutboxSnapshot> {
-    if (!attemptId.trim()) throw new Error("معرّف المحاولة مطلوب.");
+  async snapshot(accountScope: string, attemptId: string): Promise<AssessmentOutboxSnapshot> {
+    if (!accountScope.trim() || !attemptId.trim()) throw new Error("نطاق الحساب ومعرّف المحاولة مطلوبان.");
     const db = await this.open();
     const tx = db.transaction(STORE, "readonly");
     const done = transactionDone(tx);
-    const values = await requestResult(tx.objectStore(STORE).index(ATTEMPT_INDEX).getAll(attemptId)) as StoredEntry[];
+    const values = await requestResult(tx.objectStore(STORE).index(ATTEMPT_INDEX).getAll([accountScope, attemptId])) as StoredEntry[];
     await done;
     const entries = values.sort((a, b) => a.sequence - b.sequence).map(asEntry);
     const firstBlocked = entries.find((entry) => entry.status !== "pending");
@@ -196,18 +198,18 @@ export class AssessmentAttemptOutbox {
   }
 
   /** Returns only the queue head; later commands must never leapfrog it. */
-  async next(attemptId: string): Promise<AssessmentOutboxEntry | null> {
-    const state = await this.snapshot(attemptId);
+  async next(accountScope: string, attemptId: string): Promise<AssessmentOutboxEntry | null> {
+    const state = await this.snapshot(accountScope, attemptId);
     if (!state.entries.length || state.entries[0].status !== "pending") return null;
     return state.entries[0];
   }
 
-  async markRetry(attemptId: string, commandId: string, reason: string): Promise<void> {
+  async markRetry(accountScope: string, attemptId: string, commandId: string, reason: string): Promise<void> {
     const db = await this.open();
     const tx = db.transaction(STORE, "readwrite");
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
-    const entry = await requestResult(store.index(KEY_INDEX).get([attemptId, commandId])) as StoredEntry | undefined;
+    const entry = await requestResult(store.index(KEY_INDEX).get([accountScope, attemptId, commandId])) as StoredEntry | undefined;
     if (!entry) { await done; return; }
     if (entry.status !== "pending") { await done; return; }
     entry.retryCount += 1;
@@ -217,12 +219,12 @@ export class AssessmentAttemptOutbox {
   }
 
   /** A server revision conflict blocks this command and every later command for the attempt. */
-  async markConflict(attemptId: string, commandId: string, reason: string): Promise<void> {
+  async markConflict(accountScope: string, attemptId: string, commandId: string, reason: string): Promise<void> {
     const db = await this.open();
     const tx = db.transaction(STORE, "readwrite");
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
-    const entries = await requestResult(store.index(ATTEMPT_INDEX).getAll(attemptId)) as StoredEntry[];
+    const entries = await requestResult(store.index(ATTEMPT_INDEX).getAll([accountScope, attemptId])) as StoredEntry[];
     const target = entries.find((entry) => entry.commandId === commandId);
     if (!target) { await done; return; }
     for (const entry of entries) {
@@ -240,7 +242,7 @@ export class AssessmentAttemptOutbox {
   }
 
   /** Remove only after the caller has verified a matching server acknowledgement. */
-  async acknowledge(attemptId: string, commandId: string, acknowledgedRevision: number): Promise<boolean> {
+  async acknowledge(accountScope: string, attemptId: string, commandId: string, acknowledgedRevision: number): Promise<boolean> {
     if (!Number.isSafeInteger(acknowledgedRevision) || acknowledgedRevision < 0) {
       throw new Error("إصدار تأكيد الخادم غير صالح.");
     }
@@ -248,7 +250,7 @@ export class AssessmentAttemptOutbox {
     const tx = db.transaction(STORE, "readwrite");
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
-    const entry = await requestResult(store.index(KEY_INDEX).get([attemptId, commandId])) as StoredEntry | undefined;
+    const entry = await requestResult(store.index(KEY_INDEX).get([accountScope, attemptId, commandId])) as StoredEntry | undefined;
     if (!entry) { await done; return false; }
     if (entry.status !== "pending" || acknowledgedRevision !== entry.expectedRevision + 1) {
       tx.abort();
