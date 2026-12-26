@@ -1,6 +1,7 @@
 export type WordEquationKind = "add" | "subtract" | "multiply" | "double-add";
 export type WordProblemParse =
   | { status: "matched"; kind: WordEquationKind; amount: number; result: number; coefficient: number; equation: string; explanation: string }
+  | { status: "computed"; equation: string; answer: string; label: string; steps: string[]; explanation: string }
   | { status: "ambiguous"; message: string }
   | { status: "unsupported"; message: string };
 
@@ -41,10 +42,35 @@ const valuesIn = (text: string): number[] => {
   ).map((item) => item.value);
 };
 
+const fmtNumber = (value: number) => Number(value.toFixed(3)).toString();
+
 export function parseArabicWordProblem(input: string): WordProblemParse {
   const text = normalize(input);
   if (text.length < 8) return { status: "ambiguous", message: "اكتب نص المسألة كاملاً حتى أتمكن من فحصه." };
-  const nums = valuesIn(text);
+  const nums = valuesIn(text);\n  // Contextual arithmetic templates: each requires explicit keywords and two numeric values.
+  if (/سرع|بسرعه|كم\\s*\\/\\s*ساعه/.test(text) && /مده|لمده|زمن|ساعتين|ساعه/.test(text) && /مسافه|المسافه|كم قطع|احسب المسافه/.test(text)) {
+    if (nums.length < 2) return { status: "ambiguous", message: "تعرفت على مسألة سرعة وزمن، لكن أحتاج قيمة السرعة والزمن." };
+    const speed = nums[0], time = nums[1], distance = speed * time;
+    return { status: "computed", equation: "المسافة = السرعة × الزمن", answer: `${distance} كم`, label: "المسافة", steps: [`السرعة = ${speed} كم/ساعة.`, `الزمن = ${time} ساعة.`, `المسافة = ${speed} × ${time} = ${distance} كم.`], explanation: "تم التعرف على السرعة والزمن من الكلمات الدالة، ثم تطبيق قانون المسافة." };
+  }
+  if (/دفاتر|اقلام|كتب|قطع|وحدات/.test(text) && /سعر الواحد|ثمن الواحد|للوحده|للقطعه|للقلم/.test(text) && /المجموع|الثمن الكلي|كم دفع|احسب الثمن/.test(text)) {
+    if (nums.length < 2) return { status: "ambiguous", message: "تعرفت على مسألة ثمن كلي، لكن أحتاج الكمية وسعر الوحدة." };
+    const quantity = nums[0], unitPrice = nums[1], total = quantity * unitPrice;
+    return { status: "computed", equation: "الثمن الكلي = الكمية × سعر الوحدة", answer: `${total}`, label: "الثمن الكلي", steps: [`الكمية = ${quantity}.`, `سعر الوحدة = ${unitPrice}.`, `الثمن الكلي = ${quantity} × ${unitPrice} = ${total}.`], explanation: "تم استخراج الكمية وسعر الوحدة ثم حساب الثمن الكلي." };
+  }
+  if (/اشتر|شراء/.test(text) && /باع|يبيع|البيع/.test(text) && /ربح|خسر|خساره|الفرق/.test(text)) {
+    if (nums.length < 2) return { status: "ambiguous", message: "أحتاج سعر الشراء وسعر البيع كقيمتين واضحتين." };
+    const cost = nums[0], selling = nums[1], difference = selling - cost;
+    const profit = difference >= 0;
+    return { status: "computed", equation: profit ? "الربح = سعر البيع − سعر الشراء" : "الخسارة = سعر الشراء − سعر البيع", answer: `${Math.abs(difference)}`, label: profit ? "الربح" : "الخسارة", steps: [`سعر الشراء = ${cost}.`, `سعر البيع = ${selling}.`, profit ? `الربح = ${selling} − ${cost} = ${difference}.` : `الخسارة = ${cost} − ${selling} = ${Math.abs(difference)}.`], explanation: "تم تحديد الربح أو الخسارة بمقارنة سعر البيع بسعر الشراء." };
+  }
+  if (/عمر الاب|الاب اكبر|عمرين|مجموع العمر|مجموع عمري/.test(text) && /ضعف|مثلا/.test(text) && /مجموع|يساوي/.test(text)) {
+    if (nums.length < 1) return { status: "ambiguous", message: "أحتاج مجموع العمرين كعدد واضح." };
+    const total = nums.at(-1)!;
+    const child = total / 3, parent = child * 2;
+    return { status: "computed", equation: "س + ٢س = المجموع", answer: `عمر الابن = ${fmtNumber(child)}، عمر الأب = ${fmtNumber(parent)}`, label: "العمران", steps: [`نفرض عمر الابن = س، وعمر الأب = ٢س.`, `س + ٢س = ${total}.`, `٣س = ${total}، إذن س = ${fmtNumber(child)}.`, `عمر الأب = ٢ × ${fmtNumber(child)} = ${fmtNumber(parent)}.`, `التحقق: ${fmtNumber(child)} + ${fmtNumber(parent)} = ${total}.`], explanation: "تم تحويل علاقة الضعف ومجموع العمرين إلى معادلة واحدة." };
+  }
+
   if (/ضعف|مثلا عدد|امثال عدد|مرات عدد/.test(text)) {
     const result = nums.at(-1);
     if (result === undefined) return { status: "ambiguous", message: "تعرفت على عبارة تدل على المضاعفة، لكن لم أجد الناتج العددي." };
