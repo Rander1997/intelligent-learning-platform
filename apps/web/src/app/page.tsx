@@ -794,6 +794,7 @@ export default function HomePage() {
   const moveNotebookToFolder = (folderId: string) => {
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, folderId: folderId || null } : item));
     setActiveFolderId(folderId || "__unfiled__");
+    if (folderId) setExpandedFolderIds(allFolderRows.map((row) => row.folder.id));
   };
   const toggleNotebookFavorite = () => setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, isFavorite: !item.isFavorite } : item));
   const togglePageBookmark = () => setNotebooks((items) => items.map((item) => { if (item.id !== selected) return item; const pages = new Set(item.bookmarkedPages ?? []); if (pages.has(page)) pages.delete(page); else pages.add(page); return { ...item, bookmarkedPages: [...pages].sort((a, b) => a - b) }; }));
