@@ -1055,3 +1055,7 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Added `docs/ASSESSMENT_TRACEABILITY_RESEARCH.md` with Canvas course-design guidance, 1EdTech QTI 3.0 interoperability principles, 2026 assessment research, and anecdotal user complaints about inconsistent navigation and cumbersome quiz workflows. Findings are directional, not prevalence estimates.
 - This is a pure validation capability and is not yet wired into a live student submission or persistent grading service. A valid source ID does not establish factual grading accuracy.
 - Tests were authored but not executed; typecheck, lint and build were not run. No deployment or Actions workflow was triggered.
+
+
+- Follow-up compatibility fix: the exercise runtime emits page-level source references as `sourceId:page:pageNumber`; the resolver now recognizes that exact form and rejects incorrect page numbers. Added regression tests for both cases.
+- The resolver remains an explicit validation API and is not yet invoked by the existing browser-local `submitLearningExercise` path; integration into a trusted server-side grading/finalization boundary is future work.
