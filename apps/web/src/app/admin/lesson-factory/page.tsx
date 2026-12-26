@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Icon } from "../../../components/icon";
 import { useEffect, useState } from "react";
-import { buildLessonDraft, type GeneratedLessonDraft } from "@/lib/lesson-factory";
+import { buildLessonDraft, inspectDraftQuality, validateGeneratedLessonDraft, type GeneratedLessonDraft } from "@/lib/lesson-factory";
 import "./factory.css";
 
 const STORAGE_KEY = "rander.lesson-factory.review.v1";
@@ -34,9 +34,11 @@ export default function LessonFactoryPage() {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw) as Partial<SavedReview>;
-        if (saved.version === 1 && saved.draft?.schemaVersion === "lesson-draft/1.0") {
+        if (saved.version === 1 && validateGeneratedLessonDraft(saved.draft)) {
+          const knownExerciseIds = new Set(saved.draft.exerciseItems.map((item) => item.id));
           const validDecisions = Object.fromEntries(
-            Object.entries(saved.decisions ?? {}).filter((entry): entry is [string, TeacherDecision] => isTeacherDecision(entry[1])),
+            Object.entries(saved.decisions ?? {}).filter((entry): entry is [string, TeacherDecision] =>
+              knownExerciseIds.has(entry[0]) && isTeacherDecision(entry[1])),
           );
           setDraft(saved.draft);
           setDecisions(validDecisions);
@@ -80,6 +82,9 @@ export default function LessonFactoryPage() {
       const student = JSON.parse(studentJson);
       const activity = activityJson.trim() ? JSON.parse(activityJson) : undefined;
       const nextDraft = buildLessonDraft(student, activity);
+      if (!validateGeneratedLessonDraft(nextDraft)) {
+        throw new Error("تعذر اعتماد بنية المسودة الناتجة؛ لم يتم حفظها. تحقق من بيانات المصدر.");
+      }
       setDraft(nextDraft);
       setOutput(JSON.stringify({ ...nextDraft, teacherDecisions: {} }, null, 2));
     } catch (cause) {
@@ -87,8 +92,10 @@ export default function LessonFactoryPage() {
     }
   }
 
+  const qualityIssues = draft ? inspectDraftQuality(draft) : [];
+
   function recordDecision(exerciseId: string, decision: TeacherDecision) {
-    if (!draft) return;
+    if (!draft || !draft.exerciseItems.some((item) => item.id === exerciseId)) return;
     const next = { ...decisions, [exerciseId]: decision };
     setDecisions(next);
     setOutput(JSON.stringify({ ...draft, teacherDecisions: next }, null, 2));
@@ -115,6 +122,12 @@ export default function LessonFactoryPage() {
     <div className="factory-actions"><button onClick={generate}>إنشاء مسودة الدرس</button><button className="secondary" onClick={download} disabled={!output}>تنزيل JSON</button></div>
     {error && <p className="factory-error">{error}</p>}
     <p role="status" aria-live="polite" className="factory-storage-status">{storageMessage}</p>
+    {draft && <section className="factory-quality" aria-live="polite">
+      <div className="factory-quality-heading"><h2>فحص سلامة المسودة</h2><strong>{draft.sections.length} صفحات مصدر · {draft.exerciseItems.length} عناصر تمرين · {draft.exerciseAlignment.filter((item) => item.status === "suggested").length} اقتراحات ربط</strong></div>
+      <p className="factory-quality-ok">اجتازت المسودة فحص البنية والروابط الداخلية. هذا لا يثبت صحة المحتوى؛ يلزم تدقيقه مع صفحات الكتاب.</p>
+      {qualityIssues.length > 0 ? <ul>{qualityIssues.map((issue, index) => <li key={issue.code + "-" + (issue.pageNumber ?? index)} data-severity={issue.severity}>{issue.message}</li>)}</ul> : <p>لم تُكتشف إشارات جودة إضافية في البيانات المتاحة.</p>}
+      <p className="factory-quality-footnote">التحذيرات إرشادية، ولا تُعد حكماً آلياً على صحة OCR أو صحة المعلومة.</p>
+    </section>}
     {draft && draft.exerciseAlignment.length > 0 && <section className="factory-output"><h2>مراجعة اقتراحات ربط التمارين</h2><p>كل نتيجة أدناه اقتراح نصي أولي. التأكيد أو الرفض قرار يدوي منك، ويُضمّن في ملف JSON عند تنزيله.</p>{draft.exerciseAlignment.map((item) => <article key={item.exerciseId} style={{ border: "1px solid #d7dce2", borderRadius: 12, padding: 14, margin: "12px 0" }}><strong>{item.exerciseId}</strong><p>{item.rationale}</p><p>درجة التداخل النصي: {item.confidence}% · الحالة: {item.status === "suggested" ? "اقتراح للمراجعة" : "غير مرتبط"}</p><p>صفحة التمرين: {item.exerciseCitations.map((citation) => citation.pageNumber).join("، ") || "—"} · صفحات الدرس المرشح: {item.matchedCitations.map((citation) => citation.pageNumber).join("، ") || "—"}</p><p>قرار المعلم: {decisions[item.exerciseId] === "confirmed" ? "مؤكد" : decisions[item.exerciseId] === "rejected" ? "مرفوض" : "لم يُراجع بعد"}</p><div className="factory-actions"><button onClick={() => recordDecision(item.exerciseId, "confirmed")} disabled={item.status !== "suggested"}>تأكيد الربط</button><button className="secondary" onClick={() => recordDecision(item.exerciseId, "rejected")}>رفض الاقتراح</button></div></article>)}</section>}
     {output && <section className="factory-output"><h2>المسودة الناتجة</h2><pre>{output}</pre></section>}
     <footer>الحفظ الحالي محلي في المتصفح وعلى هذا الجهاز فقط؛ لا تُرفع الكتب أو المسودات إلى الخادم ولا تتزامن بين الأجهزة. نزّل JSON للاحتفاظ بنسخة قابلة للنقل.</footer>
