@@ -79,7 +79,7 @@ test("bounds page revision history while retaining the newest versions", async (
 
 test("does not write a partial replacement when the stored page record is damaged", async () => {
   const pageId = "snapshot-corrupt:page-1";
-  const dbRequest = indexedDB.open("rander-local-pdfs", 4);
+  const dbRequest = indexedDB.open("rander-local-pdfs", 5);
   const db = await new Promise((resolve, reject) => {
     dbRequest.onsuccess = () => resolve(dbRequest.result);
     dbRequest.onerror = () => reject(dbRequest.error);
@@ -96,7 +96,7 @@ test("does not write a partial replacement when the stored page record is damage
     pdfStore.savePdfPageInk(pageId, [{ points: [{ x: 0.4, y: 0.4 }], color: "#111111", width: 2 }]),
     /تالف/,
   );
-  const reopened = indexedDB.open("rander-local-pdfs", 4);
+  const reopened = indexedDB.open("rander-local-pdfs", 5);
   const verifyDb = await new Promise((resolve, reject) => {
     reopened.onsuccess = () => resolve(reopened.result);
     reopened.onerror = () => reject(reopened.error);
@@ -328,4 +328,93 @@ test("ignores malformed OCR boxes and strips nested markup from recognized text"
   assert.deepEqual(boxes.map((word) => word.text), ["Safe", "Clipped"]);
   assert.equal(boxes[1].x, 0);
   assert.equal(boxes[0].text.includes("<img"), false);
+});
+
+
+test("stores a provenance-checked personal learning graph and removes it with its PDF", async () => {
+  const id = "learning-graph-personal";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "private-notes.pdf", size: bytes.length, pageCount: 2,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const graph = {
+    schemaVersion: 1, scope: "personal-pdf", documentId: id,
+    nodes: [
+      { id: "q", documentId: id, kind: "question", text: "What is 2 + 2?",
+        evidence: { pageNumber: 1, sourceWordIndexes: [0, 1], evidenceText: "What is 2 + 2?", confidence: 0.98 },
+        reviewState: "proposed" },
+      { id: "a", documentId: id, kind: "answer", text: "4",
+        evidence: { pageNumber: 1, sourceWordIndexes: [2], evidenceText: "4", confidence: 0.96 },
+        reviewState: "proposed" },
+    ],
+    edges: [
+      { id: "answer-link", documentId: id, fromNodeId: "a", toNodeId: "q", relation: "answers",
+        evidence: { pageNumber: 1, sourceWordIndexes: [2], evidenceText: "4", confidence: 0.96 },
+        reviewState: "proposed" },
+    ],
+  };
+  await pdfStore.savePdfLearningGraph(graph);
+  assert.deepEqual(await pdfStore.readPdfLearningGraph(id), graph);
+  const backup = await pdfStore.exportLocalPdfArchive(id);
+  const archive = JSON.parse(await backup.text());
+  assert.equal(archive.version, 3);
+  assert.equal(archive.learningGraph.graph.nodes.length, 2);
+  await pdfStore.deleteLocalPdf(id);
+  assert.equal(await pdfStore.readPdfLearningGraph(id), null);
+});
+
+test("refuses to persist a learning graph whose evidence page is outside its source PDF", async () => {
+  const id = "learning-graph-page-guard";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "one-page.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const graph = {
+    schemaVersion: 1, scope: "personal-pdf", documentId: id,
+    nodes: [{ id: "term", documentId: id, kind: "term", text: "Term",
+      evidence: { pageNumber: 2, sourceWordIndexes: [0], evidenceText: "Term", confidence: 0.9 },
+      reviewState: "proposed" }],
+    edges: [],
+  };
+  await assert.rejects(pdfStore.savePdfLearningGraph(graph), /خارج نطاق الكتاب/);
+  assert.equal(await pdfStore.readPdfLearningGraph(id), null);
+});
+
+test("round-trips the personal learning graph in a version 3 backup", async () => {
+  const id = "learning-graph-backup-roundtrip";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "lesson.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const graph = {
+    schemaVersion: 1, scope: "personal-pdf", documentId: id,
+    nodes: [{ id: "term", documentId: id, kind: "term", text: "Photosynthesis",
+      evidence: { pageNumber: 1, sourceWordIndexes: [0], evidenceText: "Photosynthesis", confidence: 0.9 },
+      reviewState: "confirmed" }],
+    edges: [],
+  };
+  await pdfStore.savePdfLearningGraph(graph);
+  const backup = await pdfStore.exportLocalPdfArchive(id);
+  const json = await backup.text();
+  await pdfStore.deleteLocalPdf(id);
+  await pdfStore.importLocalPdfArchive(json);
+  assert.deepEqual(await pdfStore.readPdfLearningGraph(id), graph);
+});
+
+test("rejects tampered learning graph backup data before importing", async () => {
+  const id = "learning-graph-backup-tamper";
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  await pdfStore.saveLocalPdf({
+    id, name: "lesson.pdf", size: bytes.length, pageCount: 1,
+    updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer,
+  });
+  const backup = await pdfStore.exportLocalPdfArchive(id);
+  const archive = JSON.parse(await backup.text());
+  archive.learningGraph = { documentId: id, graph: { invalid: true }, updatedAt: "2026-12-26T00:00:00.000Z" };
+  await pdfStore.deleteLocalPdf(id);
+  await assert.rejects(pdfStore.importLocalPdfArchive(JSON.stringify(archive)), /SHA-256/);
+  assert.equal(await pdfStore.readLocalPdf(id), null);
 });
