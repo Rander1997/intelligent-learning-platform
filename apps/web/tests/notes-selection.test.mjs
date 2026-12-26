@@ -180,6 +180,14 @@ test("mixed selection rotation preserves pressure, source geometry and independe
   const rotatedShape = rotated.find((item) => item.id === "shape-1");
   assert.equal(rotatedText.rotationDeg, 20);
   assert.equal(rotatedShape.rotationDeg, 10);
+  const textCenter = { x: (elements[0].x + elements[0].width / 2) * 1000, y: (elements[0].y + elements[0].height / 2) * 1000 };
+  const radiansForCenter = Math.PI / 9;
+  const expectedTextCenter = {
+    x: center.x + (textCenter.x - center.x) * Math.cos(radiansForCenter) - (textCenter.y - center.y) * Math.sin(radiansForCenter),
+    y: center.y + (textCenter.x - center.x) * Math.sin(radiansForCenter) + (textCenter.y - center.y) * Math.cos(radiansForCenter),
+  };
+  assert.ok(Math.abs((rotatedText.x + rotatedText.width / 2) * 1000 - expectedTextCenter.x) < 1e-8);
+  assert.ok(Math.abs((rotatedText.y + rotatedText.height / 2) * 1000 - expectedTextCenter.y) < 1e-8);
   assert.equal(rotatedInk.points[0].pressure, 0.25);
   assert.equal(rotatedShape.sourceStroke.points[1].pressure, 0.8);
   const radians = Math.PI / 9;
