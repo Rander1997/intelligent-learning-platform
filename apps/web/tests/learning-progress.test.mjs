@@ -144,3 +144,21 @@ test("identical skills in different curriculum editions remain separate", () => 
   assert.equal(newer.progress.status, "provisional");
   assert.equal(newer.textbookEditionId, "edition-b");
 });
+
+
+test("unversioned attempts do not inherit mastery from a named curriculum edition", () => {
+  const result = progressModule.buildLearningProgressOverview([
+    attempt("v1", "fractions", "2026-12-20T10:00:00.000Z"),
+    attempt("v2", "fractions", "2026-12-21T10:00:00.000Z"),
+    attempt("v3", "fractions", "2026-12-22T10:00:00.000Z"),
+    attempt("legacy-1", "fractions", "2026-12-22T11:00:00.000Z", {
+      curriculumId: undefined, textbookEditionId: undefined,
+    }),
+  ], "2026-12-26T10:00:00.000Z");
+  assert.equal(result.skills.length, 2);
+  const versioned = result.skills.find((skill) => skill.curriculumId === "iraq-national");
+  const unversioned = result.skills.find((skill) => skill.curriculumId === undefined);
+  assert.equal(versioned.progress.status, "mastered");
+  assert.equal(unversioned.progress.status, "provisional");
+  assert.equal(unversioned.progress.independentCorrect, 1);
+});
