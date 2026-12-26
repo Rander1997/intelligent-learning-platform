@@ -60,12 +60,12 @@ export async function flushAssessmentAttemptOutbox(input: {
     } catch (error) {
       await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
         error instanceof Error ? error.message : "Network request failed.");
-      const state = await input.outbox.snapshot(input.attemptId);
+      const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
       return { status: "network-error", acknowledged, remaining: state.entries.length,
         stoppedAtCommandId: entry.commandId };
     }
     if (!receipt || receipt.attemptId !== entry.attemptId || receipt.commandId !== entry.commandId) {
-      await input.outbox.markRetry(input.attemptId, entry.commandId, "Server receipt identity could not be verified.");
+      await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId, "Server receipt identity could not be verified.");
       const state = await input.outbox.snapshot(input.attemptId);
       return { status: "invalid-receipt", acknowledged, remaining: state.entries.length,
         stoppedAtCommandId: entry.commandId };
