@@ -270,3 +270,15 @@ OCR search highlighting now matches complete normalized words in contiguous read
 The word-geometry layer is now associated with an explicit document/page key. Rendering and word selection are permitted only when that key matches the currently displayed page, preventing a previous page's OCR rectangles from briefly appearing over a newly selected page while asynchronous storage reads are pending. OCR overlay remains opt-in and yields pointer interaction to handwriting, annotation and geometry tools.
 
 Known limits: phrase matching follows the parser's current reading-order sequence and may still be imperfect on multi-column pages, tables or complex bidirectional lines. Search results remain based on OCR tokens, not character-level text ranges. The new unit tests are committed but have not been executed in this environment.
+
+
+## 20. Conservative OCR structure navigation
+
+The personal reader now derives a lightweight page structure from saved OCR word geometry:
+- groups nearby word boxes into visual text lines using bounded vertical-center tolerance;
+- orders words within each line according to the line's majority direction;
+- groups adjacent lines into provisional paragraphs and short-line regions;
+- marks a likely heading only as a heuristic, and flags regions for review when word confidence is missing or below the review threshold;
+- exposes a compact region navigator so a learner can inspect a text segment and select its first OCR word on the page.
+
+This is deliberately a conservative navigation layer, not a semantic document parser. It does not claim to reconstruct columns, tables, merged cells, footnotes, equations, or complex bidirectional inline runs. The OCR text and source PDF are not rewritten, and the region geometry is derived at read time rather than persisted as a competing source of truth. A region marked as a heading is only a candidate. Learners must verify the page image before using extracted structure as authoritative study content.
