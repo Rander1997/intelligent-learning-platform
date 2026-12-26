@@ -2,6 +2,7 @@ import type { NotesFontFamily } from "@/lib/notes/types";
 import styles from "@/app/notes/notes.module.css";
 
 type Props = {
+  hidden: boolean;
   fontFamily: NotesFontFamily;
   fontSize: number;
   onFontFamilyChange: (value: NotesFontFamily) => void;
@@ -15,9 +16,9 @@ const options: { value: NotesFontFamily; label: string; sample: string }[] = [
   { value: "clear", label: "واضح", sample: "وضوح أكبر" },
 ];
 
-export function FontSettings({ fontFamily, fontSize, onFontFamilyChange, onFontSizeChange, onClose }: Props) {
+export function FontSettings({ hidden, fontFamily, fontSize, onFontFamilyChange, onFontSizeChange, onClose }: Props) {
   return (
-    <section className={styles.fontPanel} id="notes-font-settings" aria-label="إعدادات الخط">
+    <section className={styles.fontPanel} id="notes-font-settings" aria-label="إعدادات الخط" hidden={hidden}>
       <div className={styles.fontPanelHeading}>
         <div><span>تخصيص المظهر</span><h3>إعدادات الخط</h3></div>
         <button type="button" onClick={onClose} aria-label="إغلاق الإعدادات"><CloseIcon /></button>
