@@ -74,3 +74,22 @@ test("automatic conversion respects its confidence gate while manual conversion 
   shapes.setTestGeometry({ ...geometry, confidence: 0.9 });
   assert.equal(shapes.recognizeInkStroke(stroke)?.confidence, 0.9);
 });
+
+
+test("shape conversion ignores malformed samples for geometry but retains the exact source payload", () => {
+  const malformed = {
+    ...stroke,
+    points: [
+      { x: Number.NaN, y: 0 },
+      { x: 100, y: 150, pressure: 0.2 },
+      { x: 500, y: 250, pressure: 0.7 },
+      { x: Number.POSITIVE_INFINITY, y: 20 },
+      { x: 900, y: 150, pressure: 1 },
+    ],
+  };
+  const shape = shapes.shapeElementFromRecognition(malformed, geometry);
+  assert.equal(shape.x, 0.1);
+  assert.equal(shape.y, 0.15);
+  assert.deepEqual(shape.sourceStroke, malformed);
+  assert.ok(shape.controlPoints.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)));
+});
