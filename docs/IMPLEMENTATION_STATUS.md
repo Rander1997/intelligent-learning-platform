@@ -1021,3 +1021,5 @@ Limits: main-thread canvas remains; committed smoothing can subtly differ from r
 - Recovery preserves the damaged raw snapshot before replacing the active log; restoration is refused if that preservation cannot be verified.
 - The archive is export-only at this stage. Import, account-level storage, cloud backup, and cross-device synchronization remain unimplemented.
 - Added regression coverage for successful backup recovery, archive export, and failure to preserve a damaged log. These tests are authored but have not been executed in this environment.
+
+- The progress panel also supports searching skills by display name, identifier, or status, and expanding beyond the initial eight priority-ranked results. This avoids hiding older skills behind a fixed short list.
