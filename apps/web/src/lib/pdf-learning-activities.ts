@@ -186,7 +186,7 @@ export function generatePdfLearningActivities(
 
   if (options.includeMultipleChoice !== false) {
     for (const question of confirmedNodes.filter((node) => node.kind === "question")) {
-      const optionEdges = edgesByRelation("has-option").filter((edge) => edge.fromNodeId === question.id);
+      const optionEdges = edgesByRelation("has-option").filter((edge) => edge.fromNodeId === question.id && nodeById.has(edge.toNodeId));
       const answerEdges = edgesByRelation("answers").filter((edge) => edge.toNodeId === question.id);
       if (answerEdges.length !== 1) {
         skipped.missingAnswer++;
@@ -210,7 +210,7 @@ export function generatePdfLearningActivities(
         continue;
       }
       const selectedEdges = [...optionEdges, answerEdges[0]];
-      const explanationEdges = edgesByRelation("explains").filter((edge) => edge.toNodeId === answer.id || edge.toNodeId === question.id);
+      const explanationEdges = edgesByRelation("explains").filter((edge) => (edge.toNodeId === answer.id || edge.toNodeId === question.id) && nodeById.has(edge.fromNodeId));
       const explanationNodes = explanationEdges.map((edge) => nodeById.get(edge.fromNodeId)).filter((node): node is PdfLearningNode => Boolean(node && node.kind === "explanation"));
       const sources = [question, answer, ...optionNodes, ...explanationNodes];
       const usedEdges = [...selectedEdges, ...explanationEdges];
@@ -223,12 +223,25 @@ export function generatePdfLearningActivities(
   }
 
   if (options.includeShortAnswer !== false) {
+    const answerEdgesByQuestion = new Map<string, typeof confirmedEdges>();
     for (const answerEdge of edgesByRelation("answers")) {
+      const current = answerEdgesByQuestion.get(answerEdge.toNodeId) ?? [];
+      current.push(answerEdge);
+      answerEdgesByQuestion.set(answerEdge.toNodeId, current);
+    }
+    for (const [questionId, answerEdges] of answerEdgesByQuestion) {
+      const question = nodeById.get(questionId);
+      if (!question || question.kind !== "question") continue;
+      if (answerEdges.length !== 1) {
+        skipped.ambiguousAnswer++;
+        issues.push({ code: "ambiguous-answer", message: "لم تُنشأ إجابة قصيرة لوجود أكثر من إجابة معتمدة للسؤال نفسه.", nodeIds: [questionId, ...answerEdges.map((edge) => edge.fromNodeId)] });
+        continue;
+      }
+      const answerEdge = answerEdges[0];
       const answer = nodeById.get(answerEdge.fromNodeId);
-      const question = nodeById.get(answerEdge.toNodeId);
-      if (!answer || answer.kind !== "answer" || !question || question.kind !== "question") continue;
+      if (!answer || answer.kind !== "answer") continue;
       const sources = [question, answer];
-      const explanationEdges = edgesByRelation("explains").filter((edge) => edge.toNodeId === answer.id || edge.toNodeId === question.id);
+      const explanationEdges = edgesByRelation("explains").filter((edge) => (edge.toNodeId === answer.id || edge.toNodeId === question.id) && nodeById.has(edge.fromNodeId));
       const explanationNodes = explanationEdges.map((edge) => nodeById.get(edge.fromNodeId)).filter((node): node is PdfLearningNode => Boolean(node && node.kind === "explanation"));
       sources.push(...explanationNodes);
       const usedEdges = [answerEdge, ...explanationEdges];
