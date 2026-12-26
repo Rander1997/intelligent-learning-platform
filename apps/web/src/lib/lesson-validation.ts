@@ -64,9 +64,11 @@ export function validateLearningBlock(value: unknown): value is LearningBlock {
         (value.description === undefined || typeof value.description === "string") &&
         (value.labels === undefined || isTextArray(value.labels)) &&
         (value.assetRef === undefined || isText(value.assetRef));
-    case "table":
-      return isTextArray(value.columns) && value.columns.length > 0 &&
-        isStringRows(value.rows) && value.rows.every((row) => row.length === value.columns.length);
+    case "table": {
+      const columns = value.columns;
+      return isTextArray(columns) && columns.length > 0 &&
+        isStringRows(value.rows) && value.rows.every((row) => row.length === columns.length);
+    }
     case "exercise":
       return isText(value.prompt) &&
         (value.responseType === undefined || ["text", "choice", "numeric", "drawing", "oral", "custom"].includes(String(value.responseType))) &&
@@ -104,14 +106,16 @@ export function validateUniversalLesson(value: unknown): value is UniversalLesso
       !Array.isArray(value.curriculum.textbookIds) || !value.curriculum.textbookIds.every(isText) ||
       !isRecord(value.review) || typeof value.review.required !== "boolean") return false;
 
+  const curriculum = value.curriculum;
+  const review = value.review;
   const optionalCurriculumText = ["countryCode", "curriculumId", "gradeId"];
   if (!optionalCurriculumText.every((key) =>
-    value.curriculum[key] === undefined || typeof value.curriculum[key] === "string")) return false;
-  if (value.review.reviewedBy !== undefined && typeof value.review.reviewedBy !== "string") return false;
-  if (value.review.reviewedAt !== undefined && typeof value.review.reviewedAt !== "string") return false;
-  if (value.review.notes !== undefined && !isTextArray(value.review.notes)) return false;
-  if (["approved", "published"].includes(String(value.status)) && value.review.required &&
-      (!isText(value.review.reviewedBy) || !isText(value.review.reviewedAt))) return false;
+    curriculum[key] === undefined || typeof curriculum[key] === "string")) return false;
+  if (review.reviewedBy !== undefined && typeof review.reviewedBy !== "string") return false;
+  if (review.reviewedAt !== undefined && typeof review.reviewedAt !== "string") return false;
+  if (review.notes !== undefined && !isTextArray(review.notes)) return false;
+  if (["approved", "published"].includes(String(value.status)) && review.required &&
+      (!isText(review.reviewedBy) || !isText(review.reviewedAt))) return false;
   return true;
 }
 
