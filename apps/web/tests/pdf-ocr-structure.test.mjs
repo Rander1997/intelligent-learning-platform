@@ -90,3 +90,52 @@ test("reads recurring two-column layouts right-column first for RTL pages", () =
   assert.match(result.regions[0].text, /ثاني/);
   assert.doesNotMatch(result.regions[0].text, /يسار/);
 });
+
+
+test("recognizes a recurring two-column table candidate without inventing headers", async () => {
+  const { detectPdfOcrTableCandidates } = await loadTypeScriptModule(
+    new URL("../src/lib/pdf-ocr-table.ts", import.meta.url),
+  );
+  const candidates = detectPdfOcrTableCandidates([
+    word("Name", 0.08, 0.1, 0.08, 0.02), word("Age", 0.62, 0.1, 0.06, 0.02),
+    word("Ali", 0.08, 0.16, 0.05, 0.02), word("12", 0.62, 0.16, 0.03, 0.02),
+    word("Sara", 0.08, 0.22, 0.06, 0.02), word("13", 0.62, 0.22, 0.03, 0.02),
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].rowCount, 3);
+  assert.equal(candidates[0].columnCount, 2);
+  assert.equal(candidates[0].reviewRequired, true);
+  assert.deepEqual(candidates[0].cells.map((cell) => cell.text), ["Name", "Age", "Ali", "12", "Sara", "13"]);
+  assert.match(candidates[0].warnings.join(" "), /merged cells/);
+});
+
+test("rejects ordinary single-column paragraphs as table candidates", async () => {
+  const { detectPdfOcrTableCandidates } = await loadTypeScriptModule(
+    new URL("../src/lib/pdf-ocr-table.ts", import.meta.url),
+  );
+  const candidates = detectPdfOcrTableCandidates([
+    word("This", 0.08, 0.1, 0.06, 0.02), word("is", 0.15, 0.1, 0.02, 0.02),
+    word("a", 0.18, 0.1, 0.02, 0.02), word("paragraph", 0.22, 0.1, 0.14, 0.02),
+    word("with", 0.08, 0.16, 0.05, 0.02), word("another", 0.14, 0.16, 0.08, 0.02),
+    word("sentence", 0.23, 0.16, 0.12, 0.02),
+  ]);
+  assert.equal(candidates.length, 0);
+});
+
+test("orders detected table columns from right to left for Arabic", async () => {
+  const { detectPdfOcrTableCandidates } = await loadTypeScriptModule(
+    new URL("../src/lib/pdf-ocr-table.ts", import.meta.url),
+  );
+  const candidates = detectPdfOcrTableCandidates([
+    word("العمر", 0.08, 0.1, 0.08, 0.02, "rtl"),
+    word("الاسم", 0.65, 0.1, 0.08, 0.02, "rtl"),
+    word("12", 0.08, 0.16, 0.04, 0.02, "ltr"),
+    word("علي", 0.65, 0.16, 0.05, 0.02, "rtl"),
+    word("13", 0.08, 0.22, 0.04, 0.02, "ltr"),
+    word("سارة", 0.65, 0.22, 0.06, 0.02, "rtl"),
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].direction, "rtl");
+  assert.equal(candidates[0].cells[0].text, "الاسم");
+  assert.equal(candidates[0].cells[0].columnIndex, 0);
+});
