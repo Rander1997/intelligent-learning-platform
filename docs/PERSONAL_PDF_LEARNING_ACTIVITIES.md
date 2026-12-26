@@ -77,3 +77,10 @@ Product implications for Rander:
 ## Human correction of proposed activities
 
 Proposed activities can now be edited before approval. The editable fields are the prompt, answer options, expected answer and optional explanation. The source document ID, page evidence, OCR word indexes, graph node/edge references, activity kind and proposal state are immutable through this edit path. Multiple-choice edits are rejected unless options are unique after Arabic/Unicode normalization and exactly one option matches the expected answer. Once an activity is approved or rejected, the edit endpoint refuses further changes; this prevents silent mutation of a reviewed learning record. A storage regression test covers evidence preservation, invalid option rejection and the post-approval lock. The edit UI keeps the evidence panel visible beside the correction controls. The persistence layer rejects edits to approved or rejected activities and validates the full proposed record before writing it.
+
+
+## Learner-controlled review sessions (December 26, 2026)
+
+The review queue now offers 5, 10, 20 or 40 activities per session, with 20 as the default. The total due count remains visible, and activities beyond the selected limit stay due without being deleted, rescheduled or silently discarded. Future activities no longer show recall-rating controls before their due date. Overdue activities outside the selected session are identified as remaining queue items, so learners can distinguish "not selected today" from "not due yet". This responds to recurring complaints about overwhelming backlogs without hiding the size of the backlog or pretending it has disappeared.
+
+A regression test checks that smaller session sizes select only the earliest due items, larger sizes reveal more of the same queue, and future items remain excluded. The session size is a workload control, not a claim that a particular daily number is pedagogically optimal.
