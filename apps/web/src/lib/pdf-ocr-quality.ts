@@ -32,3 +32,14 @@ export function assessPdfOcr(text: string, rawConfidence: unknown): PdfOcrQualit
 
   return { confidence, band, wordCount: words.length, warnings };
 }
+
+
+/** Normalize OCR text without flattening line breaks or removing Unicode direction marks. */
+export function normalizeOcrText(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .normalize("NFC")
+    .trim();
+}
