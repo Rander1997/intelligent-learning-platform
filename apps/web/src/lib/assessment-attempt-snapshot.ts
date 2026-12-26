@@ -35,6 +35,7 @@ export type AssessmentAttemptSnapshotIssue = {
     | "invalid-timestamp"
     | "invalid-context"
     | "invalid-item"
+    | "objective-mismatch"
     | "duplicate-question"
     | "order-mismatch"
     | "question-identity-mismatch"
@@ -52,7 +53,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 const isCanonicalUtc = (value: unknown): value is string => {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
   try { return new Date(value).toISOString() === value; } catch { return false; }
 };
 
@@ -62,9 +63,9 @@ function normalizeQuestionText(value: string): string {
     "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
   };
   return value.normalize("NFKC").replace(/[٠-٩۰-۹]/g, (digit) => digits[digit] ?? digit)
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
-    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
-    .trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    .trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 function questionFingerprint(item: import("./question-bank").QuestionBankItem): string {
@@ -250,7 +251,7 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
     if (!isRecord(entry) || !Number.isInteger(entry.order) || entry.order !== index + 1 ||
         !isText(entry.objectiveId) || !isText(entry.questionId) ||
         !Number.isInteger(entry.questionVersion) || !isText(entry.questionFingerprint) ||
-        !isText(entry.contentDigest) || !validateQuestionBankItem(entry.question) ||
+        !isText(entry.contentDigest) || !validatePinnedQuestion(entry.question) ||
         entry.question.lifecycle !== "approved") {
       issues.push({ code: "invalid-item", message: "أحد عناصر نسخة المحاولة غير صالح." });
       return;
