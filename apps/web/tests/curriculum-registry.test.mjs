@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const registryApi = await loadTypeScriptModule(new URL("../../src/lib/curriculum-registry.ts", import.meta.url));
+const registryApi = await loadTypeScriptModule(new URL("../src/lib/curriculum-registry.ts", import.meta.url));
 
 function validRegistry() {
   return {
