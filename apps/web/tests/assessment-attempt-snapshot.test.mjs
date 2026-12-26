@@ -97,3 +97,18 @@ test("pinned question helper refuses an invalid snapshot instead of returning mu
   assert.equal(snapshots.getPinnedAssessmentQuestion(changed, "q-1"), null);
   assert.equal(snapshots.getPinnedAssessmentQuestion(result.snapshot, "missing"), null);
 });
+
+test("builder rejects objective assignments not mapped by the pinned question", () => {
+  const result = snapshots.createAssessmentAttemptSnapshot({
+    ...input, selected: [{ question: question(), objectiveId: "unmapped-objective" }],
+  });
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.some((issue) => issue.code === "objective-mismatch"));
+});
+
+test("snapshot builder safely rejects malformed context and impossible UTC dates", () => {
+  assert.equal(snapshots.createAssessmentAttemptSnapshot({ ...input, context: null }).ok, false);
+  assert.equal(snapshots.createAssessmentAttemptSnapshot({
+    ...input, createdAt: "2026-99-99T99:99:99.000Z",
+  }).ok, false);
+});
