@@ -376,3 +376,22 @@ A curriculum administration interface must not be mistaken for a learner-facing 
 ### Recovery and publication UX response
 
 Reliability reports about missing or inaccessible notes make a recovery path valuable only if users can actually reach and export it. The curriculum manager now surfaces preserved recovery data as an explicit download action and requires a separate confirmation before deleting it. The learner catalogue also consumes the managed registry through publication gates, so administrative drafts are not confused with released lessons. These remain local-device protections; users still need external exports until durable shared backup exists.
+
+
+## Additional reliability increment — page-level editable revisions (December 26, 2026)
+
+Recent public reports and app-store feedback continue to identify disappearing work, sync stalls, and slow large-library migrations as high-impact trust failures. Goodnotes release notes also document fixes for handwriting/flashcard content disappearing after moves and for sync states that failed to reflect edits across devices. Notability's current App Store response describes stalled iCloud downloads under storage pressure or Low Power Mode, and the need for matching account/provider identity across devices. These sources support testing and design requirements; they do not establish a representative failure rate.
+
+Sources reviewed:
+- Goodnotes release notes, including handwriting-content and sync fixes: https://apps.apple.com/us/app/goodnotes-ai-notes-docs-pdf/id1444383602
+- Notability App Store review and developer response on temporarily missing notes and sync stalls: https://apps.apple.com/iq/app/notability-ai-notes-study/id360593530?platform=ipad&see-all=reviews
+- Goodnotes user report of hours of work lost after a backup event: https://www.reddit.com/r/GoodNotes/comments/1x0glwd/
+- Notability user report of multi-day migration and search indexing for 5,000+ notes: https://www.reddit.com/r/notabilityapp/comments/1x73crx/
+
+### Implemented response
+
+Rander now keeps up to 12 validated, editable revisions per PDF page in a dedicated IndexedDB store. Ink and annotation updates checkpoint the prior page inside the same transaction as the new write. A failed checkpoint aborts the write; restoration checkpoints the displaced current state; deletion of a source PDF removes its related page revisions transactionally. This is deliberately separate from PDF export: the revision record retains editable stroke and annotation data rather than flattening it into a page image.
+
+### Explicit boundaries
+
+This is local page-level version history, not an independent backup or cloud sync. Browser storage remains device-local and quota-limited. The automated test double cannot prove real Safari/iPadOS durability, lifecycle recovery, or stylus latency. The next product layer should expose revision history to learners, provide a verified portable editable archive, and eventually implement authenticated cross-device sync with explicit conflict resolution rather than last-write-wins.
