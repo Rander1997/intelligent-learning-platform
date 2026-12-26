@@ -217,31 +217,32 @@ export function loadLocalLearnerWorkspace(
   const learnerId = getOrCreateLocalLearnerId();
   const raw = window.localStorage.getItem(WORKSPACE_KEY);
   if (raw) {
+    let parsed: unknown;
+    let parsedSuccessfully = false;
     try {
-      const parsed: unknown = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        const value = parsed as Partial<LocalLearnerWorkspace>;
-        if (value.learnerId === learnerId && isNotebookList(value.notebooks) &&
-            isRecord(value.drawings) && typeof value.activeNotebookId === "string") {
-          return {
-            learnerId,
-            notebooks: value.notebooks,
-            folders: Array.isArray(value.folders) ? value.folders.filter((folder): folder is LocalFolder => Boolean(folder && typeof folder.id === "string" && typeof folder.title === "string" && typeof folder.color === "string" && typeof folder.createdAt === "string" && (folder.parentId === undefined || folder.parentId === null || typeof folder.parentId === "string"))) : [],
-            drawings: sanitizeDrawingMap(value.drawings),
-            annotations: sanitizeAnnotationMap(value.annotations),
-            progress: sanitizeProgress(value.progress),
-            activeNotebookId: value.activeNotebookId,
-            currentPage: Number.isInteger(value.currentPage) && (value.currentPage ?? 0) > 0 ? value.currentPage! : 1,
-            updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : new Date().toISOString(),
-          };
-        }
-      }
+      parsed = JSON.parse(raw);
+      parsedSuccessfully = true;
     } catch {
-      // Preserve the original bytes before falling back to legacy data.
       preserveDamagedWorkspace(raw);
     }
-    // Structurally invalid snapshots are also preserved for manual recovery.
-    preserveDamagedWorkspace(raw);
+    if (parsedSuccessfully && isRecord(parsed)) {
+      const value = parsed as Partial<LocalLearnerWorkspace>;
+      if (value.learnerId === learnerId && isNotebookList(value.notebooks) &&
+          isRecord(value.drawings) && typeof value.activeNotebookId === "string") {
+        return {
+          learnerId,
+          notebooks: value.notebooks,
+          folders: Array.isArray(value.folders) ? value.folders.filter((folder): folder is LocalFolder => Boolean(folder && typeof folder.id === "string" && typeof folder.title === "string" && typeof folder.color === "string" && typeof folder.createdAt === "string" && (folder.parentId === undefined || folder.parentId === null || typeof folder.parentId === "string"))) : [],
+          drawings: sanitizeDrawingMap(value.drawings),
+          annotations: sanitizeAnnotationMap(value.annotations),
+          progress: sanitizeProgress(value.progress),
+          activeNotebookId: value.activeNotebookId,
+          currentPage: Number.isInteger(value.currentPage) && (value.currentPage ?? 0) > 0 ? value.currentPage! : 1,
+          updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : new Date().toISOString(),
+        };
+      }
+    }
+    if (parsedSuccessfully) preserveDamagedWorkspace(raw);
   }
 
   let notebooks = initialNotebooks;
