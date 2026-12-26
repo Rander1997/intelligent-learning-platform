@@ -155,8 +155,12 @@ export function resizeNoteElements(
   const selected = new Set(selectedIds);
   const right = bounds.x + bounds.width;
   const bottom = bounds.y + bounds.height;
-  const scaleX = Math.max(0.12, Math.min(4, Number.isFinite(requestedScaleX) ? requestedScaleX : 1, (1000 - bounds.x) / bounds.width));
-  const scaleY = Math.max(0.12, Math.min(4, Number.isFinite(requestedScaleY) ? requestedScaleY : 1, (1000 - bounds.y) / bounds.height));
+  const maximumScaleX = Math.min(4, (1000 - bounds.x) / bounds.width);
+  const maximumScaleY = Math.min(4, (1000 - bounds.y) / bounds.height);
+  const minimumScaleX = Math.min(0.12, maximumScaleX);
+  const minimumScaleY = Math.min(0.12, maximumScaleY);
+  const scaleX = Math.max(minimumScaleX, Math.min(maximumScaleX, Number.isFinite(requestedScaleX) ? requestedScaleX : 1));
+  const scaleY = Math.max(minimumScaleY, Math.min(maximumScaleY, Number.isFinite(requestedScaleY) ? requestedScaleY : 1));
   const transformed = elements.map((element) => {
     if (!selected.has(element.id)) return element;
     if (element.type === "text") {
