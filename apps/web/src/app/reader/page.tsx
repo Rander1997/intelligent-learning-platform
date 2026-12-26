@@ -11,7 +11,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
 import type { PdfInkStroke, PdfPageAnnotation, PdfPageSnapshot } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
@@ -46,6 +46,9 @@ export default function PdfReaderPage() {
   const [pageOcrQuality, setPageOcrQuality] = useState<PdfOcrQuality | null>(null);
   const [pageOcrText, setPageOcrText] = useState("");
   const [ocrEditedText, setOcrEditedText] = useState("");
+  const [ocrSavedAt, setOcrSavedAt] = useState<string | null>(null);
+  const [ocrSaving, setOcrSaving] = useState(false);
+  const [ocrIndexCount, setOcrIndexCount] = useState(0);
   const ocrRequestRef = useRef(0);
   const ocrWorkerRef = useRef<Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null>(null);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
@@ -90,8 +93,30 @@ export default function PdfReaderPage() {
     setPageOcrQuality(null);
     setPageOcrText("");
     setOcrEditedText("");
+    setOcrSavedAt(null);
     setPageStudyAnalysis(null);
   }, [activeId, pageNumber]);
+
+  useEffect(() => {
+    if (!activeId) { setOcrIndexCount(0); return; }
+    let cancelled = false;
+    const document = documents.find((item) => item.id === activeId);
+    if (!document) return;
+    void Promise.all([
+      readPdfOcrPage(activeId, pageNumber, document.size, document.pageCount),
+      listPdfOcrPages(activeId),
+    ]).then(([record, records]) => {
+      if (cancelled) return;
+      setOcrIndexCount(records.length);
+      if (!record) return;
+      setPageOcrText(record.text);
+      setOcrEditedText(record.text);
+      setPageOcrQuality({ confidence: record.confidence, band: record.band, wordCount: record.wordCount, warnings: record.warnings });
+      setOcrSavedAt(record.updatedAt);
+      setPageStudyAnalysis(analyzePdfPageText(pageNumber, record.text));
+    }).catch((error) => { if (!cancelled) setStatus(error instanceof Error ? error.message : "تعذر تحميل نص OCR المحفوظ."); });
+    return () => { cancelled = true; };
+  }, [activeId, pageNumber, documents]);
 
   useEffect(() => {
     setSelectedAnnotation(null);
@@ -295,7 +320,15 @@ export default function PdfReaderPage() {
       setOcrEditedText(recognizedText);
       setPageOcrQuality(quality);
       setPageStudyAnalysis(analysis);
-      setStatus(quality.band === "high" ? "اكتمل التعرف الضوئي. راجع النص قبل الاعتماد عليه." : "اكتمل التعرف الضوئي مع تحذيرات؛ راجع النص يدوياً قبل استخدامه.");
+      if (activeDocument) {
+        const savedAt = new Date().toISOString();
+        await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt });
+        setOcrSavedAt(savedAt);
+        setOcrIndexCount((count) => count + 1);
+        setStatus(quality.band === "high" ? "اكتمل التعرف الضوئي وحُفظ النص محلياً. راجعه قبل الاعتماد عليه." : "اكتمل التعرف الضوئي وحُفظ محلياً مع تحذيرات؛ راجع النص يدوياً.");
+      } else {
+        setStatus("اكتمل التعرف الضوئي، لكن لم يتوفر سجل الكتاب لحفظ النص.");
+      }
     } catch (error) {
       if (requestId === ocrRequestRef.current) setStatus(error instanceof Error ? error.message : "تعذر التعرف الضوئي على هذه الصفحة.");
     } finally {
@@ -303,11 +336,39 @@ export default function PdfReaderPage() {
       if (requestId === ocrRequestRef.current) setOcrBusy(false);
     }
   }
-  function analyzeCorrectedOcrText() {
+  async function analyzeCorrectedOcrText() {
     const corrected = normalizeOcrText(ocrEditedText);
     setOcrEditedText(corrected);
     setPageStudyAnalysis(analyzePdfPageText(pageNumber, corrected));
-    setStatus("تم تحديث معاينة الدراسة من النص الذي راجعته. لم يتم تعديل ملف PDF الأصلي.");
+    if (!activeDocument || !pageOcrQuality) { setStatus("تم تحديث المعاينة؛ لم تتوفر بيانات كافية لحفظ التصحيح."); return; }
+    setOcrSaving(true);
+    try {
+      const correctedQuality = assessPdfOcr(corrected, pageOcrQuality.confidence === null ? null : pageOcrQuality.confidence * 100);
+      const savedAt = new Date().toISOString();
+      await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: corrected, confidence: correctedQuality.confidence, band: correctedQuality.band, wordCount: correctedQuality.wordCount, warnings: correctedQuality.warnings, updatedAt: savedAt });
+      setPageOcrQuality(correctedQuality);
+      setOcrSavedAt(savedAt);
+      setStatus("تم حفظ النص المصحح محلياً لهذا الكتاب والصفحة. ملف PDF الأصلي لم يتغير.");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر حفظ تصحيح OCR."); }
+    finally { setOcrSaving(false); }
+  }
+
+  async function searchSavedOcr() {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!activeId || !query) return;
+    setSearching(true);
+    try {
+      const records = await listPdfOcrPages(activeId);
+      const results = records.flatMap((record) => {
+        const index = record.text.toLocaleLowerCase().indexOf(query);
+        if (index < 0) return [];
+        const start = Math.max(0, index - 65);
+        return [{ page: record.pageNumber, snippet: record.text.slice(start, Math.min(record.text.length, index + query.length + 90)) }];
+      });
+      setSearchResults(results);
+      setStatus(results.length ? `عُثر على العبارة في ${results.length} صفحة مفهرسة بـ OCR.` : "لم يُعثر على العبارة في صفحات OCR المحفوظة. نفّذ OCR للصفحات غير المفهرسة.");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر البحث في فهرس OCR."); }
+    finally { setSearching(false); }
   }
 
   async function copyOcrText() {
@@ -893,6 +954,7 @@ export default function PdfReaderPage() {
             <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ابحث عن كلمة أو عبارة داخل الكتاب…" disabled={!pdf || searching} aria-label="البحث داخل الكتاب" />
             <button type="submit" disabled={!pdf || searching || !searchQuery.trim()}>{searching ? "جارٍ البحث…" : "بحث في الكتاب"}</button>
           </form>
+          <div className="pdf-ocr-index-tools"><span>{ocrIndexCount} صفحة مفهرسة بنص OCR محفوظ</span><button type="button" disabled={!activeId || searching || !searchQuery.trim()} onClick={() => void searchSavedOcr()}>بحث في OCR المحفوظ</button></div>
           {searchResults.length > 0 && <div className="pdf-search-results" aria-live="polite">
             {searchResults.map((result) => <button key={result.page} type="button" onClick={() => setPageNumber(result.page)} className={pageNumber === result.page ? "active" : ""}><strong>صفحة {result.page}</strong><span>{result.snippet}</span></button>)}
           </div>}
@@ -909,9 +971,9 @@ export default function PdfReaderPage() {
             <div className="pdf-study-analysis-meta"><span>الصفحة {pageStudyAnalysis.pageNumber}</span><span>{pageStudyAnalysis.wordCount} كلمة مستخرجة</span><span>{pageStudyAnalysis.characterCount} حرفاً</span></div>
             {pageOcrQuality && <div className={"pdf-ocr-quality " + pageOcrQuality.band}><strong>نتيجة OCR: {pageOcrQuality.band === "high" ? "جيدة مبدئياً" : pageOcrQuality.band === "review" ? "تحتاج مراجعة" : "غير موثوقة"}</strong><span>الثقة: {pageOcrQuality.confidence === null ? "غير متاحة" : Math.round(pageOcrQuality.confidence * 100) + "٪"}</span><span>{pageOcrQuality.wordCount} كلمة</span>{pageOcrQuality.warnings.length > 0 && <ul>{pageOcrQuality.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div>}
             {pageOcrQuality && <section className="pdf-ocr-text-review" aria-label="مراجعة نص التعرف الضوئي">
-              <div className="pdf-ocr-text-review-heading"><div><strong>النص المستخرج من الصفحة</strong><small>راجع الكلمات والأرقام والرموز وصحح الأخطاء قبل استخدامه في المذاكرة. التعديلات هنا مؤقتة لهذه الجلسة ولا تغيّر ملف PDF.</small></div><span>{pageOcrText.length.toLocaleString("ar-IQ")} حرفاً</span></div>
+              <div className="pdf-ocr-text-review-heading"><div><strong>النص المستخرج من الصفحة</strong><small>راجع الكلمات والأرقام والرموز. تُحفظ التصحيحات محلياً مع الكتاب ولا تغيّر ملف PDF الأصلي.</small></div><span>{pageOcrText.length.toLocaleString("ar-IQ")} حرفاً</span></div>
               <textarea dir="auto" value={ocrEditedText} onChange={(event) => setOcrEditedText(event.target.value)} rows={8} spellCheck={false} aria-label="النص المستخرج القابل للتصحيح" />
-              <div className="pdf-ocr-text-actions"><button type="button" onClick={analyzeCorrectedOcrText} disabled={!ocrEditedText.trim()}>تحديث نقاط المذاكرة من النص المصحح</button><button type="button" onClick={() => void copyOcrText()} disabled={!ocrEditedText}>نسخ النص</button><button type="button" onClick={() => setOcrEditedText(pageOcrText)} disabled={ocrEditedText === pageOcrText}>إلغاء التصحيحات</button></div>
+              <div className="pdf-ocr-text-actions"><button type="button" onClick={() => void analyzeCorrectedOcrText()} disabled={!ocrEditedText.trim() || ocrSaving}>{ocrSaving ? "جارٍ حفظ التصحيح…" : "حفظ التصحيح وتحديث نقاط المذاكرة"}</button><button type="button" onClick={() => void copyOcrText()} disabled={!ocrEditedText}>نسخ النص</button><button type="button" onClick={() => setOcrEditedText(pageOcrText)} disabled={ocrEditedText === pageOcrText}>استعادة نص OCR الأصلي</button></div><small className="pdf-ocr-saved-state">{ocrSavedAt ? `آخر حفظ محلي: ${new Date(ocrSavedAt).toLocaleString("ar-IQ")}` : "التعديلات غير محفوظة بعد"}</small>
             </section>}
             {pageStudyAnalysis.quality === "usable" ? <p className="pdf-study-quality">النص المستخرج مناسب لمعاينة نقاط المذاكرة، مع ضرورة مراجعته بصرياً.</p> : <p className="pdf-study-quality warning">{pageStudyAnalysis.quality === "scanned-or-empty" ? "لم يظهر نص قابل للاستخراج. قد تحتاج الصفحة إلى OCR؛ لم نخترع نصاً بديلاً." : "جودة الاستخراج محدودة. راجع الصفحة الأصلية قبل الاعتماد على أي نقطة."}</p>}
             {pageStudyAnalysis.warnings.length > 0 && <ul className="pdf-study-warnings">{pageStudyAnalysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
