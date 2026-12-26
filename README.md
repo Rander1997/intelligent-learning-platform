@@ -99,3 +99,7 @@ See [binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md) a
 ## Textbook intake prototype
 
 The development branch includes a local PDF text-extraction/review prototype at `/admin/ingest`. It extracts embedded/native PDF text page by page in the browser and can export a JSON draft for downstream review. It does not upload or persist the source PDF, does not OCR scanned-image pages, and does not yet generate lessons. See [implementation status](docs/IMPLEMENTATION_STATUS.md).
+
+## Learning attempts and mastery
+
+See [Learning Attempts, Feedback and Mastery](docs/LEARNING_ATTEMPTS_AND_MASTERY.md) for the subject-neutral attempt contract, independent-mastery policy, review scheduling, local persistence safeguards and integration boundaries.
