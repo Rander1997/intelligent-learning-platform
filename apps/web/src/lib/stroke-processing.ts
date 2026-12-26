@@ -62,7 +62,8 @@ export function prepareStrokePoints(
     const blend = amount * 0.72;
     output[index] = {
       x: current.x + (filteredX - current.x) * blend,
-      y: current.y + (filteredY - current.y) * blend,\n      ...(current.pressure === undefined ? {} : { pressure: current.pressure }),
+      y: current.y + (filteredY - current.y) * blend,
+      ...(current.pressure === undefined ? {} : { pressure: current.pressure }),
     };
   }
   return output;
