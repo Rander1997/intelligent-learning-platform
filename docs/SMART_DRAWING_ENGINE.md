@@ -150,3 +150,7 @@ Store a typed editable object plus the original stroke and recognition metadata.
 - Sending every stroke to a cloud model.
 - Converting every freehand mark into a geometric shape.
 - Using decorative emoji or inconsistent icon sets; interface symbols must be coherent SVG artwork.
+
+## Implemented slice — 2026-12-26
+
+A first browser-side ink-quality slice is implemented: display-only corner-aware smoothing, adjustable user strength, fine-grained pen width, finite/duplicate pointer sample filtering, a bounded point stream, and regression tests. See [INK_RENDERING_AND_PEN_QUALITY.md](INK_RENDERING_AND_PEN_QUALITY.md). This does not yet provide native PencilKit latency, pressure/tilt fidelity, palm rejection, or a dedicated live-ink rendering layer.
