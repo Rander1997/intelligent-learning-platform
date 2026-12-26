@@ -25,6 +25,7 @@ export type ExtractionDocument = {
 export type PageCitation = {
   bookTitle: string;
   bookRole: SourceBookRole;
+  edition?: string;
   pageNumber: number;
   extractionMethod: ExtractionPage["extractionMethod"];
   ocrConfidence?: number;
@@ -146,6 +147,7 @@ function splitIntoBlocks(doc: ExtractionDocument): LessonSourceBlock[] {
         citations: [{
           bookTitle: doc.source.title || doc.source.fileName || "كتاب غير مسمى",
           bookRole: doc.source.bookRole!,
+          ...(doc.source.edition ? { edition: doc.source.edition } : {}),
           pageNumber: page.pageNumber,
           extractionMethod: page.extractionMethod ?? "empty",
           ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}),
@@ -388,6 +390,7 @@ export function convertGeneratedDraftToUniversalLesson(
         ? { extractionMethod: citation.extractionMethod }
         : {}),
       bookRole: citation.bookRole,
+      ...(citation.edition ? { edition: citation.edition } : {}),
       ...(typeof citation.ocrConfidence === "number" ? { ocrConfidence: citation.ocrConfidence } : {}),
     }));
   const blocks: LearningBlock[] = [
