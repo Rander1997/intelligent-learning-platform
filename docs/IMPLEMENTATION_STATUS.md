@@ -1171,3 +1171,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `assessment-attempt-immutability-migration.test.mjs` with five regression checks for the new database invariants.
 - This is a schema-level guardrail only. No database is provisioned or connected; migrations are not applied; there is no authenticated API, tenant-membership check, RLS policy, or UI wiring yet.
 - Tests were authored but not run. No typecheck, lint, build, GitHub Actions, or deployment was run.
+
+
+## Network-aware learner experience — December 26, 2026
+
+- Added a global accessible offline notice that listens to browser online/offline events and cleans up its event listeners.
+- The notice explicitly distinguishes the browser's network hint from Rander backend availability and does not claim synchronization.
+- Added `docs/NETWORK_AWARE_UX.md` with competitive review signals, current limitations, and acceptance criteria for future upload/sync workflows.
+- No upload retry engine, backend health probe, cloud synchronization, or new persistence behavior was added.
+- No tests, typecheck, lint, or build were run.
