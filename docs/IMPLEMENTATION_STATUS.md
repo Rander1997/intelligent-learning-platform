@@ -742,3 +742,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Added end-to-end storage checks for PDF binary round trips, document listing, notebook linking, deletion, independent ink/annotation transactions, invalid-write non-mutation, damaged-record preservation, and document-key isolation.
 - Fixed an abort-path defect in annotation persistence: aborted transactions now always settle the returned promise, close the database connection, and report a useful Arabic error. The ink path now reports the same explicit corruption reason instead of an empty transaction error.
 - This materially improves coverage beyond pure validators, but fake-indexeddb is not Safari/WebKit, does not model iPadOS quota eviction, filesystem durability, app suspension, or Apple Pencil event latency. A real-browser and real-device matrix remains required.
+
+
+## PDF library lifecycle integrity — December 26, 2026
+
+- PDF library listing now validates every stored document before presenting it as healthy; malformed records raise a visible recovery error rather than being silently displayed as normal metadata.
+- Updating a PDF-to-notebook link now rejects missing or damaged source records and settles the abort path with a specific error, preserving the original stored bytes.
+- Deleting a PDF and all of its page-ink/annotation records now happens in one IndexedDB read/write transaction. This prevents orphaned page data and partial deletion if the transaction aborts.
+- Added integration tests for atomic document-plus-page deletion, prefix-safe document isolation, damaged-document link protection, and corruption detection during library listing.
