@@ -366,3 +366,8 @@ Remaining non-negotiable gaps: localStorage recovery is not durable backup; no c
 ### Curriculum administration reliability lesson
 
 A hierarchy editor must share one schema contract with its validator. A UI that accepts a new system/grade/subject/book but cannot persist it creates silent workflow failure and undermines trust. The editor now supplies stable one-based ordering for every hierarchy level, and the v1 loader/import path backfills only missing legacy order fields while preserving explicit invalid values for correction. Migration itself is traversal-bounded.
+
+
+### Editorial publishing boundary
+
+A curriculum administration interface must not be mistaken for a learner-facing publication pipeline. The learner catalogue now reads the managed registry and applies two explicit gates: book rights must be approved, and each lesson must be approved with a traceable source-page range. This prevents draft, restricted, or untraceable material from appearing as released learning content. The implementation is local-browser only; production-grade role-based approval and shared publishing still require a trusted backend.
