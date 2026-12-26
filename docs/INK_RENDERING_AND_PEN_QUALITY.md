@@ -63,7 +63,7 @@ The active stroke now renders on a separate transparent canvas above the committ
 - Pointer-up samples are flushed before commit so the final segment is not lost.
 - On commit, the persistent canvas redraws the committed stroke once using the normal smoothed renderer, then the live overlay is cleared.
 - The live canvas resynchronizes to device-pixel ratio and redraws the in-progress stroke after a resize.
-- Eraser mode displays a live circular cursor preview; the actual erase is applied to the persistent layer at commit.
+- Eraser mode now composites the committed canvas into the live overlay each animation frame, applies the full in-progress eraser path with destination-out, and shows a dashed cursor. The committed layer is updated once when the stroke is committed.
 - The active stroke is not pushed into React state on each pointer movement, reducing render churn during handwriting.
 
 ## New tests
@@ -77,7 +77,7 @@ The active stroke now renders on a separate transparent canvas above the committ
 ## Current boundaries
 
 - The live path uses immediate line segments for low-latency feedback; the committed path is rendered with the adjustable smoothing algorithm. A small appearance transition can therefore occur at commit and should be checked visually on real hardware.
-- Eraser preview is a cursor indicator, not a live compositing erase preview.
+- The eraser preview is a temporary overlay composite; the underlying committed canvas remains unchanged until pointer-up commits the erase.
 - The live overlay still runs on the main thread and browser canvas. It is not an OffscreenCanvas/worker renderer and cannot bypass OS/browser input latency.
 - Pressure and tilt data are not yet mapped to variable-width strokes.
 - No quantitative latency claim is made; measure pointer-to-photon latency on supported iPads and desktop browsers before setting performance targets.
@@ -88,3 +88,10 @@ The implementation follows the Pointer Events model and consumes coalesced sampl
 - https://www.w3.org/TR/pointerevents/
 - https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent/getCoalescedEvents
 - https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events/Using_Pointer_Events
+
+
+## Live eraser compositing — 2026-12-26
+
+The eraser now previews its actual effect before pointer-up. Each scheduled frame clears the live overlay, blits the committed transparent drawing canvas into it, cuts the complete active eraser path using `destination-out`, and draws a dashed size guide at the current endpoint. This avoids mutating committed strokes while the gesture is still in progress and allows cancel to discard the preview without changing saved work. The full active path is replayed per eraser frame; this is deliberately limited to eraser gestures and should be profiled with very long paths on low-powered devices.
+
+Automated tests verify the composition order (clear → committed-canvas blit → destination-out path → cursor guide), including the final path endpoint.
