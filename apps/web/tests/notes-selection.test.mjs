@@ -68,3 +68,16 @@ test("document budget check rejects invalid and over-limit duplication", () => {
   assert.equal(selection.isSelectionWithinDocumentBudget(9, 2, 10), false);
   assert.equal(selection.isSelectionWithinDocumentBudget(-1, 1, 10), false);
 });
+
+test("selection bounds combine mixed text, ink and shape geometry", () => {
+  const bounds = selection.getSelectionBounds([text("t", 0.1, 0.2, 0.2, 0.1), ink("i", [{ x: 500, y: 100 }, { x: 700, y: 300 }]), shape], ["t", "i", "shape"]);
+  assert.equal(bounds.x, 98);
+  assert.equal(bounds.y, 98);
+  assert.equal(bounds.width, 604);
+  assert.equal(bounds.height, 454);
+});
+
+test("selection bounds ignore unknown IDs and return null for an empty selection", () => {
+  assert.equal(selection.getSelectionBounds([text("t", 0.1, 0.1)], ["missing"]), null);
+  assert.equal(selection.getSelectionBounds([text("t", 0.1, 0.1)], []), null);
+});
