@@ -64,6 +64,18 @@ export function parseArabicWordProblem(input: string): WordProblemParse {
     const profit = difference >= 0;
     return { status: "computed", equation: profit ? "الربح = سعر البيع − سعر الشراء" : "الخسارة = سعر الشراء − سعر البيع", answer: `${Math.abs(difference)}`, label: profit ? "الربح" : "الخسارة", steps: [`سعر الشراء = ${cost}.`, `سعر البيع = ${selling}.`, profit ? `الربح = ${selling} − ${cost} = ${difference}.` : `الخسارة = ${cost} − ${selling} = ${Math.abs(difference)}.`], explanation: "تم تحديد الربح أو الخسارة بمقارنة سعر البيع بسعر الشراء." };
   }
+  if (/عمر|العمر|عمرين/.test(text) && /مجموع/.test(text) && /الفرق|فرق بين/.test(text) && nums.length >= 2) {
+    const total = nums[0], difference = nums[1];
+    if (total < 0 || difference < 0 || difference > total) return { status: "ambiguous", message: "تحقق من أن مجموع العمرين موجب وأن الفرق لا يتجاوز المجموع." };
+    const older = (total + difference) / 2, younger = (total - difference) / 2;
+    return { status: "computed", equation: "الكبير + الصغير = المجموع، والكبير − الصغير = الفرق", answer: `الأكبر = ${fmtNumber(older)}، الأصغر = ${fmtNumber(younger)}`, label: "العمران", steps: [`مجموع العمرين = ${total}، والفرق = ${difference}.`, `العمر الأكبر = (المجموع + الفرق) ÷ ٢ = (${total} + ${difference}) ÷ ٢ = ${fmtNumber(older)}.`, `العمر الأصغر = (المجموع − الفرق) ÷ ٢ = (${total} − ${difference}) ÷ ٢ = ${fmtNumber(younger)}.`, `التحقق: المجموع ${fmtNumber(older + younger)}، والفرق ${fmtNumber(older - younger)}.`], explanation: "تم استخدام مجموع العمرين والفرق بينهما لإيجاد القيمتين." };
+  }
+  if (/نسبه|نسبة|بنسبه|الى/.test(text) && /مجموع/.test(text) && nums.length >= 3) {
+    const firstPart = nums[0], secondPart = nums[1], total = nums[2];
+    if (firstPart <= 0 || secondPart <= 0 || total <= 0) return { status: "ambiguous", message: "يجب أن تكون أجزاء النسبة والمجموع أعداداً موجبة." };
+    const unit = total / (firstPart + secondPart), firstValue = firstPart * unit, secondValue = secondPart * unit;
+    return { status: "computed", equation: `القيمة الأولى : الثانية = ${firstPart} : ${secondPart}`, answer: `${fmtNumber(firstValue)} ، ${fmtNumber(secondValue)}`, label: "القيمتان", steps: [`مجموع أجزاء النسبة = ${firstPart} + ${secondPart} = ${firstPart + secondPart}.`, `قيمة الجزء الواحد = ${total} ÷ ${firstPart + secondPart} = ${fmtNumber(unit)}.`, `القيمة الأولى = ${firstPart} × ${fmtNumber(unit)} = ${fmtNumber(firstValue)}.`, `القيمة الثانية = ${secondPart} × ${fmtNumber(unit)} = ${fmtNumber(secondValue)}.`, `التحقق: المجموع = ${fmtNumber(firstValue + secondValue)}.`], explanation: "تم تقسيم المجموع بحسب عدد أجزاء النسبة." };
+  }
   if (/عمر الاب|الاب اكبر|عمرين|مجموع العمر|مجموع عمري/.test(text) && /ضعف|مثلا/.test(text) && /مجموع|يساوي/.test(text)) {
     if (nums.length < 1) return { status: "ambiguous", message: "أحتاج مجموع العمرين كعدد واضح." };
     const total = nums.at(-1)!;
