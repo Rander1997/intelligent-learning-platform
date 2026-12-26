@@ -216,6 +216,10 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   const sideLengths = openPoints.map((point, index) => distance(point, openPoints[(index + 1) % openPoints.length]));
   const meanSide = sideLengths.reduce((sum, value) => sum + value, 0) / Math.max(1, sideLengths.length);
   const sideSpread = Math.sqrt(sideLengths.reduce((sum, value) => sum + (value - meanSide) ** 2, 0) / Math.max(1, sideLengths.length)) / Math.max(1, meanSide);
+  const normalizedPolygon = openPoints.map((point) => ({
+    x: ((point.x - minX) / Math.max(1, width)) * 100,
+    y: ((point.y - minY) / Math.max(1, height)) * 100,
+  }));
   const radialFitError = (() => {
     const rx = Math.max(1, width / 2);
     const ry = Math.max(1, height / 2);
@@ -253,7 +257,7 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
     confidence = clamp(0.91 - radialFitError * 0.35, 0.82, 0.91);
   }
   if (!shape) return null;
-  return { shape, centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0, confidence };
+  return { shape, controlPoints: normalizedPolygon, centerX, centerY, width: Math.max(18, width), height: Math.max(18, height), rotation: 0, confidence };
 }
 
 
