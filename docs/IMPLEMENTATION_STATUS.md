@@ -1159,3 +1159,7 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Flushes are bounded (1–100 commands; default 20) to avoid monopolizing a foreground interaction. It is explicit-call driven and does not depend on Background Sync, timers or unload events.
 - Added five tests for sequential success, network failure retention, conflict blocking, malformed receipt handling, empty queue and bounded batches.
 - Boundary: the transport is injected and no API URL, HTTP implementation, authentication, server endpoint, UI lifecycle integration or background registration exists yet. No tests, typecheck, lint or build were run.
+
+- Follow-up hardening: local outbox indexes and all read/write operations now require an opaque account scope plus attempt ID, preventing accidental cross-account queue visibility on shared browser profiles. This is local data partitioning only, not server authorization. Quota and IndexedDB transaction failures now surface typed errors; failed queue writes do not remove existing pending commands.
+- The sync adapter validates conflict receipt reasons before changing queue state; malformed conflict responses remain pending and stop the flush rather than being trusted.
+- Final authored regression coverage for this stage: 9 IndexedDB outbox tests and 6 transport-adapter tests. These have not been executed.
