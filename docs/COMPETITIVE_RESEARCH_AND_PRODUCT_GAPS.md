@@ -415,3 +415,14 @@ References:
 ### Remaining risks
 
 This implementation is a first OCR slice, not a full document understanding system. It does not yet persist OCR text, create a PDF text layer, map recognized words to visual coordinates, correct RTL reading order, understand tables/diagrams/equations, or provide a correction UI. A single global engine confidence cannot replace script-specific character error rate and human review.
+
+
+## 2026-12-26 — OCR usability and trust gap
+
+A concrete weakness in the first page-level OCR slice was that it reported confidence and generated a small study preview but did not expose the recognized text itself for inspection or correction. That made it difficult for a learner to catch a wrong Arabic letter, English term, number or mathematical symbol before downstream use.
+
+The reader now presents the recognized text in an editable review area, lets the learner copy it, restore the raw OCR output, and rebuild the study-point preview from the corrected text. Corrections are explicitly session-only; no durable correction store or searchable text layer is claimed yet.
+
+The implementation follows Tesseract.js documented image-first scope: the PDF page is rendered by PDF.js before OCR, and Tesseract.js recognizes the rendered image. Tesseract.js documents optional structured outputs such as blocks/HOCR/TSV, which are candidates for the next coordinate-preserving extraction slice. Worker lifecycle and lazy language loading remain important performance considerations.
+
+Competitive complaint signals reviewed: individual Goodnotes users have reported disappearing or corrupted handwriting, synchronization/export failures, and notes becoming blank. These are anecdotal reports, not prevalence measurements. They reinforce a product rule for Rander: preserve source files, make OCR corrections reviewable, clearly label persistence/sync state, and never imply that a derived result is safely saved unless it has been durably committed.
