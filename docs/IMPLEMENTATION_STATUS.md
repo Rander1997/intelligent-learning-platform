@@ -734,3 +734,11 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 
 - Expanded the regression suite with PDF persistence validator tests: binary size must match metadata, page counts must be valid, stroke coordinates must be finite, and annotation IDs/geometry must pass validation. The validators are exported for deterministic testing; IndexedDB transaction behavior still needs a real browser-backed integration suite.
 - The first regression CI attempt exposed a missing `order` value in the system fixture. The fixture now reflects the registry's ordered-hierarchy contract. Subsequent CI must confirm all tests, type checking, lint, and build together.
+
+
+## IndexedDB integration coverage — December 26, 2026
+
+- Added `fake-indexeddb` as a development-only test dependency and a separate Node test suite that exercises the actual PDF-store API against an IndexedDB-compatible in-memory implementation.
+- Added end-to-end storage checks for PDF binary round trips, document listing, notebook linking, deletion, independent ink/annotation transactions, invalid-write non-mutation, damaged-record preservation, and document-key isolation.
+- Fixed an abort-path defect in annotation persistence: aborted transactions now always settle the returned promise, close the database connection, and report a useful Arabic error. The ink path now reports the same explicit corruption reason instead of an empty transaction error.
+- This materially improves coverage beyond pure validators, but fake-indexeddb is not Safari/WebKit, does not model iPadOS quota eviction, filesystem durability, app suspension, or Apple Pencil event latency. A real-browser and real-device matrix remains required.
