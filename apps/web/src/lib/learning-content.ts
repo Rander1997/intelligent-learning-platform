@@ -121,9 +121,14 @@ export const subjectEngineProfiles: SubjectEngineDescriptor[] = [
   },
 ];
 
-export function getSubjectEngineProfile(capabilities: LearningCapability[]): SubjectEngineDescriptor {
+export function getSubjectEngineProfiles(capabilities: LearningCapability[]): SubjectEngineDescriptor[] {
   const requested = new Set(capabilities);
-  return subjectEngineProfiles.find((profile) =>
+  const matches = subjectEngineProfiles.filter((profile) =>
     profile.id !== "general-learning" && profile.capabilities.some((capability) => requested.has(capability))
-  ) ?? subjectEngineProfiles[subjectEngineProfiles.length - 1];
+  );
+  return matches.length ? matches : [subjectEngineProfiles[subjectEngineProfiles.length - 1]];
+}
+
+export function getSubjectEngineProfile(capabilities: LearningCapability[]): SubjectEngineDescriptor {
+  return getSubjectEngineProfiles(capabilities)[0];
 }
