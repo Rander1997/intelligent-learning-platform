@@ -1,0 +1,45 @@
+# Notes Editor Core
+
+**Branch:** `feat/notebook-editor-core`  
+**Depends on:** `feat/notes-home-mvp`  
+**Scope:** first working notebook-page editor slice. It does not add PDF import, audio, AI-generated notes, collaboration, or cloud sync.
+
+## Interaction contract
+
+- Opening a subject notebook loads its own document, isolated by stable subject ID.
+- The text tool is active by default. One tap on an empty page creates a text box and synchronously focuses its input so the tablet keyboard can open from the same user gesture.
+- New text boxes start at 40% of the page width and one line in height.
+- Text areas grow vertically as text wraps or more lines are entered.
+- Selecting a text box exposes a dedicated move grip and four resize handles. Moving and resizing use normalized page coordinates so placement survives tablet and phone resizing.
+- Text can be formatted with the repository typography presets (title, heading, body, caption), bold/italic/underline, alignment, 12–36px size and 1.25–2.00 line spacing without rasterizing it into the page.
+- The ink tool reuses the platform stroke-processing pipeline: coalesced pointer samples, bounded duplicate filtering, display-only smoothing, pressure-aware widths, animation-frame live-canvas rendering, and optional finger-touch filtering. Original vector samples remain stored for replay and later recognition. Recognized shapes are editable SVG paths with draggable control points and whole-shape movement; their untouched source strokes are embedded for exact restoration.
+- The local shape-recognition engine is connected to the pen workflow. With the smart-conversion toggle enabled, a stroke is converted only when the deterministic recognizer exceeds a conservative confidence threshold; ambiguous marks remain freehand. The learner can also select a raw stroke and request conversion manually.
+- Pages can be added, navigated, duplicated with fresh IDs for every element/source stroke, and safely deleted while retaining at least one page. Page backgrounds include dotted, ruled, grid, plain and night modes. The active page can be printed to A4/PDF without editor controls or selection handles.
+
+## Document engine
+
+- Documents are schema-versioned and separated by subject ID.
+- IndexedDB is the primary persistence engine. Guarded localStorage is the fallback; if both are unavailable, the current session remains editable and the save status reports the limitation.
+- Writes are debounced, with a page-hide flush, to reduce data loss during navigation.
+- Restored documents are normalized: at most 250 pages, 1,000 elements per page, 5,000 elements per document, 200,000 stored stroke samples, 10,000 characters per text box and 1 MB of text per document, alongside bounded typography, validated colors, clamped geometry and validated vector control points/source strokes. The editor enforces the same budgets before accepting new content or duplicating a page.
+- Undo/redo reuses the shared grouped edit-history engine so a continuous typing or pointer gesture is grouped rather than creating a history item for every sample.
+
+## Quality boundaries
+
+- No user document is mixed into the official curriculum library.
+- No automatic cloud upload or deployment is introduced.
+- PDF rendering/import, OCR, handwriting recognition, AI explanation, audio, and collaborative editing remain separate future engine slices and must be designed with privacy, quota, failure recovery, and accessibility controls before implementation.
+
+## Verification
+
+- Geometry tests cover one-tap 40% width creation, one-line initial height, page-bound clamping, move/resize behavior and normalized pointer coordinates. Stroke-processing tests cover tiny remaining sample budgets so point caps cannot create invalid samples.
+- Storage tests cover empty document creation, independent page IDs, deep page duplication, malformed document normalization, subject isolation, pressure-aware stroke restoration, and reversible shape persistence. Shape tests cover editable control points, movement transforms and original-stroke recovery.
+- Run repository checks from the repository root: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`.
+- Verify on iPad Safari in portrait and landscape: tap-to-type, Arabic/English input, keyboard opening/closing, long text growth, selection, move grip, all four resize handles, autosave after reload, page navigation and pen strokes.
+
+
+## Smart shape recognition — 2026-12-26
+
+The notebook pen now calls the existing offline recognizer when a stroke is committed. The default confidence gate is 0.86; ambiguous strokes remain untouched. The learner can turn automatic conversion off, or select a freehand stroke and request a lower-threshold manual conversion. Recognized lines, arrows, arcs, curves, circles, ellipses and polygon families render as editable SVG vector paths. Shapes can be selected, moved, and adjusted through their detected control points. Every converted shape carries a bounded copy of the exact source ink so “restore original drawing” and undo/redo remain lossless. The stored document schema remains backward-compatible with existing version-1 notebooks.
+
+This is a deterministic heuristic, not a claim of human-level understanding. The confidence score is an internal fit score, not a calibrated probability; the threshold should be measured against a labelled set of real student gestures and tested with Apple Pencil and touch on iPad before being treated as production accuracy.
