@@ -93,6 +93,64 @@ export function getNoteElementPolygon(element: NoteElement): SelectionPoint[] | 
   ];
 }
 
+
+function distanceToSegment(point: SelectionPoint, start: SelectionPoint, end: SelectionPoint): number {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const lengthSquared = dx * dx + dy * dy;
+  if (lengthSquared <= EPSILON) return Math.hypot(point.x - start.x, point.y - start.y);
+  const projection = Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared));
+  return Math.hypot(point.x - (start.x + projection * dx), point.y - (start.y + projection * dy));
+}
+
+function distanceToStroke(point: SelectionPoint, stroke: InkStroke): number {
+  if (!stroke.points.length) return Infinity;
+  if (stroke.points.length === 1) return Math.hypot(point.x - stroke.points[0].x, point.y - stroke.points[0].y);
+  let minimum = Infinity;
+  for (let index = 1; index < stroke.points.length; index += 1) {
+    minimum = Math.min(minimum, distanceToSegment(point, stroke.points[index - 1], stroke.points[index]));
+  }
+  return minimum;
+}
+
+/**
+ * Finds the closest visible element under a tap. Coordinates and tolerance use the
+ * normalized 0..1000 page space; later elements win equal-distance ties (topmost).
+ */
+export function hitTestNoteElements(
+  elements: NoteElement[],
+  point: SelectionPoint,
+  tolerance = 12,
+): string | null {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  const safeTolerance = Number.isFinite(tolerance) ? Math.max(0, tolerance) : 12;
+  let winner: string | null = null;
+  let bestDistance = Infinity;
+  for (let index = elements.length - 1; index >= 0; index -= 1) {
+    const element = elements[index];
+    let distance = Infinity;
+    if (element.type === "ink") {
+      distance = Math.max(0, distanceToStroke(point, element) - Math.max(0, element.width) / 2);
+    } else if (element.type === "shape") {
+      // The retained source path is a more faithful hit target than the shape's
+      // rectangular editing frame, especially for arrows, curves and ellipses.
+      distance = Math.max(0, distanceToStroke(point, element.sourceStroke) - Math.max(0, element.strokeWidth) / 2);
+    } else {
+      const polygon = getNoteElementPolygon(element);
+      if (polygon && pointInLasso(point, polygon)) distance = 0;
+      else if (polygon) {
+        for (let edge = 0; edge < polygon.length; edge += 1) {
+          distance = Math.min(distance, distanceToSegment(point, polygon[edge], polygon[(edge + 1) % polygon.length]));
+        }
+      }
+    }
+    if (distance <= safeTolerance && distance < bestDistance) {
+      bestDistance = distance;
+      winner = element.id;
+    }
+  }
+  return winner;
+}
+
 export function lassoSelectElements(elements: NoteElement[], rawPolygon: SelectionPoint[]): string[] {
   const polygon = normalizeLasso(rawPolygon);
   if (polygon.length < 3) return [];
