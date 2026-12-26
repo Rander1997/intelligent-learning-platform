@@ -285,9 +285,13 @@ export async function inspectAssessmentOutboxStorage(storage: StorageManager | u
     persistent: boolean | null; usage: number | null; quota: number | null;
   }> {
   if (!storage) return { persistent: null, usage: null, quota: null };
+  const estimatePromise: Promise<StorageEstimate> =
+    typeof storage.estimate === "function"
+      ? storage.estimate().catch((): StorageEstimate => ({}))
+      : Promise.resolve({});
   const [persistent, estimate] = await Promise.all([
     typeof storage.persisted === "function" ? storage.persisted().catch(() => false) : Promise.resolve(false),
-    typeof storage.estimate === "function" ? storage.estimate().catch(() => ({})) : Promise.resolve({}),
+    estimatePromise,
   ]);
   return { persistent, usage: estimate.usage ?? null, quota: estimate.quota ?? null };
 }
