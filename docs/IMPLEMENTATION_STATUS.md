@@ -1138,3 +1138,5 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Critical boundary: this is a PostgreSQL schema foundation and integration contract only. The repository currently has no identified learner-authentication schema or connected database provider; no RLS policy, DB roles, API endpoints, local IndexedDB outbox, UI autosave indicator or cross-device sync was added. The migration has not been applied to a live database.
 - Migration consistency checks were tightened to bind attempt, blueprint, status and revision identifiers and to require expiry metadata for expired attempts.
 - No tests, SQL migration, typecheck, lint or build were run. No deployment or GitHub Actions workflow was triggered.
+
+- Follow-up runtime hardening: command IDs are bounded to the same 200-character limit as the persistence schema, expected revisions must be safe integers, and expiry retries are idempotent only for the exact same trusted timestamp. A conflicting expiry timestamp cannot rewrite the recorded terminal state. Added a regression test for both retry paths; test not executed.
