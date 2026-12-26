@@ -329,3 +329,17 @@
   .pdf-study-analysis-actions { width: 100%; }
   .pdf-study-analysis-actions button { flex: 1 1 100%; }
 }
+
+
+/* OCR output is reviewable and correctable before it feeds study extraction. */
+.pdf-ocr-text-review { display:grid; gap:9px; margin-top:12px; padding:12px; border:1px solid var(--border,#dce2ec); border-radius:11px; background:var(--surface,#fff); }
+.pdf-ocr-text-review-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.pdf-ocr-text-review-heading > div { display:grid; gap:4px; }
+.pdf-ocr-text-review-heading small { color:var(--muted,#687386); font-size:.8rem; line-height:1.6; }
+.pdf-ocr-text-review-heading > span { color:var(--muted,#687386); font-size:.78rem; white-space:nowrap; }
+.pdf-ocr-text-review textarea { width:100%; min-height:150px; resize:vertical; padding:12px; border:1px solid var(--border,#dce2ec); border-radius:9px; background:var(--surface,#fff); color:var(--foreground,#202637); font:inherit; font-size:.92rem; line-height:1.9; white-space:pre-wrap; overflow-wrap:anywhere; }
+.pdf-ocr-text-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.pdf-ocr-text-actions button { border:1px solid var(--border,#dce2ec); border-radius:8px; padding:8px 11px; background:var(--surface,#fff); color:inherit; font:inherit; font-size:.82rem; cursor:pointer; }
+.pdf-ocr-text-actions button:first-child { background:var(--accent-soft,#edf2ff); border-color:var(--accent,#315de8); color:var(--accent,#315de8); }
+.pdf-ocr-text-actions button:disabled { opacity:.45; cursor:not-allowed; }
+@media (max-width:640px) { .pdf-ocr-text-actions button { flex:1 1 100%; } }
