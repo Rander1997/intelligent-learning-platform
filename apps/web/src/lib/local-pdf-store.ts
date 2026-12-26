@@ -126,7 +126,23 @@ function isValidPdfAnnotation(item: PdfPageAnnotation): boolean {
   return item.type === "shape" && typeof item.shape === "string" && shapes.includes(item.shape) &&
     typeof item.width === "number" && Number.isFinite(item.width) && item.width >= 0 &&
     typeof item.height === "number" && Number.isFinite(item.height) && item.height >= 0 &&
+    (item.color === undefined || (typeof item.color === "string" && item.color.length <= 100)) &&
+    (item.strokeWidth === undefined || (Number.isFinite(item.strokeWidth) && Number(item.strokeWidth) > 0 && Number(item.strokeWidth) <= 100)) &&
+    (item.rotation === undefined || Number.isFinite(item.rotation)) &&
+    (item.showAngleMeasures === undefined || typeof item.showAngleMeasures === "boolean") &&
+    (item.showAngleMarks === undefined || typeof item.showAngleMarks === "boolean") &&
+    (item.showSideMeasures === undefined || typeof item.showSideMeasures === "boolean") &&
+    (item.showAreaMeasures === undefined || typeof item.showAreaMeasures === "boolean") &&
+    (item.measurementScale === undefined || (Number.isFinite(item.measurementScale) && Number(item.measurementScale) > 0)) &&
+    (item.measurementUnit === undefined || ["mm", "cm", "m"].includes(item.measurementUnit)) &&
     (item.controlPoints === undefined || (Array.isArray(item.controlPoints) && item.controlPoints.length <= 100 && item.controlPoints.every(isFinitePoint)));
+}
+
+function isValidPdfPageRecord(record: PdfPageInk): boolean {
+  return Boolean(record && typeof record.id === "string" && record.id.length > 0 &&
+    Array.isArray(record.strokes) && record.strokes.length <= 100000 && record.strokes.every(isValidPdfInkStroke) &&
+    (record.annotations === undefined || (Array.isArray(record.annotations) && record.annotations.length <= 10000 &&
+      record.annotations.every(isValidPdfAnnotation) && new Set(record.annotations.map((item) => item.id)).size === record.annotations.length)));
 }
 const INK_STORE = "page-ink";
 function openInkDatabase(): Promise<IDBDatabase> { return openPdfDatabase(); }
@@ -135,7 +151,12 @@ export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(INK_STORE, "readonly");
     const request = transaction.objectStore(INK_STORE).get(id);
-    request.onsuccess = () => resolve((request.result as PdfPageInk | undefined)?.strokes ?? []);
+    request.onsuccess = () => {
+      const record = request.result as PdfPageInk | undefined;
+      if (!record) { resolve([]); return; }
+      if (!isValidPdfPageRecord(record)) { reject(new Error("بيانات الحبر أو التعليقات المحفوظة لهذه الصفحة غير مكتملة. احتفظ بالملف الأصلي قبل أي محاولة إصلاح.")); return; }
+      resolve(record.strokes);
+    };
     request.onerror = () => reject(request.error);
     transaction.oncomplete = () => db.close();
   });
@@ -178,7 +199,12 @@ export async function readPdfPageAnnotations(id: string): Promise<PdfPageAnnotat
   return new Promise((resolve, reject) => {
     const tx = db.transaction(INK_STORE, "readonly");
     const request = tx.objectStore(INK_STORE).get(id);
-    request.onsuccess = () => resolve((request.result as PdfPageInk | undefined)?.annotations ?? []);
+    request.onsuccess = () => {
+      const record = request.result as PdfPageInk | undefined;
+      if (!record) { resolve([]); return; }
+      if (!isValidPdfPageRecord(record)) { reject(new Error("بيانات الحبر أو التعليقات المحفوظة لهذه الصفحة غير مكتملة. لم يتم تجاهلها أو استبدالها.")); return; }
+      resolve(record.annotations ?? []);
+    };
     request.onerror = () => reject(request.error);
     tx.oncomplete = () => db.close();
   });
