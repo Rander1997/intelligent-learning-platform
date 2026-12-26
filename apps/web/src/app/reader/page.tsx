@@ -276,22 +276,28 @@ export default function PdfReaderPage() {
         }
         if (pageIndex % 20 === 0) setStatus(`جارٍ فحص الصفحة ${pageIndex} من ${pdf.numPages}…`);
       }
+      let ocrIndexUnavailable = false;
       if (activeId) {
-        const indexedOcr = await listPdfOcrPages(activeId);
-        const matchedPages = new Set(matches.map((match) => match.page));
-        for (const record of indexedOcr) {
-          if (matchedPages.has(record.pageNumber)) continue;
-          const text = record.text;
-          const matchIndex = text.toLocaleLowerCase().indexOf(query);
-          if (matchIndex < 0) continue;
-          const start = Math.max(0, matchIndex - 65);
-          const end = Math.min(text.length, matchIndex + query.length + 100);
-          matches.push({ page: record.pageNumber, snippet: `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""} · OCR` });
-        }
+        try {
+          const indexedOcr = await listPdfOcrPages(activeId);
+          const matchedPages = new Set(matches.map((match) => match.page));
+          for (const record of indexedOcr) {
+            if (matchedPages.has(record.pageNumber)) continue;
+            const text = record.text;
+            const matchIndex = text.toLocaleLowerCase().indexOf(query);
+            if (matchIndex < 0) continue;
+            const start = Math.max(0, matchIndex - 65);
+            const end = Math.min(text.length, matchIndex + query.length + 100);
+            matches.push({ page: record.pageNumber, snippet: `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""} · OCR` });
+          }
+        } catch { ocrIndexUnavailable = true; }
       }
       matches.sort((a, b) => a.page - b.page);
       setSearchResults(matches);
-      setStatus(matches.length ? `عُثر على ${matches.length} نتيجة في النص المضمّن وOCR المحفوظ.` : "لم نعثر على العبارة في النص المضمّن أو صفحات OCR المفهرسة.");
+      setStatus(ocrIndexUnavailable
+        ? `اكتمل البحث في النص المضمّن (${matches.length} نتيجة)، لكن تعذرت قراءة فهرس OCR.`
+        : matches.length ? `عُثر على ${matches.length} نتيجة في النص المضمّن وOCR المحفوظ.`
+          : "لم نعثر على العبارة في النص المضمّن أو صفحات OCR المفهرسة.");
     } catch {
       setStatus("تعذر إكمال البحث داخل هذا الملف.");
     } finally {
