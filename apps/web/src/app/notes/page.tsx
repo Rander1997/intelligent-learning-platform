@@ -8,6 +8,7 @@ import { NotesToolbar } from "@/components/notes/NotesToolbar";
 import { FontSettings } from "@/components/notes/FontSettings";
 import { useNotesPreferences } from "@/hooks/useNotesPreferences";
 import { useNotesLibrary } from "@/hooks/useNotesLibrary";
+import { normalizeNotesSearch } from "@/lib/notes/search";
 import styles from "./notes.module.css";
 
 type NotesPageStyle = CSSProperties & { [key: `--${string}`]: string | number };
@@ -19,9 +20,9 @@ export default function NotesHomePage() {
   const { subjects: notebookSubjects } = useNotesLibrary();
 
   const subjects = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("ar");
+    const normalizedQuery = normalizeNotesSearch(query);
     return normalizedQuery
-      ? notebookSubjects.filter((subject) => subject.name.toLocaleLowerCase("ar").includes(normalizedQuery))
+      ? notebookSubjects.filter((subject) => normalizeNotesSearch(subject.name).includes(normalizedQuery))
       : notebookSubjects;
   }, [query, notebookSubjects]);
 
