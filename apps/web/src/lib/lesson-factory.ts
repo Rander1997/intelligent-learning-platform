@@ -332,7 +332,9 @@ export function inspectDraftQuality(draft: GeneratedLessonDraft): DraftQualityIs
   }
   for (const section of [...draft.sections, ...draft.exercises]) {
     for (const citation of section.citations) {
-      if (citation.extractionMethod === "ocr" && citation.ocrConfidence !== undefined && citation.ocrConfidence < 0.7) {
+      if (citation.extractionMethod === "ocr" && citation.ocrConfidence === undefined) {
+        issues.push({ code: "low-ocr-confidence", severity: "warning", pageNumber: citation.pageNumber, message: "لا توجد درجة ثقة OCR للصفحة " + citation.pageNumber + "؛ افحص النص يدوياً قبل الاعتماد." });
+      } else if (citation.extractionMethod === "ocr" && citation.ocrConfidence !== undefined && citation.ocrConfidence < 0.85) {
         issues.push({
           code: "low-ocr-confidence",
           severity: "warning",
@@ -385,6 +387,8 @@ export function convertGeneratedDraftToUniversalLesson(
       ...(citation.extractionMethod && citation.extractionMethod !== "empty"
         ? { extractionMethod: citation.extractionMethod }
         : {}),
+      bookRole: citation.bookRole,
+      ...(typeof citation.ocrConfidence === "number" ? { ocrConfidence: citation.ocrConfidence } : {}),
     }));
   const blocks: LearningBlock[] = [
     ...draft.sections.map((section): LearningBlock => ({
