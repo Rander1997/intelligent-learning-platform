@@ -336,3 +336,9 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Side lengths account for the rendered shape aspect ratio rather than treating the SVG coordinate grid as square.
 - Measurements are shown in relative drawing units (u and u²), not centimeters or square centimeters; physical units require a known calibration reference.
 - Measurements update live as polygon vertices are edited and their display preferences are saved with each annotation.
+
+
+## Direct polygon construction tools
+- The geometry instrument panel can now create triangle, rectangle, square, diamond, pentagon, and hexagon shapes by dragging a bounding area directly on notebook or PDF pages.
+- Each generated polygon is stored as an editable SVG shape annotation with draggable control points, resize/rotation controls, and the existing angle and side/area measurement overlays.
+- Square creation uses the physical page bounds to preserve equal width and height in rendered pixels.
