@@ -717,3 +717,12 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Page ink and annotation updates now validate the existing IndexedDB record inside the same read/write transaction before changing either field.
 - If the stored record is malformed, the transaction is aborted. Saving new strokes can no longer silently erase unreadable annotations, and saving annotations can no longer silently erase unreadable ink.
 - The existing record remains untouched for manual recovery/export or a future explicit repair workflow. This protects against destructive partial updates; it does not automatically repair damaged records or create an external backup.
+
+## Automated regression tests added — December 26, 2026
+
+- Added a Node.js built-in test runner for deterministic regression coverage without adding a new runtime dependency.
+- Added learner-workspace tests for valid save/load round trips, rejection of invalid saves without replacing the committed snapshot, preservation of malformed raw workspace data, and validated backup restore while retaining the displaced current snapshot.
+- Added curriculum-registry tests for subject-neutral hierarchy validation, globally duplicated IDs, invalid source-page ranges, publication rights gating, and missing companion-book references.
+- Added `pnpm test` at the workspace root and integrated the test suite into GitHub Actions before type checking, lint, and production build.
+- The TypeScript modules are transpiled in-memory by the test helper using the existing TypeScript dev dependency; no generated files or extra test framework are required.
+- These tests cover domain validation and localStorage lifecycle behavior. IndexedDB browser behavior, quota fault injection, crash interruption, Apple Pencil latency, and real iPad performance still require browser/device-level test coverage.
