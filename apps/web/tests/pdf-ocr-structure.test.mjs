@@ -139,3 +139,44 @@ test("orders detected table columns from right to left for Arabic", async () => 
   assert.equal(candidates[0].cells[0].text, "الاسم");
   assert.equal(candidates[0].cells[0].columnIndex, 0);
 });
+
+
+test("keeps source OCR word indexes for every provisional table cell", async () => {
+  const { detectPdfOcrTableCandidates } = await loadTypeScriptModule(
+    new URL("../src/lib/pdf-ocr-table.ts", import.meta.url),
+  );
+  const candidates = detectPdfOcrTableCandidates([
+    word("Course", 0.08, 0.1, 0.08, 0.02), word("Grade", 0.62, 0.1, 0.07, 0.02),
+    word("English", 0.08, 0.16, 0.09, 0.02), word("A", 0.62, 0.16, 0.02, 0.02),
+    word("Math", 0.08, 0.22, 0.06, 0.02), word("B", 0.62, 0.22, 0.02, 0.02),
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.deepEqual(candidates[0].cells.map((cell) => cell.sourceWordIndexes), [[0], [1], [2], [3], [4], [5]]);
+});
+
+test("rejects a row containing an unmatched one-off fragment instead of forcing a column", async () => {
+  const { detectPdfOcrTableCandidates } = await loadTypeScriptModule(
+    new URL("../src/lib/pdf-ocr-table.ts", import.meta.url),
+  );
+  const candidates = detectPdfOcrTableCandidates([
+    word("Name", 0.08, 0.1, 0.08, 0.02), word("Age", 0.72, 0.1, 0.05, 0.02),
+    word("Ali", 0.08, 0.16, 0.05, 0.02), word("12", 0.72, 0.16, 0.03, 0.02),
+    word("Sara", 0.08, 0.22, 0.06, 0.02), word("13", 0.72, 0.22, 0.03, 0.02),
+    word("aside", 0.42, 0.22, 0.06, 0.02),
+  ]);
+  assert.equal(candidates.length, 0);
+});
+
+test("warns when a provisional table contains low-confidence OCR cells", async () => {
+  const { detectPdfOcrTableCandidates } = await loadTypeScriptModule(
+    new URL("../src/lib/pdf-ocr-table.ts", import.meta.url),
+  );
+  const candidates = detectPdfOcrTableCandidates([
+    word("Term", 0.08, 0.1, 0.07, 0.02, "ltr", 0.95), word("Meaning", 0.62, 0.1, 0.1, 0.02, "ltr", 0.95),
+    word("Apple", 0.08, 0.16, 0.07, 0.02, "ltr", 0.42), word("تفاحة", 0.62, 0.16, 0.08, 0.02, "rtl", 0.9),
+    word("Book", 0.08, 0.22, 0.06, 0.02, "ltr", 0.9), word("كتاب", 0.62, 0.22, 0.07, 0.02, "rtl", 0.9),
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.ok(candidates[0].warnings.some((warning) => warning.includes("low recognition confidence")));
+  assert.ok(candidates[0].warnings.some((warning) => warning.includes("mixed text directions")));
+});
