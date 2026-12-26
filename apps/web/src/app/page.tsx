@@ -17,9 +17,9 @@ import { listLocalPdfs } from "../lib/local-pdf-store";
 import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from "../lib/shape-recognition";
 import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape, measurePolygonAngles, measurePolygonGeometry, measureThreePointAngle, parsePolygonCalibration, formatPolygonMeasure } from "../lib/geometry-measurements";
 import LinkedPdfPage from "./LinkedPdfPage";
-import { drawSmoothStroke } from "../lib/smooth-stroke";
+import { drawPressureSmoothStroke, drawSmoothStroke } from "../lib/smooth-stroke";
 import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-processing";
-import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
+import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPressureStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
@@ -842,7 +842,7 @@ export default function HomePage() {
       context.lineWidth = stroke.width;
       context.lineCap = "round";
       context.lineJoin = "round";
-      lastLivePointRef.current = drawLiveStrokeSamples(context, lastLivePointRef.current, points);
+      context.fillStyle = stroke.color;\n      lastLivePointRef.current = drawPressureStrokeSamples(context, lastLivePointRef.current, points, stroke.width);
       context.restore();
     }
     livePendingPointsRef.current = [];
