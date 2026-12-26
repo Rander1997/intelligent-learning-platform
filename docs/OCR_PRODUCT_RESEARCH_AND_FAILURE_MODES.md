@@ -108,14 +108,14 @@ Recent comparative review:
 - A public MarkItDown issue reports reversed Arabic reading order and incorrect associations between RTL table headers and values. This is an individual reproducible issue report, not a broad benchmark: https://github.com/microsoft/markitdown/issues/2336
 
 Rander change:
-- Same-baseline OCR words are now split into separate visual line fragments when a wide horizontal gutter indicates a likely column boundary.
-- Region grouping refuses to combine adjacent lines with strongly disjoint horizontal footprints. This intentionally favors separate reviewable fragments over a plausible-looking but incorrect cross-column sentence.
-- The change is a conservative geometric guard, not a full column detector. It does not yet determine the correct top-to-bottom order within each column, reconstruct tables, or associate RTL table headers with values.
-- The structure tests now include a two-column fixture to prevent distant columns from being merged into one false line/paragraph.
+- Same-baseline OCR words are split into separate visual line fragments when a wide horizontal gutter indicates a likely column boundary.
+- Repeated gutters observed across at least two baselines now define provisional column lanes. Lines are emitted column-major, with the logical first column selected leftmost for majority-LTR pages and rightmost for majority-RTL pages.
+- Region grouping breaks at column transitions and can combine adjacent lines within the same detected column.
+- This is a conservative geometry heuristic, not a full document-layout model. It does not reconstruct tables, associate RTL table headers with values, or reliably handle spanning headings, sidebars and irregular layouts.
+- Regression tests now cover separate-column safeguards plus two-column English and Arabic reading order.
 
 Known limitation:
-- A two-column page may currently appear as several separate fragments in visual row order rather than two complete column reading streams. This is safer than silently merging content, but it is not yet the desired final reading order.
-- Arabic word boxes are ordered using the OCR word direction and x-coordinates. Mixed Arabic/Latin runs inside one sentence and RTL tables require more sophisticated Unicode bidi and cell-relationship handling.
+- The column heuristic depends on repeated, sufficiently wide gutters and can misclassify sparse pages, uneven columns, sidebars or large indents. Mixed Arabic/Latin runs inside one sentence and RTL table cell relationships still require more sophisticated bidi and table-structure handling. The page image remains the verification source.
 
 Next quality gate:
 - Add labelled Iraqi textbook pages with Arabic paragraphs, English examples embedded in Arabic explanations, side-by-side exercises, tables with RTL headers, and rotated/scanned pages.
