@@ -88,6 +88,7 @@ export default function LessonFactoryPage() {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
       }
       if (lifecycle) window.localStorage.setItem(LIFECYCLE_KEY, JSON.stringify(lifecycle));
+      else window.localStorage.removeItem(LIFECYCLE_KEY);
       setStorageMessage("حُفظت المسودة وسجل دورة الاعتماد محلياً على هذا الجهاز.");
     } catch {
       setStorageMessage("تعذر الحفظ المحلي؛ نزّل ملف JSON للاحتفاظ بنسخة.");
