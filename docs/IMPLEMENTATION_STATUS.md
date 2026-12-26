@@ -1151,3 +1151,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `apps/web/tests/assessment-attempt-outbox.test.mjs` with eight regression cases for retry identity, FIFO ordering, exact acknowledgement, conflict blocking, retry metadata, invalid/oversized payloads, attempt isolation and storage capability fallbacks.
 - Research: MDN documents IndexedDB transactions, same-origin storage and the fact that IndexedDB does not synchronize with a server; MDN/web.dev document best-effort storage eviction and the optional persistent-storage request. Rander must never label a local queue entry as cloud-saved.
 - Boundary: this is not a network worker, API route, UI integration or cross-device sync. The repository has no identified assessment endpoint/authentication/database connection. No tests, typecheck, lint or build were run.
+
+## Assessment-attempt outbox transport adapter — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-outbox-sync.ts`: a sequential flush adapter with an injected authenticated transport. It sends only the current queue head, preserves retry identity after unknown network outcomes, validates receipt attempt/command identity, canonical server timestamp and exact expected-next revision, then acknowledges the local item.
+- Server conflicts/rejections block the command and all later commands for that attempt. Malformed receipts remain queued and stop the flush; the adapter never reports them as saved.
+- Flushes are bounded (1–100 commands; default 20) to avoid monopolizing a foreground interaction. It is explicit-call driven and does not depend on Background Sync, timers or unload events.
+- Added five tests for sequential success, network failure retention, conflict blocking, malformed receipt handling, empty queue and bounded batches.
+- Boundary: the transport is injected and no API URL, HTTP implementation, authentication, server endpoint, UI lifecycle integration or background registration exists yet. No tests, typecheck, lint or build were run.
