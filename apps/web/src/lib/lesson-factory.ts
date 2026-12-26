@@ -198,7 +198,7 @@ function segmentExerciseBlocks(blocks: LessonSourceBlock[]): ExerciseItem[] {
     const lines = block.sourceText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     // Split only on explicit question/number markers at line starts; never guess boundaries inside prose.
     const starts = lines.reduce<number[]>((indexes, line, index) => {
-      if (/^(?:(?:question|q)\\s*\\d+|\\d{1,2}[.)、:-]|[٠-٩]{1,2}[.)、:-]|[a-zA-Z][.)])\\s*/i.test(line)) indexes.push(index);
+      if (/^(?:(?:question|q)\s*\d+|\d{1,2}[.)、:-]|[٠-٩]{1,2}[.)、:-]|[a-zA-Z][.)])\s*/i.test(line)) indexes.push(index);
       return indexes;
     }, []);
     if (starts.length < 2) return [{ id: block.id + "-item-1", parentBlockId: block.id, text: block.sourceText, segmentation: "whole-page" as const, citations: block.citations }];
