@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { readPdfLearningGraph, savePdfLearningGraph } from "../lib/local-pdf-store";
 import type { PdfOcrWordBox } from "../lib/local-pdf-store";
 import { validatePdfLearningGraph } from "../lib/pdf-learning-graph";
+import { generatePdfLearningActivities } from "../lib/pdf-learning-activities";
+import type { PdfLearningActivity } from "../lib/pdf-learning-activities";
 import type { PdfLearningEdge, PdfLearningGraph, PdfLearningNode, PdfLearningNodeKind, PdfLearningRelation } from "../lib/pdf-learning-graph";
 
 type Props = {
@@ -59,6 +61,8 @@ export default function PdfLearningGraphReview({
   const [saved, setSaved] = useState(true);
   const [message, setMessage] = useState("");
   const [expanded, setExpanded] = useState(true);
+  const [generatedActivities, setGeneratedActivities] = useState<PdfLearningActivity[]>([]);
+  const [generationMessage, setGenerationMessage] = useState("");
   const [newNodeKind, setNewNodeKind] = useState<PdfLearningNodeKind>("question");
   const [newNodeText, setNewNodeText] = useState("");
   const [edgeFrom, setEdgeFrom] = useState("");
@@ -72,6 +76,8 @@ export default function PdfLearningGraphReview({
     setLoading(true);
     setGraph(null);
     setPreviousGraph(null);
+    setGeneratedActivities([]);
+    setGenerationMessage("");
     setSaved(true);
     setMessage("");
     latestGraphRef.current = null;
@@ -117,6 +123,14 @@ export default function PdfLearningGraphReview({
     confirmed: graph?.nodes.filter((node) => node.reviewState === "confirmed").length ?? 0,
     rejected: graph?.nodes.filter((node) => node.reviewState === "rejected").length ?? 0,
   }), [graph]);
+
+  function generateActivities() {
+    if (!graph) return;
+    const result = generatePdfLearningActivities(graph);
+    setGeneratedActivities(result.activities);
+    const skippedCount = result.skipped.lowConfidence + result.skipped.missingAnswer + result.skipped.ambiguousAnswer + result.skipped.duplicates;
+    setGenerationMessage(`تم إعداد ${result.activities.length} نشاطاً للمراجعة. تم تجاوز ${skippedCount} حالة وفق قواعد الدقة؛ راجع أسباب التجاوز قبل تعديل المصدر.`);
+  }
 
   function changeGraph(next: PdfLearningGraph) {
     if (!graph) return;
@@ -266,7 +280,30 @@ export default function PdfLearningGraphReview({
             <button type="button" onClick={addSourceProposal} disabled={!sourceText.trim() || !graph}>إنشاء مقترح فقرة من OCR</button>
             <button type="button" onClick={undo} disabled={!previousGraph || saving}>تراجع</button>
             <button type="button" onClick={() => void save()} disabled={!graph || saved || saving}>{saving ? "جارٍ الحفظ…" : "حفظ المراجعة"}</button>
+            <button type="button" onClick={generateActivities} disabled={!graph || counts.confirmed === 0}>توليد أنشطة من العناصر المعتمدة</button>
           </div>
+          <section className="pdf-learning-builder" aria-label="معاينة الأنشطة التعليمية">
+            <strong>معاينة الأنشطة المولّدة</strong>
+            <small>هذه معاينة مؤقتة من خريطة الملف الشخصي الحالية؛ لا تُحفظ ولا تُنشر ولا تدخل بنك الاختبارات تلقائياً.</small>
+            {generationMessage && <p role="status">{generationMessage}</p>}
+            {generatedActivities.length > 0 && <ol className="pdf-learning-node-list">
+              {generatedActivities.map((activity) => <li key={activity.id}>
+                <div className="pdf-learning-node-meta">
+                  <span>{activity.kind === "multiple-choice" ? "اختيار من متعدد" : activity.kind === "short-answer" ? "إجابة قصيرة" : "بطاقة تعليمية"}</span>
+                  <span className="pdf-learning-state proposed">مقترح للمراجعة</span>
+                </div>
+                <strong dir="auto">{activity.prompt}</strong>
+                {activity.options.length > 0 && <ol>{activity.options.map((option, index) => <li key={index} dir="auto">{option}</li>)}</ol>}
+                <details className="pdf-learning-evidence">
+                  <summary>كشف الإجابة والدليل</summary>
+                  <p dir="auto"><strong>الإجابة:</strong> {activity.expectedAnswer}</p>
+                  {activity.explanation && <p dir="auto"><strong>الشرح:</strong> {activity.explanation}</p>}
+                  {activity.evidence.map((item, index) => <blockquote key={index} dir="auto">الصفحة {item.pageNumber}: {item.evidenceText}<small>مؤشرات كلمات OCR: {item.sourceWordIndexes.join("، ") || "لا توجد"}</small></blockquote>)}
+                </details>
+              </li>)}
+            </ol>}
+            {generationMessage && generatedActivities.length === 0 && <p className="pdf-learning-empty">لم ينتج نشاط صالح من العناصر المعتمدة حالياً. تحقق من علاقات السؤال والإجابة والخيارات أو من روابط المصطلح والتعريف.</p>}
+          </section>
           <section className="pdf-learning-builder" aria-label="إضافة عنصر تعليمي">
             <strong>إضافة عنصر تعليمي</strong>
             <div className="pdf-learning-builder-row">
