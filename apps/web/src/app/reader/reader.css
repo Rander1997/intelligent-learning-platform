@@ -352,3 +352,20 @@
 .pdf-ocr-progress > div { display:flex; justify-content:space-between; gap:12px; font-size:.85rem; }
 .pdf-ocr-progress progress { width:100%; height:8px; accent-color:var(--accent,#315de8); }
 .pdf-ocr-progress small { color:var(--muted,#687386); font-size:.78rem; line-height:1.55; }
+
+
+/* Selectable OCR word geometry; hidden unless the learner explicitly enables it. */
+.pdf-ocr-word-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:9px 11px;border:1px solid var(--border,#dce2ec);border-radius:10px;background:var(--surface,#fff);font-size:.82rem}
+.pdf-ocr-word-toolbar button{border:1px solid var(--border,#dce2ec);border-radius:8px;padding:7px 10px;background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer}
+.pdf-ocr-word-toolbar button.active{border-color:var(--accent,#315de8);background:var(--accent-soft,#edf2ff);color:var(--accent,#315de8)}
+.pdf-ocr-word-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.pdf-ocr-word-toolbar small{color:var(--muted,#687386)}
+.pdf-ocr-word-selected{padding:4px 9px;border-radius:6px;background:var(--accent-soft,#edf2ff);font-weight:650}
+.pdf-ocr-word-layer{position:absolute;inset:0;z-index:2;pointer-events:none;line-height:normal}
+.pdf-ocr-word-box{position:absolute;display:flex;align-items:center;justify-content:center;min-width:2px;min-height:2px;margin:0;padding:0;border:1px solid transparent;border-radius:2px;background:transparent;color:transparent;pointer-events:auto;cursor:text;overflow:hidden}
+.pdf-ocr-word-box:hover{border-color:#315de8;background:#315de822;color:#17264b}
+.pdf-ocr-word-box.selected{border:2px solid #2457d6;background:#315de83d;color:#17264b;z-index:3}
+.pdf-ocr-word-box.search-hit{border:1px solid #c58a19;background:#f5c84a55}
+.pdf-ocr-word-box-label{max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:clamp(5px,.72vw,10px);line-height:1;opacity:0}
+.pdf-ocr-word-box:hover .pdf-ocr-word-box-label,.pdf-ocr-word-box.selected .pdf-ocr-word-box-label{opacity:1}
+@media(max-width:640px){.pdf-ocr-word-toolbar{align-items:flex-start}.pdf-ocr-word-box-label{font-size:6px}}
