@@ -758,3 +758,10 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - Read paths for PDF documents, page ink, and annotations now handle transaction error and abort events explicitly, close database connections, and reject instead of relying on request events alone.
 - The standalone page-ink deletion helper now also handles transaction aborts and reports a useful error.
 - Added tests for refusing replacement of a damaged document, allowing replacement of a healthy document, and confirming reads remain usable after an aborted transaction.
+
+
+## Runtime validation of malformed IndexedDB values — December 26, 2026
+
+- Hardened the PDF document validator to accept unknown runtime input and return `false` for null, undefined, primitives, or malformed objects instead of throwing while processing damaged IndexedDB rows.
+- Added regression tests for malformed values in both the library listing and single-document read paths. The goal is a surfaced recovery error, not an uncaught callback exception that leaves a UI operation unresolved.
+- This remains corruption detection rather than automatic repair: malformed source records are preserved for recovery and are not rewritten as empty documents.
