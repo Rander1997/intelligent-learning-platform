@@ -161,3 +161,54 @@ test("duplicated vector shapes receive independent IDs for the shape and retaine
   assert.equal(original.elements[0].sourceStroke.points[0].x, 400);
   assert.equal(original.elements[0].controlPoints[0].x, 0);
 });
+
+
+test("mixed selection rotation preserves pressure, source geometry and independent originals", () => {
+  const elements = [
+    text("t", 0.2, 0.2, 0.2, 0.1),
+    ink("i", [{ x: 450, y: 300, pressure: 0.25 }, { x: 550, y: 400, pressure: 0.9 }]),
+    { ...shape, rotationDeg: 350, sourceStroke: ink("source", [{ x: 400, y: 400, pressure: 0.4 }, { x: 600, y: 550, pressure: 0.8 }]) },
+    text("outside", 0.8, 0.8),
+  ];
+  const original = structuredClone(elements);
+  const bounds = selection.getSelectionBounds(elements, ["t", "i", "shape-1"]);
+  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const rotated = selection.rotateNoteElements(elements, ["t", "i", "shape-1"], 20);
+  assert.ok(rotated);
+  const rotatedText = rotated.find((item) => item.id === "t");
+  const rotatedInk = rotated.find((item) => item.id === "i");
+  const rotatedShape = rotated.find((item) => item.id === "shape-1");
+  assert.equal(rotatedText.rotationDeg, 20);
+  assert.equal(rotatedShape.rotationDeg, 10);
+  assert.equal(rotatedInk.points[0].pressure, 0.25);
+  assert.equal(rotatedShape.sourceStroke.points[1].pressure, 0.8);
+  const radians = Math.PI / 9;
+  const expectedX = center.x + (450 - center.x) * Math.cos(radians) - (300 - center.y) * Math.sin(radians);
+  const expectedY = center.y + (450 - center.x) * Math.sin(radians) + (300 - center.y) * Math.cos(radians);
+  assert.ok(Math.abs(rotatedInk.points[0].x - expectedX) < 1e-8);
+  assert.ok(Math.abs(rotatedInk.points[0].y - expectedY) < 1e-8);
+  assert.deepEqual(rotated.find((item) => item.id === "outside"), original.find((item) => item.id === "outside"));
+  assert.deepEqual(elements, original);
+});
+
+test("rotated text and shape bounds use their visual axis-aligned envelope", () => {
+  const item = { ...text("t", 0.2, 0.3, 0.4, 0.2), rotationDeg: 90 };
+  const bounds = selection.getNoteElementBounds(item);
+  assert.ok(Math.abs(bounds.width - 200) < 1e-8);
+  assert.ok(Math.abs(bounds.height - 400) < 1e-8);
+  assert.ok(Math.abs(bounds.x - 300) < 1e-8);
+  assert.ok(Math.abs(bounds.y - 200) < 1e-8);
+});
+
+test("rotation rejects invalid requests and clamps the rotated group to page bounds", () => {
+  const elements = [text("edge", 0.92, 0.92, 0.07, 0.07)];
+  assert.equal(selection.rotateNoteElements(elements, ["edge"], Number.NaN), null);
+  assert.equal(selection.rotateNoteElements(elements, ["missing"], 45), null);
+  const rotated = selection.rotateNoteElements(elements, ["edge"], 45);
+  assert.ok(rotated);
+  const bounds = selection.getSelectionBounds(rotated, ["edge"]);
+  assert.ok(bounds.x >= -1e-7);
+  assert.ok(bounds.y >= -1e-7);
+  assert.ok(bounds.x + bounds.width <= 1000.000001);
+  assert.ok(bounds.y + bounds.height <= 1000.000001);
+});
