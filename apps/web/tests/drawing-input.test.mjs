@@ -125,9 +125,9 @@ test("collects normalized pen pressure and clamps invalid/out-of-range values", 
 test("pressure width is bounded and neutral pressure preserves base width", () => {
   assert.equal(input.getPressureAdjustedWidth(4, 0.5), 4);
   assert.equal(input.getPressureAdjustedWidth(4, 0), 2.2);
-  assert.equal(input.getPressureAdjustedWidth(4, 1), 5.8);
+  assert.ok(Math.abs(input.getPressureAdjustedWidth(4, 1) - 5.8) < 1e-9);
   assert.equal(input.getPressureAdjustedWidth(4), 4);
-  assert.equal(input.getPressureAdjustedWidth(4, 3), 5.8);
+  assert.ok(Math.abs(input.getPressureAdjustedWidth(4, 3) - 5.8) < 1e-9);
 });
 
 test("pressure live renderer applies widths per segment and keeps the endpoint", () => {
