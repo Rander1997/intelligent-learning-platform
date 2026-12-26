@@ -251,7 +251,7 @@ test("persists OCR page text and returns only records matching the source docume
   const id = "ocr-persist-book";
   const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
   await pdfStore.saveLocalPdf({ id, name: "ocr.pdf", size: bytes.length, pageCount: 2, updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer });
-  const record = { id: id + ":1", documentId: id, pageNumber: 1, sourceSize: bytes.length, sourcePageCount: 2, text: "النص الأصلي English", confidence: 0.91, band: "high", wordCount: 3, warnings: [], updatedAt: "2026-12-26T01:00:00.000Z" };
+  const record = { id: id + ":1", documentId: id, pageNumber: 1, sourceSize: bytes.length, sourcePageCount: 2, text: "النص الأصلي English", originalText: "النص الأصلي English", confidence: 0.91, band: "high", wordCount: 3, warnings: [], updatedAt: "2026-12-26T01:00:00.000Z" };
   await pdfStore.savePdfOcrPage(record);
   assert.equal((await pdfStore.readPdfOcrPage(id, 1, bytes.length, 2)).text, record.text);
   await pdfStore.savePdfOcrPage({ ...record, text: "النص المصحح English", band: "review", confidence: 0.74, updatedAt: "2026-12-26T02:00:00.000Z" });
@@ -264,7 +264,7 @@ test("includes OCR records in portable version 2 backup and restores them atomic
   const id = "ocr-archive-book";
   const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
   await pdfStore.saveLocalPdf({ id, name: "ocr.pdf", size: bytes.length, pageCount: 1, updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer });
-  await pdfStore.savePdfOcrPage({ id: id + ":1", documentId: id, pageNumber: 1, sourceSize: bytes.length, sourcePageCount: 1, text: "درس محفوظ", confidence: 0.88, band: "high", wordCount: 2, warnings: [], updatedAt: "2026-12-26T01:00:00.000Z" });
+  await pdfStore.savePdfOcrPage({ id: id + ":1", documentId: id, pageNumber: 1, sourceSize: bytes.length, sourcePageCount: 1, text: "درس محفوظ", originalText: "درس محفوظ", confidence: 0.88, band: "high", wordCount: 2, warnings: [], updatedAt: "2026-12-26T01:00:00.000Z" });
   const archive = await pdfStore.exportLocalPdfArchive(id);
   const archiveText = await archive.text();
   const parsed = JSON.parse(archiveText);
