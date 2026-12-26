@@ -214,3 +214,12 @@ The new OCR quality helper has unit coverage for:
 - Requiring manual review for suspiciously short OCR output even when the engine reports high confidence.
 
 These tests are committed but have not yet been executed in a local environment. Do not treat the presence of tests as evidence that they pass.
+
+
+## 13. OCR review and correction workflow
+
+The page-level Arabic + English OCR prototype now exposes the recognized text for manual review before it is used to create study prompts. The student can correct recognition mistakes, rebuild the page study-point preview from the corrected text, copy the text, or discard corrections. Corrections are session-only at this stage: they do not overwrite the PDF and are not yet persisted as a searchable OCR layer.
+
+OCR text normalization preserves line boundaries and Unicode direction marks, removes non-printing control characters, and applies NFC normalization. It must not flatten mixed Arabic/English lines or claim that Unicode normalization repairs reading order. Confidence remains a review signal, not a correctness guarantee.
+
+Acceptance gates still outstanding: persistent per-page OCR records bound to an immutable PDF revision; word/line bounding boxes and region navigation; explicit RTL/LTR reading-order reconstruction; correction history and durable save; whole-document background OCR and indexed search; specialist handling for tables, equations and diagrams.
