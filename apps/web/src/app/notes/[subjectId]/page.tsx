@@ -233,7 +233,6 @@ export default function NotebookEditorPage() {
       return changed ? { ...current, elements } : current;
     });
     clearSelection();
-    setSelectedIds([]);
   };
 
   const startGroupMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -633,7 +632,7 @@ export default function NotebookEditorPage() {
             <TextBox
               key={element.id}
               element={element}
-              selected={selectedId === element.id || selectedIds.includes(element.id)}
+              selected={selectedId === element.id}
               pageRef={pageRef}
               onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }}
               onChange={updateText}
