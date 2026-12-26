@@ -166,10 +166,15 @@ test("rejects malformed editable archives before writing any records", async () 
   await assert.rejects(pdfStore.importLocalPdfArchive(JSON.stringify({
     format: "rander-editable-pdf-backup", version: 99, document: {}, pages: [], snapshots: [],
   })), /غير مدعوم/);
-  await assert.rejects(pdfStore.importLocalPdfArchive(JSON.stringify({
-    format: "rander-editable-pdf-backup", version: 1,
+  const invalidPdfPayload = {
+    format: "rander-editable-pdf-backup", version: 1, createdAt: "2026-12-26T00:00:00.000Z",
     document: { id: "bad", name: "bad.pdf", size: 5, pageCount: 1, updatedAt: "2026-12-26T00:00:00.000Z", dataBase64: "aGVsbG8=" },
     pages: [], snapshots: [],
+  };
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(invalidPdfPayload)));
+  const checksum = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  await assert.rejects(pdfStore.importLocalPdfArchive(JSON.stringify({
+    ...invalidPdfPayload, checksum: { algorithm: "SHA-256", value: checksum },
   })), /ترويسة PDF/);
   assert.equal(await pdfStore.readLocalPdf("bad"), null);
 });
