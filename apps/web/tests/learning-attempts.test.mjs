@@ -132,3 +132,30 @@ test("malformed attempt history is preserved and blocks unsafe appends", () => {
   assert.equal(store.readLocalLearningAttemptsRecovery(), "{broken");
   assert.throws(() => store.appendLocalLearningAttempt(attempt()), /يحتاج إلى استعادة/);
 });
+
+
+test("restores the last valid backup while preserving a damaged current snapshot", () => {
+  const first = attempt({ attemptId: "first" });
+  const second = attempt({ attemptId: "second", submittedAt: "2026-12-21T10:00:00.000Z" });
+  store.appendLocalLearningAttempt(first);
+  store.appendLocalLearningAttempt(second);
+  const damaged = "{damaged-current-log";
+  window.localStorage.setItem("rander.learning-attempts.v1", damaged);
+  assert.equal(store.loadLocalLearningAttempts().recoveryRequired, true);
+
+  const result = store.restoreLocalLearningAttemptsFromBackupSafely();
+  assert.equal(result.restored, 1);
+  assert.equal(result.preservedCorruptSnapshot, true);
+  assert.equal(window.localStorage.getItem("rander.learning-attempts.recovery.v1"), damaged);
+  assert.deepEqual(store.loadLocalLearningAttempts().attempts.map((item) => item.attemptId), ["first"]);
+});
+
+test("exports current, backup and recovery snapshots in a versioned archive", () => {
+  const item = attempt();
+  store.appendLocalLearningAttempt(item);
+  const archive = JSON.parse(store.exportLocalLearningAttemptsArchive());
+  assert.equal(archive.format, "rander-learning-attempts-archive/1.0");
+  assert.equal(archive.currentSnapshot, window.localStorage.getItem("rander.learning-attempts.v1"));
+  assert.equal(archive.backupSnapshot, null);
+  assert.equal(typeof archive.exportedAt, "string");
+});
