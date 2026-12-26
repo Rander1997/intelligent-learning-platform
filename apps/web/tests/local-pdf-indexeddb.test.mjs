@@ -97,6 +97,9 @@ test("rejects invalid page writes without changing the previously committed ink"
 
 test("aborts both ink and annotation writes when the stored page record is damaged", async () => {
   const pageId = "book-1:page:3";
+  await pdfStore.savePdfPageInk(pageId, [
+    { points: [{ x: 0.2, y: 0.2 }], color: "#000000", width: 2 },
+  ]);
   const damaged = {
     id: pageId,
     strokes: [{ points: [], color: "#000000", width: 2 }],
