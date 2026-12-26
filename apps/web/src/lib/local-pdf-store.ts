@@ -2,7 +2,7 @@ export type LocalPdfDocument = { id: string; name: string; size: number; pageCou
 type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
 const STORE_NAME = "documents";
-function isValidPdfDocument(document: StoredPdf): boolean {
+export function isValidPdfDocument(document: StoredPdf): boolean {
   return typeof document.id === "string" && document.id.length > 0 && document.id.length <= 200 &&
     typeof document.name === "string" && document.name.length > 0 && document.name.length <= 512 &&
     Number.isSafeInteger(document.size) && document.size > 0 && document.size <= 100 * 1024 * 1024 &&
@@ -138,7 +138,7 @@ function isValidPdfAnnotation(item: PdfPageAnnotation): boolean {
     (item.controlPoints === undefined || (Array.isArray(item.controlPoints) && item.controlPoints.length <= 100 && item.controlPoints.every(isFinitePoint)));
 }
 
-function isValidPdfPageRecord(record: PdfPageInk): boolean {
+export function isValidPdfPageRecord(record: PdfPageInk): boolean {
   return Boolean(record && typeof record.id === "string" && record.id.length > 0 &&
     Array.isArray(record.strokes) && record.strokes.length <= 100000 && record.strokes.every(isValidPdfInkStroke) &&
     (record.annotations === undefined || (Array.isArray(record.annotations) && record.annotations.length <= 10000 &&
