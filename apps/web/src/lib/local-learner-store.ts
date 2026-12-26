@@ -78,6 +78,7 @@ export type LocalLearnerWorkspace = {
 const LEARNER_ID_KEY = "rander.local-learner-id.v1";
 const WORKSPACE_KEY = "rander.learner-workspace.v1";
 const WORKSPACE_RECOVERY_KEY = "rander.learner-workspace.recovery.v1";
+const WORKSPACE_BACKUP_KEY = "rander.learner-workspace.backup.v1";
 const LEGACY_NOTEBOOKS_KEY = "rander-notebooks-v1";
 const LEGACY_DRAWINGS_KEY = "rander-notes-drawings-v1";
 
@@ -109,6 +110,11 @@ function preserveDamagedWorkspace(raw: string): void {
 
 export function getLocalWorkspaceRecovery(): string | null {
   try { return window.localStorage.getItem(WORKSPACE_RECOVERY_KEY); } catch { return null; }
+}
+
+/** Returns the previous committed workspace snapshot for user export/review. */
+export function getLocalWorkspaceBackup(): string | null {
+  try { return window.localStorage.getItem(WORKSPACE_BACKUP_KEY); } catch { return null; }
 }
 
 export function clearLocalWorkspaceRecovery(): void {
@@ -269,7 +275,38 @@ export function loadLocalLearnerWorkspace(
   };
 }
 
-/** Saves all workspace data under the local learner scope, without cloud sync. */
+function isValidFolderList(value: unknown): value is LocalFolder[] {
+  if (!Array.isArray(value)) return false;
+  const ids = new Set<string>();
+  return value.every((folder) => isRecord(folder) &&
+    typeof folder.id === "string" && folder.id.length > 0 && !ids.has(folder.id) &&
+    typeof folder.title === "string" && typeof folder.color === "string" &&
+    typeof folder.createdAt === "string" &&
+    (folder.parentId === undefined || folder.parentId === null || typeof folder.parentId === "string") &&
+    Boolean(ids.add(folder.id)));
+}
+
+function isValidDrawingMap(value: unknown): value is LocalDrawingMap {
+  if (!isRecord(value)) return false;
+  return Object.values(value).every((strokes) => Array.isArray(strokes) &&
+    strokes.every((stroke) => sanitizeDrawingMap({ page: [stroke] }).page?.length === 1));
+}
+
+function isValidAnnotationMap(value: unknown): value is LocalAnnotationMap {
+  if (!isRecord(value)) return false;
+  return Object.values(value).every((items) => Array.isArray(items) && items.every(validAnnotation));
+}
+
+function isValidProgressMap(value: unknown): value is Record<string, NotebookProgress> {
+  if (!isRecord(value)) return false;
+  return Object.keys(sanitizeProgress(value)).length === Object.keys(value).length;
+}
+
+/**
+ * Saves locally before any future sync. The previous committed snapshot is
+ * written first; if that safety copy cannot be stored, the current workspace
+ * is left untouched rather than risking an unrecoverable overwrite.
+ */
 export function saveLocalLearnerWorkspace(
   workspace: Omit<LocalLearnerWorkspace, "updatedAt" | "annotations" | "folders"> & { annotations?: LocalAnnotationMap; folders?: LocalFolder[] },
 ): void {
@@ -279,5 +316,28 @@ export function saveLocalLearnerWorkspace(
     folders: workspace.folders ?? [],
     updatedAt: new Date().toISOString(),
   };
-  window.localStorage.setItem(WORKSPACE_KEY, JSON.stringify(snapshot));
+
+  if (!isNotebookList(snapshot.notebooks) || !isValidFolderList(snapshot.folders) ||
+      !isValidDrawingMap(snapshot.drawings) || !isValidAnnotationMap(snapshot.annotations) ||
+      !isValidProgressMap(snapshot.progress) || !Number.isInteger(snapshot.currentPage) ||
+      snapshot.currentPage < 1 || typeof snapshot.activeNotebookId !== "string" ||
+      typeof snapshot.learnerId !== "string" || !snapshot.learnerId.startsWith("local:")) {
+    throw new Error("لم تُحفظ مساحة الدراسة: توجد بيانات غير صالحة. لم يتم استبدال النسخة الحالية.");
+  }
+
+  const serialized = JSON.stringify(snapshot);
+  const previous = window.localStorage.getItem(WORKSPACE_KEY);
+  if (previous !== null) {
+    try {
+      window.localStorage.setItem(WORKSPACE_BACKUP_KEY, previous);
+    } catch {
+      throw new Error("تعذر إنشاء نسخة الأمان بسبب مساحة التخزين. لم يتم استبدال بياناتك الحالية؛ صدّر نسخة من دفترك أو حرّر مساحة ثم أعد المحاولة.");
+    }
+  }
+
+  try {
+    window.localStorage.setItem(WORKSPACE_KEY, serialized);
+  } catch {
+    throw new Error("تعذر حفظ مساحة الدراسة بسبب حدّ التخزين. بقيت النسخة السابقة ونسخة الأمان دون استبدال؛ صدّر بياناتك أو حرّر مساحة ثم أعد المحاولة.");
+  }
 }
