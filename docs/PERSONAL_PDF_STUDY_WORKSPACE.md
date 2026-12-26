@@ -16,7 +16,7 @@
 - Students can upload personal PDF files into a private library.
 - They can read, navigate, zoom, search where supported, write, draw, highlight, erase, add typed text and comments, create shapes and arrows, select/lasso and transform objects, manage pages, undo/redo, autosave, recover work and export annotated copies.
 - Page operations include insertion, reordering, rotation, deletion, duplication and bookmarks.
-- The original PDF remains immutable. Edits are stored as versioned, non-destructive annotation overlays.
+- The uploaded original PDF remains immutable. The workspace supports both an annotation layer (handwriting, highlights, drawings, comments and placed objects) and a separate edited-document version for supported content edits such as correcting, inserting or removing text and images. Never overwrite the uploaded original; retain version history and allow export of the edited copy. Where a PDF's internal structure prevents safe direct editing (for example, scanned text or complex fonts/layout), explain the limitation and offer a visually aligned replacement/redaction workflow rather than silently corrupting the page.
 - Personal documents, annotations and AI-derived materials remain private by default.
 - Students can rename, organize, replace, export and delete their own files under clear recovery and retention rules.
 
