@@ -1193,6 +1193,11 @@ export default function HomePage() {
                   </button>;
                 })}
               </div>
+              {activeTool === "pen" && <label className="stroke-smoothing-control">
+                <span>تنعيم القلم</span>
+                <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="درجة تنعيم القلم" />
+                <output>{Math.round(strokeSmoothing * 100)}٪</output>
+              </label>}
             </div>
           </>}
           <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="تشغيل أو إيقاف تحويل الرسم الحر إلى شكل هندسي"><Icon name="shapes" size={16} /><span>تحويل ذكي</span></button>
