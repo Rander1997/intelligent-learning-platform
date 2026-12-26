@@ -347,3 +347,8 @@
 .pdf-ocr-saved-state { color:var(--muted,#687386); font-size:.78rem; }
 .pdf-ocr-index-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:8px; color:var(--muted,#687386); font-size:.8rem; }
 .pdf-ocr-index-tools button { border:1px solid var(--border,#dce2ec); border-radius:8px; padding:7px 10px; background:var(--surface,#fff); color:inherit; font:inherit; cursor:pointer; }
+
+.pdf-ocr-progress { display:grid; gap:8px; margin:10px 0; padding:11px 12px; border:1px solid var(--border,#dce2ec); border-radius:10px; background:var(--surface,#fff); }
+.pdf-ocr-progress > div { display:flex; justify-content:space-between; gap:12px; font-size:.85rem; }
+.pdf-ocr-progress progress { width:100%; height:8px; accent-color:var(--accent,#315de8); }
+.pdf-ocr-progress small { color:var(--muted,#687386); font-size:.78rem; line-height:1.55; }
