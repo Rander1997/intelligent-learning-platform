@@ -77,6 +77,7 @@ export type LocalLearnerWorkspace = {
 
 const LEARNER_ID_KEY = "rander.local-learner-id.v1";
 const WORKSPACE_KEY = "rander.learner-workspace.v1";
+const WORKSPACE_RECOVERY_KEY = "rander.learner-workspace.recovery.v1";
 const LEGACY_NOTEBOOKS_KEY = "rander-notebooks-v1";
 const LEGACY_DRAWINGS_KEY = "rander-notes-drawings-v1";
 
@@ -93,6 +94,25 @@ export function getOrCreateLocalLearnerId(): LearnerId {
   const created = `local:${createId()}` as LearnerId;
   window.localStorage.setItem(LEARNER_ID_KEY, created);
   return created;
+}
+
+function preserveDamagedWorkspace(raw: string): void {
+  try {
+    // Keep the first recovery snapshot until the user explicitly exports or clears it.
+    if (!window.localStorage.getItem(WORKSPACE_RECOVERY_KEY)) {
+      window.localStorage.setItem(WORKSPACE_RECOVERY_KEY, raw);
+    }
+  } catch {
+    // Storage may be full or unavailable. Never overwrite the original workspace here.
+  }
+}
+
+export function getLocalWorkspaceRecovery(): string | null {
+  try { return window.localStorage.getItem(WORKSPACE_RECOVERY_KEY); } catch { return null; }
+}
+
+export function clearLocalWorkspaceRecovery(): void {
+  window.localStorage.removeItem(WORKSPACE_RECOVERY_KEY);
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -217,8 +237,11 @@ export function loadLocalLearnerWorkspace(
         }
       }
     } catch {
-      // A damaged local snapshot is ignored; legacy data may still be recoverable.
+      // Preserve the original bytes before falling back to legacy data.
+      preserveDamagedWorkspace(raw);
     }
+    // Structurally invalid snapshots are also preserved for manual recovery.
+    preserveDamagedWorkspace(raw);
   }
 
   let notebooks = initialNotebooks;
