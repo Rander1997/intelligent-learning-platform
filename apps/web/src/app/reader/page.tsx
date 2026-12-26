@@ -258,7 +258,7 @@ export default function PdfReaderPage() {
     setPageOcrQuality(null);
     setPageStudyAnalysis(null);
     setStatus("جارٍ تجهيز الصفحة للتعرف الضوئي محلياً…");
-    let worker: { terminate: () => Promise<unknown> } | null = null;
+    let worker: Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null = null;
     try {
       const page = await pdf.getPage(pageNumber);
       const baseViewport = page.getViewport({ scale: 1 });
