@@ -252,3 +252,29 @@ a{color:inherit}
 .geometry-problem-panel footer button{padding:6px 9px;border:1px solid #dfe5ef;border-radius:7px;background:#fff;color:#5a6780;font-size:10px}
 .geometry-problem-panel footer small{color:#8b95a7;font-size:9px;line-height:1.5}
 @media(max-width:640px){.geometry-problem-builder{left:8px;bottom:8px}.geometry-problem-panel{width:min(350px,calc(100vw - 28px));max-height:68vh;padding:12px}.geometry-problem-fields{gap:7px}}
+
+/* Guided algebra equations and structured word problems */
+.algebra-problem-builder{position:absolute;left:12px;bottom:58px;z-index:43;direction:rtl;font-family:inherit}
+.algebra-problem-trigger{min-height:36px;padding:8px 13px;border:1px solid #d9d2f7;border-radius:10px;background:#fff;color:#6850b6;font-size:12px;font-weight:700;box-shadow:0 5px 18px #1d2d4d20}
+.algebra-problem-trigger:hover{background:#f8f6ff}
+.algebra-problem-panel{position:absolute;left:0;bottom:44px;width:min(410px,calc(100vw - 38px));max-height:min(78vh,700px);overflow:auto;display:grid;gap:11px;padding:15px;border:1px solid #e2def0;border-radius:15px;background:#fff;box-shadow:0 18px 48px #17233b30;color:#26334d;line-height:1.55}
+.algebra-problem-panel header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.algebra-problem-panel header strong{font-size:14px}.algebra-problem-panel header p{margin:3px 0 0;color:#7b879a;font-size:11px}
+.algebra-problem-panel header button{width:27px;height:27px;border:1px solid #e6eaf1;border-radius:7px;background:#fff;color:#68758b;font-size:18px;line-height:1}
+.algebra-problem-panel>label{display:grid;gap:5px;color:#5c687d;font-size:11px;font-weight:600}
+.algebra-problem-panel input,.algebra-problem-panel select{width:100%;min-width:0;height:35px;padding:6px 9px;border:1px solid #e0e5ef;border-radius:8px;background:#fbfcff;color:#27344c;font-size:12px;outline:none}
+.algebra-problem-panel input:focus,.algebra-problem-panel select:focus{border-color:#a697dc;box-shadow:0 0 0 3px #8068c017}
+.algebra-equation-preview{padding:10px 12px;border:1px solid #e9e5f5;border-radius:9px;background:#faf9ff;color:#5d4a9d;text-align:center;direction:ltr;font-size:15px;font-weight:700;line-height:1.9;font-variant-numeric:tabular-nums}
+.algebra-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.algebra-fields label{display:grid;gap:5px;color:#5c687d;font-size:11px;font-weight:600}
+.algebra-solution{display:grid;gap:7px}
+.algebra-solution h4{margin:0;font-size:12px;color:#6850b6}
+.algebra-solution ol{margin:0;padding:0 20px 0 0;display:grid;gap:7px}
+.algebra-solution li{padding-right:2px;color:#4c5970;font-size:11px;line-height:1.75}
+.algebra-answer{display:grid;gap:3px;padding:11px;border-radius:10px;background:#f3f0ff;border:1px solid #e3dcff}
+.algebra-answer span{font-size:10px;color:#75699d}.algebra-answer strong{font-size:18px;color:#5b45a6;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.algebra-error{margin:0;padding:9px 11px;border:1px solid #f0d3d5;border-radius:9px;background:#fff7f7;color:#a33c48;font-size:11px;line-height:1.7}
+.algebra-problem-panel footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.algebra-problem-panel footer button{padding:6px 9px;border:1px solid #dfe5ef;border-radius:7px;background:#fff;color:#5a6780;font-size:10px}
+.algebra-problem-panel footer small{color:#8b95a7;font-size:9px;line-height:1.5}
+@media(max-width:640px){.algebra-problem-builder{left:8px;bottom:54px}.algebra-problem-panel{width:min(370px,calc(100vw - 28px));max-height:70vh;padding:12px}}
