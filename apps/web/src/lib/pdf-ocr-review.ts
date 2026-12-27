@@ -171,6 +171,8 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
       evidence = applyChange(evidence, event);
       acceptedCount += 1;
     } else {
+      // Validate the proposed edit even when rejected, but discard its projection.
+      applyChange(evidence, event);
       rejectedCount += 1;
     }
   });
