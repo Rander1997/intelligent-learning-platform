@@ -18,6 +18,7 @@ const isCitation = (value: unknown): value is LearningCitation =>
   (value.ocrConfidence === undefined || (typeof value.ocrConfidence === "number" && Number.isFinite(value.ocrConfidence) && value.ocrConfidence >= 0 && value.ocrConfidence <= 1)) &&
   (value.ocrReview === undefined || (
     isRecord(value.ocrReview) && isText(value.ocrReview.sessionId) &&
+    isText(value.ocrReview.sourcePageRef) &&
     Number.isSafeInteger(value.ocrReview.revision) && Number(value.ocrReview.revision) >= 0 &&
     Array.isArray(value.ocrReview.regionIds) && value.ocrReview.regionIds.length > 0 &&
     value.ocrReview.regionIds.every(isText) &&
