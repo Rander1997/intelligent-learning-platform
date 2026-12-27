@@ -20,6 +20,8 @@ type Props = {
   /** Trusted asset resolver output. Asset IDs in lesson data are never treated as URLs. */
   assetUrls?: Record<string, string>;
   className?: string;
+  /** Admin/editor-only preview switch; server authorization is still required. */
+  allowDraftPreview?: boolean;
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -235,6 +237,7 @@ export default function LessonPresentationPlayer({
   presentation = lesson.presentation,
   assetUrls = {},
   className,
+  allowDraftPreview = false,
 }: Props) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [timeMs, setTimeMs] = useState(0);
@@ -287,6 +290,9 @@ export default function LessonPresentationPlayer({
     return () => window.cancelAnimationFrame(frame);
   }, [playing, compiled]);
 
+  if (!allowDraftPreview && lesson.status !== "approved" && lesson.status !== "published") {
+    return <div className={styles.emptyState}>هذا الدرس لم يُعتمد للنشر بعد.</div>;
+  }
   if (!presentation || !compiled) {
     return <div className={styles.emptyState}>لا يتوفر عرض مرئي لهذا الدرس حالياً.</div>;
   }
