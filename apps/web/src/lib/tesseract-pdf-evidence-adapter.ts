@@ -40,6 +40,9 @@ export function createTesseractPdfPageEvidence(
   }
 
   const suppliedRegions = Array.isArray(input.regions) ? input.regions : [];
+  const invalidPageConfidence = input.pageConfidence != null && validConfidence(input.pageConfidence) === null;
+  const invalidLineConfidence = suppliedRegions.some((region) =>
+    region.confidence != null && validConfidence(region.confidence) === null);
   const textLines = input.text.split(/\\r?\\n/).map((text) => text.trim()).filter(Boolean);
   const regions = suppliedRegions.length
     ? suppliedRegions.map((region) => ({
@@ -79,6 +82,8 @@ export function createTesseractPdfPageEvidence(
     rejectedRegionCount: 0,
     rejectedRelationshipCount: 0,
     warnings: [
+      ...(invalidPageConfidence ? ["Page-level Tesseract confidence was invalid and remains unknown."] : []),
+      ...(invalidLineConfidence ? ["One or more Tesseract line confidence values were invalid and remain unknown."] : []),
       ...(suppliedRegions.some((region) => region.bbox === null)
         ? ["بعض أسطر OCR لا تحتوي على حدود هندسية صالحة؛ راجع النص مقابل صورة الصفحة."]
         : []),
