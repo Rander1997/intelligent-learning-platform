@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
 import "./dashboard.css";
@@ -30,7 +30,6 @@ export default function DashboardPage() {
   const [query, setQuery] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [folderOpen, setFolderOpen] = useState(true);
-  const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPickerOpen(false); };
