@@ -76,6 +76,6 @@ Recommended sequence:
 
 ## Verification
 
-A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 21 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
+A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 26 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
 
 These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
