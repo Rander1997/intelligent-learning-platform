@@ -471,3 +471,18 @@ New regression declarations cover timestamps before session creation, backwards 
 ### Updated competitor-informed workflow
 
 Adobe Acrobat's suspect-word workflow displays the source scan beside recognized text and advances through uncertain words after acceptance. Rander keeps that useful low-friction correction pattern, but extends review from suspect words to every structural region, includes excluded regions, invalidates affected checks after edits, and exposes the complete decision timeline. Mathpix's OCR line geometry and accessible-PDF overlay demonstrate the value of retaining the original page layout and coordinate-aligned text; Rander preserves region geometry and source references for a future synchronized image/text review surface. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/guides/accessible-pdf.
+
+## Local OCR teacher review screen
+
+Added `/admin/ocr-review` with an Arabic RTL responsive workspace and a link from the curriculum library manager.
+
+- Import either a provider-neutral OCR page JSON payload or a previously exported review session.
+- Load the matching PDF locally and render its original page with PDF.js; normalized OCR bounding boxes become selectable overlays on the source page.
+- Region overlays remain hidden until the reviewer explicitly confirms that the uploaded PDF matches the book and edition represented by the OCR evidence. This is a human assertion, not cryptographic source verification.
+- Select a region from either the image overlay or the prioritized region list. Compare original OCR text with the editable corrected text, record a reason, verify the region or exclude it.
+- Review completion, unresolved provider-rejected records and the immutable audit timeline are shown together. Confirmation stays disabled until every region is dispositioned and provider rejections are zero.
+- Export the complete session JSON, including rejected proposals. The active session is stored in browser localStorage only; PDF bytes are kept in component memory and are not uploaded. This is a local-first MVP, not a multi-user durable review service.
+- Reviewer-authored text, metadata IDs and timestamps use ASCII digits. Original OCR text is preserved as source evidence.
+- The UI does not authenticate teacher identity, store the session on a server, prove PDF identity cryptographically, or approve lesson publication. The curriculum provenance gate remains separate and returns `publishable: false`.
+
+Regression declarations now total 58 across the four relevant suites: OCR review ledger 23, workbench and audit timeline 6, curriculum OCR gate 9, and curriculum pipeline integration 20. These are authored tests; none were executed in this development session.
