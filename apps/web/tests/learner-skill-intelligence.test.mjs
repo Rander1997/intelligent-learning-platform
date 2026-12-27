@@ -30,8 +30,8 @@ function ledgerWith(events) {
 }
 
 test("calculates long-term mastery only when retrieval, transfer and activity modes are explicitly recorded", () => {
-  const dates = ["2026-12-01T10:00:00.000Z","2026-12-09T10:00:00.000Z","2026-12-10T10:00:00.000Z","2026-12-11T10:00:00.000Z","2026-12-12T10:00:00.000Z"];
-  const modes = ["retrieval","retrieval","practice","transfer","practice"];
+  const dates = ["2026-12-01T10:00:00.000Z","2026-12-09T10:00:00.000Z","2026-12-10T10:00:00.000Z","2026-12-11T10:00:00.000Z","2026-12-12T10:00:00.000Z","2026-12-13T10:00:00.000Z"];
+  const modes = ["retrieval","retrieval","practice","transfer","practice","practice"];
   const events = dates.map((occurredAt, index) => ({
     ...event("mastery-" + index, index + 1, index % 2 === 0 ? "q1" : "q2"),
     occurredAt,
@@ -46,7 +46,7 @@ test("calculates long-term mastery only when retrieval, transfer and activity mo
   assert.equal(skill.masteryAssessment.level, "mastered");
   assert.equal(skill.masteryAssessment.delayedRetrievalCount, 2);
   assert.equal(skill.masteryAssessment.transferAttemptCount, 1);
-  assert.equal(skill.masteryAssessment.independentAttemptCount, 5);
+  assert.equal(skill.masteryAssessment.independentAttemptCount, 6);
 });
 
 test("repeated attempts on one question cannot unlock the long-term mastery model", () => {
