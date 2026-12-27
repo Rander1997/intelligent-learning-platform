@@ -157,9 +157,7 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, pro
 }
 
 
-function renderGeometry(visual: Extract<PresentationVisual, { type: "geometry" }>, progress = 1) {
-  const compiled = compileGeometryConstruction(visual.construction.lessonId, visual.sourceBlockIds, visual.construction);
-  const primitives = getGeometryConstructionState(compiled, (visual.construction.stepCount - 1) * clamp(progress, 0, 1));
+function renderGeometry(visual: Extract<PresentationVisual, { type: "geometry" }>, primitives: GeometryPrimitive[]) {
   const anchorFor = (id: string) => {
     const target = primitives.find((item) => item.id === id);
     if (!target) return { x: 0.5, y: 0.5 };
@@ -214,6 +212,18 @@ function VisualElement({
   assetUrls: Record<string, string>;
   sceneVisuals: PresentationVisual[];
 }) {
+  const compiledGeometry = useMemo(
+    () => visual.type === "geometry"
+      ? compileGeometryConstruction(visual.construction.lessonId, visual.sourceBlockIds, visual.construction)
+      : null,
+    [visual],
+  );
+  const geometryPrimitives = useMemo(
+    () => visual.type === "geometry" && compiledGeometry
+      ? getGeometryConstructionState(compiledGeometry, (visual.construction.stepCount - 1) * clamp(state.progress, 0, 1))
+      : [],
+    [visual, compiledGeometry, state.progress],
+  );
   const isConnector = visual.type === "connector";
   const resolvedAssetUrl = visual.type === "image" ? assetUrls[visual.assetRef] : undefined;
   const safeAssetUrl = typeof resolvedAssetUrl === "string" &&
@@ -243,7 +253,7 @@ function VisualElement({
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
       {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
-      {visual.type === "shape" && renderShape(visual)}\n      {visual.type === "geometry" && renderGeometry(visual, state.progress)}
+      {visual.type === "shape" && renderShape(visual)}\n      {visual.type === "geometry" && renderGeometry(visual, geometryPrimitives)}
       {visual.type === "connector" && from && to && (
         <svg className={styles.connectorSvg} viewBox="0 0 1000 1000" aria-hidden="true">
           {visual.routing === "elbow" ? (
