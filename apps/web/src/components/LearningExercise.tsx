@@ -135,16 +135,14 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
           <small>{result.persistence === "saved" ? "سُجلت المحاولة محلياً. لم تتم مزامنتها مع حسابك." : "هذه المحاولة مسجلة مسبقاً على هذا الجهاز."}</small>
         </div>
       )}
-      {result && (
-        <button
-          type="button"
-          className={markedForReview ? styles.reviewMarked : styles.markReview}
-          aria-pressed={markedForReview}
-          onClick={() => setMarkedForReview((value) => !value)}
-        >
-          {markedForReview ? "أزيلت علامة المراجعة" : "ضع علامة لمراجعة هذا السؤال"}
-        </button>
-      )}
+      <button
+        type="button"
+        className={markedForReview ? styles.reviewMarked : styles.markReview}
+        aria-pressed={markedForReview}
+        onClick={() => setMarkedForReview((value) => !value)}
+      >
+        {markedForReview ? "إلغاء علامة المراجعة" : "تحديد للمراجعة على هذه الصفحة"}
+      </button>
       {sourcePages.length > 0 && (
         <p className={styles.source}>المصدر: صفحة {Array.from(new Set(sourcePages)).join("، ")}</p>
       )}
