@@ -23,6 +23,8 @@ export type OfficialDiagramPageInput = {
   pageNumber: number;
 };
 
+export type TrustedLessonExplanationBlock = { id: string; title?: string; body: string };
+
 export type ResolvedOfficialDiagramPage = {
   authorized: true;
   sourceKind: "official-curriculum";
@@ -33,6 +35,8 @@ export type ResolvedOfficialDiagramPage = {
   /** Opaque ID from the trusted official curriculum asset resolver; never a URL. */
   pageImageAssetId: string;
   ocrWords: Parameters<typeof prepareDiagramOcrPage>[0]["words"];
+  /** Trusted lesson content resolved server-side, in the exact order supplied by lessonBlockIds. */
+  lessonBlocks: TrustedLessonExplanationBlock[];
 };
 
 export type OfficialCurriculumDiagramPageResolver = {
@@ -45,6 +49,7 @@ export type DiagramSemanticVerificationRequest = {
   sourceId: string;
   pageNumber: number;
   pageText: string;
+  lessonBlocks: readonly TrustedLessonExplanationBlock[];
   diagramRegion: DiagramRegion;
   nodes: Array<{ id: string; label: string; quote: string; evidenceRegion: DiagramRegion; confidence: number; explanationBlockIds: string[] }>;
   relations: Array<{ id: string; fromNodeId: string; toNodeId: string; kind: string;
@@ -65,6 +70,8 @@ export type DiagramVisionRequest = {
   pageHeight: number;
   lessonId: string;
   ocrLines: readonly DiagramOcrLineEvidence[];
+  /** Actual authorized lesson text; the vision model may map to these IDs but must not author explanations. */
+  lessonBlocks: readonly TrustedLessonExplanationBlock[];
   /** Explicitly prohibit external facts, labels, examples and reference imagery. */
   groundingPolicy: "selected-official-page-only";
 };
@@ -263,7 +270,11 @@ export async function extractOfficialTextbookDiagram(
   if (!resolved || resolved.authorized !== true || resolved.sourceKind !== "official-curriculum" ||
       resolved.sourceId !== input.sourceId || resolved.pageNumber !== input.pageNumber ||
       !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || !finite(resolved.pageHeight) || resolved.pageHeight <= 0 ||
-      !assetIdIsOpaque(resolved.pageImageAssetId) || !Array.isArray(resolved.ocrWords)) {
+      !assetIdIsOpaque(resolved.pageImageAssetId) || !Array.isArray(resolved.ocrWords) ||
+      !Array.isArray(resolved.lessonBlocks) || resolved.lessonBlocks.length !== input.lessonBlockIds.length ||
+      resolved.lessonBlocks.some((block, index) => !isRecord(block) || block.id !== input.lessonBlockIds[index] ||
+        (block.title !== undefined && !isText(block.title)) || !isText(block.body) || block.body.length > 12000) ||
+      new Set(resolved.lessonBlocks.map((block) => isRecord(block) ? block.id : "")).size !== input.lessonBlockIds.length) {
     throw new Error("لا يمكن تحليل صفحة لا تنتمي إلى مصدر رسمي مصرح به لهذا الدرس.");
   }
   const prepared = prepareDiagramOcrPage({
@@ -282,7 +293,7 @@ export async function extractOfficialTextbookDiagram(
   const raw = await provider.analyzePage({
     pageImageAssetId: resolved.pageImageAssetId, sourceId: input.sourceId,
     pageNumber: input.pageNumber, pageWidth: resolved.pageWidth, pageHeight: resolved.pageHeight,
-    lessonId: input.lessonId, ocrLines: prepared.lines,
+    lessonId: input.lessonId, ocrLines: prepared.lines, lessonBlocks: resolved.lessonBlocks,
     groundingPolicy: "selected-official-page-only",
   });
   const parsed = parseProposal(raw, input, prepared.page, resolved.pageWidth, resolved.pageHeight, prepared.lines);
@@ -297,7 +308,7 @@ export async function extractOfficialTextbookDiagram(
   const document = parsed.proposal.document;
   const verification = await verifier.verify({
     pageImageAssetId: resolved.pageImageAssetId, sourceId: input.sourceId,
-    pageNumber: input.pageNumber, pageText: prepared.page.text,
+    pageNumber: input.pageNumber, pageText: prepared.page.text, lessonBlocks: resolved.lessonBlocks,
     diagramRegion: parsed.proposal.region,
     nodes: document.nodes.map((node) => ({ id: node.id, label: node.label,
       quote: node.evidence[0].quote ?? "", evidenceRegion: node.evidence[0].region,
@@ -318,13 +329,19 @@ export async function extractOfficialTextbookDiagram(
   const approvedRelations = new Set(verification.approvedRelationIds.filter(isText));
   const expectedNodes = document.nodes.map((node) => node.id);
   const expectedRelations = document.relations.map((relation) => relation.id);
+  const expectedMappings = [...document.nodes.flatMap((node) => node.explanationBlockIds.map((blockId) => `node:${node.id}:${blockId}`)),
+    ...document.relations.flatMap((relation) => relation.explanationBlockIds.map((blockId) => `relation:${relation.id}:${blockId}`))];
+  const approvedMappings = Array.isArray(verification.approvedExplanationMappings)
+    ? verification.approvedExplanationMappings.filter(isText) : [];
+  const allMappingsVerified = expectedMappings.every((mapping) => approvedMappings.includes(mapping)) &&
+    new Set(approvedMappings).size === expectedMappings.length && approvedMappings.length === expectedMappings.length;
   const allVerified = expectedNodes.every((id) => approvedNodes.has(id)) &&
     expectedRelations.every((id) => approvedRelations.has(id)) &&
-    verification.rejectedIds.length === 0 && verification.uncertainIds.length === 0 &&
+    verification.rejectedIds.length === 0 && verification.uncertainIds.length === 0 && allMappingsVerified &&
     approvedNodes.size === expectedNodes.length && approvedRelations.size === expectedRelations.length;
   if (!allVerified) {
     warnings.push("لم يجتز جزء أو علاقة التحقق الدلالي المستقل؛ لم يُنشر الرسم كدرس جاهز.");
-    return emptyResult("needs-review", [issue("semantic-verification-incomplete", "يجب التحقق من كل جزء وعلاقة قبل تدريس الرسم.")], parsed.proposal.region);
+    return emptyResult("needs-review", [issue("semantic-verification-incomplete", "يجب التحقق من كل جزء وعلاقة ومن صحة ربط كل جزء بكتلة الشرح قبل تدريس الرسم.")], parsed.proposal.region);
   }
   const compiled = compileTextbookDiagramTeaching(
     input.lessonId, input.lessonBlockIds, prepared.page, document,
