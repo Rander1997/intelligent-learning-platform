@@ -1211,3 +1211,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `docs/GLOBAL_PRODUCT_RESEARCH_AND_LESSON_QUALITY.md` with current public product research on Quizlet, Kahoot!, Google Classroom, and Anki, and translated strengths/trade-offs into Rander product invariants.
 - This remains a pure domain/test slice: no UI, database persistence, server-side authorization, immutable audit log, or AI provider is wired yet. Test execution and build/typecheck are pending; no green result is claimed.
 - Strengthened approval after review: the teacher must explicitly provide the IDs of every reviewed question; lesson approval is rejected if even one generated question was not individually acknowledged. Regression tests cover missing per-question sign-off.
+
+
+## Unified curriculum evidence pipeline — December 27, 2026
+
+- Added apps/web/src/lib/curriculum-learning-pipeline.ts to compose official textbook page validation, exact curriculum scope, typed lesson blocks, verbatim source evidence, question generation, question-to-block provenance and editorial review.
+- Official pages are checked against the lesson's linked textbook IDs, selected edition and book role. Every lesson block needs a corresponding source-grounded content unit.
+- Question candidates are generated only from the lesson's typed blocks by default. Their evidence excerpts are checked against the reviewed official pages, while the lesson review engine checks that question citations match their originating block.
+- External analogies remain separate, explicitly labelled and unassessed. The pipeline rejects them if used as assessed content or represented as official lesson blocks.
+- Added apps/web/tests/curriculum-learning-pipeline.test.mjs for successful end-to-end domain gating, teacher-review submission, edition mismatch, non-verbatim evidence, external-analogy misuse, missing block evidence, scope mismatch and unlinked textbooks.
+- Boundary: the pipeline is pure domain logic. No UI, AI provider orchestration, server authorization, database persistence or immutable audit log is connected.
+- Verification: the preceding revision passed all 434 regression tests. TypeScript checking exposed issues in existing modules and the OCR changes; strict-type fixes are committed, but the current full CI run has not yet completed. Lint and production build remain unverified.
