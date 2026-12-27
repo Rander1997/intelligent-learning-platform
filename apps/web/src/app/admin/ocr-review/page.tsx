@@ -179,6 +179,11 @@ export default function OcrReviewPage() {
 
   async function loadPdf(file?: File) {
     if (!file) return;
+    setSourceMatchConfirmed(false);
+    setPdfData(null);
+    setPdfPageCount(0);
+    setPdfName("");
+    setRenderStatus("جارٍ تحميل ملف PDF المصدر...");
     try {
       if (file.size > MAX_PDF_BYTES) throw new Error("حجم ملف PDF يتجاوز 100 ميغابايت.");
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
