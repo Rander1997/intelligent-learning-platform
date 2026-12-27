@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import {
   compileLessonPresentation,
   getPresentationPlaybackState,
@@ -425,7 +425,7 @@ export default function LessonPresentationPlayer({
     seek(target.startMs);
   };
   const progress = compiled.durationMs ? timeMs / compiled.durationMs : 0;
-  const handlePlayerKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handlePlayerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target;
     if (target instanceof HTMLElement && target.closest("button, input, select, textarea, a, [contenteditable='true']")) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
