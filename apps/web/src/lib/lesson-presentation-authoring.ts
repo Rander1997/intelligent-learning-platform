@@ -339,7 +339,9 @@ export function getPresentationAuthoringSummary(presentation: LessonPresentation
     visualCount,
     animationCount,
     narrationCueCount: narrationCount,
-    durationMs: presentation.scenes.reduce((total, scene) => total + scene.durationMs, 0),
+    durationMs: Math.max(0,
+      presentation.scenes.reduce((total, scene) => total + scene.durationMs, 0) -
+      presentation.scenes.slice(1).reduce((total, scene) => total + (scene.transitionIn.type === "cut" ? 0 : scene.transitionIn.durationMs), 0)),
     hasGeometry: presentation.scenes.some((scene) => scene.visuals.some((visual) => visual.type === "geometry")),
     hasCharts: presentation.scenes.some((scene) => scene.visuals.some((visual) => visual.type === "chart")),
   };
