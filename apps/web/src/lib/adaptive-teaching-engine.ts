@@ -62,7 +62,8 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   if (!Number.isInteger(minimum) || minimum < 2 || minimum > 5)
     return invalidPlan(input.lessonId, "حد الإتقان المستقل يجب أن يكون بين محاولتين وخمس.");
   const attempts = [...input.attempts].sort((a,b) => Date.parse(a.occurredAt)-Date.parse(b.occurredAt));
-  const independent = attempts.filter((a) => a.assistance === "none" && a.result === "correct");
+  const independentItems = new Set(attempts.filter((a) => a.assistance === "none" && a.result === "correct").map((a) => a.itemId));
+  const independentSuccessCount = independentItems.size;
   const assisted = attempts.filter((a) => a.assistance !== "none" && a.result === "correct");
   const latest = attempts[attempts.length-1];
   const allBlocks = unique(attempts.flatMap((a) => a.sourceBlockIds));
@@ -78,7 +79,7 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
     action="independent-check"; reasonCode="no-attempt-evidence";
     explanation="لا توجد محاولة مسجلة؛ ابدأ بفحص مستقل من تدريب معتمد في الدرس.";
     sourceBlockIds=input.sourceBlocks.filter((b)=>b.kind==="exercise").map((b)=>b.id).slice(0,1);
-  } else if (independent.length >= minimum && latest.assistance==="none" && latest.result==="correct") {
+  } else if (independentSuccessCount >= minimum && latest.assistance==="none" && latest.result==="correct") {
     action="mastered"; reasonCode="repeated-independent-success";
     explanation="تحقق الحد الأدنى من الإجابات الصحيحة المستقلة المتكررة؛ يمكن تسجيل إتقان هذا النطاق.";
     sourceBlockIds=allBlocks;
@@ -108,7 +109,7 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   sourceBlockIds=unique(sourceBlockIds).filter((id)=>byId.has(id));
   return { schemaVersion:"adaptive-teaching-plan/1.0", lessonId:input.lessonId, action, reasonCode,
     explanation, sourceBlockIds, evidenceAttemptIds:attempts.map((a)=>a.id),
-    independentSuccessCount:independent.length, assistedSuccessCount:assisted.length,
+    independentSuccessCount, assistedSuccessCount:assisted.length,
     masteryEstablished:action==="mastered", requiresTeacherReview,
     issues:sourceBlockIds.length?[]:["لا يوجد محتوى مصدر صالح للإجراء المقترح؛ يلزم تجهيز محتوى معتمد."] };
 }
