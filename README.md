@@ -218,3 +218,8 @@ Universal lessons can now carry an optional typed presentation sequence. The dom
 ## Deterministic lesson storyboard planning
 
 Rander now includes a subject-neutral storyboard planner that maps existing lesson blocks into a pedagogical scene sequence while preserving exact source-block and citation references. It never invents explanations, examples, exercises or answer keys. See [Lesson storyboard planner](docs/LESSON_STORYBOARD_ENGINE.md).
+
+
+## Evidence-led adaptive teaching
+
+The adaptive teaching planner selects the next instructional action from approved, cited lesson blocks and recorded assessment evidence. It separates assisted success from independent success, requires repeated unaided correctness before marking mastery, uses explicit rubric diagnoses rather than guessing misconceptions, and fails closed when an attempt references content outside the lesson. See [Adaptive Teaching Engine](docs/ADAPTIVE_TEACHING_ENGINE.md).
