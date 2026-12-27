@@ -234,7 +234,7 @@ export function buildLearnerSkillIntelligence(input: {
           })),
         }, { now: input.now })
       : null;
-    const nextAction = status === "not-started" ? "start-source-lesson"
+    const nextAction: SkillEvidenceSummary["nextAction"] = status === "not-started" ? "start-source-lesson"
       : status === "needs-teacher-review" ? "teacher-review"
       : status === "practice-needed" ? "revisit-source-lesson"
       : status === "emerging" ? "independent-check" : "continue-to-next-skill";
