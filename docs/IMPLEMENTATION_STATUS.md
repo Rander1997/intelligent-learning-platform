@@ -1265,3 +1265,7 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 
 - Learner-plan aggregation now rejects every copy of a duplicated attempt ID before deriving mastery; duplicate records are reported separately so repeated or conflicting submissions cannot inflate independent-correct counts.
+
+
+- Hardened teacher approval payloads: malformed decision objects, non-array question sets, invalid notes and non-string timestamps are rejected before approval logic runs.
+- Added duplicate-attempt-ID protection to learner study planning so replayed/conflicting submissions cannot inflate mastery; duplicate, malformed and out-of-scope records have separate counts.
