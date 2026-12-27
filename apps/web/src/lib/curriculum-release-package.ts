@@ -236,16 +236,66 @@ export function buildCurriculumReleasePackage(input: {
 export function validateCurriculumReleasePackage(value: unknown): value is CurriculumReleasePackage {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const candidate = value as Partial<CurriculumReleasePackage>;
-  return candidate.schemaVersion === "rander-curriculum-release/1.0" &&
-    isNonEmpty(candidate.releaseId) && isNonEmpty(candidate.contentFingerprint) &&
-    isDate(candidate.createdAt) && isNonEmpty(candidate.publishedBy) &&
-    Number.isSafeInteger(candidate.lessonVersion) && Number(candidate.lessonVersion) > 0 &&
-    validateUniversalLesson(candidate.lesson) && candidate.lesson.status === "published" &&
-    Array.isArray(candidate.structurePath) && candidate.structurePath.every(isNonEmpty) &&
-    Array.isArray(candidate.sources) && Array.isArray(candidate.approvedActivityLinks) &&
-    isSpeechManifest(candidate.speechManifest, candidate.lesson.id) &&
-    candidate.runtimePolicy?.readOnly === true &&
-    candidate.runtimePolicy.allowOnDemandSpeechGeneration === false &&
-    candidate.runtimePolicy.playApprovedSpeechAssetsOnly === true &&
-    candidate.runtimePolicy.allowUnapprovedActivityLinks === false;
+  if (candidate.schemaVersion !== "rander-curriculum-release/1.0" ||
+      !isNonEmpty(candidate.releaseId) || !isNonEmpty(candidate.contentFingerprint) ||
+      !isDate(candidate.createdAt) || !isNonEmpty(candidate.publishedBy) ||
+      !Number.isSafeInteger(candidate.lessonVersion) || Number(candidate.lessonVersion) < 1 ||
+      !validateUniversalLesson(candidate.lesson) || candidate.lesson.status !== "published" ||
+      getLessonApprovalBlockers(candidate.lesson).length > 0 ||
+      !isNonEmpty(candidate.lesson.id) ||
+      !Array.isArray(candidate.structurePath) || !candidate.structurePath.length ||
+      !candidate.structurePath.every(isNonEmpty) ||
+      !Array.isArray(candidate.sources) || !Array.isArray(candidate.approvedActivityLinks) ||
+      !isSpeechManifest(candidate.speechManifest, candidate.lesson.id) ||
+      candidate.runtimePolicy?.readOnly !== true ||
+      candidate.runtimePolicy.allowOnDemandSpeechGeneration !== false ||
+      candidate.runtimePolicy.playApprovedSpeechAssetsOnly !== true ||
+      candidate.runtimePolicy.allowUnapprovedActivityLinks !== false) return false;
+
+  const sources = new Map<string, ReleaseSourceRecord>();
+  for (const source of candidate.sources) {
+    if (!source || !isNonEmpty(source.sourceId) || sources.has(source.sourceId) ||
+        !isNonEmpty(source.textbookId) || !isNonEmpty(source.edition) ||
+        !isNonEmpty(source.contentFingerprint) || source.rightsStatus !== "approved" ||
+        !["student", "activity", "workbook", "reference"].includes(source.role) ||
+        !Array.isArray(source.pageNumbers) ||
+        !source.pageNumbers.every((page) => Number.isSafeInteger(page) && page > 0) ||
+        new Set(source.pageNumbers).size !== source.pageNumbers.length ||
+        (source.activityItems !== undefined && (!Array.isArray(source.activityItems) ||
+          !source.activityItems.every((item) => item && isNonEmpty(item.itemId) && isNonEmpty(item.title) &&
+            Number.isSafeInteger(item.pageStart) && Number.isSafeInteger(item.pageEnd) &&
+            item.pageStart > 0 && item.pageEnd >= item.pageStart)))) return false;
+    sources.set(source.sourceId, source);
+  }
+  for (const textbookId of candidate.lesson.curriculum.textbookIds) {
+    if (![...sources.values()].some((source) => source.textbookId === textbookId)) return false;
+  }
+  for (const block of candidate.lesson.blocks) {
+    for (const citation of block.citations) {
+      const source = sources.get(citation.sourceId);
+      if (!source || !Number.isSafeInteger(citation.pageNumber) ||
+          !source.pageNumbers.includes(Number(citation.pageNumber)) ||
+          citation.edition !== source.edition || citation.bookRole !== source.role ||
+          !candidate.lesson.curriculum.textbookIds.includes(source.textbookId)) return false;
+    }
+  }
+  const linkIds = new Set<string>();
+  for (const link of candidate.approvedActivityLinks) {
+    const source = sources.get(link.sourceId);
+    if (!link || !isNonEmpty(link.id) || linkIds.has(link.id) ||
+        link.lessonId !== candidate.lesson.id || !isNonEmpty(link.activityBookId) ||
+        !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
+        !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
+        link.pageStart < 1 || link.pageEnd < link.pageStart ||
+        !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt) ||
+        !source || source.textbookId !== link.activityBookId ||
+        !["activity", "workbook"].includes(source.role) ||
+        !source.activityItems?.some((item) => item.itemId === link.itemId &&
+          item.title === link.title && item.pageStart === link.pageStart && item.pageEnd === link.pageEnd)) return false;
+    for (let page = link.pageStart; page <= link.pageEnd; page++) {
+      if (!source.pageNumbers.includes(page)) return false;
+    }
+    linkIds.add(link.id);
+  }
+  return true;
 }
