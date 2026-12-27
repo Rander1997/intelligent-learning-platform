@@ -195,3 +195,24 @@ Sources:
 ### Rander implementation follow-through
 
 The reusable lesson player now includes 0.75×–1.5× playback speed, a learner-facing full/reduced motion override, restart, explicit scene position, and an immersive fullscreen presentation mode. The presentation editor continues to preview the same player, so teachers review the learner-facing timing rather than a separate approximation. Student-facing published lesson routing, server authorization, durable progress/resume, responsive scene reflow and device performance testing remain outstanding.
+
+
+## Accessibility and learner control research addendum — 27 December 2026
+
+### Newly checked product evidence
+
+- Khan Academy Reimagined's accessibility guidance (updated 13 November 2026) documents reduced motion, screen-reader support, keyboard navigation, visually-independent content options, captions and playback speed controls. This supports treating accessibility and learner pacing as core lesson-player requirements, not optional polish: https://support.khanacademy.org/hc/en-us/articles/46935855939469-What-accessibility-features-are-available-in-Khan-Academy-Reimagined
+- Desmos' accessibility conformance report documents pause control for motion animations, recognition of `prefers-reduced-motion`, accessible computational feedback and no flashing content. Rander should likewise make motion stoppable and keep status feedback available through accessible semantics: https://www.desmos.com/acr?lang=en
+- Khan Academy's engineering account of rebuilding interactive graphs describes the need to make graph interactions visually distinguishable, keyboard-operable and screen-reader compatible. This is particularly relevant to Rander's future geometry and graph controls: https://blog.khanacademy.org/rebuilding-graphs-for-accessibility-inside-khan-academys-inclusive-designrebuilding-graphs-for-accessibility-inside-khan-academys-inclusive-design/
+- A 2025 qualitative study of adaptive learning interfaces reported that learners sometimes failed to notice adaptive behavior, valued interactivity and immediate feedback, and criticized low-interactivity experiences. This is a research finding from that study, not a universal ranking of platforms: https://www.frontiersin.org/journals/computer-science/articles/10.3389/fcomp.2025.1672081/full
+- A surfaced Khan Academy App Store review describes dissatisfaction with a retake lowering a previously higher score. This is one review, not proof of a widespread defect; it is nevertheless a useful design prompt for Rander to distinguish latest attempt, best attempt and long-term mastery rather than collapsing them into one number: https://apps.apple.com/us/app/khan-academy/id469863705?see-all=reviews
+
+### Product decisions for Rander
+
+1. Keyboard support must be present in the lesson player itself, not only in global navigation. The current player now supports Space (play/pause), arrows (five-second seek), Home and End when the player region is focused.
+2. Announce scene changes to assistive technology, but do not announce frame-by-frame progress continuously. This avoids turning smooth animation into a stream of disruptive screen-reader announcements.
+3. Motion settings, speed, captions and pause must remain learner-controlled. Essential learning content must never depend on color, sound or animation alone.
+4. In future interactive diagrams, points, handles, sliders and graph values need keyboard equivalents and accessible textual descriptions, not pointer-only interaction.
+5. Keep assessment history semantically separate: latest response, best result, independent retrieval evidence and mastery are distinct facts and should remain inspectable.
+
+The keyboard player controls and limited scene announcements have been implemented in the reusable player. Full screen-reader validation, real device testing, interactive graph keyboard support and student-route integration have not yet been performed.
