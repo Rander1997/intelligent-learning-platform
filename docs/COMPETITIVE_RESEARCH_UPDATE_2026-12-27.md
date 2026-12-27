@@ -257,3 +257,18 @@ The current Moodle 5.2 student guide documents question navigation, temporary fl
 Canvas New Quizzes documentation describes a range of item types and accessibility support, while the student guide notes that question presentation and resume behavior depend on instructor configuration. The coexistence of Classic and New Quizzes can also mean different workflows inside one LMS. Sources: https://community.instructure.com/en/en/kb/articles/662768-what-is-new-quizzes and https://community.instructure.com/en/instructure/kb/articles/661351-how-do-i-take-a-quiz-in-new-quizzes.
 
 Rander engineering decision: keep student interactions consistent and simple, distinguish a local pending save from a server-confirmed save, serialize local commands, and use an atomic expiring queue-head lease across tabs. The lease prevents routine duplicate dispatch within one browser profile; it is not a replacement for server idempotency because a request can outlive its lease. No claim of better overall product quality is made without learner usability tests and production reliability measurements.
+
+
+## Assessment reliability refinement — 27 December 2026
+
+Moodle's current quiz guidance documents question navigation, temporary flags, an unanswered-question summary, resume behavior, and autosave with an explicit connection-loss warning. Its configurable autosave interval is useful as a baseline, but a fixed interval alone does not communicate whether a specific response is locally queued, sent, or durably committed. Rander should expose those states distinctly and avoid presenting local persistence as server confirmation.
+
+Engineering decisions for Rander:
+- Keep free navigation and a review flag for practice; show unanswered and flagged counts before final submission.
+- Persist edits locally immediately, serialize transport by attempt revision, and show the states queued locally, syncing, saved on server, offline, or conflict as distinct states.
+- Do not silently rebase stale commands from another tab/device. Preserve the conflicting command and later commands for explicit reconciliation.
+- Validate payloads as strict JSON before canonicalization. Non-JSON host objects and sparse arrays must fail closed rather than serialize ambiguously.
+- Use SHA-256 for deterministic command payload and final-answer digests, but never treat a browser-generated digest as authentication or server proof.
+- Keep answer keys and release policy server-only for secure assessments; browser-only practice remains explicitly formative.
+
+Source: MoodleDocs, “Using Quiz” (Moodle 5.2), https://docs.moodle.org/502/en/Using_Quiz
