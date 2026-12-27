@@ -231,7 +231,16 @@ export function projectLearnerAttemptView(state: AssessmentAttemptRuntime): Lear
     answers: Object.fromEntries(Object.entries(state.answers).map(([id, answer]) => [id, copy(answer.value)])),
     questions: state.snapshot.items.map((item) => {
       const { scoring: _scoring, ...question } = copy(item.question) as Record<string, unknown>;
-      return { order: item.order, questionId: item.questionId, objectiveId: item.objectiveId, questionVersion: item.questionVersion, question };
+      // Choice-level feedback may contain the correct rationale or reveal a distractor key.
+      // Keep it in the immutable snapshot for authorized review, never in the learner attempt view.
+      if (Array.isArray(question.choices)) {
+        question.choices = question.choices.map((rawChoice) => {
+          if (!record(rawChoice)) return rawChoice;
+          const { feedback: _feedback, ...choice } = rawChoice;
+          return choice;
+        });
+      }
+      return { order: item.order, questionId: item.questionId, objectiveId: item.objectiveId, question };
     }),
   };
 }
