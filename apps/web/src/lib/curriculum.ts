@@ -191,7 +191,8 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
                     return { id: item.id, title: item.title, order: item.order,
                       kind: item.kind as "part" | "unit" | "chapter" | "topic" | "section",
                       path, lessons: descendants(item.id) };
-                  }).filter((section) => section.lessons.length > 0);
+                  }).filter((section) => section.lessons.length > 0)
+                  .sort((a, b) => a.order - b.order || a.path.join(" / ").localeCompare(b.path.join(" / ")));
               };
               const sections = book.structureNodes?.length
                 ? approvedLessons(book.structureNodes)
