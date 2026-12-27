@@ -77,12 +77,16 @@ function hasCycle(nodes: Map<string, CurriculumLearningPathNode>): boolean {
 export function buildCurriculumLearningPath(
   inputNodes: unknown[],
   progressCards: SkillProgressCard[],
+  options: { curriculumId?: string } = {},
 ): CurriculumLearningPathPlan {
   if (!Array.isArray(inputNodes) || !Array.isArray(progressCards)) {
     throw new Error("يجب توفير مخطط المنهج وتقدم الطالب على هيئة قوائم.");
   }
 
-  const validNodes = inputNodes.filter(isValidNode);
+  const structurallyValidNodes = inputNodes.filter(isValidNode);
+  const validNodes = structurallyValidNodes.filter((node) =>
+    options.curriculumId === undefined || node.curriculumId === options.curriculumId,
+  );
   const counts = new Map<string, number>();
   for (const node of validNodes) counts.set(node.skillKey, (counts.get(node.skillKey) ?? 0) + 1);
   const duplicateKeys = new Set([...counts.entries()].filter(([, count]) => count > 1).map(([key]) => key));
@@ -150,7 +154,8 @@ export function buildCurriculumLearningPath(
   const availableCount = items.filter((item) => item.status === "available").length;
   const activeCount = items.filter((item) => item.status === "in-progress").length;
   const lockedCount = items.filter((item) => item.status === "locked").length;
-  const invalidNodeCount = inputNodes.length - validNodes.length +
+  const invalidNodeCount = inputNodes.length - structurallyValidNodes.length +
+    structurallyValidNodes.length - validNodes.length +
     uniqueNodes.filter((node) => unknownPrerequisiteKeys.has(node.skillKey)).length +
     (cycle ? uniqueNodes.length : 0);
 
@@ -167,7 +172,7 @@ export function buildCurriculumLearningPath(
       curriculumId: next.curriculumId, textbookEditionId: next.textbookEditionId,
       lessonId: next.lessonId, title: next.title,
     } : null,
-    status: items.length === 0 ? "empty"
+    status: items.length === 0 ? (invalidNodeCount > 0 || duplicateKeys.size > 0 ? "blocked" : "empty")
       : completedCount === items.length ? "completed"
       : next ? "ready" : "blocked",
   };
