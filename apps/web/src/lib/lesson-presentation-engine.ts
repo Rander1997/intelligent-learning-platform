@@ -188,7 +188,10 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
     case "shape":
       return ["rectangle", "ellipse", "line", "triangle", "polygon"].includes(String(value.shape)) &&
         (value.points === undefined || Array.isArray(value.points) &&
-          value.points.length >= 2 && value.points.length <= 200 &&
+          value.points.length >= (value.shape === "line" ? 2 : value.shape === "triangle" ? 3 : value.shape === "polygon" ? 3 : 2) &&
+          value.points.length <= 200 &&
+          (value.shape !== "line" || value.points.length === 2) &&
+          (value.shape !== "triangle" || value.points.length === 3) &&
           value.points.every((point) => isRecord(point) && inRange(point.x, 0, 1) && inRange(point.y, 0, 1))) &&
         safeColor(value.fill) && safeColor(value.stroke) &&
         (value.strokeWidth === undefined || inRange(value.strokeWidth, 0, 40));
