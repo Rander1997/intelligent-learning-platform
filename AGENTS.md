@@ -39,3 +39,12 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Geometry-based table detection must remain provisional. Do not invent headers, merged cells, empty cells, wrapped-cell relationships, semantic column names or cross-page continuation.
 - Keep OCR page structure bounded to 20,000 word boxes and provisional table detection to 4,000. Reject oversized inputs explicitly rather than silently truncating or entering unbounded grouping work.
 - Formula detection must recognize short algebraic expressions such as `a + b` and `x - 2`, not only equations containing equals signs. Any formula-like OCR requires symbol-level comparison against the source image.
+
+
+## Provider-neutral OCR evidence contract
+
+- Normalize provider page output through `normalizePdfOcrProviderPageEvidence` before downstream use. Keep text, layout and combined confidence as separate nullable values; never derive a missing score from another component.
+- Preserve region IDs, page numbers, normalized geometry, parse status, fallback reason, and source image references. A failed or image-fallback region remains review-required; do not silently replace it with generated text.
+- Preserve figure-caption, footnote, heading and containment relationships only when the provider explicitly supplies their endpoints. Never infer semantic links from visual proximity alone.
+- Reject duplicate region/relation IDs, invalid endpoints, cross-page references, malformed confidence, invalid geometry, and oversized page payloads. Keep rejected counts and actionable warnings.
+- The normalized contract is not a provider integration by itself. Provider-specific adapters must map native payloads explicitly and retain source provenance before this normalizer is called.
