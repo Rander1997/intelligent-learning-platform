@@ -16,12 +16,12 @@ Every accepted command must commit these changes in one database transaction:
 2. Load the attempt using both attempt ID and authenticated owner ID. Return a non-enumerating not-found/forbidden response for another learner's attempt.
 3. Load the immutable approved attempt snapshot from server storage. Never rebuild questions from the current question bank during resume.
 4. Check the unique idempotency key scoped to the attempt. If an identical command already committed, return its original receipt. If the same key is reused with different canonical payload, reject it as an idempotency conflict.
-5. Compare expectedRevision to the stored attempt revision. Reject stale writes; never silently rebase learner answers.
+5. Canonicalize the allow-listed command payload and compute a server-side SHA-256 digest (with a versioned domain separator). Never trust a client-supplied digest. Compare expectedRevision to the stored attempt revision. Reject stale writes; never silently rebase learner answers.
 6. Evaluate deadlines and release rules using server time and server-side policy.
 7. Apply the pure attempt aggregate transition.
 8. Persist the new attempt revision and command receipt atomically. A successful response is sent only after the transaction commits.
 
-The outbox's expiring cross-tab lease reduces duplicate local dispatch. It is not a substitute for this transaction or server idempotency. Network retries are expected; the server must make them safe.
+The outbox's expiring cross-tab lease reduces duplicate local dispatch. It is not a substitute for this transaction or server idempotency. Network retries are expected; the server must make them safe. The pure browser aggregate now uses a deterministic SHA-256 digest for local command receipts and final-answer consistency checks; this is tamper-evident bookkeeping, not proof of identity, approval, or server authority. The server must independently recompute and persist its own digest.
 
 ## Suggested storage model
 
@@ -44,7 +44,7 @@ The browser sends a command envelope containing only:
 - commandType
 - allow-listed command payload
 
-The browser does not send authoritative ownerUserId, approvedBy, approvedAt, serverAt, scoring policy, answer key, disclosure policy, or trusted blueprint content.
+The browser does not send authoritative ownerUserId, approvedBy, approvedAt, serverAt, scoring policy, answer key, disclosure policy, or trusted blueprint content. Canonical JSON must reject non-JSON host objects, accessors, symbol keys, sparse arrays, non-finite numbers, excessive depth, and oversized payloads before hashing.
 
 A successful receipt contains attemptId, commandId, outcome (applied or already-applied), acknowledgedRevision, and canonical server timestamp. A conflict receipt contains the same identifiers and a stable conflict code. Do not acknowledge/remove an IndexedDB outbox entry until the receipt identity and next revision have been validated.
 
