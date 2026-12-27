@@ -176,8 +176,10 @@ export function appendFinalizedAssessmentToLedger(
   const criteriaWithoutBlockEvidence = typedFeedback.criteria.filter(criterion =>
     // The activity block alone proves which exercise was answered, not which
     // taught concept supports the criterion. Require a distinct lesson block.
-    !(criterion.sourceRefs ?? []).some(reference =>
-      blockIds.has(reference) && reference !== context.activitySourceBlockId)
+    !(criterion.sourceRefs ?? []).some(reference => {
+      const sourceBlock = typedLesson.blocks.find(block => block.id === reference);
+      return Boolean(sourceBlock && sourceBlock.type !== "exercise" && reference !== context.activitySourceBlockId);
+    })
   );
   const criteriaWithoutActivityEvidence = typedFeedback.criteria.filter(criterion =>
     !(criterion.sourceRefs ?? []).includes(context.activitySourceBlockId)
