@@ -136,3 +136,69 @@ test("exposes source reading order separately from confidence-prioritized review
   assert.equal(heading.sourceOrder, 1);
   assert.deepEqual(model.auditTimeline[0].regionIds, ["caption"]);
 });
+
+
+test("reports geometry, fallback, unknown-confidence and priority triage counts", () => {
+  const model = workbench.buildPdfOcrReviewWorkbenchModel(makeSession());
+  assert.equal(model.missingGeometryCount, 1);
+  assert.equal(model.fallbackCount, 1);
+  assert.equal(model.unknownConfidenceCount, 1);
+  assert.deepEqual(model.priorityCounts, { critical: 1, high: 1, medium: 0, standard: 1 });
+});
+
+test("audit timeline lists both endpoints when a relationship is removed", () => {
+  const linkedEvidence = {
+    ...evidence,
+    relationships: [{
+      id: "caption-link", kind: "caption-of",
+      sourceRegionId: "paragraph", targetRegionId: "heading",
+    }],
+  };
+  let session = review.createPdfOcrReviewSession(
+    linkedEvidence, "workbench-remove-link", "2026-12-27T09:00:00.000Z",
+  );
+  session = decide(session, "remove-caption-link", {
+    type: "remove-relationship", relationshipId: "caption-link",
+  });
+  const entry = workbench.buildPdfOcrReviewAuditTimeline(session)[0];
+  assert.deepEqual(entry.regionIds, ["paragraph", "heading"]);
+});
+
+test("audit timeline records old and new parents and every region affected by reading-order moves", () => {
+  let session = makeSession();
+  session = decide(session, "set-paragraph-parent", {
+    type: "set-parent", regionId: "paragraph", parentRegionId: "heading",
+  });
+  session = decide(session, "move-table-to-start", {
+    type: "move-region", regionId: "table", targetIndex: 0,
+  });
+  const timeline = workbench.buildPdfOcrReviewAuditTimeline(session);
+  assert.deepEqual(timeline[0].regionIds, ["paragraph", "heading"]);
+  assert.deepEqual(timeline[1].regionIds, ["heading", "paragraph", "table"]);
+});
+
+test("rejected relationship and reading-order proposals do not mutate later audit context", () => {
+  const linkedEvidence = {
+    ...evidence,
+    relationships: [{
+      id: "caption-link", kind: "caption-of",
+      sourceRegionId: "paragraph", targetRegionId: "heading",
+    }],
+  };
+  let session = review.createPdfOcrReviewSession(
+    linkedEvidence, "workbench-rejected-context", "2026-12-27T09:00:00.000Z",
+  );
+  session = review.appendPdfOcrReviewDecision(session, {
+    eventId: "reject-remove-link", actorId: "teacher-1",
+    occurredAt: "2026-12-27T10:00:00.000Z",
+    reason: "Keep the provider relation pending further inspection.",
+    decision: "rejected",
+    change: { type: "remove-relationship", relationshipId: "caption-link" },
+  });
+  session = decide(session, "move-table-after-heading", {
+    type: "move-region", regionId: "table", targetIndex: 0,
+  });
+  const timeline = workbench.buildPdfOcrReviewAuditTimeline(session);
+  assert.deepEqual(timeline[0].regionIds, ["paragraph", "heading"]);
+  assert.deepEqual(timeline[1].regionIds, ["heading", "paragraph", "table"]);
+});
