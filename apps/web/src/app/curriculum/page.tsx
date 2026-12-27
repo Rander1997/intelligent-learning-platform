@@ -21,9 +21,12 @@ export default function CurriculumPage() {
   const [managedRegistryLoaded, setManagedRegistryLoaded] = useState(false);
   const [systemId, setSystemId] = useState(curriculumCatalog[0]?.id ?? "");
   const system = catalog.find((item) => item.id === systemId) ?? catalog[0];
-  const [gradeId, setGradeId] = useState(system?.grades[0]?.id ?? "");
-  const grade = system?.grades.find((item) => item.id === gradeId) ?? system?.grades[0];
-  const [subjectId, setSubjectId] = useState(grade?.subjects[0]?.id ?? "");
+  const [gradeId, setGradeId] = useState("");
+  const allSubjectOptions = (system?.grades ?? []).flatMap((gradeItem) => gradeItem.subjects.map((subjectItem) => ({ ...subjectItem, gradeId: gradeItem.id, gradeTitle: gradeItem.title })));
+  const subjectOptions = gradeId ? allSubjectOptions.filter((item) => item.gradeId === gradeId) : allSubjectOptions;
+  const [subjectId, setSubjectId] = useState(allSubjectOptions[0]?.id ?? "");
+  const selectedSubjectOption = subjectOptions.find((item) => item.id === subjectId) ?? subjectOptions[0];
+  const grade = system?.grades.find((item) => item.id === (gradeId || selectedSubjectOption?.gradeId)) ?? system?.grades[0];
   const subject = grade?.subjects.find((item) => item.id === subjectId) ?? grade?.subjects[0];
   const [bookId, setBookId] = useState(subject?.books[0]?.id ?? "");
   const book = subject?.books.find((item) => item.id === bookId) ?? subject?.books[0];
@@ -37,11 +40,11 @@ export default function CurriculumPage() {
       setCatalog(publishedCatalog);
       setManagedRegistryLoaded(true);
       setSystemId(publishedCatalog[0]?.id ?? "");
-      setGradeId(publishedCatalog[0]?.grades[0]?.id ?? "");
-      setSubjectId(publishedCatalog[0]?.grades[0]?.subjects[0]?.id ?? "");
-      setBookId(publishedCatalog[0]?.grades[0]?.subjects[0]?.books[0]?.id ?? "");
-      setUnitId(publishedCatalog[0]?.grades[0]?.subjects[0]?.books[0]?.units[0]?.id ?? "");
-      setLessonId(publishedCatalog[0]?.grades[0]?.subjects[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
+      setGradeId("");
+      setSubjectId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.id ?? "");
+      setBookId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.books[0]?.id ?? "");
+      setUnitId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.books[0]?.units[0]?.id ?? "");
+      setLessonId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
     }
   }, []);
   const lesson = unit?.lessons.find((item) => item.id === lessonId) ?? unit?.lessons[0];
@@ -50,11 +53,12 @@ export default function CurriculumPage() {
   const chooseSystem = (id: string) => {
     const next = catalog.find((item) => item.id === id);
     setSystemId(id);
-    setGradeId(next?.grades[0]?.id ?? "");
-    setSubjectId(next?.grades[0]?.subjects[0]?.id ?? "");
-    setBookId(next?.grades[0]?.subjects[0]?.books[0]?.id ?? "");
-    setUnitId(next?.grades[0]?.subjects[0]?.books[0]?.units[0]?.id ?? "");
-    setLessonId(next?.grades[0]?.subjects[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
+    setGradeId("");
+    const firstSubject = next?.grades.flatMap((item) => item.subjects)[0];
+    setSubjectId(firstSubject?.id ?? "");
+    setBookId(firstSubject?.books[0]?.id ?? "");
+    setUnitId(firstSubject?.books[0]?.units[0]?.id ?? "");
+    setLessonId(firstSubject?.books[0]?.units[0]?.lessons[0]?.id ?? "");
   };
   const chooseGrade = (id: string) => {
     const next = system?.grades.find((item) => item.id === id);
@@ -117,8 +121,8 @@ export default function CurriculumPage() {
             </div>
             <div className="catalog-fields">
               <label><span><b>1</b> Country and curriculum</span><div className="catalog-input-wrap"><Icon name="globe" size={16} /><select value={system?.id ?? ""} onChange={(event) => chooseSystem(event.target.value)} disabled={!catalog.length} aria-label="Country and curriculum">{catalog.map((item) => <option key={item.id} value={item.id}>{item.countryName} — {item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
-              <label><span><b>2</b> Grade</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}>{system?.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
-              <label><span><b>3</b> Subject</span><div className="catalog-input-wrap"><Icon name="book-open" size={16} /><select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{grade?.subjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>2</b> Grade</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}><option value="">All grades (optional)</option>{system?.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>3</b> Subject</span><div className="catalog-input-wrap"><Icon name="book-open" size={16} /><select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{subjectOptions.map((item) => <option key={`${item.gradeId}:${item.id}`} value={item.id}>{item.title}{!gradeId ? ` · ${item.gradeTitle}` : ""}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>4</b> Book</span><div className="catalog-input-wrap"><Icon name="book" size={16} /><select value={bookId} onChange={(event) => chooseBook(event.target.value)}>{subject?.books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>5</b> {structureLabel}</span><div className="catalog-input-wrap"><Icon name="layers" size={16} /><select value={unitId} onChange={(event) => chooseUnit(event.target.value)}>{book?.units.map((item) => <option key={item.id} value={item.id}>{item.path?.join(" › ") ?? item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>6</b> Lesson</span><div className="catalog-input-wrap"><Icon name="file-text" size={16} /><select value={lessonId} onChange={(event) => setLessonId(event.target.value)}>{unit?.lessons.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
