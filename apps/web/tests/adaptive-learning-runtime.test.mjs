@@ -90,3 +90,24 @@ test("rejects malformed attempt payloads without throwing", () => {
   assert.equal(plan.stepKind, "teacher-review");
   assert.ok(plan.issues.length);
 });
+
+test("keeps a mastered learner mastered when no item is due yet", () => {
+  const attempts = [
+    attempt({ id: "master-1", itemId: "q1", result: "correct", occurredAt: "2026-12-27T11:00:00.000Z" }),
+    attempt({ id: "master-2", itemId: "q2", result: "correct", occurredAt: "2026-12-27T11:30:00.000Z" }),
+  ];
+  const plan = engine.createAdaptiveLearningRuntime({ ...base, attempts });
+  assert.equal(plan.adaptivePlan.masteryEstablished, true);
+  assert.equal(plan.stepKind, "mastered");
+  assert.deepEqual(plan.selectedAssessmentItemIds, []);
+});
+test("classifies due spaced retrieval separately from new learning after mastery", () => {
+  const attempts = [
+    attempt({ id: "master-1", itemId: "q1", result: "correct", occurredAt: "2026-12-20T11:00:00.000Z" }),
+    attempt({ id: "master-2", itemId: "q2", result: "correct", occurredAt: "2026-12-20T11:30:00.000Z" }),
+  ];
+  const plan = engine.createAdaptiveLearningRuntime({ ...base, attempts });
+  assert.equal(plan.adaptivePlan.masteryEstablished, true);
+  assert.equal(plan.stepKind, "review-due");
+  assert.ok(plan.practiceSequence?.selected.every((item) => item.priority === "overdue-review"));
+});
