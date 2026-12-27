@@ -120,6 +120,13 @@ export const curriculumCatalog: EducationSystem[] = [
               },
             ],
           },
+          ...["Arabic", "Biology", "Physics", "Chemistry", "History", "Geography"].map((title) => ({
+            id: `subject-${title.toLowerCase()}-placeholder`,
+            title,
+            domain: title.toLowerCase(),
+            capabilities: [],
+            books: [],
+          })),
         ],
       },
     ],
