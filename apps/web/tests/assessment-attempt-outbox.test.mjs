@@ -96,6 +96,25 @@ test("rejects malformed, oversized, unsafe and non-UTC commands", async () => {
   await queue.close();
 });
 
+test("outbox rejects dates, maps, class instances, sparse arrays and accessor properties", async () => {
+  const queue = makeQueue();
+  const sparse = [];
+  sparse.length = 1;
+  const accessor = {};
+  Object.defineProperty(accessor, "value", { enumerable: true, get() { return "answer"; } });
+  const invalidPayloads = [
+    { value: new Date(now) },
+    { value: new Map([["answer", "b"]]) },
+    { value: new (class CustomPayload { constructor() { this.value = "b"; } })() },
+    { value: sparse },
+    { value: accessor },
+  ];
+  for (const payload of invalidPayloads) {
+    await assert.rejects(() => queue.enqueue(command({ commandId: "invalid-" + invalidPayloads.indexOf(payload), payload })));
+  }
+  await queue.close();
+});
+
 test("different attempts have isolated queues and preserve independent ordering", async () => {
   const queue = makeQueue();
   await queue.enqueue(command());
