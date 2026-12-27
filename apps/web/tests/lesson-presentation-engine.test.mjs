@@ -363,3 +363,31 @@ test("handles malformed playback options and compiled playback records safely", 
     { sceneId: null, visuals: [] });
 });
 
+
+
+test("rejects overlapping narration cues on a single scene voice track",()=>{
+ const value=presentation([scene({narration:[
+  {id:"cue-a",blockId:"explain-1",startMs:0,endMs:1800,text:"المقدمة"},
+  {id:"cue-b",blockId:"explain-1",startMs:1700,endMs:2500,text:"التكملة"}
+ ]})]);
+ assert.ok(engine.inspectLessonPresentation(lesson,value).some(issue=>issue.code==="overlapping-narration-cues"));
+});
+
+test("narration cue identifiers are unique across the complete presentation",()=>{
+ const first=scene({narration:[{id:"same-cue",blockId:"explain-1",startMs:0,endMs:1000}]});
+ const second=scene({id:"scene-2",narration:[{id:"same-cue",blockId:"explain-1",startMs:0,endMs:1000}]});
+ assert.ok(engine.inspectLessonPresentation(lesson,presentation([first,second]))
+  .some(issue=>issue.code==="duplicate-narration-id"));
+});
+
+test("narration cues follow lesson source order within each scene",()=>{
+ const extendedLesson={...lesson,blocks:[
+  ...lesson.blocks,
+  {id:"explain-2",type:"explanation",body:"الجزء الثاني",citations:[{sourceId:"book-1",sourceTitle:"الكتاب",pageNumber:13}]}
+ ]};
+ const value=presentation([scene({narration:[
+  {id:"later",blockId:"explain-2",startMs:0,endMs:1000},
+  {id:"earlier",blockId:"explain-1",startMs:1200,endMs:2000}
+ ]})]);
+ assert.ok(engine.inspectLessonPresentation(extendedLesson,value).some(issue=>issue.code==="narration-source-order"));
+});
