@@ -1480,3 +1480,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Missing assets or checks produce an explicitly partial plan rather than generated substitutes. A safety function rechecks selected provenance.
 - Added 12 test declarations. Tests, typecheck, lint and build have not been executed. No GitHub Actions or deployment was run.
 - This remains a pure planner; trusted server-side registry, authorization, persistence, safe assessment runtime integration and learner UI are not connected.
+
+
+## Independent curriculum-question evidence audit added
+
+- Added `curriculum-question-evidence-audit.ts` as a second-line integrity gate after deterministic question drafting.
+- Reopens the exact typed source block and checks source-block uniqueness, exact citation linkage, OCR confidence, evidence excerpt fragments, answer-key values, and every multiple-choice option against that block.
+- Rejects duplicate candidate IDs/prompts, foreign citations, invented answer values/distractors, missing answers, ambiguous source-block IDs, weak OCR and any candidate already blocked by the original generator.
+- Added `generateAuditedCurriculumQuestionCandidates` as a safe orchestration entry point. It returns separate teacher-review-ready and blocked collections; the audit always reports `publishable: false`.
+- This is a provenance/integrity check, not semantic entailment, subject-expert approval, server authorization, or publication. It is not yet wired to the lesson-factory server workflow because the current authoring flow remains browser-local.
+- Added 12 focused test declarations across source matching, answer/distractor integrity, citations, OCR, duplicate detection, table evidence and orchestration. Tests are authored but not executed in this environment.
