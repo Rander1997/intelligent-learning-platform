@@ -236,13 +236,13 @@ export function analyzeLearnerSkillGaps(input: {
     const visit = (currentId: string, relationship: "required" | "supporting") => {
       for (const edge of prereqs.get(currentId) ?? []) {
         const previous = ancestors.get(edge.prerequisiteSkillId);
-        const strongest = previous === "required" || relationship === "required" || edge.relationship === "required" ? "required" : "supporting";
+        const strongest = previous === "required" || (relationship === "required" && edge.relationship === "required") ? "required" : "supporting";
         if (previous === "required" || previous === strongest) continue;
         ancestors.set(edge.prerequisiteSkillId, strongest);
         visit(edge.prerequisiteSkillId, strongest);
       }
     };
-    visit(targetId, "supporting");
+    visit(targetId, "required");
     const unmetRequired = [...ancestors.entries()].filter(([id, relation]) =>
       relation === "required" && statuses.get(id) !== "demonstrated");
     const unmetSupporting = [...ancestors.entries()].filter(([id, relation]) =>
