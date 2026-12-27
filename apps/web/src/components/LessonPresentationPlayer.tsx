@@ -255,7 +255,8 @@ function VisualElement({
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
       {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
-      {visual.type === "shape" && renderShape(visual)}\n      {visual.type === "geometry" && renderGeometry(visual, geometryPrimitives)}
+      {visual.type === "shape" && renderShape(visual)}
+      {visual.type === "geometry" && renderGeometry(visual, geometryPrimitives)}
       {visual.type === "connector" && from && to && (
         <svg className={styles.connectorSvg} viewBox="0 0 1000 1000" aria-hidden="true">
           {visual.routing === "elbow" ? (
