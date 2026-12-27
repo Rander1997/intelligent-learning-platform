@@ -54,7 +54,8 @@ export type CurriculumPipelineIssueCode =
   | "question-source-block-missing"
   | "question-source-citation-mismatch"
   | "question-evidence-audit-blocked"
-  | "ocr-review-evidence-blocked";
+  | "ocr-review-evidence-blocked"
+  | "question-ocr-review-mismatch";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -333,6 +334,31 @@ export function createCurriculumLessonPipelineReport(
       });
     }
     const citations = question.citations?.length ? question.citations : [question.citation];
+    const allowedPages = blockCitationPageKeys.get(question.sourceBlockId) ?? new Set<string>();
+    if (sourceBlock) {
+      const sourceOcrRefs = sourceBlock.citations
+        .filter((citation) => citation.extractionMethod === "ocr")
+        .map((citation) => citation.ocrReview);
+      for (const citation of citations) {
+        if (citation.extractionMethod !== "ocr") continue;
+        const ref = citation.ocrReview;
+        const inherited = sourceOcrRefs.some((sourceRef) =>
+          sourceRef && ref &&
+          sourceRef.sessionId === ref.sessionId &&
+          sourceRef.revision === ref.revision &&
+          sourceRef.regionIds.length === ref.regionIds.length &&
+          sourceRef.regionIds.every((id) => ref.regionIds.includes(id)));
+        if (!inherited) {
+          issues.push({
+            code: "question-ocr-review-mismatch",
+            itemId: question.id,
+            sourceId: citation.sourceId,
+            pageNumber: citation.pageNumber,
+            message: "يجب أن يرث السؤال مرجع مراجعة OCR والمناطق نفسها من كتلة المصدر؛ لا يُسمح بتغيير دليل المراجعة عند توليد السؤال.",
+          });
+        }
+      }
+    }
     const allowedPages = blockCitationPageKeys.get(question.sourceBlockId) ?? new Set<string>();
     for (const citation of citations) {
       const citedPage = addCitationIssues(citation, question.id, scope, lesson, [...pageMap.values()], issues);
