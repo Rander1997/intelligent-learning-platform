@@ -220,26 +220,52 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
             } else {
               const structureById = new Map<string, Record<string, unknown>>();
               const structureRanks: Record<string, number> = { part: 1, unit: 2, chapter: 3, topic: 4, section: 5, lesson: 6, exercise: 7, review: 7 };
-              validateOrdered(book.structureNodes, bookPath + ".structureNodes", (node, nodePath) => {
-                if (!["part", "unit", "chapter", "topic", "section", "lesson", "exercise", "review"].includes(String(node.kind))) {
+              if (book.structureNodes.length > MAX_COLLECTION_ITEMS) {
+                issue(issues, "collection-too-large", bookPath + ".structureNodes", "عدد عناصر بنية الكتاب يتجاوز الحد الآمن.");
+              }
+              const structureBudget = Math.max(0, MAX_TOTAL_ITEMS - visitedItems);
+              if (book.structureNodes.length > structureBudget) {
+                issue(issues, "registry-too-large", bookPath + ".structureNodes", "تجاوزت بنية الكتاب الحد الإجمالي الآمن للفهرس.");
+              }
+              const structureEntries = book.structureNodes.slice(0, Math.min(MAX_COLLECTION_ITEMS, structureBudget));
+              const siblingOrders = new Map<string, Set<number>>();
+              structureEntries.forEach((candidate, nodeIndex) => {
+                visitedItems++;
+                const nodePath = bookPath + ".structureNodes[" + nodeIndex + "]";
+                if (!isRecord(candidate)) {
+                  issue(issues, "invalid-record", nodePath, "عنصر بنية الكتاب يجب أن يكون كائناً.");
+                  return;
+                }
+                const validId = registerId(candidate.id, nodePath + ".id");
+                if (!isBoundedText(candidate.title, 300)) issue(issues, "missing-title", nodePath + ".title", "عنوان عنصر البنية مطلوب.");
+                if (!Number.isSafeInteger(candidate.order) || !isPositiveInteger(candidate.order)) {
+                  issue(issues, "invalid-order", nodePath + ".order", "ترتيب عنصر البنية يجب أن يكون عدداً صحيحاً موجباً.");
+                } else {
+                  const parentKey = typeof candidate.parentId === "string" ? candidate.parentId : "$root";
+                  const orders = siblingOrders.get(parentKey) ?? new Set<number>();
+                  if (orders.has(Number(candidate.order))) issue(issues, "duplicate-order", nodePath + ".order", "ترتيب العناصر مكرر بين الإخوة في المستوى نفسه.");
+                  orders.add(Number(candidate.order));
+                  siblingOrders.set(parentKey, orders);
+                }
+                if (!["part", "unit", "chapter", "topic", "section", "lesson", "exercise", "review"].includes(String(candidate.kind))) {
                   issue(issues, "invalid-structure-kind", nodePath + ".kind", "نوع عنصر بنية الكتاب غير معروف.");
                 }
-                if (!["pending", "reviewed", "approved"].includes(String(node.reviewStatus))) {
+                if (!["pending", "reviewed", "approved"].includes(String(candidate.reviewStatus))) {
                   issue(issues, "invalid-review-status", nodePath + ".reviewStatus", "حالة مراجعة عنصر البنية غير صالحة.");
                 }
-                if (!isOptionalPage(node.sourceStartPage) || !isOptionalPage(node.sourceEndPage) ||
-                    (node.sourceStartPage !== undefined && Number(node.sourceStartPage) > MAX_SOURCE_PAGE) ||
-                    (node.sourceEndPage !== undefined && Number(node.sourceEndPage) > MAX_SOURCE_PAGE) ||
-                    (node.sourceStartPage !== undefined && node.sourceEndPage !== undefined && Number(node.sourceEndPage) < Number(node.sourceStartPage))) {
+                if (!isOptionalPage(candidate.sourceStartPage) || !isOptionalPage(candidate.sourceEndPage) ||
+                    (candidate.sourceStartPage !== undefined && Number(candidate.sourceStartPage) > MAX_SOURCE_PAGE) ||
+                    (candidate.sourceEndPage !== undefined && Number(candidate.sourceEndPage) > MAX_SOURCE_PAGE) ||
+                    (candidate.sourceStartPage !== undefined && candidate.sourceEndPage !== undefined && Number(candidate.sourceEndPage) < Number(candidate.sourceStartPage))) {
                   issue(issues, "invalid-source-range", nodePath, "نطاق صفحات عنصر البنية غير صالح.");
                 }
-                if (node.reviewStatus === "approved" && node.kind === "lesson" &&
-                    (node.sourceStartPage === undefined || node.sourceEndPage === undefined)) {
+                if (candidate.reviewStatus === "approved" && candidate.kind === "lesson" &&
+                    (candidate.sourceStartPage === undefined || candidate.sourceEndPage === undefined)) {
                   issue(issues, "approved-without-source", nodePath, "اعتماد الدرس يتطلب توثيق نطاق صفحات المصدر.", "warning");
                 }
-                structureById.set(String(node.id), node);
+                if (validId && isText(candidate.id)) structureById.set(candidate.id, candidate);
               });
-              for (const [nodeIndex, candidate] of book.structureNodes.entries()) {
+              for (const [nodeIndex, candidate] of structureEntries.entries()) {
                 if (!isRecord(candidate) || candidate.parentId === undefined) continue;
                 const nodePath = bookPath + ".structureNodes[" + nodeIndex + "]";
                 const parent = structureById.get(String(candidate.parentId));
@@ -249,7 +275,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
                   issue(issues, "invalid-structure-parent-rank", nodePath + ".parentId", "يجب أن يكون الأب أعلى مستوى بنيوياً من العنصر التابع.");
                 }
               }
-              for (const [nodeIndex, candidate] of book.structureNodes.entries()) {
+              for (const [nodeIndex, candidate] of structureEntries.entries()) {
                 if (!isRecord(candidate) || candidate.parentId === undefined) continue;
                 let parentId: unknown = candidate.parentId;
                 const visited = new Set<string>([String(candidate.id)]);
