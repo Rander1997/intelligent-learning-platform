@@ -31,6 +31,7 @@ export type StructureProposal = {
   approval: { confirmed: false; publishable: false };
 };
 type Classified = { kind: StructureKind; title: string; confidence: number; reasons: string[] };
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 const clean = (s: string) => s.normalize("NFKC").replace(/[\u200e\u200f\u202a-\u202e]/g, "").replace(/\s+/g, " ").trim();
 const clamp = (n: number) => Math.max(0, Math.min(1, Math.round(n * 100) / 100));
 const patterns: Array<{kind: StructureKind; regex: RegExp; confidence: number}> = [
@@ -63,8 +64,12 @@ function makeId(page:number,line:number,kind:StructureKind,title:string):string{
 const rank:Record<StructureKind,number>={part:1,unit:2,chapter:3,topic:4,lesson:5,section:6,exercise:7,review:7};
 export function proposeCurriculumStructure(input:StructurePage[],options:{minimumOcrConfidence?:number;maximumCandidates?:number}={}):StructureProposal{
  const issues:StructureProposalIssue[]=[];const pageMap=new Map<number,StructurePage>();
- for(const p of input){
-  if(!Number.isSafeInteger(p.pageNumber)||p.pageNumber<1||typeof p.text!=="string"){issues.push({code:"invalid-page",pageNumber:p.pageNumber,detail:"سجل الصفحة غير صالح."});continue;}
+ if(!Array.isArray(input)) input=[];
+ for(const rawPage of input){
+  if(!isRecord(rawPage)||!Number.isSafeInteger(rawPage.pageNumber)||Number(rawPage.pageNumber)<1||typeof rawPage.text!=="string"){
+   issues.push({code:"invalid-page",...(isRecord(rawPage)&&Number.isSafeInteger(rawPage.pageNumber)?{pageNumber:Number(rawPage.pageNumber)}:{}),detail:"سجل الصفحة غير صالح."});continue;
+  }
+  const p=rawPage as unknown as StructurePage;
   if(pageMap.has(p.pageNumber)){issues.push({code:"duplicate-page",pageNumber:p.pageNumber,detail:"تكرر رقم الصفحة؛ استُخدمت النسخة الأولى فقط."});continue;}
   pageMap.set(p.pageNumber,p);
  }
@@ -93,11 +98,11 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
   });
  }
  const shown=candidates.slice(0,limit);
- if(candidates.length>limit)issues.push({code:"no-structure-detected",detail:"تجاوز عدد العناوين الحد الآمن؛ عُرضت أول "+limit+" اقتراحات فقط."});
+ if(candidates.length>limit)issues.push({code:"no-structure-detected",detail:"تجاوز عدد العناوين الحد الآمن؛ عُرضت أول "+limit+" اقتراحات فقط، وحُسبت حدودها باستخدام جميع العناوين المكتشفة."});
  const stack:StructureCandidate[]=[];
  for(let i=0;i<shown.length;i++){
   const current=shown[i],next=shown[i+1];
-  const boundary=shown.slice(i+1).find(item=>rank[item.kind]<=rank[current.kind]);
+  const boundary=candidates.slice(i+1).find(item=>rank[item.kind]<=rank[current.kind]);
   current.endPage=boundary?Math.max(current.startPage,boundary.startPage-1):(pages[pages.length-1]?.pageNumber??current.startPage);
   while(stack.length&&rank[stack[stack.length-1].kind]>=rank[current.kind])stack.pop();
   if(stack.length&&rank[stack[stack.length-1].kind]<rank[current.kind])current.parentId=stack[stack.length-1].id;
