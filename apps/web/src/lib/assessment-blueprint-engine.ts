@@ -267,7 +267,7 @@ export function buildAssessmentFromBlueprint(
     }
     const [chosen] = remaining.splice(bestIndex, 1);
     selected.push(chosen);
-    for (const ref of chosen.sourceRefs) sourceUse.set(ref, (sourceUse.get(ref) ?? 0) + 1);
+    for (const ref of new Set(chosen.sourceRefs)) sourceUse.set(ref, (sourceUse.get(ref) ?? 0) + 1);
   }
 
   const finalGaps = gaps();
