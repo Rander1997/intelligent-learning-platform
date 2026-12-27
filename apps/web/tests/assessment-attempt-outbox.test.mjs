@@ -100,8 +100,9 @@ test("outbox rejects dates, maps, class instances, sparse arrays and accessor pr
   const queue = makeQueue();
   const sparse = [];
   sparse.length = 1;
+  let getterCalls = 0;
   const accessor = {};
-  Object.defineProperty(accessor, "value", { enumerable: true, get() { return "answer"; } });
+  Object.defineProperty(accessor, "value", { enumerable: true, get() { getterCalls += 1; return "answer"; } });
   const invalidPayloads = [
     { value: new Date(now) },
     { value: new Map([["answer", "b"]]) },
@@ -112,6 +113,7 @@ test("outbox rejects dates, maps, class instances, sparse arrays and accessor pr
   for (const payload of invalidPayloads) {
     await assert.rejects(() => queue.enqueue(command({ commandId: "invalid-" + invalidPayloads.indexOf(payload), payload })));
   }
+  assert.equal(getterCalls, 0, "validation must not execute untrusted getters");
   await queue.close();
 });
 
