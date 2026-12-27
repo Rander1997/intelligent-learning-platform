@@ -291,3 +291,22 @@ Sources:
 - Instructure, How do I take a quiz in New Quizzes?: https://community.instructure.com/en/instructure/kb/articles/661351-how-do-i-take-a-quiz-in-new-quizzes
 
 These are product documentation sources, not independent usability tests. The comparison informs feature parity and architecture, not a claim that Rander has outperformed either platform.
+
+
+## Community pain-point review — learner and instructor discussions
+
+A small qualitative scan of public Canvas/Moodle discussions surfaced recurring friction reports. These posts are self-selected anecdotes, not representative survey data, so they are treated as hypotheses to validate rather than measured product-wide defects:
+
+- Canvas users describe New Quizzes as clunky or buggy, and report confusion from the coexistence and migration between Classic and New Quizzes: https://www.reddit.com/r/canvas/comments/1tzff4b/what_could_be_better_about_canvas/ and https://www.reddit.com/r/canvas/comments/1u3znuc/how_is_new_quizzes_going_for_you/
+- Some students report that pinned questions are harder to revisit than a clearly surfaced flagged-question list, and complain about timer time being consumed during slow quiz loading: https://www.reddit.com/r/uAlberta/comments/1nn167x/canvas_quizzes/
+- Instructors report cumbersome question-bank workflows, missing/weak reporting, and clumsy quiz creation: https://www.reddit.com/r/canvas/comments/1tzff4b/what_could_be_better_about_canvas/ and https://www.reddit.com/r/canvas/comments/1ldg5j4/what_annoys_you_most_about_canvas/
+- Instructors also describe losing rubric work when they navigate away without an explicit save: https://www.reddit.com/r/Professors/comments/1t365ps/why_dont_canvas_rubrics_have_autosave/
+
+Rander product responses:
+- Keep one coherent assessment engine and one shared question-bank workflow; do not fork the student experience into parallel "classic/new" engines.
+- Make flagged questions directly filterable and reachable from a compact attempt navigator, with clear unanswered/answered/flagged state and a final review summary.
+- Start the assessment timer from the server-authorized attempt start, not from client rendering or delayed asset loading. Expose loading separately from remaining assessment time.
+- Make teacher authoring autosave explicit: show unsaved, saving, saved, offline and conflict states; preserve drafts and provide recovery after interrupted sessions.
+- Build reporting around question/skill evidence and learner progress, not only login activity or grade totals. Every aggregate must drill down to reviewed evidence and source blocks.
+- Validate these hypotheses with structured usability tests across students, teachers, mobile devices and low-bandwidth networks before claiming these changes eliminate the reported pain.
+
