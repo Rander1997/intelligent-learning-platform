@@ -202,13 +202,45 @@ export function createLessonStoryboardPlan(lesson: UniversalLesson): LessonStory
   };
 }
 
-/** A plan with missing/duplicate source blocks is not safe to hand to a player. */
+/**
+ * A plan is ready only when its scene registry is internally consistent.
+ * Orientation may intentionally reference the first explanatory block a
+ * second time; every authored block must otherwise appear exactly once.
+ */
 export function isLessonStoryboardReady(plan: LessonStoryboardPlan): boolean {
-  return Boolean(plan && plan.schemaVersion === "lesson-storyboard/1.0" &&
-    clean(plan.lessonId) && plan.scenes.length > 0 &&
-    plan.coveredBlockCount === plan.sourceBlockCount &&
-    plan.issues.length === 0 &&
-    plan.scenes.every((scene) => scene.sourceBlockIds.length > 0 &&
-      scene.sourceBlockIds.every((id) => clean(id)) &&
-      scene.citationKeys.length > 0));
+  if (!isRecord(plan) || plan.schemaVersion !== "lesson-storyboard/1.0" ||
+      !clean(plan.lessonId) || !Array.isArray(plan.scenes) || plan.scenes.length === 0 ||
+      !Number.isSafeInteger(plan.sourceBlockCount) || plan.sourceBlockCount <= 0 ||
+      !Number.isSafeInteger(plan.coveredBlockCount) ||
+      plan.coveredBlockCount !== plan.sourceBlockCount ||
+      !Array.isArray(plan.issues) || plan.issues.length !== 0) return false;
+
+  const sceneIds = new Set<string>();
+  const authoredBlockIds = new Set<string>();
+  let orientationCount = 0;
+  for (const rawScene of plan.scenes) {
+    if (!isRecord(rawScene) || !clean(rawScene.id) || sceneIds.has(rawScene.id) ||
+        !clean(rawScene.title) || !Array.isArray(rawScene.sourceBlockIds) ||
+        rawScene.sourceBlockIds.length !== 1 || !clean(rawScene.sourceBlockIds[0]) ||
+        !Array.isArray(rawScene.citationKeys) || rawScene.citationKeys.length === 0 ||
+        !rawScene.citationKeys.every((key) => clean(key)) ||
+        new Set(rawScene.citationKeys).size !== rawScene.citationKeys.length ||
+        !Object.hasOwn(DURATIONS, String(rawScene.kind)) ||
+        !Number.isSafeInteger(rawScene.suggestedDurationMs) || rawScene.suggestedDurationMs <= 0 ||
+        typeof rawScene.requiresLearnerAction !== "boolean" ||
+        !["direct", "explain-then-show", "show-then-explain", "step-by-step", "practice-handoff"].includes(String(rawScene.transition))) {
+      return false;
+    }
+    sceneIds.add(rawScene.id);
+    const blockId = rawScene.sourceBlockIds[0] as string;
+    if (rawScene.kind === "orientation") {
+      orientationCount += 1;
+      if (rawScene.id !== `orientation:${plan.lessonId}` || orientationCount > 1 ||
+          !authoredBlockIds.has(blockId)) return false;
+      continue;
+    }
+    if (rawScene.id !== `scene:${blockId}` || authoredBlockIds.has(blockId)) return false;
+    authoredBlockIds.add(blockId);
+  }
+  return authoredBlockIds.size === plan.sourceBlockCount;
 }
