@@ -35,7 +35,7 @@ export type CompiledDiagramMark =
   | { id: string; kind: "label"; nodeId: string; text: string; at: DiagramPoint };
 export type CompiledDiagramTeaching = {
   diagramId: string; lessonId: string; kind: DiagramKind; title: string;
-  sourceId: string; pageNumber: number; steps: DiagramTeachingStep[];
+  sourceId: string; pageNumber: number; pageAspectRatio: number; steps: DiagramTeachingStep[];
   marks: CompiledDiagramMark[]; issues: DiagramIssue[];
 };
 const MAX_NODES = 160, MAX_RELATIONS = 320, MAX_STEPS = 500, MAX_TEXT = 500;
@@ -174,13 +174,13 @@ export function compileTextbookDiagramTeaching(
   const issues = inspectTextbookDiagram(lessonId, lessonBlockIds, page, input);
   if (issues.length || !isRecord(input)) return {
     diagramId: isRecord(input) && isText(input.id) ? input.id : "invalid", lessonId, kind: "general",
-    title: "", sourceId: page.sourceId, pageNumber: page.pageNumber, steps: [], marks: [], issues,
+    title: "", sourceId: page.sourceId, pageNumber: page.pageNumber, pageAspectRatio: page.width / page.height, steps: [], marks: [], issues,
   };
   const document = input as unknown as TextbookDiagramDocument;
   const plan = steps ?? createDiagramTeachingPlan(document, lessonBlockIds);
   issues.push(...inspectDiagramTeachingPlan(document, lessonBlockIds, plan));
   if (issues.length) return { diagramId: document.id, lessonId, kind: document.kind, title: document.title,
-    sourceId: document.sourceId, pageNumber: document.pageNumber, steps: [], marks: [], issues };
+    sourceId: document.sourceId, pageNumber: document.pageNumber, pageAspectRatio: page.pageWidth / page.pageHeight, steps: [], marks: [], issues };
   const marks: CompiledDiagramMark[] = [];
   const anchors = new Map(document.nodes.map((node) => {
     const region = node.evidence[0].region;
@@ -203,7 +203,7 @@ export function compileTextbookDiagramTeaching(
     to: anchors.get(relation.toNodeId)!, relationId: relation.id, relationKind: relation.kind,
   });
   return { diagramId: document.id, lessonId, kind: document.kind, title: document.title,
-    sourceId: document.sourceId, pageNumber: document.pageNumber, steps: plan as DiagramTeachingStep[], marks, issues: [] };
+    sourceId: document.sourceId, pageNumber: document.pageNumber, pageAspectRatio: document.pageWidth / document.pageHeight, steps: plan as DiagramTeachingStep[], marks, issues: [] };
 }
 
 /** Snapshot marks for a step. Recall suppresses labels but preserves the target nodes. */
