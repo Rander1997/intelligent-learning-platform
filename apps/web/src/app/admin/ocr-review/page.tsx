@@ -294,6 +294,7 @@ export default function OcrReviewPage() {
         <span>بلا حدود هندسية: <strong>{model.missingGeometryCount}</strong></span>
         <span>ثقة غير معروفة: <strong>{model.unknownConfidenceCount}</strong></span>
         <span>تحويل إلى صورة: <strong>{model.fallbackCount}</strong></span>
+        <span>فشل OCR: <strong>{model.failedCount}</strong></span>
       </section>
       {(model.warnings.length > 0 || model.rejectedRegionCount > 0 || model.rejectedRelationshipCount > 0) &&
         <section className="ocr-review-warnings" role="status">
