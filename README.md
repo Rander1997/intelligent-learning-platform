@@ -172,3 +172,8 @@ The global app shell now displays an accessible offline notice based on the brow
 ## Curriculum evidence pipeline
 
 The curriculum workflow is designed as a strict chain: selected curriculum scope → official textbook pages → typed lesson blocks → source-grounded question candidates → teacher review → approval → publication. Every generated question is linked to its originating lesson block and checked against the same official page evidence. External analogies are explicitly labelled and cannot be assessed as curriculum content. Student-owned PDFs remain a separate personal workspace and are not promoted into the official curriculum catalogue.
+
+
+## Personal study review planning
+
+Personal-PDF activities can be organized into review sessions bounded by a learner-selected time budget and activity count. The planner prioritizes overdue approved activities, excludes future or unapproved material, estimates session duration transparently, and reports what remains due without mutating review history.
