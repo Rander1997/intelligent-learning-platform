@@ -29,6 +29,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [System architecture](docs/SYSTEM_ARCHITECTURE.md)
 - [Educational methodology](docs/EDUCATIONAL_METHODOLOGY.md)
 - [AI Lesson Factory](docs/AI_LESSON_FACTORY.md)
+- [Explanation Presentation Engine](docs/EXPLANATION_PRESENTATION_ENGINE.md)
 - [MVP roadmap](docs/MVP_ROADMAP.md)
 - [Initial data model](docs/DATA_MODEL.md)
 - [Safety, privacy, and intellectual property](docs/SAFETY_AND_IP.md)
