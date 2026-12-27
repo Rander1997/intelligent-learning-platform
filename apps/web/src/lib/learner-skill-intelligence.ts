@@ -137,7 +137,8 @@ export function buildLearnerSkillIntelligence(input: {
 
   const groups = new Map<string, {
     item: ApprovedSkillAssessment;
-    attempts: { eventId: string; itemId: string; occurredAt: string; result: string; assistance: string; sourceBlockIds: string[] }[];
+    attempts: { eventId: string; itemId: string; lessonId: string; occurredAt: string; result: string; assistance: string;
+      sourceBlockIds: string[]; learningMode?: "retrieval" | "practice" | "transfer"; responseTimeMs?: number; selfConfidence?: number }[];
   }>();
   for (const item of registry.values()) {
     if (item.learnerScope !== input.contentScope) continue;
@@ -205,6 +206,25 @@ export function buildLearnerSkillIntelligence(input: {
     else if (incorrectAttempts > 0) status = "practice-needed";
     else if (distinctQuestionIds >= 2) status = "demonstrated";
     else if (attempts.length > 0) status = "emerging";
+    const masteryEvidenceStatus = !attempts.length ? "no-attempts"
+      : unresolvedReviews > 0 ? "pending-teacher-review"
+      : attempts.some((attempt) => !attempt.learningMode) ? "missing-learning-mode" : "available";
+    const masteryAssessment = masteryEvidenceStatus === "available"
+      ? assessLearnerSkill({
+          schemaVersion: "rander-skill-evidence/1.0",
+          learnerId: input.learnerId,
+          skillId: group.item.skillId,
+          attempts: attempts.map((attempt) => ({
+            id: attempt.eventId, skillId: group.item.skillId, lessonId: attempt.lessonId,
+            sourceBlockIds: attempt.sourceBlockIds, occurredAt: attempt.occurredAt,
+            outcome: attempt.result as "correct" | "partially-correct" | "incorrect",
+            assistance: attempt.assistance === "none" ? "none" : "hint",
+            mode: attempt.learningMode!,
+            ...(attempt.responseTimeMs !== undefined ? { responseTimeMs: attempt.responseTimeMs } : {}),
+            ...(attempt.selfConfidence !== undefined ? { selfConfidence: attempt.selfConfidence } : {}),
+          })),
+        }, { now: input.now })
+      : null;
     const nextAction = status === "not-started" ? "start-source-lesson"
       : status === "needs-teacher-review" ? "teacher-review"
       : status === "practice-needed" ? "revisit-source-lesson"
