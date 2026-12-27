@@ -100,7 +100,15 @@ function isCitationInput(value: unknown): value is LearningCitation {
       typeof value.sourceTitle !== "string") return false;
   return (value.pageNumber === undefined ||
       (Number.isSafeInteger(value.pageNumber) && Number(value.pageNumber) > 0)) &&
-    (value.section === undefined || typeof value.section === "string");
+    (value.section === undefined || typeof value.section === "string") &&
+    (value.ocrReview === undefined || (
+      isRecord(value.ocrReview) &&
+      typeof value.ocrReview.sessionId === "string" && value.ocrReview.sessionId.trim().length > 0 &&
+      Number.isSafeInteger(value.ocrReview.revision) && Number(value.ocrReview.revision) >= 0 &&
+      Array.isArray(value.ocrReview.regionIds) && value.ocrReview.regionIds.length > 0 &&
+      value.ocrReview.regionIds.every((id) => typeof id === "string" && id.trim().length > 0) &&
+      new Set(value.ocrReview.regionIds).size === value.ocrReview.regionIds.length
+    ));
 }
 
 function isQuestionCandidateInput(value: unknown): value is CurriculumQuestionCandidate {
