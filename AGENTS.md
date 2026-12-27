@@ -11,3 +11,13 @@
 - Before completing a change, scan newly added/modified user-facing strings and tests for forbidden digits. Tests must prove both Arabic-Indic and Eastern Arabic/Persian digits normalize to ASCII.
 
 This is a permanent cross-agent rule. It applies to every human or AI contributor, including future ChatGPT sessions and external coding agents. It must not be weakened or silently removed.
+
+
+## Lesson presentation and diagram synchronization
+
+- Keep lesson presentation data declarative and typed. Never execute authored HTML, JavaScript, CSS, or arbitrary SVG.
+- Every visual must retain valid `sourceBlockIds`; geometry construction elements must retain their own source evidence.
+- If a narration cue controls a geometry step, its `geometryStep.visualId` must resolve to a geometry visual in the same scene, its integer `stepIndex` must be within the construction's declared step count, and the cue's `blockId` must be included in that visual's source links.
+- Preserve geometry-step targets when duplicating scenes by remapping visual IDs. Remove dependent cues when their geometry visual is removed. Add regression tests for both lifecycle operations.
+- Keep legacy scenes without geometry-step cues working through the existing progress-track behavior. Do not imply that authored cue timing is automatic speech recognition or audio alignment.
+- Study relevant global products, but translate their strengths into Rander's curriculum-grounded model; do not copy a generic whiteboard workflow that loses textbook provenance.
