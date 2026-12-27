@@ -44,3 +44,13 @@ Rander should automate extraction of the publisher's structure and proposed lear
 ## Limits
 
 This is product/workflow research based on vendor documentation, not independent evidence of learning effectiveness. Rander still needs representative textbooks from multiple publishers and subjects, educator review, accessibility testing, and later classroom evaluation.
+
+
+## Primary product documentation reviewed
+
+- Khan Academy learner navigation: https://www.khanacademy.org/resources/students/students/resources-for-students/a/getting-started-with-khan-academy
+- Khan Academy course and unit mastery: https://support.khanacademy.org/hc/en-us/articles/115002552631-What-are-Course-and-Unit-Mastery
+- Khan Academy guided learning paths: https://support.khanacademy.org/hc/en-us/articles/48645947195149-What-happens-after-students-take-the-Khan-Academy-Interim-Assessment-What-are-Learning-Paths
+- Diffit chapter and source workflows: https://web.diffit.me/diffit-certified-educator-course/create
+- Diffit curriculum alignment: https://web.diffit.me/aligned-resources
+- Moodle Lesson authoring and sequencing: https://docs.moodle.org/26/en/Lesson_questions
