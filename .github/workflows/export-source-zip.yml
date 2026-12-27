@@ -22,14 +22,8 @@ jobs:
           fetch-depth: 1
       - name: Create complete source archive
         run: |
-          zip -r Rander-intelligent-learning-platform.zip . \
-            -x ".git/*" \
-               "*/node_modules/*" \
-               "*/.next/*" \
-               "*/dist/*" \
-               "*/coverage/*" \
-               ".env" ".env.*" \
-               "*/.env" "*/.env.*"
+          git archive --format=zip --output="$RUNNER_TEMP/Rander-intelligent-learning-platform.zip" HEAD
+          cp "$RUNNER_TEMP/Rander-intelligent-learning-platform.zip" ./Rander-intelligent-learning-platform.zip
       - name: Upload source ZIP
         uses: actions/upload-artifact@v4
         with:
