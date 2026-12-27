@@ -1180,3 +1180,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `docs/NETWORK_AWARE_UX.md` with competitive review signals, current limitations, and acceptance criteria for future upload/sync workflows.
 - No upload retry engine, backend health probe, cloud synchronization, or new persistence behavior was added.
 - No tests, typecheck, lint, or build were run.
+
+
+## Explanation presentation engine — December 27, 2026
+
+- Added `docs/EXPLANATION_PRESENTATION_ENGINE.md` as the implementation contract for objective-led scenes, subject-aware representation selection, deterministic transitions, narration synchronization, accessible static fallbacks, and source/semantic/editorial quality gates.
+- Added `apps/web/src/lib/presentation-engine.ts` with a strict, subject-neutral presentation-scene contract. It checks exact curriculum scope, objective presence, unique element/evidence/transition IDs, references to reviewed source pages, verbatim evidence excerpts, per-element evidence, transition references, narration evidence, reduced-motion/pause support, and an accessible fallback.
+- Added `apps/web/tests/presentation-engine.test.mjs` for valid scenes, cross-scope rejection, missing/fabricated evidence, broken element references, motion accessibility, narration provenance, and approval blockers.
+- Updated the educational methodology to make the textbook-only source boundary explicit and linked the presentation-engine specification from the README.
+- Important limitation: this is a validated domain contract, not yet a scene authoring UI, renderer, animation runtime, narration player, or AI planner. A verbatim quotation establishes provenance only; semantic entailment and human approval remain required.
+- Tests have been authored but were not executed in this environment. Typecheck, lint, and production build are also unverified. No GitHub Actions workflow was run and no deployment was triggered.
