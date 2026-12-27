@@ -76,13 +76,13 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
  const pages=[...pageMap.values()].sort((a,b)=>a.pageNumber-b.pageNumber);
  for(const page of pages){
   if(page.reviewed===false)issues.push({code:"unreviewed-page",pageNumber:page.pageNumber,detail:"نص الصفحة لم يراجع مقابل صورة المصدر."});
-  if(page.extractionMethod==="ocr"&&(typeof page.ocrConfidence!=="number"||page.ocrConfidence<threshold))
+  if(page.extractionMethod==="ocr"&&(typeof page.ocrConfidence!=="number"||!Number.isFinite(page.ocrConfidence)||page.ocrConfidence<threshold||page.ocrConfidence>1))
    issues.push({code:"low-ocr-confidence",pageNumber:page.pageNumber,detail:"ثقة OCR منخفضة أو غير متاحة؛ يلزم تصحيح النص."});
   page.text.split(/\r?\n/).forEach((raw,lineIndex)=>{
    const c=classify(raw);if(!c)return;const key=page.pageNumber+"|"+c.kind+"|"+clean(c.title).toLocaleLowerCase();
    if(seen.has(key)){issues.push({code:"duplicate-heading",pageNumber:page.pageNumber,detail:"تكرر العنوان: "+c.title});return;}seen.add(key);
    const method=page.extractionMethod??"unknown";const reasons=[...c.reasons];let confidence=c.confidence;
-   if(method==="ocr"){confidence*=typeof page.ocrConfidence==="number"?clamp(page.ocrConfidence):.5;if(typeof page.ocrConfidence!=="number"||page.ocrConfidence<threshold)reasons.push("ocr-quality-below-threshold");}
+   if(method==="ocr"){confidence*=typeof page.ocrConfidence==="number"?clamp(page.ocrConfidence):.5;if(typeof page.ocrConfidence!=="number"||!Number.isFinite(page.ocrConfidence)||page.ocrConfidence<threshold||page.ocrConfidence>1)reasons.push("ocr-quality-below-threshold");}
    if(page.reviewed===false){confidence*=.8;reasons.push("source-page-not-reviewed");}
    confidence=clamp(confidence);
    candidates.push({id:makeId(page.pageNumber,lineIndex+1,c.kind,c.title),kind:c.kind,title:c.title,normalizedTitle:clean(c.title).toLocaleLowerCase(),
