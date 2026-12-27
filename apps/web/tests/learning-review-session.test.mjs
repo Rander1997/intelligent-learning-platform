@@ -133,3 +133,15 @@ test("rejects invalid time budgets and subject estimates", () => {
     now, minutesPerSubject: { science: 0 },
   }), /زمن مراجعة المادة/);
 });
+
+
+test("fails closed when duplicate skill keys appear in a cross-subject review queue", () => {
+  const duplicate = card("same-key", "english", "2026-12-25T10:00:00.000Z");
+  const plan = planner.buildLearningReviewSession([
+    duplicate,
+    { ...duplicate, subjectId: "biology" },
+    card("unique", "history", "2026-12-25T11:00:00.000Z"),
+  ], { now });
+  assert.equal(plan.duplicateCount, 2);
+  assert.deepEqual(plan.scheduled.map((item) => item.skillId), ["unique"]);
+});
