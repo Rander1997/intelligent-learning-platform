@@ -30,7 +30,8 @@ const context = {
   learnerId: "learner-1", lessonId: "lesson-1", contentScope: "official-curriculum",
   actorId: "learner-1", itemId: "question-1", activitySourceBlockId: "exercise-1",
   occurredAt: "2020-01-01T11:59:00.000Z", recordedAt: "2020-01-01T12:00:00.000Z",
-  assistance: "none", learningMode: "retrieval", responseTimeMs: 4200, selfConfidence: .8
+  assistance: "none", learningMode: "retrieval", responseTimeMs: 4200, selfConfidence: .8,
+  activityBlueprint: { schemaVersion: "assessment-activity-blueprint/1.0", blueprintId: "blueprint-1", lessonId: "lesson-1", status: "approved", approvedBy: "teacher-1", approvedAt: "2019-12-31T00:00:00.000Z", items: [{ itemId: "question-1", sourceBlockId: "exercise-1", learningMode: "retrieval" }] }
 };
 const emptyLedger = () => ledgerEngine.createLearningProgressLedger({
   learnerId: "learner-1", lessonId: "lesson-1", contentScope: "official-curriculum", now
@@ -107,6 +108,40 @@ test("requires every criterion to reference the approved activity exercise block
 test("rejects an activity source that is not an exercise block in the lesson", () => {
   const result = bridge.appendFinalizedAssessmentToLedger(
     feedback(), lesson, emptyLedger(), { ...context, activitySourceBlockId: "explain-1" }
+  );
+  assert.equal(result.accepted, false);
+});
+
+test("rejects a question or learning mode that does not match the approved activity blueprint", () => {
+  const wrongItem = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), lesson, emptyLedger(), { ...context, itemId: "unlisted-question" }
+  );
+  assert.equal(wrongItem.accepted, false);
+  const wrongMode = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), lesson, emptyLedger(), { ...context, learningMode: "transfer" }
+  );
+  assert.equal(wrongMode.accepted, false);
+});
+
+test("rejects an activity blueprint approved after the server recording time", () => {
+  const result = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), lesson, emptyLedger(), {
+      ...context,
+      activityBlueprint: { ...context.activityBlueprint, approvedAt: "2020-01-02T00:00:00.000Z" }
+    }
+  );
+  assert.equal(result.accepted, false);
+});
+
+test("rejects duplicate item identities in an approved activity blueprint", () => {
+  const result = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), lesson, emptyLedger(), {
+      ...context,
+      activityBlueprint: { ...context.activityBlueprint, items: [
+        ...context.activityBlueprint.items,
+        { itemId: "question-1", sourceBlockId: "exercise-1", learningMode: "retrieval" }
+      ] }
+    }
   );
   assert.equal(result.accepted, false);
 });
