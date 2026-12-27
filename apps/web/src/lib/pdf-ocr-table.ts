@@ -31,7 +31,7 @@ export type PdfOcrTableCandidate = {
   warnings: string[];
 };
 
-const MAX_TABLE_WORDS = 20000;
+const MAX_TABLE_WORDS = 4000;
 
 type Entry = { word: PdfOcrWordBox; index: number };
 type Row = { centerY: number; entries: Entry[] };
