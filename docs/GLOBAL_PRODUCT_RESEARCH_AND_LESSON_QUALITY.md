@@ -129,3 +129,25 @@ apps/web/src/lib/curriculum-learning-pipeline.ts now composes the previously sep
 6. Submission to the teacher review queue is refused if any scope, source, citation, verbatim-evidence or lesson-review gate fails.
 
 This is still a deterministic domain boundary. It does not prove semantic entailment, replace teacher review, persist state, authorize users, or connect to a live AI provider/database/UI.
+
+
+## Research refresh — learner practice and review workload
+
+A second product review focused on what happens after a lesson is generated and studied:
+
+- **Khanmigo teacher tools:** Khan Academy documents a teacher hub with 25+ activities, including lesson plans, exit tickets, rubrics, quizzes, assignment recommendations and a seven-day class snapshot. The strength is the breadth of the teacher workflow and progress context. The documented limitation is that direct classroom access for students is currently restricted to school/district implementations. Rander should combine the teacher workflow with direct student learning paths while preserving strict official-textbook provenance. Sources: https://support.khanacademy.org/hc/en-us/articles/14799047733645-What-teacher-tools-are-available-on-Khanmigo and https://www.khanmigo.ai/teachers
+- **Quizlet practice tests:** Quizlet can turn uploaded notes, slides and readings into timed tests, supports multiple-choice and written formats, and provides feedback after submission. Its help documentation notes feature availability restrictions by subscription, language, age and subject. Rander's differentiator should be curriculum-scoped generation with page-level evidence, not just flexible uploads and formats. Sources: https://quizlet.com/features/ai-test-generator and https://help.quizlet.com/hc/en-us/articles/25946589648013-Studying-with-Practice-Tests
+- **Anki FSRS:** Anki makes desired retention and the review-load trade-off visible; its documentation warns that higher retention can rapidly increase daily workload. Rander should avoid overwhelming learners by planning sessions against a time budget and showing deferred due work. The new planner uses explicit per-activity time estimates and does not claim to implement FSRS. Source: https://docs.ankiweb.net/manual/deck-options
+
+### New implementation: time-budgeted personal-PDF review sessions
+
+Added `apps/web/src/lib/pdf-learning-review-plan.ts`:
+
+1. Only valid, approved, due activities enter a session. Proposed or rejected activities never appear.
+2. Learners can set a review time budget and a maximum activity count.
+3. Default time estimates are explicit by activity type (multiple choice, short answer and flashcard), and can be overridden with validated bounds.
+4. Overdue activities are prioritized first; ties use lapse count, lower ease factor and stable IDs.
+5. The plan reports due/future/overdue counts, estimated time, remaining budget, deferred activity IDs and the next future due time.
+6. The planner is pure and does not mutate activities or mark them reviewed. Actual review recording remains a separate operation.
+
+The estimates are initial product heuristics, not measured timings or a psychometric scheduler. They should be calibrated against real learner interaction data before being treated as predictive.
