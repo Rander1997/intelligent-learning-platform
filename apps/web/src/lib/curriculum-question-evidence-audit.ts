@@ -169,7 +169,7 @@ export function auditCurriculumQuestionEvidence(
     if (!excerpt) {
       add("missing-evidence-excerpt", "لا يوجد مقتطف يوضح الدليل الذي بُني عليه السؤال.");
     } else if (sourceBlock) {
-      const fragments = excerpt.split(/[\n|]/).map((part) => {
+      const fragments = excerpt.split(/[\n|]/).flatMap((part) => part.split(" — ")).map((part) => {
         const separator = part.search(/[:：]/);
         return separator >= 0 ? part.slice(separator + 1) : part;
       }).map((part) => normalizeQuestionEvidenceText(part))
