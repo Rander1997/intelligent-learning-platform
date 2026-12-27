@@ -1827,5 +1827,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Replaced the assessment runtime's short custom checksum with a deterministic SHA-256 digest using a versioned domain separator for command receipts and frozen-answer consistency checks.
 - Tightened both the attempt runtime and IndexedDB outbox JSON validators: reject Date/Map/class instances, sparse arrays, accessor properties, symbol/non-enumerable properties, non-finite numbers, and unsupported object prototypes instead of silently canonicalizing them.
 - Added regression tests for malformed host objects, sparse arrays, accessor-backed payloads, and 64-character SHA-256 receipts.
+- Attempt creation also rejects sparse or duplicate question entries in an immutable assessment snapshot; database migration 0003 requires the runtime's embedded snapshot key and payload to match the immutable snapshot column.
 - SHA-256 in the browser aggregate is an integrity/idempotency aid only. It does not authenticate a learner, protect a client-held answer key, or replace server-side digest recomputation and atomic persistence.
 - These tests were authored but not executed in this environment. No GitHub Actions, CI, deployment, or merge was triggered.
