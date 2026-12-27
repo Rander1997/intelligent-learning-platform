@@ -98,7 +98,8 @@ export function buildLearningNextSteps(
     let reason: LearningNextStepReason | null = null;
     let priority = 0;
 
-    if (status === "needs-review" || card.progress.pendingReview > 0) {
+    if (status === "needs-review" || card.latestAttempt.assessment.reviewRequired ||
+        card.latestAttempt.assessment.verdict === "needs-review") {
       action = "teacher-review";
       reason = "assessment-needs-human-review";
       priority = 100;
