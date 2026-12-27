@@ -158,7 +158,7 @@ export function auditCurriculumQuestionEvidence(
       for (const citation of allCitations) {
         if (citation.extractionMethod === "ocr" &&
             (typeof citation.ocrConfidence !== "number" || !Number.isFinite(citation.ocrConfidence) ||
-             citation.ocrConfidence < minimumOcrConfidence)) {
+             (citation.ocrConfidence < minimumOcrConfidence || citation.ocrConfidence > 1))) {
           add("weak-ocr-evidence", "ثقة OCR أقل من الحد المطلوب؛ يلزم تصحيح المصدر يدوياً.");
           break;
         }
