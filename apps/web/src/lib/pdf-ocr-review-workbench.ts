@@ -62,6 +62,7 @@ export type PdfOcrReviewWorkbenchModel = {
   rejectedRelationshipCount: number;
   missingGeometryCount: number;
   fallbackCount: number;
+  failedCount: number;
   unknownConfidenceCount: number;
   priorityCounts: Record<PdfOcrWorkbenchRegionPriority, number>;
 };
@@ -219,7 +220,8 @@ export function buildPdfOcrReviewWorkbenchModel(
     rejectedRegionCount: projection.evidence.rejectedRegionCount,
     rejectedRelationshipCount: projection.evidence.rejectedRelationshipCount,
     missingGeometryCount: regions.filter((region) => region.bbox === null).length,
-    fallbackCount: regions.filter((region) => region.parseStatus === "image_fallback" || region.parseStatus === "failed").length,
+    fallbackCount: regions.filter((region) => region.parseStatus === "image_fallback").length,
+    failedCount: regions.filter((region) => region.parseStatus === "failed").length,
     unknownConfidenceCount: regions.filter((region) => region.confidence.combined === null).length,
     priorityCounts: {
       critical: regions.filter((region) => region.priority === "critical").length,
