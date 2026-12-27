@@ -7,7 +7,7 @@
 - Accepts only approved/published lesson content with source blocks carrying citation keys.
 - Every attempt must point to blocks in that exact lesson; unknown or external block references fail closed.
 - Tracks assistance provenance (`none`, `hint`, `guided`). A correct answer after support is assisted evidence, never independent mastery.
-- Mastery requires at least two independent correct attempts by default. This is a conservative product policy, not a psychometrically calibrated threshold.
+- Mastery requires at least two independent correct attempts on distinct assessment items by default. Repeating one item cannot inflate the evidence count. This is a conservative product policy, not a psychometrically calibrated threshold.
 - Error categories are accepted only as explicit rubric/teacher diagnoses. A wrong answer alone never proves a misconception.
 - Ambiguous grading routes to teacher review.
 - Output includes reason codes, source block IDs, attempt IDs, and counts.
