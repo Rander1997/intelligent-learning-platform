@@ -12,6 +12,7 @@ import {
   type VisualPlaybackState,
 } from "../lib/lesson-presentation-engine";
 import type { UniversalLesson } from "../lib/learning-content";
+import { toAsciiDigits } from "../lib/numeral-policy";
 import { compileGeometryConstruction, getGeometryConstructionState, type GeometryPrimitive } from "../lib/lesson-visual-construction-engine";
 import styles from "./LessonPresentationPlayer.module.css";
 
@@ -49,7 +50,7 @@ function getBlockSourceLabel(lesson: UniversalLesson, blockId: string): string |
   if (!block) return undefined;
   if (!Array.isArray(block.citations)) return undefined;
   const labels = block.citations.filter((citation) => citation && typeof citation.sourceTitle === "string").map((citation) =>
-    citation.sourceTitle + (typeof citation.pageNumber === "number" ? " — صفحة " + citation.pageNumber : "")
+    toAsciiDigits(citation.sourceTitle) + (typeof citation.pageNumber === "number" ? " — صفحة " + toAsciiDigits(String(citation.pageNumber)) : "")
   );
   return labels.length ? "المصدر: " + [...new Set(labels)].join("؛ ") : undefined;
 }
@@ -83,7 +84,7 @@ function renderShape(visual: Extract<PresentationVisual, { type: "shape" }>) {
   const stroke = visual.stroke ?? "currentColor";
   const strokeWidth = visual.strokeWidth ?? 3;
   return (
-    <svg className={styles.shape} viewBox="0 0 1000 1000" role="img" aria-label={visual.altText}>
+    <svg className={styles.shape} viewBox="0 0 1000 1000" role="img" aria-label={toAsciiDigits(visual.altText)}>
       {visual.shape === "rectangle" && <rect x="40" y="40" width="920" height="920" rx="8" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />}
       {visual.shape === "ellipse" && <ellipse cx="500" cy="500" rx="450" ry="450" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />}
       {visual.shape === "line" && <line x1={(visual.points?.[0]?.x ?? 0.04) * 1000} y1={(visual.points?.[0]?.y ?? 0.5) * 1000} x2={(visual.points?.[1]?.x ?? 0.96) * 1000} y2={(visual.points?.[1]?.y ?? 0.5) * 1000} stroke={stroke} strokeWidth={strokeWidth} />}
@@ -114,10 +115,10 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, pro
     });
     return (
       <div className={styles.pieWrap}>
-        <svg className={styles.pieSvg} viewBox="0 0 1000 1000" role="img" aria-label={visual.title ?? visual.altText}>
+        <svg className={styles.pieSvg} viewBox="0 0 1000 1000" role="img" aria-label={toAsciiDigits(visual.title ?? visual.altText)}>
           <g transform="rotate(-90 500 500)">{segments}</g>
         </svg>
-        <ul>{visual.categories.map((category, index) => <li key={category + index}>{category}: {values[index]}</li>)}</ul>
+        <ul>{visual.categories.map((category, index) => <li key={category + index}>{toAsciiDigits(category)}: {toAsciiDigits(String(values[index]))}</li>)}</ul>
       </div>
     );
   }
@@ -135,7 +136,7 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, pro
       }).join(" ");
       return <polyline key={series.id} points={points} pathLength="1" strokeDasharray={`${progress} 1`} fill="none" stroke="currentColor" strokeWidth="8" />;
     });
-    return <svg className={styles.chartSvg} viewBox="0 0 1000 620" role="img" aria-label={visual.title ?? visual.altText}>{lines}</svg>;
+    return <svg className={styles.chartSvg} viewBox="0 0 1000 620" role="img" aria-label={toAsciiDigits(visual.title ?? visual.altText)}>{lines}</svg>;
   }
   return (
     <div className={styles.chartRows}>
@@ -178,25 +179,25 @@ function renderGeometry(visual: Extract<PresentationVisual, { type: "geometry" }
     const end = { x: item.vertex.x + Math.cos(a + delta) * item.radius, y: item.vertex.y + Math.sin(a + delta) * item.radius };
     return `M ${xy(start)} A ${item.radius * 1000} ${item.radius * 1000} 0 ${Math.abs(delta) > Math.PI ? 1 : 0} ${delta >= 0 ? 1 : 0} ${xy(end)}`;
   };
-  return <svg className={styles.geometrySvg} viewBox="0 0 1000 1000" role="img" aria-label={visual.altText}>
+  return <svg className={styles.geometrySvg} viewBox="0 0 1000 1000" role="img" aria-label={toAsciiDigits(visual.altText)}>
     {primitives.map((item) => {
       const opacity = item.emphasis === "ghost" ? 0.28 : 1;
       const strokeWidth = item.emphasis === "focus" ? 7 : 4;
       if (item.kind === "point") return <g key={item.id} opacity={opacity}>
         <circle cx={item.x * 1000} cy={item.y * 1000} r="9" fill="currentColor" />
-        {item.label && <text x={item.x * 1000 + 14} y={item.y * 1000 - 14}>{item.label}</text>}
+        {item.label && <text x={item.x * 1000 + 14} y={item.y * 1000 - 14}>{toAsciiDigits(item.label)}</text>}
       </g>;
       if (item.kind === "path") return <g key={item.id} opacity={opacity}>
         <polyline points={item.points.map(xy).join(" ")} fill={item.closed ? "rgb(49 93 232 / 10%)" : "none"} stroke="currentColor" strokeWidth={strokeWidth} strokeLinejoin="round" />
-        {item.label && <text x={item.points[0].x * 1000} y={item.points[0].y * 1000 - 14}>{item.label}</text>}
+        {item.label && <text x={item.points[0].x * 1000} y={item.points[0].y * 1000 - 14}>{toAsciiDigits(item.label)}</text>}
       </g>;
       if (item.kind === "circle") return <g key={item.id} opacity={opacity}>
         <circle cx={item.center.x * 1000} cy={item.center.y * 1000} r={item.radius * 1000} fill="none" stroke="currentColor" strokeWidth={strokeWidth} />
-        {item.label && <text x={item.center.x * 1000 + item.radius * 1000} y={item.center.y * 1000}>{item.label}</text>}
+        {item.label && <text x={item.center.x * 1000 + item.radius * 1000} y={item.center.y * 1000}>{toAsciiDigits(item.label)}</text>}
       </g>;
       if (item.kind === "angle") return <path key={item.id} d={anglePath(item)} fill="none" stroke="currentColor" strokeWidth={strokeWidth} opacity={opacity} />;
       const anchor = anchorFor(item.targetId);
-      return <text key={item.id} x={(anchor.x + item.offset.x) * 1000} y={(anchor.y + item.offset.y) * 1000} opacity={opacity}>{item.text}</text>;
+      return <text key={item.id} x={(anchor.x + item.offset.x) * 1000} y={(anchor.y + item.offset.y) * 1000} opacity={opacity}>{toAsciiDigits(item.text)}</text>;
     })}
   </svg>;
 }
@@ -248,13 +249,13 @@ function VisualElement({
 
   return (
     <div className={styles.visual} style={style} data-visual-id={visual.id}>
-      {visual.type === "text" && <div className={styles.textVisual} data-role={visual.role} style={{ textAlign: visual.align === "start" ? "start" : visual.align === "end" ? "end" : visual.align ?? "start" }} dir="auto">{visual.text}</div>}
+      {visual.type === "text" && <div className={styles.textVisual} data-role={visual.role} style={{ textAlign: visual.align === "start" ? "start" : visual.align === "end" ? "end" : visual.align ?? "start" }} dir="auto">{toAsciiDigits(visual.text)}</div>}
       {visual.type === "image" && (
         safeAssetUrl
-          ? <img className={styles.imageVisual} src={resolvedAssetUrl} alt={visual.altText} loading="lazy" />
-          : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
+          ? <img className={styles.imageVisual} src={resolvedAssetUrl} alt={toAsciiDigits(visual.altText)} loading="lazy" />
+          : <div className={styles.missingAsset} role="img" aria-label={toAsciiDigits(visual.altText)}>الصورة غير متاحة في هذا العرض</div>
       )}
-      {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
+      {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{toAsciiDigits(visual.expression)}</span><small>{toAsciiDigits(visual.description)}</small></div>}
       {visual.type === "shape" && renderShape(visual)}
       {visual.type === "geometry" && renderGeometry(visual, geometryPrimitives)}
       {visual.type === "connector" && from && to && (
@@ -277,13 +278,13 @@ function VisualElement({
       )}
       {visual.type === "chart" && renderChart(visual, state.progress)}
       {visual.type === "table" && (
-        <div className={styles.tableWrap}><table><thead><tr>{visual.columns.map((column, index) => <th key={column + index}>{column}</th>)}</tr></thead>
-          <tbody>{visual.rows.slice(0, Math.ceil(visual.rows.length * state.progress)).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>
+        <div className={styles.tableWrap}><table><thead><tr>{visual.columns.map((column, index) => <th key={column + index}>{toAsciiDigits(column)}</th>)}</tr></thead>
+          <tbody>{visual.rows.slice(0, Math.ceil(visual.rows.length * state.progress)).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{toAsciiDigits(cell)}</td>)}</tr>)}</tbody></table></div>
       )}
       {visual.type === "timeline" && (
         <ol className={styles.timeline}>{visual.events.filter((event) => event.position <= state.progress).map((event, index) => (
           <li key={event.label + index} style={{ insetInlineStart: `${event.position * 100}%` }}>
-            <strong>{event.label}</strong>{event.detail && <small>{event.detail}</small>}
+            <strong>{toAsciiDigits(event.label)}</strong>{event.detail && <small>{toAsciiDigits(event.detail)}</small>}
           </li>
         ))}</ol>
       )}
@@ -318,7 +319,7 @@ function SceneLayer({
   if (isEntering && entry.scene.transitionIn.type === "slide-right") transform = `translateX(-${(1 - transitionProgress) * 100}%)`;
   if (isEntering && entry.scene.transitionIn.type === "wipe") clipPath = `inset(0 ${(1 - transitionProgress) * 100}% 0 0)`;
   return (
-    <section className={styles.sceneLayer} aria-label={entry.title} style={{ opacity, transform, clipPath, zIndex }}>
+    <section className={styles.sceneLayer} aria-label={toAsciiDigits(entry.title)} style={{ opacity, transform, clipPath, zIndex }}>
       {entry.scene.visuals.map((visual) => {
         const visualState = visualStates.get(visual.id);
         return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} /> : null;
@@ -456,7 +457,7 @@ export default function LessonPresentationPlayer({
       aria-keyshortcuts="Space ArrowLeft ArrowRight Home End"
       aria-label="مشغل شرح الدرس. استخدم المسافة للتشغيل والإيقاف، والأسهم للتقديم والترجيع، وHome للبداية وEnd للنهاية."
       className={`${styles.player} ${className ?? ""}`} dir="rtl">
-      <div className={styles.stage} aria-label={lesson.title}>
+      <div className={styles.stage} aria-label={toAsciiDigits(lesson.title)}>
         {visible.map((entry, index) => {
           const entering = index === visible.length - 1 && entry.transitionEndMs > entry.transitionStartMs &&
             timeMs < entry.transitionEndMs;
@@ -466,7 +467,7 @@ export default function LessonPresentationPlayer({
           return <SceneLayer key={entry.id} compiled={compiled} entry={entry} timeMs={timeMs}
             assetUrls={assetUrls} zIndex={index} transitionProgress={transitionProgress} isEntering={entering} />;
         })}
-        {cue && <div className={styles.caption} aria-live="polite" dir="auto"><span>{cue.text || getBlockCaption(lesson, cue.blockId) || ""}</span><small>{getBlockSourceLabel(lesson, cue.blockId)}</small></div>}
+        {cue && <div className={styles.caption} aria-live="polite" dir="auto"><span>{toAsciiDigits(cue.text || getBlockCaption(lesson, cue.blockId) || "")}</span><small>{getBlockSourceLabel(lesson, cue.blockId)}</small></div>}
       </div>
       <div className={styles.controls}>
         <div className={styles.transport}>
@@ -481,23 +482,23 @@ export default function LessonPresentationPlayer({
           <button type="button" onClick={() => jumpScene(1)} aria-label="المشهد التالي">التالي</button>
         </div>
         <div className={styles.seekRow}>
-          <span>{Math.floor(timeMs / 1000)} ث</span>
-          <input aria-label="موضع العرض" aria-valuetext={Math.floor(timeMs / 1000) + " ثانية من " + Math.ceil(compiled.durationMs / 1000) + " ثانية"}
+          <span>{toAsciiDigits(String(Math.floor(timeMs / 1000)))} ث</span>
+          <input aria-label="موضع العرض" aria-valuetext={toAsciiDigits(String(Math.floor(timeMs / 1000))) + " ثانية من " + toAsciiDigits(String(Math.ceil(compiled.durationMs / 1000))) + " ثانية"}
             type="range" min={0} max={compiled.durationMs} step={100}
             value={timeMs} onChange={(event) => seek(Number(event.target.value))} />
-          <span>{Math.ceil(compiled.durationMs / 1000)} ث</span>
+          <span>{toAsciiDigits(String(Math.ceil(compiled.durationMs / 1000)))} ث</span>
         </div>
         <div className={styles.sceneMeta}>
-          <span aria-live="polite" aria-atomic="true">{current?.title ?? "بداية الدرس"} · مشهد {current ? currentSceneIndex + 1 : 0} من {compiled.scenes.length}</span>
-          <span>{Math.round(progress * 100)}%</span>
+          <span aria-live="polite" aria-atomic="true">{toAsciiDigits(current?.title ?? "بداية الدرس")} · مشهد {toAsciiDigits(String(current ? currentSceneIndex + 1 : 0))} من {toAsciiDigits(String(compiled.scenes.length))}</span>
+          <span>{toAsciiDigits(String(Math.round(progress * 100)))}%</span>
         </div>
         <nav className={styles.sceneNavigator} aria-label="التنقل بين مشاهد الدرس">
           {compiled.scenes.map((scene, index) => (
             <button key={scene.id} type="button" className={index === currentSceneIndex ? styles.sceneActive : index < currentSceneIndex ? styles.sceneCompleted : styles.sceneUpcoming}
               aria-current={index === currentSceneIndex ? "step" : undefined}
-              aria-label={`الانتقال إلى المشهد ${index + 1}: ${scene.title}`}
+              aria-label={toAsciiDigits(`الانتقال إلى المشهد ${index + 1}: ${scene.title}`)}
               onClick={() => { seek(scene.startMs); setPlaying(false); }}>
-              <span>{index + 1}</span><small>{scene.title}</small>
+              <span>{toAsciiDigits(String(index + 1))}</span><small>{toAsciiDigits(scene.title)}</small>
             </button>
           ))}
         </nav>
