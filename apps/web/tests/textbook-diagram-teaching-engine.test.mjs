@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const engine = await loadTypeScriptModule(new URL("../src/lib/textbook-diagram-teaching-engine.ts", import.meta.url));
+const page = {
+  sourceId: "official-bio", pageNumber: 12, width: 1000, height: 1400,
+  text: "The nucleus contains chromatin and a nucleolus. The nuclear envelope surrounds the nucleus.",
+};
+const evidence = (quote, region = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 }) => ({
+  sourceId: page.sourceId, pageNumber: page.pageNumber, quote, region,
+});
+const diagram = (overrides = {}) => ({
+  schemaVersion: "textbook-diagram/1.0", id: "nucleus-diagram", lessonId: "lesson-1",
+  kind: "anatomical", title: "Nucleus", sourceId: page.sourceId, pageNumber: page.pageNumber,
+  pageWidth: page.width, pageHeight: page.height,
+  nodes: [
+    { id: "nucleus", kind: "part", label: "nucleus", evidence: [evidence("nucleus")], shape: [
+      { x: 0.2, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.4, y: 0.4 }, { x: 0.2, y: 0.4 },
+    ] },
+    { id: "chromatin", kind: "part", label: "chromatin", evidence: [evidence("chromatin")] },
+    { id: "nucleolus", kind: "part", label: "nucleolus", evidence: [evidence("nucleolus")] },
+  ],
+  relations: [{ id: "contains-chromatin", fromNodeId: "nucleus", toNodeId: "chromatin",
+    kind: "part-of", evidence: [evidence("contains chromatin")] }],
+  ...overrides,
+});
+
+test("compiles overview, isolated parts, relationships, reconstruction and recall", () => {
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
+  assert.deepEqual(compiled.issues, []);
+  assert.equal(compiled.steps.length, 6);
+  assert.equal(compiled.steps[0].kind, "overview");
+  assert.equal(compiled.steps[1].kind, "part-focus");
+  assert.equal(compiled.steps[4].kind, "reconstruction");
+  assert.equal(compiled.steps[5].kind, "active-recall");
+  assert.equal(compiled.marks.filter((mark) => mark.kind === "label").length, 3);
+  assert.equal(compiled.marks.filter((mark) => mark.kind === "connector").length, 1);
+});
+
+test("rejects labels not literally supported by page evidence", () => {
+  const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "mitochondria", evidence: [evidence("nucleus")] }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
+    .some((item) => item.code === "node-label-not-grounded"));
+});
+
+test("rejects evidence from another page and quotations missing from extracted page text", () => {
+  const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus", evidence: [
+    { ...evidence("nucleus"), pageNumber: 99 },
+  ] }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
+    .some((item) => item.code === "evidence-page-mismatch"));
+  const missing = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus", evidence: [evidence("not on page")] }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, missing)
+    .some((item) => item.code === "evidence-quote-not-found"));
+});
+
+test("rejects invalid page coordinates, regions and page dimensions", () => {
+  const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus",
+    evidence: [evidence("nucleus", { x: 0.9, y: 0.9, width: 0.5, height: 0.5 })] }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
+    .some((item) => item.code === "invalid-diagram-node"));
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], { ...page, width: 0 }, diagram())
+    .some((item) => item.code === "invalid-source-page"));
+});
+
+test("rejects unknown relationship endpoints", () => {
+  const invalid = diagram({ relations: [{ id: "bad", fromNodeId: "nucleus", toNodeId: "missing",
+    kind: "flows-to", evidence: [evidence("contains chromatin")] }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
+    .some((item) => item.code === "unknown-relation-node"));
+});
+
+test("rejects duplicate node and relation identities", () => {
+  const base = diagram();
+  const invalid = diagram({ nodes: [...base.nodes, { ...base.nodes[0] }],
+    relations: [...base.relations, { ...base.relations[0] }] });
+  const issues = engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid);
+  assert.ok(issues.some((item) => item.code === "duplicate-node-id"));
+  assert.ok(issues.some((item) => item.code === "duplicate-relation-id"));
+});
+
+test("teaching plan cannot refer to a missing block or diagram node", () => {
+  const issues = engine.inspectDiagramTeachingPlan(diagram(), ["block-1"], [
+    { id: "bad", kind: "part-focus", focusNodeIds: ["not-here"], focusRelationIds: [], explanationBlockIds: ["foreign-block"] },
+  ]);
+  assert.ok(issues.some((item) => item.code === "invalid-teaching-step"));
+});
+
+test("part-focus isolates one node and relationship steps require a relation", () => {
+  const issues = engine.inspectDiagramTeachingPlan(diagram(), ["block-1"], [
+    { id: "bad-part", kind: "part-focus", focusNodeIds: ["nucleus", "chromatin"], focusRelationIds: [], explanationBlockIds: ["block-1"] },
+    { id: "bad-rel", kind: "relationship", focusNodeIds: ["nucleus"], focusRelationIds: [], explanationBlockIds: ["block-1"] },
+  ]);
+  assert.ok(issues.some((item) => item.code === "part-focus-not-isolated"));
+  assert.ok(issues.some((item) => item.code === "relationship-step-without-relation"));
+});
+
+test("active recall hides labels while preserving the expected node set", () => {
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
+  const state = engine.getDiagramTeachingStepState(compiled, compiled.steps.length - 1);
+  assert.equal(state?.step.kind, "active-recall");
+  assert.deepEqual(state?.hiddenNodeIds, ["nucleus", "chromatin", "nucleolus"]);
+  assert.equal(state?.visibleMarks.some((mark) => mark.kind === "label"), false);
+});
+
+test("clamps navigation and fails closed for invalid compiled output", () => {
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
+  assert.equal(engine.getDiagramTeachingStepState(compiled, 999)?.step.id, "active-recall");
+  assert.equal(engine.getDiagramTeachingStepState({ ...compiled, issues: [{ code: "bad", message: "bad" }] }, 0), null);
+});
+
+test("rejects oversized diagrams and lesson mismatch", () => {
+  const oversized = diagram({ nodes: Array.from({ length: 161 }, (_, i) => ({
+    id: "n" + i, kind: "part", label: "nucleus", evidence: [evidence("nucleus")],
+  })) });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, oversized)
+    .some((item) => item.code === "invalid-diagram-document"));
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, diagram({ lessonId: "other" }))
+    .some((item) => item.code === "invalid-diagram-document"));
+});
+
+test("creates a deterministic plan for a geography map as well as a science diagram", () => {
+  const map = diagram({ kind: "geographical-map", title: "Map",
+    nodes: [{ id: "river", kind: "landmark", label: "river", evidence: [evidence("river")] }],
+    relations: [] });
+  assert.deepEqual(engine.createDiagramTeachingPlan(map, ["block-1"]),
+    engine.createDiagramTeachingPlan(map, ["block-1"]));
+  assert.equal(engine.createDiagramTeachingPlan(map, ["block-1"])[1].focusNodeIds[0], "river");
+});
