@@ -16,6 +16,7 @@ import {
   type VisualPlaybackState,
 } from "../lib/lesson-presentation-engine";
 import type { UniversalLesson } from "../lib/learning-content";
+import { normalizeDisplayTree } from "../lib/numeral-policy";
 import { compileGeometryConstruction, getGeometryConstructionState, type GeometryPrimitive } from "../lib/lesson-visual-construction-engine";
 import styles from "./LessonPresentationPlayer.module.css";
 
@@ -288,12 +289,14 @@ function VisualElement({
   assetUrls,
   sceneVisuals,
   reducedMotion,
+  language,
 }: {
   visual: PresentationVisual;
   state: VisualPlaybackState;
   assetUrls: Record<string, string>;
   sceneVisuals: PresentationVisual[];
   reducedMotion: boolean;
+  language: string;
 }) {
   const compiledGeometry = useMemo(
     () => visual.type === "geometry"
@@ -335,7 +338,7 @@ function VisualElement({
           ? <img className={styles.imageVisual} src={resolvedAssetUrl} alt={visual.altText} loading="lazy" />
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
-      {visual.type === "formula" && renderFormula(visual, lesson.curriculum.language)}
+      {visual.type === "formula" && renderFormula(visual, language)}
       {visual.type === "shape" && renderShape(visual)}
       {visual.type === "geometry" && renderGeometry(visual, geometryPrimitives)}
       {visual.type === "connector" && from && to && (
@@ -377,6 +380,7 @@ function SceneLayer({
   entry,
   timeMs,
   assetUrls,
+  language,
   zIndex,
   transitionProgress,
   isEntering,
@@ -385,6 +389,7 @@ function SceneLayer({
   entry: CompiledPresentationScene;
   timeMs: number;
   assetUrls: Record<string, string>;
+  language: string;
   zIndex: number;
   transitionProgress: number;
   isEntering: boolean;
@@ -402,7 +407,7 @@ function SceneLayer({
     <section className={styles.sceneLayer} aria-label={entry.title} style={{ opacity, transform, clipPath, zIndex }}>
       {entry.scene.visuals.map((visual) => {
         const visualState = visualStates.get(visual.id);
-        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} /> : null;
+        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} language={language} /> : null;
       })}
     </section>
   );
@@ -424,10 +429,17 @@ export default function LessonPresentationPlayer({
   const playerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const effectiveReducedMotion = motionOverride ?? reducedMotion;
-  const compiled = useMemo(
+  const compiledSource = useMemo(
     () => presentation ? compileLessonPresentation(lesson, presentation, { reducedMotion: effectiveReducedMotion }) : null,
     [lesson, presentation, effectiveReducedMotion],
   );
+  // Compile and validate against untouched source data first. Only the isolated
+  // learner-facing copies are normalized, preserving exact curriculum evidence.
+  const compiled = useMemo(
+    () => compiledSource ? normalizeDisplayTree(compiledSource) : null,
+    [compiledSource],
+  );
+  const displayLesson = useMemo(() => normalizeDisplayTree(lesson), [lesson]);
 
   useEffect(() => {
     setPlaying(false);
@@ -537,7 +549,7 @@ export default function LessonPresentationPlayer({
       aria-keyshortcuts="Space ArrowLeft ArrowRight Home End"
       aria-label="مشغل شرح الدرس. استخدم المسافة للتشغيل والإيقاف، والأسهم للتقديم والترجيع، وHome للبداية وEnd للنهاية."
       className={`${styles.player} ${className ?? ""}`} dir="rtl">
-      <div className={styles.stage} aria-label={lesson.title}>
+      <div className={styles.stage} aria-label={displayLesson.title}>
         {visible.map((entry, index) => {
           const entering = index === visible.length - 1 && entry.transitionEndMs > entry.transitionStartMs &&
             timeMs < entry.transitionEndMs;
@@ -545,9 +557,9 @@ export default function LessonPresentationPlayer({
             ? clamp((timeMs - entry.transitionStartMs) / (entry.transitionEndMs - entry.transitionStartMs), 0, 1)
             : 1;
           return <SceneLayer key={entry.id} compiled={compiled} entry={entry} timeMs={timeMs}
-            assetUrls={assetUrls} zIndex={index} transitionProgress={transitionProgress} isEntering={entering} />;
+            assetUrls={assetUrls} language={displayLesson.curriculum.language} zIndex={index} transitionProgress={transitionProgress} isEntering={entering} />;
         })}
-        {cue && <div className={styles.caption} aria-live="polite" dir="auto"><span>{cue.text || getBlockCaption(lesson, cue.blockId) || ""}</span><small>{getBlockSourceLabel(lesson, cue.blockId)}</small></div>}
+        {cue && <div className={styles.caption} aria-live="polite" dir="auto"><span>{cue.text || getBlockCaption(displayLesson, cue.blockId) || ""}</span><small>{getBlockSourceLabel(displayLesson, cue.blockId)}</small></div>}
       </div>
       <div className={styles.controls}>
         <div className={styles.transport}>
