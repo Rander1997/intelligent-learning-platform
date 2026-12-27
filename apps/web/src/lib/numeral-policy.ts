@@ -38,7 +38,7 @@ export function normalizeDisplayText(value: unknown): string {
  */
 export function normalizeDisplayTree<T>(value: T): T {
   const seen = new WeakMap<object, unknown>();
-  const identityField = /(?:^id$|ids$|ref$|refs$)/iu;
+  const identityField = /(?:^id$|Id$|Ids$|Ref$|Refs$)/u;
 
   const visit = (entry: unknown, fieldName = ""): unknown => {
     if (typeof entry === "string") return identityField.test(fieldName) ? entry : toAsciiDigits(entry);
