@@ -1665,3 +1665,10 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - The report returns actionable gate-specific issue codes and block/source/scene references. Human review remains explicitly not-run, and the pipeline always returns `readyForOwnerApproval: false` and `publishable: false`.
 - Added focused Node test declarations in `apps/web/tests/lesson-readiness-pipeline.test.mjs` and design notes in `docs/LESSON_READINESS_PIPELINE.md`.
 - Test execution, TypeScript, lint and production build remain unverified locally; no GitHub Actions or deployment triggered.
+
+
+## Competitive research verification — 27 December 2026
+
+- Rechecked official PhET offline and accessibility documentation, Amplify Desmos teacher dashboard/responsive feedback documentation, and Khan Academy's 2026 mastery and Khanmigo teacher-tool help pages; added a dated evidence refresh to `docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md`.
+- Added a clearly qualified qualitative user-complaint signal from December 2026 WIRED reporting on Duolingo; it is not treated as representative survey evidence.
+- Converted these findings into Rander requirements for accessible/reduced-motion visuals, offline degradation, evidence-linked misconception feedback, revisable skill mastery, optional motivation and privacy-conscious class insights.
