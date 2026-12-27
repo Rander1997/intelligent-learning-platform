@@ -54,6 +54,7 @@ test("builds a source-grounded diagram teaching object from a vision proposal", 
   assert.equal(result.diagram?.steps.at(-1)?.kind, "answer-review");
   assert.equal(result.diagram?.sourceId, input.sourceId);
   assert.equal(result.detectedRegion?.width, 0.5);
+  assert.deepEqual(result.ocrQuality, { confidence: 0.96, band: "high", lineCount: 1, reviewLineCount: 0 });
 });
 
 test("abstains when the vision provider cannot confidently interpret the figure", async () => {
@@ -292,4 +293,20 @@ test("rejects implausible page dimensions before calling OCR or vision providers
     providerId: "test", async analyzePage() { visionCalled = true; return proposal; },
   }, resolver({ ...resolvedPage, pageWidth: 100001 }), verifier()));
   assert.equal(visionCalled, false);
+});
+
+
+test("exposes OCR uncertainty to review UI without manufacturing a confidence score", async () => {
+  const noScore = words.map((word) => {
+    const { confidence, ...rest } = word;
+    return rest;
+  });
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver({
+    ...resolvedPage, ocrWords: noScore,
+  }), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.equal(result.ocrQuality.confidence, null);
+  assert.equal(result.ocrQuality.band, "unknown");
+  assert.equal(result.ocrQuality.lineCount, 1);
+  assert.equal(result.ocrQuality.reviewLineCount, 1);
 });
