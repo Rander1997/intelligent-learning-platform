@@ -1383,3 +1383,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Semantic verifier output is now strict-set validated: duplicate node/relation approvals, duplicate explanation mappings, malformed entries and extra approvals cannot be silently filtered into an apparently valid result.
 - Diagram focused test declarations: 41 total (18 domain, 5 OCR bridge, 18 extraction pipeline). Not executed.
+
+
+## Lesson storyboard engine — 27 December 2026
+
+- Added `apps/web/src/lib/lesson-storyboard-engine.ts`, a deterministic mapping from existing subject-neutral lesson blocks to teaching scene roles.
+- Supports explanations, vocabulary, formulas, worked examples, experiments, timelines, maps, diagrams, tables, existing exercises, media, source analysis and custom authored blocks.
+- Each scene preserves original block IDs and citation keys; the planner does not generate instructional text, examples, questions, labels or answers.
+- Adds transition intent, learner-action flags and transparent initial pacing hints. Pacing is heuristic and not represented as a measured reading-time estimate.
+- Missing citations, malformed blocks and duplicate block IDs prevent the plan from being marked ready.
+- Added 7 focused regression test declarations in `apps/web/tests/lesson-storyboard-engine.test.mjs`. Tests have not been executed; typecheck/build/lint remain unverified. GitHub Actions were not invoked.
+- This is a domain planning primitive, not yet connected to the student lesson route, durable database, server authorization or automated scene authoring provider.
