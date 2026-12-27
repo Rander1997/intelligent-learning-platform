@@ -104,3 +104,4 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Generated questions must retain the exact source block extraction method and OCR review provenance. Block questions that alter or drop the reviewed source reference.
 - This is a provenance/human-review gate only; it does not prove semantic entailment or authorize publication.
 
+- OCR citations must also retain the exact official page image `sourcePageRef`; the pipeline checks that this matches both the official page record and the reviewed OCR session, not merely the page number.
