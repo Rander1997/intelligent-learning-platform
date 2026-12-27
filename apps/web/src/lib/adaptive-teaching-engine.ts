@@ -37,6 +37,9 @@ export type AdaptiveTeachingPlan = {
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const validDate = (v: string) => isText(v) && Number.isFinite(Date.parse(v));
 const unique = (v: string[]) => [...new Set(v)];
+const uniqueTextList = (v: unknown): v is string[] => Array.isArray(v) &&
+  v.length > 0 && v.every(isText) && new Set(v).size === v.length;
+const sourceKinds: AdaptiveSourceBlock["kind"][] = ["explanation", "diagram", "map", "worked-example", "vocabulary", "exercise", "other"];
 function invalidPlan(lessonId: string, issue: string): AdaptiveTeachingPlan {
   return { schemaVersion: "adaptive-teaching-plan/1.0", lessonId, action: "teacher-review",
     reasonCode: "invalid-or-untrusted-input", explanation: "تعذر اتخاذ قرار تعليمي آمن؛ أُحيلت الحالة إلى مراجعة المعلم.",
@@ -51,8 +54,8 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   if (!["approved", "published"].includes(input.lessonStatus))
     return invalidPlan(input.lessonId, "لا يمكن توجيه تعلم من درس غير معتمد.");
   const blockIds = input.sourceBlocks.map((b) => b?.id);
-  if (input.sourceBlocks.some((b) => !b || !isText(b.id) || !Array.isArray(b.citationKeys) ||
-      b.citationKeys.length === 0 || b.citationKeys.some((k) => !isText(k))) ||
+  if (input.sourceBlocks.some((b) => !b || !isText(b.id) || !sourceKinds.includes(b.kind) ||
+      !uniqueTextList(b.citationKeys)) ||
       new Set(blockIds).size !== blockIds.length)
     return invalidPlan(input.lessonId, "توجد كتل مصدر مفقودة أو مكررة أو بلا إحالات موثقة.");
   const allowed = new Set(blockIds);
