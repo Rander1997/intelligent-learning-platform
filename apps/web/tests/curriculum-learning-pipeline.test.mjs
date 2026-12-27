@@ -217,3 +217,57 @@ test("rejects malformed question records and reports malformed block evidence wi
   assert.ok(report.issues.some((issue) => issue.code === "block-evidence-citation-mismatch"));
   assert.ok(report.groundingIssues.some((issue) => issue.code === "missing-evidence"));
 });
+
+
+test("rejects assessment questions that do not reference a real block in the selected lesson", () => {
+  const input = makeInput({
+    questions: [{
+      id: "orphan-question",
+      sourceBlockId: "lesson-from-another-unit",
+      kind: "short-answer",
+      prompt: "ما معنى usually؟",
+      answerKey: "عادةً",
+      evidenceExcerpt: "المصطلح: usually",
+      citation,
+      citations: [citation],
+      reviewState: "review-required",
+      issues: [],
+      generationRule: "teacher-authored",
+    }],
+  });
+  const report = pipeline.createCurriculumLessonPipelineReport(input);
+  assert.equal(report.readyForReview, false);
+  assert.ok(report.issues.some((issue) => issue.code === "question-source-block-missing"));
+});
+
+test("rejects assessment evidence borrowed from another page in the same official book", () => {
+  const base = makeInput();
+  const otherPageCitation = { ...citation, pageNumber: 13 };
+  const input = {
+    ...base,
+    officialPages: [...base.officialPages, {
+      sourceId: "student-book-pdf",
+      textbookId: "student-book-id",
+      edition: "2026",
+      bookRole: "student",
+      pageNumber: 13,
+      text: "هذا محتوى من درس آخر",
+    }],
+    questions: [{
+      id: "borrowed-page-question",
+      sourceBlockId: "vocab-1",
+      kind: "short-answer",
+      prompt: "ما المعلومة الواردة هنا؟",
+      answerKey: "هذا محتوى من درس آخر",
+      evidenceExcerpt: "هذا محتوى من درس آخر",
+      citation: otherPageCitation,
+      citations: [otherPageCitation],
+      reviewState: "review-required",
+      issues: [],
+      generationRule: "teacher-authored",
+    }],
+  };
+  const report = pipeline.createCurriculumLessonPipelineReport(input);
+  assert.equal(report.readyForReview, false);
+  assert.ok(report.issues.some((issue) => issue.code === "question-source-citation-mismatch"));
+});
