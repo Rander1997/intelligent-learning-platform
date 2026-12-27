@@ -206,11 +206,13 @@ function VisualElement({
   state,
   assetUrls,
   sceneVisuals,
+  reducedMotion,
 }: {
   visual: PresentationVisual;
   state: VisualPlaybackState;
   assetUrls: Record<string, string>;
   sceneVisuals: PresentationVisual[];
+  reducedMotion: boolean;
 }) {
   const compiledGeometry = useMemo(
     () => visual.type === "geometry"
@@ -220,9 +222,9 @@ function VisualElement({
   );
   const geometryPrimitives = useMemo(
     () => visual.type === "geometry" && compiledGeometry
-      ? getGeometryConstructionState(compiledGeometry, (visual.construction.stepCount - 1) * clamp(state.progress, 0, 1))
+      ? getGeometryConstructionState(compiledGeometry, (visual.construction.stepCount - 1) * clamp(state.progress, 0, 1), reducedMotion)
       : [],
-    [visual, compiledGeometry, state.progress],
+    [visual, compiledGeometry, state.progress, reducedMotion],
   );
   const isConnector = visual.type === "connector";
   const resolvedAssetUrl = visual.type === "image" ? assetUrls[visual.assetRef] : undefined;
@@ -317,7 +319,7 @@ function SceneLayer({
     <section className={styles.sceneLayer} aria-label={entry.title} style={{ opacity, transform, clipPath, zIndex }}>
       {entry.scene.visuals.map((visual) => {
         const visualState = state.visuals.find((item) => item.elementId === visual.id);
-        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} /> : null;
+        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} /> : null;
       })}
     </section>
   );
