@@ -17,7 +17,7 @@ export type LearnerSkillEvidenceInput = {
 };
 export type LearnerSkillEvidenceIssue = {
   code: "invalid-input" | "invalid-attempt" | "duplicate-attempt" | "attempt-skill-mismatch" |
-    "missing-source-evidence" | "future-attempt" | "invalid-timestamp";
+    "missing-source-evidence" | "future-attempt" | "invalid-timestamp" | "unapproved-misconception-code";
   attemptId?: string; message: string;
 };
 export type LearnerSkillAssessment = {
@@ -95,7 +95,7 @@ function reviewIntervalDays(level: LearnerSkillLevel, streak: number): number {
 }
 
 /** Transparent weighted evidence score plus conservative mastery requirements. */
-export function assessLearnerSkill(input: unknown, options: { now?: string | number } = {}): LearnerSkillAssessment {
+export function assessLearnerSkill(input: unknown, options: { now?: string | number; approvedMisconceptionCodes?: string[] } = {}): LearnerSkillAssessment {
   const rawNow = options.now === undefined ? Date.now() : typeof options.now === "number" ? options.now : Date.parse(options.now);
   const now = Number.isFinite(rawNow) ? rawNow : Date.now();
   const parsed = validateEvidence(input, now);
