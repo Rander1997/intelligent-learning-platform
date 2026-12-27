@@ -44,9 +44,15 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
   const [selectedVisualId, setSelectedVisualId] = useState<string | null>(initial.scenes[0]?.visuals[0]?.id ?? null);
   const [selectedBlockId, setSelectedBlockId] = useState(lesson.blocks[0]?.id ?? "");
   const sequence = useRef(0);
+  const lastEmittedPresentation = useRef<LessonPresentation | undefined>(undefined);
 
   useEffect(() => {
     const next = presentation ?? lesson.presentation ?? createInitialPresentation(lesson);
+    if (presentation && presentation === lastEmittedPresentation.current) {
+      lastEmittedPresentation.current = undefined;
+      return;
+    }
+    lastEmittedPresentation.current = undefined;
     setHistory(createPresentationHistory(next));
     setSelectedSceneId(next.scenes[0]?.id ?? "");
     setSelectedVisualId(next.scenes[0]?.visuals[0]?.id ?? null);
@@ -67,6 +73,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
     const committed = commitPresentationEdit(lesson, history, command);
     if (!committed.changed) return;
     setHistory(committed.history);
+    lastEmittedPresentation.current = committed.history.present;
     onChange?.(committed.history.present);
   };
   const addScene = () => {
@@ -157,6 +164,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
     const next = undoPresentationEdit(history);
     if (next !== history) {
       setHistory(next);
+      lastEmittedPresentation.current = next.present;
       onChange?.(next.present);
     }
   };
@@ -208,12 +216,12 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
           </ol>
           {selectedScene && <div className={styles.sceneSettings}>
             <label>عنوان المشهد
-              <input value={selectedScene.title} maxLength={200}
-                onChange={(event) => execute({ type: "rename-scene", sceneId: selectedScene.id, title: event.target.value })} />
+              <input key={selectedScene.id} defaultValue={selectedScene.title} maxLength={200}
+                onBlur={(event) => execute({ type: "rename-scene", sceneId: selectedScene.id, title: event.target.value })} />
             </label>
             <label>المدة بالمللي ثانية
-              <input type="number" min={1} max={600000} step={250} value={selectedScene.durationMs}
-                onChange={(event) => execute({ type: "set-scene-duration", sceneId: selectedScene.id, durationMs: Number(event.target.value) })} />
+              <input type="number" min={1} max={600000} step={250} key={selectedScene.id + selectedScene.durationMs} defaultValue={selectedScene.durationMs}
+                onBlur={(event) => execute({ type: "set-scene-duration", sceneId: selectedScene.id, durationMs: Number(event.target.value) })} />
             </label>
             <label>الانتقال
               <select value={selectedScene.transitionIn.type} onChange={(event) => {
@@ -241,7 +249,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
           <div className={styles.toolbar}>
             <label className={styles.sourcePicker}>مرجع المحتوى
               <select value={selectedBlockId} onChange={(event) => setSelectedBlockId(event.target.value)}>
-                {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{block.title || block.id}</option>)}
+                {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : block.id)}</option>)}
               </select>
             </label>
             <button type="button" onClick={addText} disabled={!sourceBlock}>نص من الدرس</button>
