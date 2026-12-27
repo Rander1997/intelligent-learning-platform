@@ -34,3 +34,7 @@ Unanswered items are represented separately from incorrect answers. Malformed re
 ## Validation
 
 Twenty focused test declarations cover exact choice, numeric tolerance, Arabic digits, required/mismatched units, accepted text, case sensitivity, unanswered responses, manual review, provisional aggregates, immutable snapshot tampering, final-answer tampering and source/version retention. Tests have been authored but not executed in this environment.
+
+## Question schema hardening
+
+The shared question-bank validator now rejects non-string or blank numeric unit labels and non-boolean accepted-text case-sensitivity flags. This prevents malformed scoring metadata from reaching the grader and makes unit/case handling explicit at authoring time. Two regression tests were added to the shared question-bank suite.
