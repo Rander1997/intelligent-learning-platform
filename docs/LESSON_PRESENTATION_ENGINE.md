@@ -351,7 +351,7 @@ The design adopts Mathpix's separate text/layout confidence and its preservation
 - OCR provider-neutral evidence contract: 10 test declarations.
 - OCR immutable review ledger: 11 test declarations.
 
-These are test declarations only; they have not been executed in this environment. Native provider adapters and the review UI are still outstanding.
+These are test declarations only; they have not been executed in this environment. The Mathpix adapter is a pure payload adapter (no API credentials or network integration), and the current review UI is a local-only MVP; durable authenticated review and direct ingestion-to-review handoff remain outstanding.
 
 ## Native Mathpix PDF evidence adapter — December 27, 2026
 
