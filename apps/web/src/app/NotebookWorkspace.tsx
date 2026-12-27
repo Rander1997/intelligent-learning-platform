@@ -434,7 +434,7 @@ export default function HomePage() {
       setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
       setSelectedAnnotationId(item.id);
       setActiveTool("cursor");
-      setSaveStatus(`تم قياس زاوية ${Math.round(angle.degrees)}°`);
+      setSaveStatus(`Angle measured: ${Math.round(angle.degrees)}°`);
       return;
     }
     if (activeTool !== "text" && activeTool !== "shape") return;
@@ -763,11 +763,11 @@ export default function HomePage() {
     const measure = measurePolygonGeometry(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect);
     const firstSide = measure?.sides[0]?.length ?? 0;
     if (firstSide <= 0) return;
-    const entered = window.prompt("أدخل الطول الحقيقي للضلع الأول مع الوحدة، مثل: 5 cm أو 120 mm أو 1.2 m", selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? `5 ${selectedShapeAnnotation.measurementUnit}` : "5 cm");
+    const entered = window.prompt("Enter the real length of the first side and its unit, for example 5 cm, 120 mm, or 1.2 m", selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? `5 ${selectedShapeAnnotation.measurementUnit}` : "5 cm");
     if (entered === null) return;
     const calibration = parsePolygonCalibration(entered, firstSide);
     if (!calibration) {
-      window.alert("صيغة غير صحيحة. استخدم رقماً موجباً مع mm أو cm أو m، مثل 5 cm.");
+      window.alert("Invalid format. Enter a positive number followed by mm, cm, or m, for example 5 cm.");
       return;
     }
     updateSelectedShape({ measurementScale: calibration.scale, measurementUnit: calibration.unit, showSideMeasures: true, showAreaMeasures: true });
@@ -909,7 +909,7 @@ export default function HomePage() {
     activeStrokeRef.current = null;
     activePointerIdRef.current = null;
     clearLiveCanvas();
-    setSaveStatus("أُلغي الرسم غير المكتمل.");
+    setSaveStatus("Incomplete drawing cancelled.");
   };
 
   const finishDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -957,7 +957,7 @@ export default function HomePage() {
         setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
         setSelectedAnnotationId(item.id);
         setActiveTool("cursor");
-        setSaveStatus(`Smart recognition converted the drawing into ${shapeNames[recognized.shape] ?? "شكل هندسي"} قابل للEdit.`);
+        setSaveStatus(`Smart recognition converted the drawing into ${shapeNames[recognized.shape] ?? "geometric shape"} that can be edited.`);
         clearLiveCanvas();
       } else {
         setDrawings((existing) => ({
@@ -1083,7 +1083,7 @@ export default function HomePage() {
   const togglePageBookmark = () => setNotebooks((items) => items.map((item) => { if (item.id !== selected) return item; const pages = new Set(item.bookmarkedPages ?? []); if (pages.has(page)) pages.delete(page); else pages.add(page); return { ...item, bookmarkedPages: [...pages].sort((a, b) => a - b) }; }));
   const toggleFolderExpanded = (folderId: string) => setExpandedFolderIds((items) => items.includes(folderId) ? items.filter((id) => id !== folderId) : [...items, folderId]);
 
-  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "Personal notebook", heading: "My notes", body: "استخدم هذه الPage لتدوين أفكارك وملاحظاتك.", example: "", note: "يمكنك الرسم والكتابة بالPen على مساحة الPage." };
+  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "Personal notebook", heading: "My notes", body: "استخدم هذه الPage لتدوين أفكارك وNotesك.", example: "", note: "يمكنك الرسم وBookة بالPen على مساحة الPage." };
   const toolNames: Record<string, string> = {
     cursor: "Select", pen: "Pen", highlighter: "Highlighter", eraser: "Eraser", text: "Text",
     shape: "Shapes", image: "Image", "blue-ink": "Blue ink", "black-ink": "Black ink", "yellow-highlight": "Highlighter Yellow",
@@ -1306,9 +1306,9 @@ export default function HomePage() {
         <div className="document-header">
           <div><div className="document-kicker">Lesson notebook <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
           <div className="notebook-actions"><label className="notebook-folder-select"><span>Folder</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="Move notebook to folder"><option value="">No folder</option>{allFolderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="Add notebook to favorites"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "In favorites" : "Add to favorites"}</button>
-            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => { if (isSplitView) setPage(splitPdfPage); else setSplitPdfPage(page); setSplitView(!isSplitView); }}><Icon name="library" size={15} /> {isSplitView ? "عرض Page الكتاب فقط" : "Split book and notebook"}</button>}
-            <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "Edit curriculum link" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>Redo تسمية</button>
-            <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد Delete هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>Delete</button>
+            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => { if (isSplitView) setPage(splitPdfPage); else setSplitPdfPage(page); setSplitView(!isSplitView); }}><Icon name="library" size={15} /> {isSplitView ? "عرض Page Book فقط" : "Split book and notebook"}</button>}
+            <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "Edit curriculum link" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للNotebook:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>Redo تسمية</button>
+            <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("Delete this notebook and its saved drawings?")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>Delete</button>
           </div>
         </div>
         {showCurriculumEditor && activeNotebook && <CurriculumContextEditor value={activeNotebook.curriculumLink} defaultSubject={activeNotebook.subject} defaultGrade={activeNotebook.meta} linkedPdf={linkedPdf ? { ...linkedPdf, pageCount: pdfPageCount } : undefined} onSave={saveCurriculumLink} onCancel={() => setShowCurriculumEditor(false)} />}
@@ -1360,7 +1360,7 @@ export default function HomePage() {
               {activeTool === "pen" && <label className="stroke-smoothing-control">
                 <span>Pen smoothing</span>
                 <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="Pen smoothing level" />
-                <output>{Math.round(strokeSmoothing * 100)}٪</output>
+                <output>{Math.round(strokeSmoothing * 100)}%</output>
               </label>}
             </div>
           </>}
@@ -1456,7 +1456,7 @@ export default function HomePage() {
           {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="Study book">
             <header className="split-pane-header"><span><Icon name="book" size={16} /> Study book</span><strong>{linkedPdf.name}</strong></header>
             <div className="split-pdf-page" style={{ aspectRatio: pdfAspectRatio }}><LinkedPdfPage documentId={linkedPdf.id} pageNumber={splitPdfPage} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} /></div>
-            <footer className="split-pane-footer"><button type="button" onClick={() => setSplitPdfPage((value) => Math.max(1, value - 1))} disabled={splitPdfPage <= 1} aria-label="Previous book page"><Icon name="chevron-right" size={15} /></button><span>Book page {splitPdfPage} of {pdfPageCount || "…"}</span><button type="button" onClick={() => setSplitPdfPage((value) => Math.min(pdfPageCount, value + 1))} disabled={!pdfPageCount || splitPdfPage >= pdfPageCount} aria-label="Page الكتاب Nextة"><Icon name="chevron-left" size={15} /></button></footer>
+            <footer className="split-pane-footer"><button type="button" onClick={() => setSplitPdfPage((value) => Math.max(1, value - 1))} disabled={splitPdfPage <= 1} aria-label="Previous book page"><Icon name="chevron-right" size={15} /></button><span>Book page {splitPdfPage} of {pdfPageCount || "…"}</span><button type="button" onClick={() => setSplitPdfPage((value) => Math.min(pdfPageCount, value + 1))} disabled={!pdfPageCount || splitPdfPage >= pdfPageCount} aria-label="Page Book next"><Icon name="chevron-left" size={15} /></button></footer>
           </aside>}
           </div>
         </div>
