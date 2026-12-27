@@ -280,3 +280,8 @@ Confirmed, source-reviewed lessons can now be mapped into independent job record
 ## Curriculum structure proposal engine
 
 The Book Development Studio now includes a deterministic Arabic/English curriculum-structure proposal engine. It detects candidate units, chapters, lessons, sections, exercises and reviews while preserving exact page/line evidence, provisional hierarchy, confidence and review warnings. Proposals remain unconfirmed and cannot enter lesson drafting until an editor verifies them. See [Curriculum Structure Proposal Engine](docs/CURRICULUM_STRUCTURE_PROPOSAL_ENGINE.md).
+
+
+## Product policies
+
+- [Numeral policy](docs/NUMERAL_POLICY.md) — ASCII digits in all newly authored learner-facing text.
