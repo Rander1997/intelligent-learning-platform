@@ -1672,3 +1672,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Rechecked official PhET offline and accessibility documentation, Amplify Desmos teacher dashboard/responsive feedback documentation, and Khan Academy's 2026 mastery and Khanmigo teacher-tool help pages; added a dated evidence refresh to `docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md`.
 - Added a clearly qualified qualitative user-complaint signal from December 2026 WIRED reporting on Duolingo; it is not treated as representative survey evidence.
 - Converted these findings into Rander requirements for accessible/reduced-motion visuals, offline degradation, evidence-linked misconception feedback, revisable skill mastery, optional motivation and privacy-conscious class insights.
+
+
+## Explainable learner modeling — 27 December 2026
+
+- Added `apps/web/src/lib/learner-skill-model.ts`: evidence-first skill state estimation, transparent weighted evidence, separate assisted/independent attempts, conservative mastery criteria requiring delayed retrieval and transfer, review scheduling, explainable next actions, and teacher-approved misconception taxonomy allowlisting.
+- Added `apps/web/src/lib/learner-assessment-adapter.ts`: only finalizable assessments with valid lesson source traceability and explicit teacher-reviewed criterion-to-skill mappings can become learner evidence. It requires exact lesson block references.
+- Added `apps/web/src/lib/learner-path-planner.ts`: prerequisite-aware skill planning, prerequisite cycle/unknown-node checks, blocked downstream skills, and transparent recommendation ranking.
+- Added focused Node test files for all three modules and documentation under `docs/LEARNER_*.md`.
+- Refreshed competitive research using Khan Academy's mastery documentation, Duolingo's adaptive learning and half-life regression research (including a 2026 explainability paper), and OECD Digital Education Outlook 2026.
+- **Not integrated into production attempt persistence, curriculum skill graph, student dashboard or teacher dashboard.** The current weighted estimate is a transparent heuristic, not a calibrated probability. Mastery thresholds and review intervals require longitudinal validation with Iraqi learners.
+- Tests have been authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
