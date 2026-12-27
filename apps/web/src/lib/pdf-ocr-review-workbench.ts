@@ -89,7 +89,7 @@ function affectedRegionIds(change: PdfOcrReviewSession["events"][number]["change
 export function buildPdfOcrReviewAuditTimeline(
   rawSession: PdfOcrReviewSession,
 ): PdfOcrReviewAuditEntry[] {
-  const projection = projectPdfOcrReviewSession(rawSession);
+  projectPdfOcrReviewSession(rawSession);
   return rawSession.events.map((event) => ({
     eventId: event.eventId,
     revision: event.revision,
