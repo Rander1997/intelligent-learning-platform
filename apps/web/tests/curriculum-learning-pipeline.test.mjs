@@ -55,6 +55,7 @@ function makeInput(overrides = {}) {
     bookRole: "student",
     pageNumber: 12,
     text: "المصطلح: usually\nالمعنى: عادةً",
+    sourcePageRef: "student-page-12",
   }];
   const contentUnits = [{
     id: "vocab-1",
@@ -304,7 +305,7 @@ test("requires a confirmed OCR review session and exact reviewed regions before 
     ...citation,
     extractionMethod: "ocr",
     ocrConfidence: 0.96,
-    ocrReview: { sessionId: "review-page-12", revision: 1, regionIds: ["term", "meaning"] },
+    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 1, regionIds: ["term", "meaning"] },
   };
   const base = makeInput();
   const lesson = {
@@ -401,7 +402,7 @@ test("rejects malformed OCR review metadata on official lesson block citations",
   input.lesson.blocks[0].citations = [{
     ...citation,
     extractionMethod: "ocr",
-    ocrReview: { sessionId: "review", revision: -1, regionIds: [] },
+    ocrReview: { sessionId: "review", sourcePageRef: "student-page-12", revision: -1, regionIds: [] },
   }];
   assert.throws(() => pipeline.createCurriculumLessonPipelineReport(input), /التحقق البنيوي/);
 });
