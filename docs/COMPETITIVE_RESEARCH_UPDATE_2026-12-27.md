@@ -140,3 +140,26 @@ The progress event contract now preserves explicitly authored learning mode, res
 ### Implementation delivered in this branch
 
 The new `assessment-ledger-bridge.ts` now joins finalizable, source-traceable feedback to the append-only progress ledger. Unlike a generic event append, it requires every assessment criterion to identify an exact lesson block, rejects citation-only references for mastery updates, carries explicit authored learning mode and assistance, checks learner/lesson/content scope, and supports idempotent retries. Its tests are authored but not executed. The bridge is still a domain layer: authentication, approved-activity verification, transactional persistence and teacher/class dashboards remain outstanding.
+
+## Teacher class analytics and assessment provenance — 27 December 2026
+
+### Current competitor patterns checked
+
+- Khan Academy's 2026 teacher reporting exposes activity, skill, assignment, and individual-student drill-down views. The Class Skills report supports course/unit/mastery filters and links from a skill to the students' individual mastery details. Its individual student report includes an activity log and skill/assignment views. Sources: https://support.khanacademy.org/hc/en-us/articles/360031052391-How-do-I-use-reports-to-view-my-student-s-Mastery-and-Assignment-scores and https://support.khanacademy.org/hc/en-us/articles/7263187791373-How-do-I-use-the-Individual-Student-Report
+- Google Classroom provides class insights for patterns such as consecutive missing assignments, grade trends, late submissions and completion changes; some class-level insights and practice-set analytics require paid Education editions. This is a useful reminder that teacher analytics can be operationally valuable but may be fragmented by product tier and activity type. Sources: https://support.google.com/edu/classroom/answer/18117192?hl=en and https://support.google.com/edu/classroom/answer/16643267?hl=en
+- Khan Academy's newer interim assessment reporting adds class score distribution, domain performance, student growth and "explain your thinking" views. These help teachers see more than a single overall score, but Rander should go further by retaining exact source-block provenance for every criterion and attempt. Source: https://support.khanacademy.org/hc/en-us/articles/44936356368269-How-can-teachers-use-interim-assessment-performance-reports
+
+### Rander's design response
+
+1. Class-wide flags require both a minimum cohort and a configurable share of learners with a concern. Small cohorts are labelled insufficient rather than being described as a class problem.
+2. Teacher-review cases are separated from repeated independent errors. A teacher's unresolved queue must not be hidden by later learner submissions.
+3. Every class signal carries source block IDs and learner-level drill-down identifiers; class aggregation never generates a diagnosis or new exercise.
+4. Official curriculum and learner-upload evidence stay separate.
+5. The class layer does not rewrite learner mastery. It aggregates evidence into a teacher action view and leaves final pedagogical decisions to the teacher.
+
+### Implementation delivered in this update
+
+- Added `teacher-class-insights.ts`, a pure class-level aggregation engine with minimum-cohort and concern-ratio thresholds, content-scope isolation, duplicate-learner exclusion, source-linked support signals and a separate unresolved teacher-review queue.
+- Added tests for small-cohort caution, concern thresholds, review queue provenance, scope isolation, duplicate identity exclusion and invalid configuration.
+- Strengthened `assessment-ledger-bridge.ts`: a record now requires an approved/published lesson, a server-loaded approved activity blueprint, an item identity present in that blueprint, matching activity source exercise and learning mode, and criterion-level references to the selected exercise block.
+- Tests are authored but have not been executed. Server-side class authorization, authoritative blueprint loading, transactional persistence and an actual teacher UI remain outstanding.
