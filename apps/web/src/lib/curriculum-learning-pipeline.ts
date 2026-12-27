@@ -281,6 +281,8 @@ export function createCurriculumLessonPipelineReport(
         typeof page.text !== "string" || !page.text.trim() ||
         typeof page.textbookId !== "string" || !page.textbookId.trim() ||
         typeof page.edition !== "string" || !page.edition.trim() ||
+        (page.sourcePageRef !== undefined &&
+          (typeof page.sourcePageRef !== "string" || !page.sourcePageRef.trim())) ||
         !["student", "activity", "workbook"].includes(page.bookRole)) {
       issues.push({
         code: "official-page-invalid",
