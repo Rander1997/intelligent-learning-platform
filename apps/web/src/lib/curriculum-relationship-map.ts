@@ -150,7 +150,9 @@ function validateBook(book: CurriculumBook, issues: RelationshipIssue[]): Map<st
     if (!node.source || typeof node.source !== "object" || node.source.bookId !== book.id || node.source.bookRole !== book.role ||
         !Number.isSafeInteger(node.source.pageStart) || !Number.isSafeInteger(node.source.pageEnd) ||
         node.source.pageStart < 1 || node.source.pageEnd < node.source.pageStart ||
-        (node.source.editionId !== undefined && typeof node.source.editionId !== "string")) {
+        (node.source.editionId !== undefined && typeof node.source.editionId !== "string") ||
+        (book.editionId !== undefined && node.source.editionId !== undefined &&
+          node.source.editionId !== book.editionId)) {
       issues.push({ code: "invalid-source-range", bookId: book.id, nodeId: node.id, message: "مرجع صفحات العنصر غير صالح أو لا يطابق الكتاب." });
       continue;
     }
@@ -245,9 +247,15 @@ export function buildCurriculumRelationshipMap(
   }
   const studentNodes = validateBook(studentBook, issues);
   const activityNodes = validateBook(activityBook, issues);
-  const lessons = [...studentNodes.values()].filter((node) => node.kind === "lesson" && node.confirmed);
-  const activities = [...activityNodes.values()].filter((node) =>
-    ["exercise", "section", "lesson", "topic"].includes(node.kind) && node.confirmed);
+  const booksCompatible = studentBook?.role === "student" &&
+    ["activity", "workbook"].includes(activityBook?.role) &&
+    !(studentBook?.editionId && activityBook?.editionId && studentBook.editionId !== activityBook.editionId) &&
+    !(activityBook?.linkedBookId && activityBook.linkedBookId !== studentBook?.id);
+  const lessons = booksCompatible
+    ? [...studentNodes.values()].filter((node) => node.kind === "lesson" && node.confirmed) : [];
+  const activities = booksCompatible
+    ? [...activityNodes.values()].filter((node) =>
+      ["exercise", "section", "lesson", "topic"].includes(node.kind) && node.confirmed) : [];
   if (!lessons.length) issues.push({ code: "no-lesson-nodes", bookId: studentBook?.id, message: "لا توجد دروس مؤكدة في كتاب الطالب." });
   if (!activities.length) issues.push({ code: "no-activity-nodes", bookId: activityBook?.id, message: "لا توجد عناصر نشاط مؤكدة في كتاب النشاط." });
   const thresholdValue = safeOptions.minimumSuggestionScore;
