@@ -1361,3 +1361,10 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Competitive research documented in docs/TEXTBOOK_DIAGRAM_TEACHING_ENGINE.md: BioDigital Human/Studio, Visible Body Suite/Courseware, PhET, Esri MapMaker and Google Document AI layout parsing. Design response: preserve the exact textbook diagram and edition, explain source-supported relationships, progressively reconstruct and test recall; avoid substituting generic external model libraries.
 - Current limitation remains explicit: the repository now has the orchestration contracts and gates, not a connected vision model. Automatic figure detection and production student teaching remain unavailable until the official asset resolver, vision provider, semantic verifier and student route are implemented.
 - Typecheck, lint, build and tests remain unverified. GitHub Actions were not invoked.
+
+
+- Added accessible tap/keyboard SVG hotspots that display only the selected component's lesson-mapped explanation; hotspots are disabled during active recall.
+- Added a distinct answer-review stage after hint-free active recall so the learner is not shown explanations while trying to remember the diagram.
+- Diagram connector anchors now use detected component polygon centroids rather than OCR line centers, avoiding collapsed connectors when several labels share one OCR line.
+- Tightened lesson mapping validation: node/relation mappings must be unique, non-empty IDs belonging to the selected lesson; added regression declarations for out-of-lesson mappings.
+- Current focused test declarations: 18 diagram-domain + 5 OCR bridge + 12 extraction pipeline = 35. Not executed.
