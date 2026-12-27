@@ -80,6 +80,9 @@ export function validateLearningBlock(value: unknown): value is LearningBlock {
         (value.acceptedAnswers === undefined || (isTextArray(value.acceptedAnswers) && value.acceptedAnswers.length > 0)) &&
         (value.numericTolerance === undefined || (typeof value.numericTolerance === "number" && Number.isFinite(value.numericTolerance) && value.numericTolerance >= 0 && value.numericTolerance <= 1000000)) &&
         (value.skillIds === undefined || (isTextArray(value.skillIds) && new Set(value.skillIds).size === value.skillIds.length)) &&
+        (value.evidenceBlockIds === undefined || (isTextArray(value.evidenceBlockIds) && value.evidenceBlockIds.length > 0 && new Set(value.evidenceBlockIds).size === value.evidenceBlockIds.length)) &&
+        (value.learningMode === undefined || ["retrieval", "practice", "transfer"].includes(String(value.learningMode))) &&
+        ((value.evidenceBlockIds === undefined) === (value.learningMode === undefined)) &&
         (value.responseType !== "choice" || (Array.isArray(value.choices) && value.choices.length >= 2));
     case "media":
       return ["image", "audio", "video", "document"].includes(String(value.mediaType)) &&
@@ -111,6 +114,12 @@ export function validateUniversalLesson(value: unknown): value is UniversalLesso
       !isText(value.curriculum.subjectTitle) || !isText(value.curriculum.language) ||
       !Array.isArray(value.curriculum.textbookIds) || !value.curriculum.textbookIds.every(isText) ||
       !isRecord(value.review) || typeof value.review.required !== "boolean") return false;
+
+  const blockIds = new Set((value.blocks as LearningBlock[]).map(block => block.id));
+  for (const block of value.blocks as LearningBlock[]) {
+    if (block.type === "exercise" && block.evidenceBlockIds !== undefined &&
+        (block.evidenceBlockIds.includes(block.id) || block.evidenceBlockIds.some(id => !blockIds.has(id)))) return false;
+  }
 
   const curriculum = value.curriculum;
   const review = value.review;
