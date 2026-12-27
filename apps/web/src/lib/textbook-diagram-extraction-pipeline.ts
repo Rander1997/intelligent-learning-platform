@@ -76,6 +76,7 @@ export type DiagramVisionNodeProposal = {
   /** Full-page normalized polygon detected from the actual page image. */
   shape: DiagramPoint[];
   confidence: number;
+  explanationBlockIds: string[];
 };
 
 export type DiagramVisionRelationProposal = {
@@ -86,6 +87,7 @@ export type DiagramVisionRelationProposal = {
   ocrLineIndex: number;
   evidenceQuote: string;
   confidence: number;
+  explanationBlockIds: string[];
 };
 
 export type DiagramVisionProposal = {
@@ -162,6 +164,8 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
         !["part", "landmark", "symbol", "stage", "label"].includes(String(item.kind)) ||
         !isText(item.label) || !Number.isSafeInteger(item.ocrLineIndex) ||
         !isText(item.evidenceQuote) || !validShape(item.shape) ||
+        !Array.isArray(item.explanationBlockIds) || !item.explanationBlockIds.length ||
+        item.explanationBlockIds.some((id) => !input.lessonBlockIds.includes(String(id))) ||
         !finite(item.confidence) || item.confidence < 0 || item.confidence > 1 ||
         !insideRegion(item.shape, raw.region as DiagramRegion)) {
       issues.push(issue("invalid-vision-node", "تعذر التحقق من شكل أو دليل أحد أجزاء الرسم.", isRecord(item) && isText(item.id) ? item.id : undefined));
@@ -177,6 +181,7 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
     nodes.push({
       id: item.id, kind: item.kind as TextbookDiagramNode["kind"], label: item.label,
       confidence: item.confidence, shape: item.shape as DiagramPoint[], evidence: [evidence],
+      explanationBlockIds: item.explanationBlockIds as string[],
     });
   }
   const relations: TextbookDiagramRelation[] = [];
@@ -186,6 +191,8 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
         !isText(item.fromNodeId) || !isText(item.toNodeId) || item.fromNodeId === item.toNodeId ||
         !["part-of", "located-at", "connects-to", "flows-to", "sequence", "compares"].includes(String(item.kind)) ||
         !Number.isSafeInteger(item.ocrLineIndex) || !isText(item.evidenceQuote) ||
+        !Array.isArray(item.explanationBlockIds) || !item.explanationBlockIds.length ||
+        item.explanationBlockIds.some((id) => !input.lessonBlockIds.includes(String(id))) ||
         !finite(item.confidence) || item.confidence < 0 || item.confidence > 1) {
       issues.push(issue("invalid-vision-relation", "تعذر التحقق من إحدى علاقات الرسم.", isRecord(item) && isText(item.id) ? item.id : undefined));
       continue;
@@ -200,6 +207,7 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
     relations.push({
       id: item.id, fromNodeId: item.fromNodeId, toNodeId: item.toNodeId,
       kind: item.kind as TextbookDiagramRelation["kind"], confidence: item.confidence, evidence: [evidence],
+      explanationBlockIds: item.explanationBlockIds as string[],
     });
   }
   if (nodes.length !== raw.nodes.length || relations.length !== raw.relations.length) {
@@ -276,10 +284,11 @@ export async function extractOfficialTextbookDiagram(
     pageNumber: input.pageNumber, pageText: prepared.page.text,
     diagramRegion: parsed.proposal.region,
     nodes: document.nodes.map((node) => ({ id: node.id, label: node.label,
-      quote: node.evidence[0].quote, confidence: node.confidence })),
+      quote: node.evidence[0].quote, confidence: node.confidence, explanationBlockIds: node.explanationBlockIds })),
     relations: document.relations.map((relation) => ({ id: relation.id,
       fromNodeId: relation.fromNodeId, toNodeId: relation.toNodeId, kind: relation.kind,
-      quote: relation.evidence[0].quote, confidence: relation.confidence })),
+      quote: relation.evidence[0].quote, confidence: relation.confidence,
+      explanationBlockIds: relation.explanationBlockIds })),
   });
   if (!isRecord(verification) || !Array.isArray(verification.approvedNodeIds) ||
       !Array.isArray(verification.approvedRelationIds) ||
