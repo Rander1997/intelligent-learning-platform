@@ -1656,3 +1656,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md` with current source-checked findings from PhET, Amplify/Desmos, Khan Academy and recent WIRED reporting on selected Duolingo user complaints.
 - Translated findings into Rander acceptance criteria: accessible and reduced-motion visuals, offline fallbacks, feedback that explains the misconception, transparent mastery recommendations, transfer evidence, healthy motivation, and strict official-curriculum provenance.
 - Research is explicitly labeled as desk research; hands-on Iraqi learner/teacher usability and low-bandwidth testing remain future validation work.
+
+
+## Unified lesson readiness pipeline — 27 December 2026
+
+- Added `apps/web/src/lib/lesson-readiness-pipeline.ts` to orchestrate the existing lesson schema, source integrity, editorial quality, presentation and teaching-flow validators in one deterministic order.
+- Invalid lesson schemas stop downstream checks. Optional presentation and teaching-flow packages are reported as not provided for text-only lessons; a teaching flow without its matching presentation is blocked.
+- The report returns actionable gate-specific issue codes and block/source/scene references. Human review remains explicitly not-run, and the pipeline always returns `readyForOwnerApproval: false` and `publishable: false`.
+- Added focused Node test declarations in `apps/web/tests/lesson-readiness-pipeline.test.mjs` and design notes in `docs/LESSON_READINESS_PIPELINE.md`.
+- Test execution, TypeScript, lint and production build remain unverified locally; no GitHub Actions or deployment triggered.
