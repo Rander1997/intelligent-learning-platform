@@ -121,10 +121,11 @@ export function buildTeacherClassInsights(input: ClassInput): TeacherClassInsigh
           !skill.evidence || !Array.isArray(skill.evidence.sourceBlockIds) ||
           skill.evidence.sourceBlockIds.some(id => !isText(id)) ||
           new Set(skill.evidence.sourceBlockIds).size !== skill.evidence.sourceBlockIds.length ||
-          !["attempts", "independentAttempts", "independentCorrect", "independentIncorrect", "incorrectAttempts",
-            "assistedAttempts", "unresolvedReviews", "distinctQuestionIds"].every(key =>
-              Number.isInteger(skill.evidence[key as keyof typeof skill.evidence]) &&
-              (skill.evidence[key as keyof typeof skill.evidence] as number) >= 0)) {
+          ![
+            skill.evidence.attempts, skill.evidence.independentAttempts, skill.evidence.independentCorrect,
+            skill.evidence.independentIncorrect, skill.evidence.incorrectAttempts, skill.evidence.assistedAttempts,
+            skill.evidence.unresolvedReviews, skill.evidence.distinctQuestionIds,
+          ].every(value => Number.isInteger(value) && value >= 0)) {
         issues.push("تجاهل النظام مهارة ذات بيانات غير مكتملة في تقرير أحد الطلاب.");
         continue;
       }
