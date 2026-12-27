@@ -336,25 +336,29 @@ export function createCurriculumLessonPipelineReport(
     const citations = question.citations?.length ? question.citations : [question.citation];
     const allowedPages = blockCitationPageKeys.get(question.sourceBlockId) ?? new Set<string>();
     if (sourceBlock) {
-      const sourceOcrRefs = sourceBlock.citations
-        .filter((citation) => citation.extractionMethod === "ocr")
-        .map((citation) => citation.ocrReview);
       for (const citation of citations) {
-        if (citation.extractionMethod !== "ocr") continue;
-        const ref = citation.ocrReview;
-        const inherited = sourceOcrRefs.some((sourceRef) =>
-          sourceRef && ref &&
-          sourceRef.sessionId === ref.sessionId &&
-          sourceRef.revision === ref.revision &&
-          sourceRef.regionIds.length === ref.regionIds.length &&
-          sourceRef.regionIds.every((id) => ref.regionIds.includes(id)));
-        if (!inherited) {
+        const sourceCitation = sourceBlock.citations.find((sourceRef) =>
+          sourceRef.sourceId === citation.sourceId &&
+          sourceRef.pageNumber === citation.pageNumber &&
+          (sourceRef.section ?? "") === (citation.section ?? ""));
+        if (!sourceCitation) continue;
+        const sourceReview = sourceCitation.ocrReview;
+        const questionReview = citation.ocrReview;
+        const sameReview = sourceCitation.extractionMethod === citation.extractionMethod &&
+          (sourceCitation.extractionMethod !== "ocr" || Boolean(
+            sourceReview && questionReview &&
+            sourceReview.sessionId === questionReview.sessionId &&
+            sourceReview.revision === questionReview.revision &&
+            sourceReview.regionIds.length === questionReview.regionIds.length &&
+            sourceReview.regionIds.every((id) => questionReview.regionIds.includes(id))
+          ));
+        if (!sameReview) {
           issues.push({
             code: "question-ocr-review-mismatch",
             itemId: question.id,
             sourceId: citation.sourceId,
             pageNumber: citation.pageNumber,
-            message: "يجب أن يرث السؤال مرجع مراجعة OCR والمناطق نفسها من كتلة المصدر؛ لا يُسمح بتغيير دليل المراجعة عند توليد السؤال.",
+            message: "يجب أن يرث السؤال طريقة الاستخراج ومرجع مراجعة OCR والمناطق نفسها من الاستشهاد الأصلي في كتلة المصدر.",
           });
         }
       }
