@@ -302,3 +302,17 @@ test("projects root-level approved lessons without inventing a publisher chapter
   assert.equal(section.title, "دروس الكتاب");
   assert.deepEqual(section.lessons.map((lesson) => lesson.id), ["root-lesson"]);
 });
+
+test("checks sibling order uniqueness without rejecting repeated order numbers in different parent levels", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.structureNodes = [
+    { id: "part-1", title: "Part 1", kind: "part", order: 1, reviewStatus: "approved" },
+    { id: "chapter-1", title: "Chapter 1", kind: "chapter", order: 1, parentId: "part-1", reviewStatus: "approved" },
+    { id: "topic-1", title: "Topic 1", kind: "topic", order: 1, parentId: "chapter-1", reviewStatus: "approved" },
+    { id: "lesson-1-nested", title: "Lesson 1", kind: "lesson", order: 1, parentId: "topic-1", reviewStatus: "approved", sourceStartPage: 2, sourceEndPage: 3 },
+  ];
+  assert.equal(registryApi.validateCurriculumRegistry(registry), true);
+  book.structureNodes.push({ id: "topic-2", title: "Topic 2", kind: "topic", order: 1, parentId: "chapter-1", reviewStatus: "pending" });
+  assert.ok(registryApi.inspectCurriculumRegistry(registry).some((item) => item.code === "duplicate-order"));
+});
