@@ -130,13 +130,14 @@ export function inspectQuestionBankItem(value: unknown): QuestionBankIssue[] {
 /** Fingerprint is scoped to subject, curriculum, grade and textbook edition. */
 export function questionFingerprint(item: QuestionBankItem): string {
   const choices = (item.choices ?? []).map((choice) => normalizeQuestionText(choice.text)).sort();
-  const scoring = item.scoring.mode === "exact-choice"
-    ? { mode: item.scoring.mode, answer: normalizeQuestionText(item.choices?.find((c) => c.id === item.scoring.correctChoiceId)?.text ?? "") }
-    : item.scoring.mode === "numeric"
-      ? { mode: item.scoring.mode, values: [...item.scoring.acceptedValues].sort((a, b) => a - b), tolerance: item.scoring.tolerance ?? 0, unit: normalizeQuestionText(item.scoring.unit ?? "") }
-      : item.scoring.mode === "accepted-text"
-        ? { mode: item.scoring.mode, answers: item.scoring.acceptedAnswers.map(normalizeQuestionText).sort() }
-        : { mode: item.scoring.mode };
+  const scoringValue = item.scoring;
+  const scoring = scoringValue.mode === "exact-choice"
+    ? { mode: scoringValue.mode, answer: normalizeQuestionText(item.choices?.find((c) => c.id === scoringValue.correctChoiceId)?.text ?? "") }
+    : scoringValue.mode === "numeric"
+      ? { mode: scoringValue.mode, values: [...scoringValue.acceptedValues].sort((a, b) => a - b), tolerance: scoringValue.tolerance ?? 0, unit: normalizeQuestionText(scoringValue.unit ?? "") }
+      : scoringValue.mode === "accepted-text"
+        ? { mode: scoringValue.mode, answers: scoringValue.acceptedAnswers.map(normalizeQuestionText).sort() }
+        : { mode: scoringValue.mode };
   return JSON.stringify({
     subjectId: item.subjectId, curriculumId: item.curriculumId, textbookEditionId: item.textbookEditionId,
     gradeId: item.gradeId, interaction: item.interaction, stem: normalizeQuestionText(item.stem),
