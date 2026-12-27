@@ -354,6 +354,17 @@ export function compileLessonPresentation(
   options: PresentationPlaybackOptions = {},
 ): CompiledLessonPresentation {
   const safeLessonId = isRecord(lesson) && isText(lesson.id) ? lesson.id : "";
+  if (isRecord(presentation) && Array.isArray(presentation.scenes)) {
+    const scenes = presentation.scenes as LessonPresentationScene[];
+    for (let index = 1; index < scenes.length; index += 1) {
+      const transition = scenes[index]?.transitionIn;
+      if (transition && transition.type !== "cut" &&
+          finite(transition.durationMs) && transition.durationMs > scenes[index - 1]?.durationMs) {
+        return { lessonId: safeLessonId, durationMs: 0, scenes: [],
+          issues: [{ code: "transition-exceeds-timeline", message: "مدة الانتقال تتجاوز الجزء المتاح من الخط الزمني." }] };
+      }
+    }
+  }
   const issues = inspectLessonPresentation(lesson, presentation);
   if (issues.length || !isRecord(presentation) || !Array.isArray(presentation.scenes)) {
     return { lessonId: safeLessonId, durationMs: 0, scenes: [], issues };
