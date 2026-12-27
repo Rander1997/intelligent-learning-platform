@@ -168,6 +168,7 @@ The global app shell now displays an accessible offline notice based on the brow
 ## Lesson quality and review workflow
 
 - [Global product research and Rander lesson quality bar](docs/GLOBAL_PRODUCT_RESEARCH_AND_LESSON_QUALITY.md)
+- [Competitive research refresh: visual teaching and AI tutoring](docs/COMPETITIVE_RESEARCH_REFRESH_DEC_2026.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 
