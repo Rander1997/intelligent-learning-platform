@@ -66,3 +66,12 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Retain figure-caption, footnote, heading and containment edges only when explicitly present in provider data. Do not infer semantic relationships from proximity.
 - Reject duplicate identifiers, invalid relationship endpoints, malformed confidence and unbounded payloads; expose rejection counts and review warnings.
 - Do not claim a provider adapter is integrated until a real provider-specific mapping and its fixtures are implemented.
+
+## Immutable OCR teacher review
+
+- Preserve the first normalized OCR page as immutable source evidence. Never replace its recognized text, confidence components, geometry, page number, parse/fallback status or image reference with teacher edits.
+- Store teacher decisions as append-only events with unique IDs, contiguous revisions, actor, timestamp, reason and accepted/rejected status. Rejected proposals are validated and logged but never applied.
+- Build the corrected page by deterministic replay of accepted events. Revalidate the complete event history before appending.
+- Bound edits to region text/type, same-page hierarchy and explicit relation add/remove operations. Reject cycles, duplicate IDs, missing endpoints and malformed audit metadata.
+- Mark provider links as provider-explicit and teacher-created links as teacher-reviewed; do not blur the two evidence sources.
+- Human-reviewed OCR is not automatically publishable curriculum content. Keep source-integrity, owner authorization and semantic review gates in place.
