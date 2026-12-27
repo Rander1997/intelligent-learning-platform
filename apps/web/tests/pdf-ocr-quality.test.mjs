@@ -71,3 +71,17 @@ test("detects slash fractions and algebraic operators as math-review candidates"
  assert.equal(api.assessPdfOcr("1/2 + a * b",98).formulaReviewRequired,true);
  assert.equal(api.assessPdfOcr("3 / 4",98).formulaReviewRequired,true);
 });
+
+
+test("keeps missing OCR confidence unknown during conservative aggregation", () => {
+  assert.equal(api.minimumKnownOcrConfidence([0.99, null, 0.98]), null);
+  assert.equal(api.minimumKnownOcrConfidence([0.99, undefined]), null);
+  assert.equal(api.minimumKnownOcrConfidence([]), null);
+  assert.equal(api.minimumKnownOcrConfidence([0.99, 0.42, 0.97]), 0.42);
+});
+
+test("detects short algebraic expressions even when they lack equals signs", () => {
+  assert.equal(api.assessPdfOcr("a + b", 99).formulaReviewRequired, true);
+  assert.equal(api.assessPdfOcr("x - 2", 99).formulaReviewRequired, true);
+  assert.equal(api.assessPdfOcr("ordinary prose", 99).formulaReviewRequired, false);
+});
