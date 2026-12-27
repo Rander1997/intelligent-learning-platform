@@ -254,3 +254,10 @@ export function getDiagramTeachingStepState(compiled: CompiledDiagramTeaching, s
   return { step, visibleMarks, focusedNodeIds: step.focusNodeIds,
     hiddenNodeIds: step.kind === "active-recall" ? step.focusNodeIds : [] };
 }
+
+/** Backwards-compatible public name used by existing curriculum integrations. */
+export function compileTextbookDiagram(
+  lessonId: string, lessonBlockIds: string[], page: DiagramSourcePage, input: unknown, steps?: unknown,
+): CompiledDiagramTeaching {
+  return compileTextbookDiagramTeaching(lessonId, lessonBlockIds, page, input, steps);
+}
