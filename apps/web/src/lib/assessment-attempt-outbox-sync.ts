@@ -99,7 +99,16 @@ export async function flushAssessmentAttemptOutbox(input: {
     }
     // A false result means another tab already removed this same acknowledged
     // command after validating its own server receipt.
-    await input.outbox.acknowledge(input.accountScope, input.attemptId, entry.commandId, receipt.acknowledgedRevision, leaseOwner);
+    try {
+      await input.outbox.acknowledge(input.accountScope, input.attemptId, entry.commandId, receipt.acknowledgedRevision, leaseOwner);
+    } catch (error) {
+      // A slow request may outlive its local lease. If another tab reclaimed
+      // the head, keep it queued and let that owner finish the idempotent retry.
+      const lostLease = await leaseLostResult(input.outbox, input.accountScope, input.attemptId,
+        entry.commandId, leaseOwner, acknowledged);
+      if (lostLease) return lostLease;
+      throw error;
+    }
     acknowledged += 1;
   }
   const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
@@ -109,4 +118,26 @@ export async function flushAssessmentAttemptOutbox(input: {
 function isCanonicalUtc(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
   try { return new Date(value).toISOString() === value; } catch { return false; }
+}
+
+
+async function leaseLostResult(
+  outbox: AssessmentAttemptOutbox,
+  accountScope: string,
+  attemptId: string,
+  commandId: string,
+  leaseOwner: string,
+  acknowledged: number,
+): Promise<AssessmentOutboxFlushResult | null> {
+  const state = await outbox.snapshot(accountScope, attemptId);
+  const current = state.entries.find((entry) => entry.commandId === commandId);
+  if (current?.status === "pending" && current.leaseOwner && current.leaseOwner !== leaseOwner) {
+    return {
+      status: "busy",
+      acknowledged,
+      remaining: state.entries.length,
+      stoppedAtCommandId: commandId,
+    };
+  }
+  return null;
 }
