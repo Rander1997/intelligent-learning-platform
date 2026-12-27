@@ -68,7 +68,8 @@ export function createTesseractPdfPageEvidence(
 
   return normalizePdfOcrProviderPageEvidence({
     schemaVersion: "rander-pdf-ocr-provider-evidence/1.0",
-    provider: input.extractionMethod === "ocr" ? "tesseract.js-local" : "pdfjs-native-text",
+    provider: input.extractionMethod === "ocr" ? "tesseract.js-local" :
+      input.extractionMethod === "native" ? "pdfjs-native-text" : `rander-${input.extractionMethod}-text`,
     pageNumber: input.pageNumber,
     sourcePageRef: input.sourcePageRef,
     pageConfidence: {
@@ -84,7 +85,7 @@ export function createTesseractPdfPageEvidence(
     warnings: [
       ...(invalidPageConfidence ? ["Page-level Tesseract confidence was invalid and remains unknown."] : []),
       ...(invalidLineConfidence ? ["One or more Tesseract line confidence values were invalid and remain unknown."] : []),
-      ...(suppliedRegions.some((region) => region.bbox === null)
+      ...(suppliedRegions.some((region) => region.bbox == null)
         ? ["بعض أسطر OCR لا تحتوي على حدود هندسية صالحة؛ راجع النص مقابل صورة الصفحة."]
         : []),
       "يجب مطابقة ملف PDF الأصلي والطبعة يدويًا قبل اعتماد مناطق OCR.",
