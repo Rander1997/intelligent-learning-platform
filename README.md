@@ -188,3 +188,6 @@ Duplicate review-task identifiers are excluded rather than arbitrarily selected,
 ## Evidence-driven learner study plans
 
 The learner study-plan engine scopes attempts to the selected learner and optional curriculum before deriving progress, recommended next actions, and a time-budgeted cross-subject review session. Recommendations retain existing lesson, exercise, attempt, curriculum and textbook-edition references; they do not invent curriculum content. Human-review cases are escalated, resolved historical errors do not cause permanent reteaching, and malformed evidence is counted separately from valid records outside the selected learner/curriculum scope.
+
+
+The curriculum and teacher-review gates validate imported/generated lesson structures and malformed question/citation records before inspecting nested data, failing closed rather than relying on trusted AI output.
