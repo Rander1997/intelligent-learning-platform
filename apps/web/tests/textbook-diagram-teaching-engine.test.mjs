@@ -193,3 +193,32 @@ test("rejects diagram parts and relations mapped to explanation blocks outside t
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalidRelation)
     .some((item) => item.code === "invalid-diagram-relation"));
 });
+
+
+test("keeps maximum-size diagram teaching plans within the validated step limit", () => {
+  const nodes = Array.from({ length: 160 }, (_, index) => ({
+    id: "node-" + index,
+    kind: "part",
+    label: "nucleus",
+    evidence: [evidence("nucleus")],
+    confidence: 0.98,
+    explanationBlockIds: ["block-1"],
+  }));
+  const relations = Array.from({ length: 320 }, (_, index) => ({
+    id: "relation-" + index,
+    fromNodeId: "node-" + (index % 160),
+    toNodeId: "node-" + ((index + 1) % 160),
+    kind: "connects-to",
+    evidence: [evidence("contains chromatin")],
+    confidence: 0.98,
+    explanationBlockIds: ["block-1"],
+  }));
+  const largePage = { ...page, text: page.text + " nucleus" };
+  const largeDiagram = diagram({ nodes, relations });
+  const plan = engine.createDiagramTeachingPlan(largeDiagram, ["block-1"]);
+  assert.ok(plan.length <= 500);
+  assert.equal(engine.inspectDiagramTeachingPlan(largeDiagram, ["block-1"], plan).length, 0);
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], largePage, largeDiagram);
+  assert.deepEqual(compiled.issues, []);
+  assert.ok(compiled.steps.length <= 500);
+});
