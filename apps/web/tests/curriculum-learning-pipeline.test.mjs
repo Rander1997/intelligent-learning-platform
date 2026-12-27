@@ -305,7 +305,7 @@ test("requires a confirmed OCR review session and exact reviewed regions before 
     ...citation,
     extractionMethod: "ocr",
     ocrConfidence: 0.96,
-    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 1, regionIds: ["term", "meaning"] },
+    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 3, regionIds: ["term", "meaning"] },
   };
   const base = makeInput();
   const lesson = {
@@ -327,6 +327,15 @@ test("requires a confirmed OCR review session and exact reviewed regions before 
     ],
     relationships: [],
   }, "review-page-12", "2026-12-27T09:00:00.000Z");
+  for (const regionId of ["term", "meaning"]) {
+    session = ocrReview.appendPdfOcrReviewDecision(session, {
+      eventId: `review-${regionId}`, actorId: "teacher-1",
+      occurredAt: "2026-12-27T09:30:00.000Z",
+      reason: "Compared this OCR region against the official page image.",
+      decision: "accepted",
+      change: { type: "review-region", regionId, disposition: "verified" },
+    });
+  }
   session = ocrReview.appendPdfOcrReviewDecision(session, {
     eventId: "confirm-page-12",
     actorId: "teacher-1",
@@ -412,7 +421,7 @@ test("blocks OCR review sessions whose page image identity differs from the offi
     ...citation,
     extractionMethod: "ocr",
     ocrConfidence: 0.96,
-    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 1, regionIds: ["term"] },
+    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 2, regionIds: ["term"] },
   };
   const base = makeInput();
   const lesson = { ...base.lesson, blocks: [{ ...base.lesson.blocks[0], citations: [ocrCitation] }] };
@@ -420,6 +429,13 @@ test("blocks OCR review sessions whose page image identity differs from the offi
     provider: "mathpix-v3-pdf", pageNumber: 12, sourcePageRef: "student-page-12",
     regions: [{ id: "term", kind: "text", text: "usually" }], relationships: [],
   }, "review-page-12", "2026-12-27T09:00:00.000Z");
+  session = ocrReview.appendPdfOcrReviewDecision(session, {
+    eventId: "review-term", actorId: "teacher-1",
+    occurredAt: "2026-12-27T09:30:00.000Z",
+    reason: "Compared this OCR region against the official page image.",
+    decision: "accepted",
+    change: { type: "review-region", regionId: "term", disposition: "verified" },
+  });
   session = ocrReview.appendPdfOcrReviewDecision(session, {
     eventId: "confirm-page-12", actorId: "teacher-1",
     occurredAt: "2026-12-27T10:00:00.000Z",
