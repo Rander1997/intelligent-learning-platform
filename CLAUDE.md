@@ -112,3 +112,6 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Rejected review-region events never count. Accepted edits to a region or its structural relationships invalidate the affected region's prior review marker.
 - Excluded regions are explicitly reviewed but must never support curriculum lesson citations or generated questions. Keep this restriction in the curriculum OCR gate.
 - Expose reviewed-region dispositions and pending IDs from the deterministic review projection for a future teacher-facing workbench.
+
+- Build OCR teacher UI from `buildPdfOcrReviewWorkbenchModel`, not from ad hoc event-log parsing. Preserve the source image identity, original/corrected text pair, region bounds, confidence/fallback evidence, and region dispositions.
+- Confidence ranking is only a review-priority hint; never treat confidence as correctness or auto-confirm a region.
