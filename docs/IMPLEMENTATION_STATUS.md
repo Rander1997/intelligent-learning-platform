@@ -1302,3 +1302,16 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `apps/web/tests/lesson-presentation-engine.test.mjs` with 17 focused test declarations. They have not been executed.
 - Added competitive design synthesis based on official Desmos, PhET, Remotion, Khan Academy and W3C documentation.
 - Not implemented: React player, teacher editor, asset registry/storage, actual audio playback, interactive simulation runtime, persistence, server authorization or publication integration. Typecheck/lint/build remain unverified; GitHub Actions were not used.
+
+
+## Lesson presentation and visual teaching player — December 27, 2026
+
+- Added a responsive React player at `apps/web/src/components/LessonPresentationPlayer.tsx` with a dedicated CSS module.
+- The player renders typed text, image references, formulas, geometric primitives, connectors, bar/line/pie charts, tables and timelines. It never executes arbitrary lesson-provided markup.
+- Added deterministic scene playback, pause/resume, ±10-second seeking, previous/next scene navigation, a progress timeline, and timed text/caption cues.
+- Added fade, slide and wipe transition presentation, plus `prefers-reduced-motion` support that retains the lesson content.
+- Image identifiers are resolved only through a trusted `assetUrls` mapping supplied by the caller; unsafe/unresolved URLs display an unavailable-asset placeholder.
+- Student playback is gated to approved/published lesson states in the component; draft preview requires an explicit prop. This is a UI guard, not server authorization.
+- The component is reusable but has not yet been wired into a student lesson route or teacher authoring workflow.
+- Added optional typed presentation data to `UniversalLesson`, a deterministic timeline compiler/validator, and 20 focused test declarations. Tests are not executed; typecheck/lint/build remain unverified.
+- Audio generation/playback, automatic visual authoring, persistent assets, teacher scene editor, server authorization, immutable audit logging and database publication integration remain unimplemented. GitHub Actions were not used.
