@@ -235,3 +235,22 @@ Rander implementation:
 - The UI labels its actor as a generic local reviewer rather than implying a verified teacher identity.
 
 Limits remain explicit: the source-PDF checkbox is manual confirmation, not a cryptographic edition fingerprint; sessions are stored in localStorage, not a trusted server ledger; OCR review does not establish semantic correctness or curriculum-owner publication approval. Regression tests were authored but not executed in this environment.
+
+
+## 25. Audit-ledger resource bounds and human-review workflow
+
+Fresh official product documentation reviewed:
+- Adobe Acrobat describes a suspect-word workflow that overlays unclear recognized text on the scanned image, lets the reviewer correct the text, accept it, and continue to the next suspect word. It also recommends reviewing OCR output for accuracy and completeness: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html
+- Mathpix exposes separate text/layout/combined confidence and warns that scores can miss omissions, repetitions and reading-order errors. Its newer SuperNet-201 release notes discuss preserving malformed tables as images rather than dropping them: https://docs.mathpix.com/reference/post-v3-pdf and https://mathpix.com/blog/supernet-2.1
+- Google Document AI describes a processor pipeline for OCR, layout and structured extraction, and provides an ad-hoc human-review request workflow: https://docs.cloud.google.com/document-ai/docs/overview and https://docs.cloud.google.com/document-ai/docs/samples/documentai-review-document
+
+Rander design decisions:
+- Keep provider output normalized into one provider-neutral evidence contract, so the review workflow is not locked to one OCR vendor.
+- Preserve failed/image-fallback structures for human review instead of dropping them when extraction cannot parse their internals.
+- Keep source-page evidence visible beside recognition, and allow region-by-region correction and review. Confidence prioritizes attention but never auto-accepts.
+- Add a 20,000-event replay bound and reject sparse audit arrays, so malformed or oversized local session files cannot trigger unbounded event replay or silently skip missing revision slots.
+- Destroy the temporary PDF.js document used only to read the page count; retain only the separate viewer document for the active page and release it on cleanup.
+
+Product distinction: Adobe's suspect-word UX is a useful interaction pattern, Mathpix contributes structured region/confidence evidence, and Google demonstrates a managed human-review pipeline. Rander combines provider-neutral evidence with a curriculum-specific review gate. This is an architectural direction, not a measured claim that Rander's OCR accuracy or throughput exceeds those products.
+
+Remaining gaps: local browser storage and a generic actor are not authenticated, durable human review; there is no cryptographic tamper-evident ledger or server-side approval workflow yet.
