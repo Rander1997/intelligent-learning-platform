@@ -206,3 +206,23 @@ test("duplicates a visual without pushing it beyond the canvas", () => {
   assert.equal(applied.presentation.scenes[0].visuals[1].bounds.x, 0.8);
   assert.equal(applied.presentation.scenes[0].visuals[1].bounds.y, 0.8);
 });
+
+
+test("authoring edits preserve and validate structured semantic formula trees",()=>{
+ const formula=visual({id:"formula",type:"formula",expression:"x = 1/2",
+  description:"إكس يساوي نصف",semantic:{type:"fraction",
+   numerator:{type:"number",text:"1"},denominator:{type:"number",text:"2"}}});
+ const initial={...presentation(),scenes:[scene({visuals:[formula]})]};
+ const applied=authoring.applyPresentationEdit(lesson,initial,{
+  type:"update-visual",sceneId:"scene-1",visualId:"formula",
+  patch:{semantic:{type:"superscript",base:{type:"identifier",text:"x"},script:{type:"number",text:"2"}}}
+ });
+ assert.equal(applied.changed,true);
+ assert.equal(applied.presentation.scenes[0].visuals[0].semantic.type,"superscript");
+ const rejected=authoring.applyPresentationEdit(lesson,applied.presentation,{
+  type:"update-visual",sceneId:"scene-1",visualId:"formula",
+  patch:{semantic:{type:"raw-markup",text:"<math/>"}}
+ });
+ assert.equal(rejected.changed,false);
+ assert.equal(rejected.presentation.scenes[0].visuals[0].semantic.type,"superscript");
+});
