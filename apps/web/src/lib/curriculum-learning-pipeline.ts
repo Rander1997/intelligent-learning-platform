@@ -10,6 +10,10 @@ import {
   type CurriculumQuestionCandidate,
 } from "./curriculum-question-engine.js";
 import {
+  auditCurriculumQuestionEvidence,
+  type QuestionEvidenceAuditReport,
+} from "./curriculum-question-evidence-audit.js";
+import {
   inspectSourceGrounding,
   type CurriculumScope,
   type GroundedContentUnit,
@@ -43,7 +47,8 @@ export type CurriculumPipelineIssueCode =
   | "duplicate-content-unit"
   | "orphan-content-unit"
   | "question-source-block-missing"
-  | "question-source-citation-mismatch"\n  | "question-evidence-audit-blocked";
+  | "question-source-citation-mismatch"
+  | "question-evidence-audit-blocked";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -70,6 +75,7 @@ export type CurriculumLessonPipelineReport = {
   lessonReview: LessonReviewReport;
   issues: CurriculumPipelineIssue[];
   groundingIssues: SourceGroundingIssue[];
+  questionEvidenceAudit: QuestionEvidenceAuditReport;
   officialPageCount: number;
   contentUnitCount: number;
   readyForReview: boolean;
@@ -428,6 +434,7 @@ export function createCurriculumLessonPipelineReport(
     lessonReview,
     issues,
     groundingIssues,
+    questionEvidenceAudit,
     officialPageCount: pageMap.size,
     contentUnitCount: groundingUnits.length,
     readyForReview,
