@@ -56,3 +56,14 @@ test("returns explicit manual-review state when no headings are detected",()=>{
  const r=engine.proposeCurriculumStructure([{pageNumber:1,text:"فقرة عادية بلا عناوين."}]);
  assert.equal(r.candidates.length,0);assert.ok(r.issues.some(x=>x.code==="no-structure-detected"));
 });
+
+test("parent unit range extends through nested lessons until the next unit boundary",()=>{
+ const r=engine.proposeCurriculumStructure([
+  {pageNumber:1,text:"الوحدة الأولى\nالدرس الأول"},
+  {pageNumber:2,text:"الدرس الثاني"},
+  {pageNumber:3,text:"الوحدة الثانية\nالدرس الأول"}
+ ]);
+ assert.equal(r.candidates[0].endPage,2);
+ assert.equal(r.candidates[1].endPage,1);
+ assert.equal(r.candidates[2].endPage,2);
+});
