@@ -11,7 +11,7 @@ const nav = [
   { href: "/dashboard", label: "Home", icon: "home" as const },
   { href: "/notebooks", label: "Notebooks", icon: "book" as const },
   { href: "/curriculum", label: "Curriculum", icon: "graduation-cap" as const },
-  { href: "/reader", label: "Gallery", icon: "image" as const },
+  { href: "/gallery", label: "Gallery", icon: "image" as const },
 ];
 
 const dateLabel = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -107,7 +107,7 @@ export default function DashboardPage() {
 
           <section className="orbit-quick-actions" aria-label="Quick actions">
             <Link href="/notebooks"><span className="orbit-action-icon blue"><Icon name="pen" size={19} /></span><span><strong>New note</strong><small>Start writing</small></span><Icon name="arrow-up-right" size={16} /></Link>
-            <Link href="/reader"><span className="orbit-action-icon violet"><Icon name="upload" size={19} /></span><span><strong>Import PDF</strong><small>Add a document</small></span><Icon name="arrow-up-right" size={16} /></Link>
+            <Link href="/gallery"><span className="orbit-action-icon violet"><Icon name="upload" size={19} /></span><span><strong>Import PDF</strong><small>Add a document</small></span><Icon name="arrow-up-right" size={16} /></Link>
             <Link href="/curriculum"><span className="orbit-action-icon amber"><Icon name="graduation-cap" size={19} /></span><span><strong>Open curriculum</strong><small>Choose a lesson</small></span><Icon name="arrow-up-right" size={16} /></Link>
           </section>
 
