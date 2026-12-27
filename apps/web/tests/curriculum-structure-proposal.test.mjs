@@ -77,3 +77,8 @@ test("recognizes books organized as parts, chapters, and named topics",()=>{
  assert.equal(r.summary.parts,1);
  assert.equal(r.summary.topics,1);
 });
+
+test("recognizes numbered Arabic chapter and topic labels",()=>{
+ const r=engine.proposeCurriculumStructure([{pageNumber:1,text:"١. الفصل الأول\n٢. الموضوع الثاني"}]);
+ assert.deepEqual(r.candidates.map(x=>x.kind),["chapter","topic"]);
+});
