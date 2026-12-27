@@ -51,3 +51,55 @@ test("rejects recommendation paths that omit the target or change curriculum nod
  i.analysis={...i.analysis,recommendations:[{...rec,recommendedPath:rec.recommendedPath.slice(0,-1)}]};
  assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
 });
+
+
+test("rejects a path node that is not an ancestor of the selected target",()=>{
+ const i=input(), unrelated={skillId:"photosynthesis",title:"البناء الضوئي",lessonIds:["l3"],sourceBlockIds:["p3"]};
+ i.graph={...graph,nodes:[...graph.nodes,unrelated]};
+ const rec=i.analysis.recommendations[0];
+ i.analysis={...i.analysis,recommendations:[{...rec,recommendedPath:[
+  {...rec.recommendedPath[0]},
+  {skillId:"photosynthesis",title:"البناء الضوئي",status:"practice-needed",role:"supporting-prerequisite",
+   lessonIds:["l3"],sourceBlockIds:["p3"],nextAction:"practice-source-exercises"},
+  {...rec.recommendedPath.at(-1)}
+ ]}]};
+ assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
+});
+
+test("rejects a real ancestor disguised with the wrong dependency role",()=>{
+ const i=input(),rec=i.analysis.recommendations[0];
+ i.analysis={...i.analysis,recommendations:[{...rec,recommendedPath:[
+  {...rec.recommendedPath[0],role:"supporting-prerequisite"},
+  {...rec.recommendedPath.at(-1)}
+ ]}]};
+ assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
+});
+
+test("accepts multi-branch prerequisite paths with non-adjacent ancestor steps",()=>{
+ const i=input();
+ const middle={skillId:"organelles",title:"العضيات",lessonIds:["l3"],sourceBlockIds:["p3"]};
+ const side={skillId:"cell-membrane",title:"الغشاء الخلوي",lessonIds:["l4"],sourceBlockIds:["p4"]};
+ i.graph={...graph,nodes:[...graph.nodes,middle,side],edges:[
+  ...graph.edges,
+  {prerequisiteSkillId:"organelles",targetSkillId:"cells",relationship:"required",status:"approved",authoredBy:"owner"},
+  {prerequisiteSkillId:"cell-membrane",targetSkillId:"tissues",relationship:"supporting",status:"approved",authoredBy:"owner"}
+ ]};
+ const rec=i.analysis.recommendations[0];
+ const organelle={skillId:"organelles",title:"العضيات",status:"practice-needed",role:"required-prerequisite",lessonIds:["l3"],sourceBlockIds:["p3"],nextAction:"practice-source-exercises"};
+ const membrane={skillId:"cell-membrane",title:"الغشاء الخلوي",status:"emerging",role:"supporting-prerequisite",lessonIds:["l4"],sourceBlockIds:["p4"],nextAction:"take-independent-check"};
+ i.analysis={...i.analysis,recommendations:[{...rec,recommendedPath:[
+  {...rec.recommendedPath[0]},organelle,membrane,{...rec.recommendedPath.at(-1)}
+ ]}]};
+ i.assets=[...assets,
+  {...meta,id:"a4",skillId:"organelles",lessonId:"l3",sourceBlockId:"p3",title:"شرح العضيات",kind:"explanation",sequence:1,citationKeys:["book:p3"],approvalStatus:"approved"},
+  {...meta,id:"a5",skillId:"cell-membrane",lessonId:"l4",sourceBlockId:"p4",title:"شرح الغشاء",kind:"explanation",sequence:1,citationKeys:["book:p4"],approvalStatus:"approved"}
+ ];
+ i.independentChecks=[...checks,
+  {...meta,itemId:"q3",skillId:"organelles",lessonId:"l3",sourceBlockId:"p3",citationKeys:["book:p3"],approvalStatus:"approved"},
+  {...meta,itemId:"q4",skillId:"cell-membrane",lessonId:"l4",sourceBlockId:"p4",citationKeys:["book:p4"],approvalStatus:"approved"}
+ ];
+ const plan=api.createAdaptiveRemediationPlan(i);
+ assert.notEqual(plan.status,"blocked");
+ assert.equal(plan.steps.some(step=>step.skillId==="organelles"),true);
+ assert.equal(plan.steps.some(step=>step.skillId==="cell-membrane"),true);
+});
