@@ -18,7 +18,7 @@ const covers = [
   { id: "english", name: "English", color: "#315fc0", glyph: "Aa", template: "english" },
   { id: "math", name: "رياضيات", color: "#6950b7", glyph: "π", template: "grid" },
   { id: "physics", name: "فيزياء", color: "#147d88", glyph: "∿", template: "grid" },
-  { id: "chemistry", name: "كيمياء", color: "#25865e", glyph: "◇", template: "dots" },
+  { id: "chemistry", name: "كيمياء", color: "#25865e", glyph: "◇", template: "grid" },
   { id: "biology", name: "أحياء", color: "#658b35", glyph: "⌁", template: "ruled" },
   { id: "ruled", name: "مسطّر", color: "#59667e", glyph: "≡", template: "ruled" },
   { id: "grid", name: "مربعات", color: "#92712c", glyph: "▦", template: "grid" },
