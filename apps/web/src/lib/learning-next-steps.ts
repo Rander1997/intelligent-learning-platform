@@ -13,7 +13,8 @@ export type LearningNextStepReason =
   | "recent-errors-need-reteaching"
   | "success-is-still-assisted"
   | "mastery-needs-independent-evidence"
-  | "mastered-skill-is-due";
+  | "mastered-skill-is-due"
+  | "continue-skill-practice";
 
 export type LearningNextStep = {
   skillKey: string;
@@ -124,7 +125,7 @@ export function buildLearningNextSteps(
       priority = 60;
     } else if (status === "practicing") {
       action = "guided-practice";
-      reason = "success-is-still-assisted";
+      reason = "continue-skill-practice";
       priority = 50;
     }
 
