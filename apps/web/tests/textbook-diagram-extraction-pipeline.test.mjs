@@ -226,3 +226,23 @@ test("rejects mismatched or missing trusted lesson blocks before calling the vis
   }), verifier()));
   assert.equal(called, false);
 });
+
+
+test("rejects duplicate or malformed verifier approvals instead of silently normalizing them", async () => {
+  const duplicateVerifier = {
+    verifierId: "duplicate-verifier",
+    async verify() {
+      return {
+        approvedNodeIds: ["nucleus", "chromatin", "nucleus"],
+        approvedRelationIds: ["contains"], rejectedIds: [], uncertainIds: [],
+        approvedExplanationMappings: [
+          "node:nucleus:block-1", "node:chromatin:block-1",
+          "relation:contains:block-1", null,
+        ],
+      };
+    },
+  };
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver(), duplicateVerifier);
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "semantic-verification-incomplete"));
+});
