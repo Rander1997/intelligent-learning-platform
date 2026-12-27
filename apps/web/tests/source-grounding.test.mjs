@@ -83,3 +83,28 @@ test("normalizes Arabic diacritics and whitespace for verbatim evidence matching
   });
   assert.deepEqual(grounding.inspectSourceGrounding([arabicUnit], scope, arabicPages), []);
 });
+
+
+test("requires external analogies to explicitly declare that they are not assessed", () => {
+  const analogy = unit({ kind: "analogy", origin: "external-analogy", evidence: [] });
+  assert.ok(grounding.inspectSourceGrounding([analogy], scope, pages)
+    .some((issue) => issue.code === "analogy-used-as-assessment"));
+  assert.deepEqual(grounding.inspectSourceGrounding([{ ...analogy, assessed: false }], scope, pages), []);
+});
+
+test("rejects duplicate reviewed source-page identities instead of choosing one silently", () => {
+  const duplicatePages = [
+    ...pages,
+    { sourceId: "student-book", pageNumber: 14, text: "Different conflicting page content." },
+  ];
+  const issues = grounding.inspectSourceGrounding([unit()], scope, duplicatePages);
+  assert.ok(issues.some((issue) => issue.code === "duplicate-reviewed-page"));
+});
+
+test("reports malformed reviewed source pages as blocking provenance issues", () => {
+  const issues = grounding.inspectSourceGrounding([unit()], scope, [
+    ...pages,
+    { sourceId: "student-book", pageNumber: 0, text: "Invalid page" },
+  ]);
+  assert.ok(issues.some((issue) => issue.code === "invalid-reviewed-page"));
+});
