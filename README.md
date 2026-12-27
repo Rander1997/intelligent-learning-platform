@@ -243,3 +243,8 @@ Rander now includes a pure append-only learning-progress event ledger for learne
 ## Evidence-based learner skill intelligence
 
 A pure learner-skill projection now derives per-skill progress from validated append-only learning events and a trusted registry of approved, source-linked assessment items. It separates independent from assisted answers, escalates unresolved teacher reviews, rejects unregistered questions and mismatched source blocks, and keeps subject, curriculum, textbook edition and official-vs-personal content scope distinct. It deliberately reports evidence counts and statuses instead of an uncalibrated mastery percentage. This is a domain engine only; it is not yet connected to an authenticated API, persistent storage or student dashboard UI. See [Learner Skill Intelligence](docs/LEARNER_SKILL_INTELLIGENCE.md).
+
+
+## Curriculum-grounded skill gap diagnosis
+
+The skill dependency and gap diagnosis engine validates curriculum-owner-authored prerequisite graphs, rejects cycles and unapproved/dangling relationships, and derives source-linked remediation paths from learner skill evidence. Required prerequisites are distinguished from supporting knowledge; missing prerequisites are risk signals, not causal diagnoses. No lessons, questions or external content are generated. See [Skill Gap Diagnosis Engine](docs/SKILL_GAP_DIAGNOSIS_ENGINE.md).
