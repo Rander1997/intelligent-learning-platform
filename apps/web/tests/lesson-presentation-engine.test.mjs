@@ -1,0 +1,176 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const engine = await loadTypeScriptModule(new URL("../src/lib/lesson-presentation-engine.ts", import.meta.url));
+const lesson = {
+  schemaVersion: "universal-lesson/1.0",
+  id: "lesson-1",
+  status: "approved",
+  curriculum: { subjectId: "science", subjectTitle: "Science", language: "ar", textbookIds: ["book-1"] },
+  title: "درس تجريبي",
+  learningObjectives: ["فهم الفكرة"],
+  capabilities: ["explanation", "diagrams"],
+  blocks: [{ id: "explain-1", type: "explanation", body: "نص من الكتاب", citations: [{ sourceId: "book-1", sourceTitle: "الكتاب", pageNumber: 12 }] }],
+  review: { required: false, reviewedBy: "teacher", reviewedAt: "2026-01-01T00:00:00.000Z" },
+};
+const baseVisual = (overrides = {}) => ({
+  id: "title",
+  type: "text",
+  bounds: { x: 0.1, y: 0.1, width: 0.8, height: 0.2 },
+  sourceBlockIds: ["explain-1"],
+  altText: "عنوان توضيحي",
+  text: "عنوان الدرس",
+  animations: [],
+  ...overrides,
+});
+const scene = (overrides = {}) => ({
+  id: "scene-1",
+  title: "المشهد الأول",
+  durationMs: 4000,
+  transitionIn: { type: "cut", durationMs: 0 },
+  visuals: [baseVisual()],
+  ...overrides,
+});
+const presentation = (scenes = [scene()], overrides = {}) => ({
+  schemaVersion: "lesson-presentation/1.0",
+  lessonId: lesson.id,
+  scenes,
+  ...overrides,
+});
+
+test("accepts a valid source-linked lesson presentation", () => {
+  assert.equal(engine.validateLessonPresentation(lesson, presentation()), true);
+  assert.deepEqual(engine.inspectLessonPresentation(lesson, presentation()), []);
+});
+
+test("rejects a presentation linked to a different lesson", () => {
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene()], { lessonId: "other" }))
+    .some((issue) => issue.code === "lesson-mismatch"));
+});
+
+test("rejects unknown lesson evidence references on visual elements", () => {
+  const value = presentation([scene({ visuals: [baseVisual({ sourceBlockIds: ["invented-block"] })] })]);
+  assert.ok(engine.inspectLessonPresentation(lesson, value).some((issue) => issue.code === "unknown-source-block"));
+});
+
+test("rejects duplicate scene and visual identifiers", () => {
+  const value = presentation([scene(), scene({ visuals: [baseVisual()] })]);
+  const issues = engine.inspectLessonPresentation(lesson, value);
+  assert.ok(issues.some((issue) => issue.code === "duplicate-scene-id"));
+  assert.ok(issues.some((issue) => issue.code === "duplicate-visual-id"));
+});
+
+test("rejects visual geometry outside normalized canvas bounds", () => {
+  const value = presentation([scene({ visuals: [baseVisual({ bounds: { x: 0.8, y: 0, width: 0.4, height: 0.2 } })] })]);
+  assert.ok(engine.inspectLessonPresentation(lesson, value).some((issue) => issue.code === "invalid-scene"));
+});
+
+test("rejects unsupported arbitrary visual element types", () => {
+  const value = presentation([scene({ visuals: [baseVisual({ type: "html", html: "<script/>" })] })]);
+  assert.ok(engine.inspectLessonPresentation(lesson, value).some((issue) => issue.code === "invalid-scene"));
+});
+
+test("validates connector endpoints within the same scene", () => {
+  const connector = baseVisual({ id: "arrow", type: "connector", fromElementId: "missing", toElementId: "title" });
+  const value = presentation([scene({ visuals: [baseVisual(), connector] })]);
+  assert.ok(engine.inspectLessonPresentation(lesson, value).some((issue) => issue.code === "dangling-connector"));
+});
+
+test("validates narration cues against lesson blocks and scene time", () => {
+  const invalid = scene({ narration: [{ id: "cue", blockId: "not-a-block", startMs: 0, endMs: 9000 }] });
+  const issues = engine.inspectLessonPresentation(lesson, presentation([invalid]));
+  assert.ok(issues.some((issue) => issue.code === "invalid-narration-cue"));
+});
+
+test("rejects malformed narration containers without throwing", () => {
+  const value = presentation([scene({ narration: "not-an-array" })]);
+  assert.ok(engine.inspectLessonPresentation(lesson, value).some((issue) => issue.code === "invalid-narration-list"));
+});
+
+test("rejects animations that exceed their scene duration", () => {
+  const visual = baseVisual({ animations: [{
+    id: "fade", property: "opacity", from: 0, to: 1,
+    startMs: 3500, durationMs: 1000, easing: "ease-out",
+  }] });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]))
+    .some((issue) => issue.code === "invalid-scene"));
+});
+
+test("compiles sequential scenes with deliberate transition overlap", () => {
+  const scenes = [
+    scene(),
+    scene({ id: "scene-2", transitionIn: { type: "fade", durationMs: 500 } }),
+    scene({ id: "scene-3", transitionIn: { type: "slide-left", durationMs: 1000 } }),
+  ];
+  const compiled = engine.compileLessonPresentation(lesson, presentation(scenes));
+  assert.equal(compiled.issues.length, 0);
+  assert.deepEqual(compiled.scenes.map((entry) => entry.startMs), [0, 3500, 6500]);
+  assert.equal(compiled.durationMs, 10500);
+});
+
+test("reduced-motion playback removes transitions without changing scene content", () => {
+  const scenes = [
+    scene(),
+    scene({ id: "scene-2", transitionIn: { type: "wipe", durationMs: 700 } }),
+  ];
+  const compiled = engine.compileLessonPresentation(lesson, presentation(scenes), { reducedMotion: true });
+  assert.deepEqual(compiled.scenes.map((entry) => entry.startMs), [0, 4000]);
+  assert.equal(compiled.durationMs, 8000);
+});
+
+test("rejects invalid transition scaling rather than producing a corrupt timeline", () => {
+  const compiled = engine.compileLessonPresentation(lesson, presentation(), { transitionScale: 10 });
+  assert.equal(compiled.durationMs, 0);
+  assert.ok(compiled.issues.some((issue) => issue.code === "invalid-transition-scale"));
+});
+
+test("evaluates deterministic easing and visual animation state at a seek position", () => {
+  const visual = baseVisual({ animations: [{
+    id: "move", property: "x", from: 0.1, to: 0.9,
+    startMs: 0, durationMs: 2000, easing: "linear",
+  }, {
+    id: "fade", property: "opacity", from: 0, to: 1,
+    startMs: 1000, durationMs: 1000, easing: "linear",
+  }] });
+  const compiled = engine.compileLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]));
+  const state = engine.getPresentationPlaybackState(compiled, 1500);
+  assert.equal(state.sceneId, "scene-1");
+  assert.equal(state.visuals[0].x, 0.5);
+  assert.equal(state.visuals[0].opacity, 0.5);
+});
+
+test("sorts visual elements by layer for deterministic rendering", () => {
+  const visuals = [
+    baseVisual({ id: "top", layer: 10 }),
+    baseVisual({ id: "bottom", layer: -1 }),
+  ];
+  const compiled = engine.compileLessonPresentation(lesson, presentation([scene({ visuals })]));
+  assert.deepEqual(engine.getPresentationPlaybackState(compiled, 0).visuals.map((item) => item.elementId), ["bottom", "top"]);
+});
+
+test("returns no playback state for invalid time or invalid compilation", () => {
+  const valid = engine.compileLessonPresentation(lesson, presentation());
+  assert.equal(engine.getPresentationPlaybackState(valid, Number.NaN).sceneId, null);
+  const invalid = engine.compileLessonPresentation(lesson, presentation([scene({ visuals: [] })], { lessonId: "wrong" }));
+  assert.equal(engine.getPresentationPlaybackState(invalid, 100).visuals.length, 0);
+});
+
+test("supports static charts, tables, timelines, formulas, images and geometry primitives", () => {
+  const visuals = [
+    baseVisual({ id: "chart", type: "chart", chartType: "line", categories: ["1", "2"], series: [{ id: "s", label: "Series", values: [2, 4] }] }),
+    baseVisual({ id: "table", type: "table", columns: ["أ", "ب"], rows: [["1", "2"]] }),
+    baseVisual({ id: "timeline", type: "timeline", events: [{ label: "حدث", position: 0.5 }] }),
+    baseVisual({ id: "formula", type: "formula", expression: "x + 1", description: "تعبير" }),
+    baseVisual({ id: "image", type: "image", assetRef: "asset:book-1/page-12", fit: "contain" }),
+    baseVisual({ id: "shape", type: "shape", shape: "polygon", points: [{ x: 0.1, y: 0.1 }, { x: 0.4, y: 0.1 }, { x: 0.2, y: 0.4 }] }),
+  ];
+  assert.equal(engine.validateLessonPresentation(lesson, presentation([scene({ visuals })])), true);
+});
+
+test("enforces scene and total duration safety limits", () => {
+  const huge = scene({ durationMs: 11 * 60 * 1000 });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([huge])).some((issue) => issue.code === "invalid-scene"));
+  const scenes = Array.from({ length: 25 }, (_, index) => scene({ id: "s-" + index, durationMs: 10 * 60 * 1000 }));
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation(scenes)).some((issue) => issue.code === "presentation-too-long"));
+});
