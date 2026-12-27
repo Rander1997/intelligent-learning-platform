@@ -35,7 +35,7 @@ const proposal = {
       shape: [{ x: 0.32, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.4, y: 0.3 }, { x: 0.32, y: 0.3 }], confidence: 0.95, explanationBlockIds: ["block-1"] },
   ],
   relations: [{ id: "contains", fromNodeId: "nucleus", toNodeId: "chromatin", kind: "part-of",
-    ocrLineIndex: 0, evidenceQuote: "contains", confidence: 0.95, explanationBlockIds: ["block-1"] }],
+    evidenceModality: "text", ocrLineIndex: 0, evidenceQuote: "contains", confidence: 0.95, explanationBlockIds: ["block-1"] }],
 };
 const provider = (result = proposal) => ({
   providerId: "test-vision-provider",
@@ -144,4 +144,31 @@ test("rejects model-selected explanation blocks outside the chosen lesson", asyn
   const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
+
+
+test("accepts visual-only relationship evidence for a map route or circuit connection", async () => {
+  const visual = structuredClone(proposal);
+  visual.relations[0] = {
+    id: "contains", fromNodeId: "nucleus", toNodeId: "chromatin", kind: "part-of",
+    evidenceModality: "visual",
+    evidenceRegion: { x: 0.18, y: 0.18, width: 0.12, height: 0.1 },
+    confidence: 0.96, explanationBlockIds: ["block-1"],
+  };
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(visual), resolver(), verifier());
+  assert.equal(result.status, "ready-for-teaching");
+  assert.equal(result.diagram?.marks.find((mark) => mark.kind === "connector")?.relationKind, "part-of");
+});
+
+test("rejects visual relationship evidence outside the detected diagram region", async () => {
+  const visual = structuredClone(proposal);
+  visual.relations[0] = {
+    id: "contains", fromNodeId: "nucleus", toNodeId: "chromatin", kind: "part-of",
+    evidenceModality: "visual",
+    evidenceRegion: { x: 0.8, y: 0.8, width: 0.1, height: 0.1 },
+    confidence: 0.96, explanationBlockIds: ["block-1"],
+  };
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(visual), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "relation-evidence-mismatch"));
 });
