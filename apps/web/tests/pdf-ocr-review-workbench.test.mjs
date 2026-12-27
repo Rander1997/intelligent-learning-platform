@@ -98,3 +98,28 @@ test("keeps confirmation disabled when OCR provider regions were rejected", () =
   assert.equal(model.unresolvedProviderRegionCount, 1);
   assert.equal(model.canConfirm, false);
 });
+
+test("exposes accepted and rejected decisions in an ordered audit timeline", () => {
+  let session = makeSession();
+  session = review.appendPdfOcrReviewDecision(session, {
+    eventId: "accepted-correction", actorId: "teacher-1",
+    occurredAt: "2026-12-27T10:00:00.000Z",
+    reason: "Compared against the scan.",
+    decision: "accepted",
+    change: { type: "replace-text", regionId: "paragraph", value: "Corrected paragraph" },
+  });
+  session = review.appendPdfOcrReviewDecision(session, {
+    eventId: "rejected-kind", actorId: "teacher-2",
+    occurredAt: "2026-12-27T10:05:00.000Z",
+    reason: "The proposed type does not match the page.",
+    decision: "rejected",
+    change: { type: "set-kind", regionId: "paragraph", value: "heading" },
+  });
+  const model = workbench.buildPdfOcrReviewWorkbenchModel(session);
+  assert.deepEqual(model.auditTimeline.map((entry) => entry.eventId), ["accepted-correction", "rejected-kind"]);
+  assert.equal(model.auditTimeline[0].decision, "accepted");
+  assert.equal(model.auditTimeline[0].regionIds[0], "paragraph");
+  assert.equal(model.auditTimeline[1].decision, "rejected");
+  assert.equal(model.auditTimeline[1].actorId, "teacher-2");
+  assert.equal(model.auditTimeline[1].reason, "The proposed type does not match the page.");
+});
