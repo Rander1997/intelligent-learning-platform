@@ -620,6 +620,7 @@ export default function NotebookEditorPage() {
       const element = recognized ?? stroke;
       updatePage((page) => ({ ...page, elements: [...page.elements, element] }));
       setSelectedId(element.id);
+      setSelectedIds([element.id]);
     }
   };
 
@@ -696,7 +697,7 @@ export default function NotebookEditorPage() {
   return (
     <main className={styles.editorShell}>
       <header className={styles.header}>
-        <div className={styles.titleBlock}><strong>{subject.name}</strong><span>{saveStateLabel(saveState)}</span></div>
+        <div className={styles.titleBlock}><strong>{subject.name}</strong><span role="status" aria-live="polite">{saveStateLabel(saveState)}</span></div>
         <div className={styles.headerActions}>
           <button type="button" onClick={addPage} className={styles.addPage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES} aria-label="إضافة صفحة"><AddIcon /><span>صفحة</span></button>
         </div>
