@@ -138,11 +138,11 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
   if (gutters.length) {
     const splitLines: PdfOcrLine[] = [];
     for (const line of lines) {
-      const visual = line.wordIndexes
-        .map((index) => ({ word: words[index], index }))
+      const visual: Array<{ word: PdfOcrWordBox; index: number }> = line.wordIndexes
+        .map((index): { word: PdfOcrWordBox; index: number } => ({ word: words[index], index }))
         .sort((a, b) => a.word.x - b.word.x);
-      const segments: typeof visual[] = [];
-      let segment: typeof visual = [];
+      const segments: Array<Array<{ word: PdfOcrWordBox; index: number }>> = [];
+      let segment: Array<{ word: PdfOcrWordBox; index: number }> = [];
       let rightEdge = 0;
       for (const entry of visual) {
         const hasRecurringGutter = segment.length > 0 && gutters.some((gutter) =>
