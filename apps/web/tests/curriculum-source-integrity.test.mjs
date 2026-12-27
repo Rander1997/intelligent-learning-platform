@@ -35,6 +35,13 @@ test("blocks references to documents outside the lesson's registered textbook li
   assert.ok(report.issues.some(issue => issue.code === "unknown-source-document"));
 });
 
+test("allows activity-book citations for practical experiments", () => {
+  const data = lesson();
+  data.blocks[0] = { id: "experiment", type: "experiment", objective: "ملاحظة التغير", procedure: ["نفذ النشاط"], citations: [{ sourceId: "activity-book", sourceTitle: "كتاب النشاط", pageNumber: 3, bookRole: "activity" }] };
+  const report = audit.inspectCurriculumSourceIntegrity(data);
+  assert.equal(report.issues.some(issue => issue.code === "activity-source-used-as-concept"), false);
+});
+
 test("blocks activity-book citations used as conceptual explanation", () => {
   const data = lesson();
   data.blocks[0].citations = [{ sourceId: "activity-book", sourceTitle: "النشاط", pageNumber: 3, bookRole: "activity" }];
