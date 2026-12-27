@@ -142,7 +142,10 @@ function validAnimation(value: unknown, sceneDurationMs: number): value is Prese
     EASINGS.includes(value.easing as PresentationEasing) &&
     (value.property !== "opacity" && value.property !== "reveal" ||
       inRange(value.from, 0, 1) && inRange(value.to, 0, 1)) &&
-    (value.property !== "scale" || value.from >= 0 && value.to >= 0);
+    (value.property !== "scale" || value.from >= 0 && value.to >= 0) &&
+    (value.property !== "x" && value.property !== "y" ||
+      inRange(value.from, -1, 2) && inRange(value.to, -1, 2)) &&
+    (value.property !== "rotation" || inRange(value.from, -3600, 3600) && inRange(value.to, -3600, 3600));
 }
 function validVisual(value: unknown, sceneDurationMs: number): value is PresentationVisual {
   if (!isRecord(value) || !isText(value.id) || !validRect(value.bounds) ||
@@ -152,6 +155,18 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
       (!Array.isArray(value.animations) || value.animations.length > MAX_ANIMATIONS_PER_VISUAL ||
        !value.animations.every((item) => validAnimation(item, sceneDurationMs)) ||
        new Set(value.animations.map((item) => (item as PresentationAnimation).id)).size !== value.animations.length)) return false;
+  if (Array.isArray(value.animations)) {
+    const tracks = value.animations as PresentationAnimation[];
+    for (let index = 0; index < tracks.length; index += 1) {
+      for (let next = index + 1; next < tracks.length; next += 1) {
+        const left = tracks[index];
+        const right = tracks[next];
+        if (left.property === right.property &&
+            left.startMs < right.startMs + right.durationMs &&
+            right.startMs < left.startMs + left.durationMs) return false;
+      }
+    }
+  }
   switch (value.type) {
     case "text":
       return isText(value.text) &&
@@ -210,7 +225,11 @@ export function inspectLessonPresentation(
       presentation.scenes.length > MAX_SCENES) {
     return [...issues, { code: "invalid-scenes", message: "يجب أن يحتوي العرض على مشاهد ضمن الحدود المسموحة." }];
   }
-  const blockIds = new Set(lesson.blocks.map((block) => block.id));
+  const blockIdList = lesson.blocks.map((block) => block.id);
+  const blockIds = new Set(blockIdList);
+  if (blockIds.size !== blockIdList.length) {
+    issues.push({ code: "duplicate-lesson-block-id", message: "تحتوي بنية الدرس على معرّفات كتل مكررة." });
+  }
   const sceneIds = new Set<string>();
   let totalDuration = 0;
   let sceneIndex = -1;
@@ -255,6 +274,7 @@ export function inspectLessonPresentation(
     if (rawScene.narration !== undefined && !Array.isArray(rawScene.narration)) {
       issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة.", sceneId: rawScene.id });
     }
+    const narrationIds = new Set<string>();
     for (const rawCue of (Array.isArray(rawScene.narration) ? rawScene.narration : []) as unknown[]) {
       if (!isRecord(rawCue) || !isText(rawCue.id) || !isText(rawCue.blockId) ||
           !blockIds.has(rawCue.blockId) || !inRange(rawCue.startMs, 0, Number(rawScene.durationMs)) ||
@@ -262,6 +282,11 @@ export function inspectLessonPresentation(
           (rawCue.text !== undefined && typeof rawCue.text !== "string")) {
         issues.push({ code: "invalid-narration-cue", message: "توجد إشارة شرح صوتي غير صالحة أو غير مرتبطة بكتلة درس.",
           sceneId: rawScene.id });
+      } else if (narrationIds.has(rawCue.id)) {
+        issues.push({ code: "duplicate-narration-id", message: "معرّف إشارة الشرح الصوتي مكرر داخل المشهد.",
+          sceneId: rawScene.id });
+      } else {
+        narrationIds.add(rawCue.id);
       }
     }
   }
@@ -339,9 +364,9 @@ function easedProgress(progress: number, easing: PresentationEasing): number {
   return progress;
 }
 function animationValue(animation: PresentationAnimation, localMs: number): number {
+  if (animation.durationMs === 0) return localMs < animation.startMs ? animation.from : animation.to;
   if (localMs <= animation.startMs) return animation.from;
   if (localMs >= animation.startMs + animation.durationMs) return animation.to;
-  if (animation.durationMs === 0) return animation.to;
   const raw = (localMs - animation.startMs) / animation.durationMs;
   const progress = easedProgress(raw, animation.easing);
   return animation.from + (animation.to - animation.from) * progress;
