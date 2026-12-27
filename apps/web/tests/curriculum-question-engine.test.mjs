@@ -163,6 +163,20 @@ test("candidate inspection rejects missing evidence and source provenance", () =
   assert.ok(issues.includes("missing-page-or-section"));
 });
 
+test("candidate inspection independently rechecks OCR confidence and answer options", () => {
+  const ocrIssues = engine.inspectCurriculumQuestionCandidate({
+    sourceBlockId: "ocr-question", prompt: "سؤال", evidenceExcerpt: "دليل",
+    answerKey: "أ", citation: ocrCitation, citations: [ocrCitation], issues: [],
+  });
+  assert.ok(ocrIssues.includes("low-ocr-confidence"));
+
+  const choiceIssues = engine.inspectCurriculumQuestionCandidate({
+    sourceBlockId: "bad-choice", kind: "choice", prompt: "اختر", evidenceExcerpt: "أ / ب",
+    answerKey: "ج", choices: ["أ", "ب"], citation, citations: [citation], issues: [],
+  });
+  assert.ok(choiceIssues.includes("ambiguous-choice-set"));
+});
+
 test("candidate count and text length limits are enforced", () => {
   const items = engine.generateCurriculumQuestionCandidates([
     { id: "v1", type: "vocabulary", term: "one", meaning: "واحد", citations: [citation] },
