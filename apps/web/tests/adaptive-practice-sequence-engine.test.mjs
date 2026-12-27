@@ -39,3 +39,20 @@ test("uses a stable attempt ID tie-break when item attempts share a timestamp",(
  assert.equal(p1.selected.find(x=>x.itemId==="q1")?.priority,"recovery");
  assert.deepEqual(p1.selected,p2.selected);
 });
+
+
+test("rejects forged priority, due date, ordering and exclusion metadata",()=>{
+ const valid=engine.createAdaptivePracticeSequence(base);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(valid,base),true);
+ const forgedPriority={...valid,selected:valid.selected.map((item,index)=>index===0?{...item,priority:"recovery"}:item)};
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(forgedPriority,base),false);
+ const forgedDueDate={...valid,selected:valid.selected.map((item,index)=>index===0?{...item,dueAt:"2099-01-01T00:00:00.000Z"}:item)};
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(forgedDueDate,base),false);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe({...valid,excludedItemCount:0},base),false);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe({...valid,selected:[...valid.selected].reverse()},base),false);
+});
+
+test("safe-plan verification fails closed for missing inputs",()=>{
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(null,base),false);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(engine.createAdaptivePracticeSequence(base),null),false);
+});
