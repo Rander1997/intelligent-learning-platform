@@ -1346,3 +1346,18 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Added apps/web/src/lib/textbook-diagram-ocr-bridge.ts to reuse existing OCR line geometry as page-local evidence anchors, preserve source/page identity and surface low-confidence or missing OCR. It does not infer diagram shapes from text.
 - Added 5 OCR-bridge test declarations. Combined diagram-engine and OCR-bridge declarations: 20; all remain unexecuted.
+
+
+## Diagram engine follow-up — 27 December 2026
+
+- Added apps/web/src/lib/textbook-diagram-extraction-pipeline.ts: provider-neutral orchestration from an authorized official curriculum page through OCR anchors, vision proposals, geometry/evidence checks, independent semantic verification and deterministic teaching compilation.
+- Added a mandatory OfficialCurriculumDiagramPageResolver contract. It must enforce server-side lesson/source/page authorization, return only official curriculum assets and reject personal PDF uploads. The resolver is an interface only; no production adapter or DB permission enforcement has been wired.
+- Added a DiagramVisionProvider contract for figure-region detection, component polygons, labels and relationships. No real vision model provider or API key is configured yet.
+- Added a separate DiagramSemanticVerifier gate. Every node and relation must be confirmed; uncertain, rejected or incomplete outputs cannot become a ready-to-teach diagram. No production verifier is connected yet.
+- Each diagram part and relation must now map to explicit explanation blocks from the selected lesson. The teaching plan uses those mappings rather than attaching generic lesson text to every part.
+- Reconstruction is now progressive: nodes are introduced in stable order and relation connectors appear only after both endpoints are present.
+- Student player now supports cropping the original page image to the detected diagram region.
+- Added 11 extraction-pipeline test declarations; the diagram-engine suite now has 16 declarations and OCR bridge 5. Total: 32 focused declarations, all unexecuted.
+- Competitive research documented in docs/TEXTBOOK_DIAGRAM_TEACHING_ENGINE.md: BioDigital Human/Studio, Visible Body Suite/Courseware, PhET, Esri MapMaker and Google Document AI layout parsing. Design response: preserve the exact textbook diagram and edition, explain source-supported relationships, progressively reconstruct and test recall; avoid substituting generic external model libraries.
+- Current limitation remains explicit: the repository now has the orchestration contracts and gates, not a connected vision model. Automatic figure detection and production student teaching remain unavailable until the official asset resolver, vision provider, semantic verifier and student route are implemented.
+- Typecheck, lint, build and tests remain unverified. GitHub Actions were not invoked.
