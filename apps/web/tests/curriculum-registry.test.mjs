@@ -222,3 +222,32 @@ test("publishes only rights-approved books and reviewed lessons with source page
   book.rightsStatus = "pending";
   assert.deepEqual(curriculumApi.toPublishedCurriculumCatalog(registry), []);
 });
+
+test("accepts and validates publisher-specific nested part/chapter/topic/lesson structures", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.structureNodes = [
+    { id: "part-1", title: "Part 1", kind: "part", order: 1, reviewStatus: "approved" },
+    { id: "chapter-1", title: "Chapter 1", kind: "chapter", order: 1, parentId: "part-1", reviewStatus: "approved" },
+    { id: "topic-1", title: "Cell structure", kind: "topic", order: 1, parentId: "chapter-1", reviewStatus: "approved" },
+    { id: "lesson-1-structure", title: "Cell parts", kind: "lesson", order: 1, parentId: "topic-1", sourceStartPage: 3, sourceEndPage: 5, reviewStatus: "approved" },
+  ];
+  assert.equal(registryApi.validateCurriculumRegistry(registry), true);
+});
+test("rejects structural nodes whose parent is missing or at the same/lower hierarchy level", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.structureNodes = [
+    { id: "topic-1", title: "Topic", kind: "topic", order: 1, parentId: "missing", reviewStatus: "pending" },
+    { id: "lesson-1", title: "Lesson", kind: "lesson", order: 2, parentId: "topic-1", reviewStatus: "pending" },
+    { id: "chapter-1", title: "Chapter", kind: "chapter", order: 3, parentId: "lesson-1", reviewStatus: "pending" },
+  ];
+  const codes = registryApi.inspectCurriculumRegistry(registry).map((item) => item.code);
+  assert.ok(codes.includes("missing-structure-parent"));
+  assert.ok(codes.includes("invalid-structure-parent-rank"));
+});
+test("preserves legacy unit-only registry imports", () => {
+  const registry = validRegistry();
+  assert.equal(registryApi.validateCurriculumRegistry(registry), true);
+  assert.equal(registry.systems[0].grades[0].subjects[0].books[0].structureNodes, undefined);
+});
