@@ -29,3 +29,10 @@ Official textbook evidence, OCR source captures, exact quotations, and immutable
 ## Required verification
 
 Every new text-generation or display pipeline must include tests for both forbidden digit ranges and mixed Arabic/English text. The forbidden glyphs may appear in source only inside the conversion map, regression-test fixtures, or policy documentation that explicitly explains the prohibition. Review new or modified user-facing strings for non-ASCII digits before committing. This rule is mandatory for every human and AI agent, across current and future sessions, and must not be removed without explicit owner approval.
+
+
+## Assessment and question-bank boundaries
+
+Question-bank consumers should call `normalizeQuestionBankDisplayItem` when creating a learner-facing copy. Assessment feedback consumers should call `normalizeAssessmentFeedbackDisplay`. These helpers normalize display strings while preserving stable identifiers, source references, and numeric scoring values. Never normalize a numeric score, tolerance, timestamp, page index, or other typed number by converting it to a string.
+
+Assessment-attempt snapshots and response grading share `toAsciiDigits` for text canonicalization. This allows legacy learner-entered numeral forms to be interpreted consistently without changing the canonical output policy: newly displayed prompts, choices, explanations, and feedback use ASCII digits. Keep immutable snapshots and source evidence unchanged.
