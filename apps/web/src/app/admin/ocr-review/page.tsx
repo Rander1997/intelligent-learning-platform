@@ -51,6 +51,9 @@ export default function OcrReviewPage() {
   const [pdfPageCount, setPdfPageCount] = useState(0);
   const [renderStatus, setRenderStatus] = useState("ارفع ملف الكتاب PDF لعرض الصفحة الأصلية ومناطق OCR فوقها.");
   const [sourceMatchConfirmed, setSourceMatchConfirmed] = useState(false);
+  const [regionFilter, setRegionFilter] = useState<"all" | "pending" | "verified" | "excluded">("all");
+  const [regionSort, setRegionSort] = useState<"priority" | "source">("priority");
+  const [regionQuery, setRegionQuery] = useState("");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const evidenceInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
@@ -60,6 +63,17 @@ export default function OcrReviewPage() {
     [session],
   );
   const selectedRegion = model?.regions.find((region) => region.id === selectedRegionId) ?? null;
+  const visibleRegions = useMemo(() => {
+    if (!model) return [];
+    const query = regionQuery.trim().toLocaleLowerCase("ar");
+    const filtered = model.regions.filter((region) => {
+      const matchesStatus = regionFilter === "all" || region.status === regionFilter;
+      const searchable = [region.id, region.kind, region.currentText ?? "", region.fallbackReason ?? ""]
+        .join(" ").toLocaleLowerCase("ar");
+      return matchesStatus && (!query || searchable.includes(query));
+    });
+    return regionSort === "source" ? [...filtered].sort((a, b) => a.sourceOrder - b.sourceOrder) : filtered;
+  }, [model, regionFilter, regionQuery, regionSort]);
   const sourcePageAvailable = Boolean(model && Number.isSafeInteger(model.pageNumber) &&
     model.pageNumber >= 1 && model.pageNumber <= pdfPageCount);
 
@@ -82,6 +96,7 @@ export default function OcrReviewPage() {
   useEffect(() => {
     let cancelled = false;
     let renderTask: { cancel: () => void } | undefined;
+    let loadedPdf: { destroy: () => Promise<void> } | undefined;
     async function renderPage() {
       if (!pdfData || !canvasRef.current || !model) return;
       const pageNumber = model.pageNumber;
@@ -96,6 +111,7 @@ export default function OcrReviewPage() {
           "pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url,
         ).toString();
         const pdf = await pdfjs.getDocument({ data: pdfData.slice(), isEvalSupported: false }).promise;
+        loadedPdf = pdf;
         const page = await pdf.getPage(pageNumber);
         const baseViewport = page.getViewport({ scale: 1 });
         const scale = Math.min(1.35, 920 / baseViewport.width);
@@ -114,7 +130,11 @@ export default function OcrReviewPage() {
       }
     }
     void renderPage();
-    return () => { cancelled = true; renderTask?.cancel(); };
+    return () => {
+      cancelled = true;
+      renderTask?.cancel();
+      if (loadedPdf) void loadedPdf.destroy();
+    };
   }, [pdfData, model?.pageNumber, pdfPageCount]);
 
   const persist = useCallback((next: PdfOcrReviewSession, message: string) => {
@@ -217,7 +237,7 @@ export default function OcrReviewPage() {
     anchor.href = url;
     anchor.download = `rander-ocr-review-${session.sessionId}.json`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatus("تم تصدير سجل المراجعة كاملًا، بما في ذلك القرارات المرفوضة.");
   }
 
