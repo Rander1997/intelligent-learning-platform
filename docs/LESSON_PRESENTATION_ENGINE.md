@@ -178,3 +178,33 @@ W3C MathML 4.0 defines a structured representation for mathematical notation and
 - W3C's ARIA guidance notes that native MathML can expose richer structure to assistive technologies than plain-text approximations, but also warns that browser support and implementation details need testing. Rander therefore uses native MathML where supported and keeps a visible description/text fallback; manual browser and screen-reader verification remains necessary: https://www.w3.org/TR/2026/WD-wai-aria-1.3-20260604/
 
 These products demonstrate that accessible mathematics is not just typesetting. The next engineering layer should add optional spoken step-by-step reading, Braille support, graph audio tracing, and richer keyboard traversal—not merely enlarge a formula.
+
+## Geometry-to-narration synchronization — December 27, 2026
+
+### What changed
+
+A narration cue may now optionally carry:
+
+- `geometryStep.visualId`: the ID of a geometry visual in the same scene.
+- `geometryStep.stepIndex`: the exact construction step to reveal when the cue starts.
+
+Validation is deliberately strict: the visual must exist and be a geometry visual, the step index must be an integer inside the construction's declared step range, and the cue's lesson block must be among that visual's own source block IDs. Invalid bindings invalidate the presentation instead of silently animating an unrelated drawing.
+
+`getGeometryStepAtTime` resolves the most recently introduced step at a scene-local timestamp. The step remains visible until a later cue for that visual supersedes it. The React player uses this resolver to override the generic progress-based geometry reveal when an authored narration-to-step mapping exists; scenes without these mappings retain their existing progress-track behavior.
+
+This is a deterministic timing contract, not audio transcription or automatic narration generation. It lets a teacher author the exact point at which a construction step appears while keeping the explanatory cue and geometry evidence tied to the same lesson block.
+
+### Competitive research translated into constraints
+
+- **Mathpix** documents structured OCR for equations, tables, chemistry and document layouts, including line/word geometry and confidence for image OCR. Its current endpoint guide also states that its geometry-diagram recognition is limited to triangles, and its digital-ink text support is not a general Arabic handwriting solution. Rander must therefore preserve a provider-neutral evidence model, keep uncertain diagram semantics in human review, and never claim that generic OCR can reconstruct arbitrary diagrams or Arabic handwriting. References: https://website.mathpix.com/docs/convert/endpoints and https://website.mathpix.com/image-to-text.
+- **Khan Academy** describes LLM assistance for sample-question brainstorming and accessible diagrams, but says AI-assisted content is reviewed and approved by content specialists before publication. Rander adopts the review gate and provenance discipline, with a stricter owner requirement: official-curriculum explanations, examples and questions must remain within the selected book's topic and evidence. Reference: https://support.khanacademy.org/hc/en-us/articles/14004618952717-How-does-the-Khan-Academy-content-team-use-large-language-models.
+- **Desmos Audio Trace** provides sound-based graph exploration, keyboard navigation between points and curves, and screen-reader descriptions. Rander's formula explorer is a useful foundation, but it is not yet equivalent to graph audio tracing or full mathematical keyboard traversal. These remain explicit accessibility roadmap items rather than claimed features. Reference: https://help.desmos.com/hc/en-us/articles/37064105800333-Audio-Trace.
+- **Explain Everything** combines an infinite mixed-media canvas, animation, recording, editing and collaboration. Rander borrows the value of synchronized visual storytelling, but should not let a freeform whiteboard replace a structured, curriculum-grounded lesson sequence. Every authored visual and timed construction remains linked to lesson blocks and their citations. Reference: https://help.explaineverything.com/hc/en-us/articles/360014138733-What-is-Explain-Everything.
+
+### Remaining limitations
+
+- Geometry steps are synchronized to authored narration cues; there is no automatic speech-to-step alignment.
+- The cue text is not generated from an audio track, and no voice synthesis or phoneme alignment is implied.
+- Construction-step reveal is discrete at cue start; interpolated compass/ruler drawing and gesture playback are future work.
+- Screen-reader descriptions for the geometry scene still need a richer, ordered textual representation of each construction step.
+- Human review remains necessary for extracted diagram semantics, especially when the page's visual evidence is ambiguous.
