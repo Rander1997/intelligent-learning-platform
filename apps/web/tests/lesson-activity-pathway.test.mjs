@@ -29,10 +29,10 @@ function makeRelease(overrides = {}) {
     lesson, lessonVersion: 2, publishedAt: "2026-12-27T09:30:00.000Z", publishedBy: "owner",
     structurePath: ["Biology", "Chapter 1", "Cell structure"], sources,
     approvedActivityLinks: [
-      { id: "activity-2", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book", sourceId: "activity-source",
+      { id: "activity-2", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book", studentSourceId: "student-source", sourceId: "activity-source",
         itemId: "exercise-2", title: "Compare cell parts", pageStart: 24, pageEnd: 25,
         approvedBy: "owner", approvedAt: "2026-12-27T09:20:00.000Z" },
-      { id: "activity-1", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book", sourceId: "activity-source",
+      { id: "activity-1", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book", studentSourceId: "student-source", sourceId: "activity-source",
         itemId: "exercise-1", title: "Label the cell", pageStart: 22, pageEnd: 22,
         approvedBy: "owner", approvedAt: "2026-12-27T09:20:00.000Z" },
     ],
