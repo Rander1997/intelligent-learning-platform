@@ -128,3 +128,5 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Keep the ingestion-to-review handoff evidence honest: Tesseract line confidence is retained only when valid; layout and combined confidence remain unknown; absent or invalid line boxes stay null. Do not manufacture per-line confidence from a page-level score.
 
 - Local ingestion must export OCR review payloads through `createTesseractPdfPageEvidence`. Keep each line's own confidence and normalized bounding box; do not derive line confidence from page confidence or infer layout confidence.
+
+- Reading order is part of OCR evidence, not a presentation-only sort. Use `move-region` to change it and reopen every affected region for review. Keep source order distinct from the workbench's priority ordering.
