@@ -140,8 +140,7 @@ export class AssessmentAttemptOutbox {
     if (this.opening) return this.opening;
     if (!this.factory) return Promise.reject(new AssessmentOutboxError(
       "التخزين المحلي غير متاح في هذا المتصفح.", "unavailable"));
-    let opening: Promise<IDBDatabase>;
-    opening = new Promise<IDBDatabase>((resolve, reject) => {
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       let settled = false;
       const request = this.factory.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
