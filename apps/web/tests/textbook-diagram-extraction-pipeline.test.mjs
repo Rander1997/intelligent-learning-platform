@@ -75,7 +75,7 @@ test("blocks low OCR confidence before invoking the vision provider", async () =
   const weak = { ...input, ocrWords: words.map((word) => ({ ...word, confidence: 0.2 })) };
   const result = await pipeline.extractOfficialTextbookDiagram(weak, {
     providerId: "test", async analyzePage() { called = true; return proposal; },
-  }, resolver(), verifier());
+  }, resolver({ ...resolvedPage, ocrWords: weak.ocrWords }), verifier());
   assert.equal(called, false);
   assert.equal(result.status, "needs-review");
 });
@@ -91,7 +91,7 @@ test("blocks shapes outside the detected diagram region", async () => {
 test("blocks relationships that refer to nodes not present in the detected figure", async () => {
   const invalid = structuredClone(proposal);
   invalid.relations[0].toNodeId = "unknown";
-  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid));
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "unknown-relation-node"));
 });
@@ -105,7 +105,7 @@ test("rejects external URLs as page image identifiers", async () => {
 test("rejects low-confidence visual semantics even when OCR is strong", async () => {
   const invalid = structuredClone(proposal);
   invalid.nodes[0].confidence = 0.3;
-  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid));
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "low-confidence-node"));
 });
