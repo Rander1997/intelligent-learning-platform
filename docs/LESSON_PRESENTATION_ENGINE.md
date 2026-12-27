@@ -424,3 +424,21 @@ A focused review of the current official product documentation shaped this integ
 The resulting product distinction is not a claim that OCR is more accurate than these providers. It is a stricter educational safety workflow: preserve the scan, retain uncertainty and structure, record the human correction, require an explicit final review event, bind each lesson citation to exact regions/revision, and require generated questions to inherit that same provenance. Semantic entailment and official publication authorization remain separate gates.
 
 The OCR citation reference also carries the stable `sourcePageRef` image identity. The curriculum pipeline requires this value to match the official page record, and the review gate requires it to match the source page identity retained in the OCR review session. This prevents a page-number collision from silently substituting a different book page image.
+
+## Region-complete teacher review — December 27, 2026
+
+The review ledger now has a second, stricter completion layer: confirming the page is impossible until each region from the immutable OCR snapshot has been explicitly dispositioned.
+
+- Added the append-only `review-region` event with `verified` and `excluded` dispositions.
+- The projection exposes `reviewedRegions` and `pendingRegionIds`; consumers do not need to reinterpret the audit event stream.
+- `confirm-review` fails closed if any source region remains pending.
+- Rejected region-review proposals do not count toward completion.
+- Accepted text, type, parent, bounding-box or relationship changes invalidate the affected region review marker. The reviewer must inspect the changed region again.
+- A region marked `excluded` cannot be used in a curriculum citation. The curriculum gate returns `review-region-excluded` and blocks the citation.
+- Region dispositions are separate from content corrections: checking a region without changing it does not make the page appear as though OCR text was corrected.
+
+Regression coverage now includes 19 OCR review ledger test declarations and 9 curriculum OCR gate declarations. The curriculum pipeline integration remains at 20 declarations. These are authored declarations; tests have not been executed.
+
+### Competitor-informed design note
+
+Adobe Acrobat's current OCR correction workflow pairs the source image with a suspect recognized word and lets the reviewer accept a correction. Mathpix's current structured output exposes region-level geometry and separate confidence dimensions, while explicitly warning that confidence may not detect omissions, repeated text or reading-order problems. Rander extends these ideas into a complete educational review protocol: every region must be dispositioned, structural edits reopen affected regions, excluded regions cannot enter lessons or questions, and the final page confirmation is tied to the immutable page source. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/reference/post-v3-pdf.
