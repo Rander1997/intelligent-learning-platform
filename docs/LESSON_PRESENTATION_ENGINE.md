@@ -170,3 +170,10 @@ This is a semantic rendering contract, not yet a full symbolic algebra system. I
 ### Research basis
 
 W3C MathML 4.0 defines a structured representation for mathematical notation and its presentation/accessibility semantics: https://www.w3.org/TR/2026/WD-mathml4-20261026/. Rander uses a restricted data AST rather than accepting arbitrary MathML strings so that imported curriculum content cannot inject markup and the engine can enforce complexity limits before rendering.
+### Competitive accessibility lessons applied to Rander
+
+- MathJax 4.1 goes beyond visual MathML: its accessibility components can generate speech and braille output, expose an expression explorer, and highlight subexpressions in sync with speech. Rander's current AST/MathML slice establishes the safe structured foundation, but does not yet claim those interactive capabilities. They are a clear next step for equation exploration: https://docs.mathjax.org/en/latest/basic/accessibility.html and https://docs.mathjax.org/en/latest/basic/a11y-extensions.html
+- Desmos' accessibility work includes Audio Trace, letting learners explore graph shape and behavior through sound. Rander should carry the same multi-sensory principle into graph and geometry lessons, while ensuring audio remains optional and every graph also has a readable textual/data alternative: https://www.desmos.com/accessibility?lang=en
+- W3C's ARIA guidance notes that native MathML can expose richer structure to assistive technologies than plain-text approximations, but also warns that browser support and implementation details need testing. Rander therefore uses native MathML where supported and keeps a visible description/text fallback; manual browser and screen-reader verification remains necessary: https://www.w3.org/TR/2026/WD-wai-aria-1.3-20260604/
+
+These products demonstrate that accessible mathematics is not just typesetting. The next engineering layer should support keyboard exploration of expression subtrees, spoken step-by-step reading, graph audio tracing, and synchronized visual highlighting—not merely enlarge a formula.
