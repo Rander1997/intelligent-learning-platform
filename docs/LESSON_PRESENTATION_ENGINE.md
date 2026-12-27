@@ -375,3 +375,15 @@ Reference schema: https://docs.mathpix.com/reference/post-v3-pdf (PDF lines data
 - OCR immutable review ledger: 11 test declarations.
 
 These tests are authored but not executed. Production credential handling, network calls, native response capture fixtures from an authorized account, and the teacher review UI remain outstanding.
+
+## Mathpix adapter schema-fidelity correction — December 27, 2026
+
+A follow-up schema review against the current Mathpix API reference tightened the adapter to use the native page field names and output forms:
+
+- The page reference is read from `image_id` (the earlier draft fixture used the incorrect `image-id` alias and has been corrected).
+- The page-level `page_confidence` object is now retained as three independent nullable values: text, layout and combined confidence. This is separate from each region's confidence.
+- Image fallback crop references are extracted from both Markdown image syntax and the LaTeX `includegraphics` form used in Mathpix `text_display`.
+- Tests now use a Mathpix-shaped page fixture with native `image_id`, `page_confidence`, and a CDN crop reference in `text_display`.
+
+This correction is important because page confidence summarizes page-wide structure and is not interchangeable with a region score. Mathpix documents missing/inapplicable components as null, and warns that confidence estimates can miss omissions, repetitions and reading-order errors. See https://docs.mathpix.com/reference/post-v3-pdf and https://mathpix.com/blog/supernet-2.1.
+
