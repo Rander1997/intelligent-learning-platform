@@ -128,8 +128,10 @@ export function buildCurriculumReleasePackage(input: {
   }
   if (!Number.isSafeInteger(input.lessonVersion) || input.lessonVersion < 1 ||
       !isDate(input.publishedAt) || !isNonEmpty(input.publishedBy) ||
-      !Array.isArray(input.structurePath) || !input.structurePath.length ||
-      !input.structurePath.every(isNonEmpty) || !Array.isArray(input.sources)) {
+      !Array.isArray(input.structurePath) || !input.structurePath.length || input.structurePath.length > 100 ||
+      !input.structurePath.every(isNonEmpty) || !Array.isArray(input.sources) || input.sources.length > 1_000 ||
+      (input.approvedActivityLinks !== undefined &&
+        (!Array.isArray(input.approvedActivityLinks) || input.approvedActivityLinks.length > 100_000))) {
     issue(issues, "invalid-release-metadata", "بيانات الإصدار أو المسار البنيوي أو قائمة المصادر غير صالحة.");
   }
   const sourceById = new Map<string, ReleaseSourceRecord>();
@@ -175,7 +177,7 @@ export function buildCurriculumReleasePackage(input: {
       if (!lesson.curriculum.textbookIds.includes(source.textbookId)) issue(issues, "citation-source-missing", "المصدر غير مرتبط بقائمة كتب هذا الدرس.", { itemId: block.id, sourceId: citation.sourceId });
     }
   }
-  const activityLinks = input.approvedActivityLinks ?? [];
+  const activityLinks = Array.isArray(input.approvedActivityLinks) ? input.approvedActivityLinks : [];
   const activityIds = new Set<string>();
   for (const link of activityLinks) {
     const source = link ? sourceById.get(link.sourceId) : undefined;
