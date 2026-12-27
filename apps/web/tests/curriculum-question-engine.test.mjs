@@ -32,6 +32,17 @@ test("creates vocabulary questions only from explicit term and meaning", () => {
   assert.equal(item.citation.pageNumber, 14);
 });
 
+test("merges repeated block citations into one question with complete page provenance", () => {
+  const secondPage = { ...citation, pageNumber: 15 };
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-multipage", type: "vocabulary", term: "sometimes", meaning: "أحياناً",
+    citations: [citation, secondPage],
+  }]);
+  assert.equal(item.reviewState, "review-required");
+  assert.equal(item.citations.length, 2);
+  assert.deepEqual(item.citations.map((entry) => entry.pageNumber), [14, 15]);
+});
+
 test("blocks questions without page/section provenance or with low OCR confidence", () => {
   const [missingPage] = engine.generateCurriculumQuestionCandidates([{
     id: "vocab-2", type: "vocabulary", term: "often", meaning: "غالباً",
