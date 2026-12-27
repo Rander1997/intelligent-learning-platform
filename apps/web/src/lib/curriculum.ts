@@ -196,7 +196,18 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
               const sections = book.structureNodes?.length
                 ? approvedLessons(book.structureNodes)
                 : [];
-              return book.structureNodes?.length ? sections : book.units.map((unit) => ({
+              if (book.structureNodes?.length) {
+                const rootLessons = book.structureNodes.filter((node) => node.kind === "lesson" &&
+                  !node.parentId && node.reviewStatus === "approved" &&
+                  node.sourceStartPage !== undefined && node.sourceEndPage !== undefined)
+                  .map(({ id, title, order }) => ({ id, title, order }));
+                if (rootLessons.length) sections.push({
+                  id: book.id + ":root-lessons", title: "دروس الكتاب", order: 0,
+                  kind: "section" as const, path: ["دروس الكتاب"], lessons: rootLessons,
+                });
+                return sections;
+              }
+              return book.units.map((unit) => ({
                 id: unit.id, title: unit.title, order: unit.order, kind: "unit" as const,
                 path: [unit.title],
                 lessons: unit.lessons
