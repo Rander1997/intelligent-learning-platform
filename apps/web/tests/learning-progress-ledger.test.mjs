@@ -89,7 +89,7 @@ test("projects only assessment events into adaptive attempts", () => {
 test("teacher review decisions change the projected grading state without deleting evidence", () => {
  let ledger = add(engine.createLearningProgressLedger(scope), { ...base, payload: { ...base.payload, result: "needs-review" }, actorRole: "system" }).ledger;
  const review = { ...base, eventId: "review-1", sequence: 2, actorId: "teacher-1", actorRole: "teacher",
-  eventType: "teacher-review-recorded", payload: { targetEventId: "event-1", decision: "resolved" } };
+  eventType: "teacher-review-recorded", payload: { targetEventId: "event-1", decision: "resolved", resolvedResult: "incorrect" } };
  ledger = add(ledger, review).ledger;
  const projection = engine.projectLearningProgressToAdaptiveAttempts(ledger, scope);
  assert.equal(projection.attempts[0].result, "incorrect");
