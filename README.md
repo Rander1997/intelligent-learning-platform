@@ -233,3 +233,8 @@ The adaptive practice sequence engine selects existing approved assessment items
 ## Adaptive learning runtime orchestration
 
 Rander now has a pure adaptive-learning runtime that composes the cited lesson storyboard, evidence-led next-teaching decision, and approved-question practice scheduler for one learner and one lesson. It routes explicit diagnosed visual difficulties back to source-linked scenes, selects independent checks only from the lesson's approved item bank, rejects cross-learner/future/out-of-scope evidence, and keeps official-curriculum and learner-upload scopes explicit. It does not generate content or claim persistence/server authorization. See [Adaptive Learning Runtime](docs/ADAPTIVE_LEARNING_RUNTIME.md).
+
+
+## Learner progress event ledger
+
+Rander now includes a pure append-only learning-progress event ledger for learner-scoped lesson activity, assessment attempts, hint usage, scene views, completed steps and teacher review decisions. It supports idempotent retries, sequence validation, explicit teacher grading outcomes, and projection of assessment evidence into the adaptive teaching engine. It does not provide database persistence, authentication or concurrent-write guarantees. See [Learning Progress Event Ledger](docs/LEARNING_PROGRESS_EVENT_LEDGER.md).
