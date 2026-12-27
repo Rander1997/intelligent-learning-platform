@@ -77,6 +77,7 @@ export type CompiledPresentationScene = {
 export type CompiledLessonPresentation = {
   lessonId: string;
   durationMs: number;
+  reducedMotion?: boolean;
   scenes: CompiledPresentationScene[];
   issues: PresentationIssue[];
 };
@@ -368,7 +369,7 @@ export function compileLessonPresentation(
     return { lessonId: lesson.id, durationMs: 0, scenes: [],
       issues: [{ code: "transition-exceeds-timeline", message: "مدة الانتقال تتجاوز الجزء المتاح من الخط الزمني." }] };
   }
-  return { lessonId: lesson.id, durationMs: cursor, scenes: compiled, issues: [] };
+  return { lessonId: lesson.id, durationMs: cursor, reducedMotion: options.reducedMotion === true, scenes: compiled, issues: [] };
 }
 
 function easedProgress(progress: number, easing: PresentationEasing): number {
@@ -408,7 +409,8 @@ export function getPresentationPlaybackState(
         scale: 1, rotation: 0, reveal: 1,
       };
       for (const animation of visual.animations ?? []) {
-        state[animation.property] = animationValue(animation, localMs);
+        state[animation.property] = compiled.reducedMotion
+          ? animation.to : animationValue(animation, localMs);
       }
       return state;
     });
