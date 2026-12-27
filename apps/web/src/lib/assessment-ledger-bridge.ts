@@ -85,7 +85,7 @@ export function appendFinalizedAssessmentToLedger(
   const event = {
     schemaVersion: "learning-progress-event/1.0" as const,
     eventId: typedFeedback.attemptId,
-    sequence: existingLedger.events.length + 1,
+    sequence: existingLedger.events.find(existing => existing.eventId === typedFeedback.attemptId)?.sequence ?? existingLedger.events.length + 1,
     learnerId: context.learnerId,
     lessonId: context.lessonId,
     contentScope: context.contentScope,
