@@ -75,11 +75,11 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
       !isText(value.subjectId) || !isText(value.curriculumId) || !isText(value.textbookEditionId) ||
       !isText(value.gradeId) || !isText(value.lessonId) ||
       !interactions.includes(value.interaction as QuestionInteraction) || !isText(value.stem) ||
-      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || !value.skillIds.every(isText) ||
-      !Array.isArray(value.learningObjectiveIds) || !value.learningObjectiveIds.every(isText) ||
+      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || value.skillIds.length === 0 || !value.skillIds.every(isText) ||
+      !Array.isArray(value.learningObjectiveIds) || value.learningObjectiveIds.length === 0 || !value.learningObjectiveIds.every(isText) ||
       !difficulties.includes(value.difficulty as QuestionDifficulty) ||
       !cognitiveDemands.includes(value.cognitiveDemand as CognitiveDemand) ||
-      !Array.isArray(value.sourceRefs) || !value.sourceRefs.every(isText) ||
+      !Array.isArray(value.sourceRefs) || value.sourceRefs.length === 0 || !value.sourceRefs.every(isText) ||
       !Array.isArray(value.tags) || !value.tags.every(isText) ||
       (value.estimatedTimeSeconds !== undefined &&
         (!Number.isInteger(value.estimatedTimeSeconds) || (value.estimatedTimeSeconds as number) < 1))) return false;
