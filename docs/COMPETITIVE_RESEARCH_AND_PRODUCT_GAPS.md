@@ -457,3 +457,18 @@ These reports are individual/user-review signals, not representative reliability
 ## Whole-book processing and worker lifecycle
 
 Tesseract.js documentation recommends reusing one worker across multiple images and terminating it after the batch, rather than repeatedly creating a worker per image. The new Rander whole-book indexing action follows that pattern, skips previously indexed pages, saves incrementally, and allows cancellation without discarding already committed pages. This also addresses the first-use worker/language initialization overhead noted in the library documentation. It remains user-triggered and sequential to limit memory pressure; parallel schedulers are intentionally not enabled for this browser workflow.
+
+
+## Lesson presentation, animation and visual teaching — December 27, 2026
+
+Official product documentation reviewed for this slice:
+
+- **Desmos** documents shared variables, movable points, sliders, and animation modes that can loop, reverse, play once or run continuously. Rander should adopt controllable parameter-driven visuals, but add lesson sequencing and source traceability rather than expecting a graphing canvas to teach the whole concept. https://help.desmos.com/hc/en-us/articles/202529069-Sliders-and-Movable-Points-in-a-Graph and https://help.desmos.com/hc/en-us/articles/202529279-Desmos-Graphing-Calculator-User-Guide
+- **PhET** describes research-based simulations built around inquiry, interactivity, making invisible phenomena visible, multiple representations and immediate feedback. Rander should use the same explanatory principle while constraining controls to the learning objective and offering static/reduced-motion alternatives. https://phet.colorado.edu/en/about
+- **Remotion** provides deterministic frame/time interpolation, easing/spring timing and reusable scene transitions (fade, slide, wipe, flip). Rander adopts time-based tracks and transitions but adds student seeking, captions, lesson-block evidence and curriculum review. https://www.remotion.dev/docs/interpolate and https://www.remotion.dev/docs/transitions/
+- **Khan Academy** documents lesson playback with subtitles, playback-speed changes and rewind. Rander should synchronize visual scenes and text/narration cues and connect the presentation to practice rather than treating watch time as mastery. https://www.khanacademy.org/resources/students/students/resources-for-students/a/getting-started-with-khan-academy
+- **W3C** documents the `prefers-reduced-motion` technique for allowing users to reduce interaction-triggered motion. Rander's timeline compiler therefore supports reduced-motion mode without deleting lesson scenes or information. https://www.w3.org/WAI/WCAG22/Techniques/css/C39
+
+These references describe documented capabilities and design principles; they do not establish comparative superiority or prove that Rander has implemented equivalent end-user experiences.
+
+Product gaps translated into implementation: avoid a passive slideshow, avoid uncontrolled visual effects, avoid device-heavy animation as a requirement, preserve static alternatives, make playback seekable, keep every visual connected to lesson evidence, and never treat a media asset reference as proof of rights or availability. The current implementation is a typed presentation/timeline domain engine. Rendering, authoring, asset delivery, audio synchronization and persistence remain explicit follow-on work.
