@@ -40,3 +40,8 @@ test("rejects correctness assets without an explicit outcome",()=>{
  const p=api.createFeedbackDisclosurePlan({...base,assets:[...assets,broken]});
  assert.ok(p.issues.length);
 });
+
+test("preserves partially-correct as a distinct feedback state",()=>{
+ const d=disclosure(api.createFeedbackDisclosurePlan({...base,attempts:[attempt("a1",{outcome:"partially-correct"})]}));
+ assert.equal(d.correctness,"show-partial");
+});
