@@ -83,3 +83,19 @@ test("treats missing word confidence as unknown rather than omitting it from the
   assert.equal(result.confidence, null);
   assert.ok(result.warnings.some((warning) => warning.includes("غير متاحة")));
 });
+
+
+test("uses the weakest line as the page score instead of a reassuring page average", () => {
+  const multiLine = [
+    ...words,
+    { text: "uncertain", x: 0.1, y: 0.3, width: 0.1, height: 0.02, confidence: 0.4, direction: "ltr" },
+    { text: "label", x: 0.22, y: 0.3, width: 0.07, height: 0.02, confidence: 0.4, direction: "ltr" },
+  ];
+  const result = bridge.prepareDiagramOcrPage({
+    sourceId: "book-1", pageNumber: 4, pageWidth: 800, pageHeight: 1100, words: multiLine,
+  });
+  assert.equal(result.lines.length, 2);
+  assert.equal(result.lines[0].confidence, 0.93);
+  assert.equal(result.lines[1].confidence, 0.4);
+  assert.equal(result.confidence, 0.4);
+});
