@@ -125,8 +125,9 @@ export function createAdaptiveLearningRuntime(input: AdaptiveRuntimeInput): Adap
     ...(block.type === "exercise" ? { assessmentItemIds: exerciseToItems.get(block.id) ?? [] } : {}),
   }));
   const attempts = input.attempts.map((attempt) => {
-    if (!attempt || attempt.learnerId !== input.learnerId || !isDate(attempt.occurredAt) ||
-        Date.parse(attempt.occurredAt) > Date.parse(input.now) || !itemById.has(attempt.itemId)) {
+    if (!attempt || !isText(attempt.id) || !isText(attempt.itemId) || attempt.learnerId !== input.learnerId ||
+        !isDate(attempt.occurredAt) || Date.parse(attempt.occurredAt) > Date.parse(input.now) ||
+        !Array.isArray(attempt.sourceBlockIds) || !itemById.has(attempt.itemId)) {
       return null;
     }
     const item = itemById.get(attempt.itemId)!;
@@ -136,7 +137,7 @@ export function createAdaptiveLearningRuntime(input: AdaptiveRuntimeInput): Adap
       result: attempt.result, assistance: attempt.assistance,
       ...(attempt.diagnosedError ? { diagnosedError: attempt.diagnosedError } : {}),
       sourceBlockIds: attempt.sourceBlockIds,
-    } satisfies AdaptiveAttempt;
+    } as AdaptiveAttempt;
   });
   if (attempts.some((attempt) => attempt === null)) {
     return blocked(input, "توجد محاولة غير صالحة أو تخص متعلماً آخر أو سؤالاً خارج سجل الدرس أو وقتاً مستقبلياً.");
