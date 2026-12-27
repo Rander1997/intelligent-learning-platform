@@ -325,19 +325,19 @@ test("rejects reading-order moves with missing regions or invalid target indices
 
 
 test("rejects sparse audit arrays instead of silently skipping missing revisions", () => {
-  const session = createSession();
+  const session = session();
   session.events = new Array(1);
-  assert.throws(() => projectPdfOcrReviewSession(session), /Invalid OCR review event/);
+  assert.throws(() => review.projectPdfOcrReviewSession(session), /Invalid OCR review event/);
 });
 
 test("rejects audit ledgers beyond the bounded replay limit before processing events", () => {
-  const session = createSession();
+  const session = session();
   session.events = new Array(20001).fill(null);
-  assert.throws(() => projectPdfOcrReviewSession(session), /Invalid OCR review session/);
+  assert.throws(() => review.projectPdfOcrReviewSession(session), /Invalid OCR review session/);
 });
 
 test("prevents appending beyond the bounded audit ledger limit", () => {
-  const session = createSession();
+  const session = session();
   session.events = new Array(20000).fill(null).map((_, index) => ({
     eventId: `placeholder-${index}`,
     revision: index + 1,
@@ -347,7 +347,7 @@ test("prevents appending beyond the bounded audit ledger limit", () => {
     decision: "rejected",
     change: { type: "review-region", regionId: "region-1", disposition: "verified" },
   }));
-  assert.throws(() => appendPdfOcrReviewDecision(session, {
+  assert.throws(() => review.appendPdfOcrReviewDecision(session, {
     eventId: "overflow",
     actorId: "teacher",
     occurredAt: "2026-12-27T10:00:01.000Z",
