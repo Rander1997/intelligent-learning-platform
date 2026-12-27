@@ -115,3 +115,5 @@ Preserve immutable official-source evidence and exact quotations when source fid
 
 - Build OCR teacher UI from `buildPdfOcrReviewWorkbenchModel`, not from ad hoc event-log parsing. Preserve the source image identity, original/corrected text pair, region bounds, confidence/fallback evidence, and region dispositions.
 - Confidence ranking is only a review-priority hint; never treat confidence as correctness or auto-confirm a region.
+
+- Do not confirm OCR pages when the neutral evidence contract reports rejected source regions or relationships. Surface these unresolved counts and require reprocessing or explicit resolution before completion.
