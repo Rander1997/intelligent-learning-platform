@@ -56,9 +56,21 @@ function validJson(value: unknown, depth = 0): boolean {
   if (depth > 12) return false;
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
   if (typeof value === "number") return Number.isFinite(value);
-  if (Array.isArray(value)) return value.length <= 1000 && value.every((v) => validJson(v, depth + 1));
-  return isRecord(value) && Object.keys(value).length <= 1000 &&
-    Object.entries(value).every(([key, child]) => key.length <= 200 && child !== undefined && validJson(child, depth + 1));
+  if (Array.isArray(value)) {
+    if (value.length > 1000 || Reflect.ownKeys(value).length !== value.length + 1) return false;
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor || !descriptor.enumerable || !("value" in descriptor) || !validJson(descriptor.value, depth + 1)) return false;
+    }
+    return true;
+  }
+  if (!isRecord(value) || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) return false;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length > 1000 || keys.length !== Object.keys(value).length) return false;
+  return Object.entries(value).every(([key, child]) => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return key.length <= 200 && Boolean(descriptor?.enumerable && "value" in descriptor) && validJson(child, depth + 1);
+  });
 }
 function storageFailure(error: unknown): AssessmentOutboxError {
   const name = isRecord(error) && typeof error.name === "string" ? error.name : "";
