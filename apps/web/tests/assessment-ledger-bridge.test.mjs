@@ -29,7 +29,7 @@ const feedback = overrides => ({
 const context = {
   learnerId: "learner-1", lessonId: "lesson-1", contentScope: "official-curriculum",
   actorId: "learner-1", itemId: "question-1",
-  occurredAt: "2026-12-27T11:59:00.000Z", recordedAt: now,
+  occurredAt: "2020-01-01T11:59:00.000Z", recordedAt: "2020-01-01T12:00:00.000Z",
   assistance: "none", learningMode: "retrieval", responseTimeMs: 4200, selfConfidence: .8
 };
 const emptyLedger = () => ledgerEngine.createLearningProgressLedger({
