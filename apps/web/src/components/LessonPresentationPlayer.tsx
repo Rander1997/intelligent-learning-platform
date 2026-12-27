@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import {
   compileLessonPresentation,
+  getActiveNarrationCues,
   getPresentationPlaybackState,
   type CompiledLessonPresentation,
   type CompiledPresentationScene,
@@ -411,10 +412,10 @@ export default function LessonPresentationPlayer({
   const visible = active;
   const current = visible[visible.length - 1];
   const currentSceneIndex = current ? compiled.scenes.findIndex((entry) => entry.id === current.id) : -1;
-  const cue = current ? current.scene.narration?.find((item) => {
-    const local = timeMs - current.startMs;
-    return local >= item.startMs && local < item.endMs;
-  }) : undefined;
+  const activeNarration = current
+    ? getActiveNarrationCues(compiled, timeMs).find((item) => item.sceneId === current.id)
+    : undefined;
+  const cue = activeNarration?.cue;
   const seek = (next: number) => {
     const value = clamp(next, 0, compiled.durationMs);
     timeRef.current = value;
