@@ -462,3 +462,32 @@ test("rejects semantically mismatched fenced delimiters",()=>{
  assert.equal(engine.isValidSemanticMath({type:"fenced",open:"[",close:"]",
   children:[{type:"identifier",text:"x"}]}),true);
 });
+
+
+test("generates localized structural speech for semantic math without inventing variable meanings",()=>{
+ const semantic={type:"row",children:[
+  {type:"identifier",text:"x"},
+  {type:"operator",text:"="},
+  {type:"fraction",numerator:{type:"number",text:"1"},
+   denominator:{type:"superscript",base:{type:"identifier",text:"x"},script:{type:"number",text:"2"}}}
+ ]};
+ assert.equal(engine.getSemanticMathAccessibleDescription(semantic,"ar"),
+  "x، يساوي، كسر، البسط 1، المقام x أس 2");
+ assert.equal(engine.getSemanticMathAccessibleDescription(semantic,"en"),
+  "x, equals, fraction, numerator 1, denominator x to the power of 2");
+ const segments=engine.getSemanticMathSpeechSegments(semantic,"ar");
+ assert.ok(segments.some(item=>item.path==="root.2.denominator.script"&&item.spokenText==="2"));
+ assert.equal(engine.getSemanticMathAccessibleDescription({type:"raw-markup"},"ar"),undefined);
+});
+
+test("keeps formula visuals tied to exact lesson evidence blocks",()=>{
+ const formula=baseVisual({id:"source-formula",type:"formula",expression:"F = ma",
+  description:"القوة تساوي الكتلة في التسارع",semantic:{type:"row",children:[
+   {type:"identifier",text:"F"},{type:"operator",text:"="},{type:"identifier",text:"m"},
+   {type:"operator",text:"×"},{type:"identifier",text:"a"}]}});
+ const valid=presentation([scene({visuals:[formula]})]);
+ assert.equal(engine.validateLessonPresentation(lesson,valid),true);
+ formula.sourceBlockIds=["block-not-in-lesson"];
+ assert.ok(engine.inspectLessonPresentation(lesson,presentation([scene({visuals:[formula]})]))
+  .some(issue=>issue.code==="unknown-source-block"));
+});
