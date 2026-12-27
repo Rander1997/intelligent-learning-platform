@@ -220,3 +220,46 @@ The authoring layer now preserves the geometry-to-narration relationship across 
 - Every edit still passes through the lesson presentation validator and compiler before it is accepted; a failed edit returns the unchanged prior presentation.
 
 These rules keep visual step references stable under undoable editing workflows and prevent cloned scenes from accidentally controlling the original scene's drawing.
+
+
+## Diagram extraction hardening — December 27, 2026
+
+### OCR confidence is now conservative
+
+The diagram OCR bridge no longer averages away weak or missing word scores:
+
+- A line receives a confidence value only when every word in that line has a valid numeric score in the normalized 0..1 range.
+- A line's score is its weakest word score, not its average.
+- A page's diagram-extraction score is its weakest line score. If any line has unknown confidence, the page score is unknown and automatic label extraction pauses for review.
+- The existing 0.65 minimum gate remains in place before the vision provider is called.
+
+This intentionally favors a review over a confidently wrong label. The separate general PDF OCR quality assessor remains unchanged; this conservative rule is applied specifically to the diagram extraction path.
+
+### Diagram geometry is validated once, at the domain boundary
+
+`isSimpleDiagramPolygon` is now the shared geometry validator used by both the textbook diagram compiler and the OCR/vision extraction pipeline. It rejects repeated vertices, collapsed edges, zero-area polygons and self-crossing outlines, while still allowing valid concave shapes. This closes the bypass where a caller could invoke the teaching compiler directly with a polygon that the extraction pipeline would reject.
+
+Extraction also bounds lesson-block counts and page dimensions before expensive OCR/vision work. The limits complement existing caps on OCR words, diagram nodes, relations, proposal vertices and text lengths.
+
+### Competitive research translated into implementation decisions
+
+- Mathpix's current structured OCR documentation exposes separate text and layout confidence, uses null when confidence is unavailable, and warns that confidence does not guarantee that content was not omitted or that reading order is correct. It also preserves tables as image fallbacks when structural parsing fails. Rander now treats missing word confidence as unknown and uses the weakest line for diagram extraction; provider-level layout confidence and image-fallback metadata remain a planned adapter enhancement, not a currently consumed signal. References: https://website.mathpix.com/blog/supernet-2.1 and https://docs.mathpix.com/reference/post-v3-pdf.
+- Google's Document AI layout parser emphasizes preserving document hierarchy and relationships between headings, paragraphs, tables and figures rather than flattening everything into text. This supports Rander's existing separation of OCR reading order, evidence regions and semantic diagram proposals; a future provider adapter should preserve hierarchy and figure-to-caption links as typed data. Reference: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk.
+- Khan Academy says AI-assisted content is reviewed, edited and approved by content specialists before publication. Rander's stricter curriculum boundary means extracted labels, relations and explanation mappings must pass source checks and independent semantic review before a diagram is marked ready for teaching. Reference: https://support.khanacademy.org/hc/en-us/articles/14004618952717-How-does-the-Khan-Academy-content-team-use-large-language-models.
+
+### Regression coverage added
+
+- Diagram extraction pipeline: 23 test declarations.
+- Diagram OCR bridge: 7 test declarations.
+- Diagram teaching compiler: 21 test declarations.
+- Lesson presentation engine: 54 test declarations.
+- Lesson presentation authoring: 22 test declarations.
+
+These are test declarations, not execution results. No CI or Actions run is implied.
+
+### Remaining engineering work
+
+- Extend provider adapters to carry separate text and layout confidence, per-region parse status, and image-fallback evidence without collapsing them into one score.
+- Add visual region-to-caption association and figure numbering as explicit source-linked relationships.
+- Add human-review UI for low-confidence labels, uncertain relation edges and OCR regions that have no reliable text.
+- Add screen-reader and keyboard traversal for the compiled diagram steps, including ordered descriptions that remain faithful to the source.
