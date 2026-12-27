@@ -216,3 +216,21 @@ The reusable lesson player now includes 0.75×–1.5× playback speed, a learner
 5. Keep assessment history semantically separate: latest response, best result, independent retrieval evidence and mastery are distinct facts and should remain inspectable.
 
 The keyboard player controls and limited scene announcements have been implemented in the reusable player. Full screen-reader validation, real device testing, interactive graph keyboard support and student-route integration have not yet been performed.
+## Scene navigation, consistency and cognitive-load research addendum — 27 December 2026
+
+### Verified patterns and limitations
+
+- Khan Academy Reimagined documents learner-configurable reduced motion, captions, playback speed, keyboard navigation and screen-reader support. This reinforces that a rich lesson player should expose pace and accessibility controls together, rather than treating them as unrelated settings: https://support.khanacademy.org/hc/en-us/articles/46935855939469-What-accessibility-features-are-available-in-Khan-Academy-Reimagined
+- Duolingo's 2026 design write-up describes redesigning its core tabs because independently evolved areas had inconsistent typography, alignment and spacing. Its team reports higher engagement across tabs after a more consistent design system. Rander should therefore apply one motion grammar, type scale and spacing system across explanation, worked examples and questions rather than styling each screen independently: https://blog.duolingo.com/core-tabs-redesign/
+- A 2026 systematic evaluation of eight mobile language-learning applications found differences between popularity, design quality and pedagogical quality; the study reported that Duolingo's gamification strengths did not eliminate limitations in content and pedagogy, while Busuu scored strongly in content and pedagogy. This is a language-app evaluation, not a direct benchmark of school-curriculum presentation engines: https://www.emerald.com/aaouj/article/21/2/178/1370209/Evaluating-mobile-language-learning-apps-for
+- OECD's 2025 review reports that interactive feedback can support engagement and responsive adjustment, but XR experiences may be overstimulating and have cost/equity barriers. Rander should use lightweight, optional motion and meaningful feedback rather than assuming more immersive effects always improve learning: https://www.oecd.org/content/dam/oecd/en/publications/reports/2025/09/the-impact-of-digital-technologies-on-students-learning_14095366/9997e7b3-en.pdf
+
+### Product decisions implemented in this round
+
+1. Add a scene/chapter navigator so learners can inspect the structure and revisit a particular explanation without dragging the timeline to an approximate position.
+2. Pause playback when a learner deliberately selects a scene; navigation should not unexpectedly resume while they read or inspect it.
+3. Keep scene navigation horizontally scrollable and keyboard-operable, with current/completed/upcoming states that do not rely on color alone.
+4. Reduce avoidable render work by indexing visual states once per scene instead of repeatedly searching the same array for each visual.
+5. Preserve source-linked scene order and content; navigation is only a presentation control, not a content-generation mechanism.
+
+These are product design choices based on the cited product documentation and research. They do not establish that Rander outperforms those products; that requires controlled usability and learning-outcome evaluation with Iraqi students and teachers.
