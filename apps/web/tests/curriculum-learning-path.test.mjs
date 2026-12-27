@@ -88,7 +88,7 @@ test("rejects cyclic prerequisite graphs rather than silently opening lessons", 
   const plan = api.buildCurriculumLearningPath([first, second], []);
   assert.equal(plan.items.length, 0);
   assert.equal(plan.invalidNodeCount, 2);
-  assert.equal(plan.status, "empty");
+  assert.equal(plan.status, "blocked");
 });
 
 test("marks a fully mastered path complete and has no next lesson", () => {
