@@ -27,7 +27,7 @@
 
 ## Not implemented yet
 
-- Database, migrations, authentication, or role-based access.
+- General application database provisioning, authentication, or role-based access. Assessment-only PostgreSQL schema migrations now exist under apps/web/db/migrations; they are not an application database connection or deployed persistence service.
 - PDF upload/storage, malware scanning, OCR, or extraction workers.
 - Curriculum registry and textbook edition management.
 - AI generation, retrieval, tutoring, or provider integrations.
