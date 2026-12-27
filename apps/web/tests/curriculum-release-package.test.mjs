@@ -83,3 +83,10 @@ test("rejects malformed speech manifest and never enables live synthesis", () =>
   assert.equal(result.ok, false);
   assert.ok(result.issues.some((issue) => issue.code === "invalid-speech-manifest"));
 });
+
+test("rejects activity source ranges that extend beyond the recorded page inventory", () => {
+  const link = { ...input().approvedActivityLinks[0], pageEnd: 20 };
+  const result = releaseApi.buildCurriculumReleasePackage(input({ approvedActivityLinks: [link] }));
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.some((issue) => issue.code === "activity-source-mismatch"));
+});
