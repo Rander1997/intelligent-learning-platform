@@ -6,6 +6,8 @@ export type ReleaseBookRole = "student" | "activity" | "workbook" | "reference";
 export type ReleaseSourceRecord = {
   sourceId: string;
   textbookId: string;
+  /** Activity/workbook source must point back to its exact Student Book ID. */
+  linkedBookId?: string;
   role: ReleaseBookRole;
   edition: string;
   rightsStatus: "pending" | "approved" | "restricted";
@@ -17,6 +19,7 @@ export type ApprovedActivityLink = {
   id: string;
   lessonId: string;
   activityBookId: string;
+  studentBookId: string;
   sourceId: string;
   itemId: string;
   title: string;
@@ -130,6 +133,7 @@ export function buildCurriculumReleasePackage(input: {
   const sourceById = new Map<string, ReleaseSourceRecord>();
   for (const source of input.sources ?? []) {
     if (!source || !isNonEmpty(source.sourceId) || !isNonEmpty(source.textbookId) ||
+        (["activity", "workbook"].includes(source.role) && !isNonEmpty(source.linkedBookId)) ||
         !isNonEmpty(source.edition) || !isNonEmpty(source.contentFingerprint) ||
         !["student", "activity", "workbook", "reference"].includes(source.role) ||
         !["pending", "approved", "restricted"].includes(source.rightsStatus) ||
@@ -175,8 +179,10 @@ export function buildCurriculumReleasePackage(input: {
     const source = sourceById.get(link.sourceId);
     if (!link || !isNonEmpty(link.id) || activityIds.has(link.id) ||
         link.lessonId !== lesson.id || !isNonEmpty(link.activityBookId) ||
+        !isNonEmpty(link.studentBookId) || !candidate.lesson.curriculum.textbookIds.includes(link.studentBookId) ||
         !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
-        !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
+        !isNonEmpty(link.studentBookId) || !lesson.curriculum.textbookIds.includes(link.studentBookId) ||
+        !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd)
         link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
         !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt)) {
       issue(issues, "invalid-activity-link", "رابط نشاط معتمد غير مكتمل أو لا يطابق الدرس.", { itemId: link?.id });
@@ -190,7 +196,11 @@ export function buildCurriculumReleasePackage(input: {
         if (!source.pageNumbers.includes(page)) { activityPagesPresent = false; break; }
       }
     }
+    const linkedStudentSource = (input.sources ?? []).find((candidate) =>
+      candidate.textbookId === link.studentBookId && candidate.role === "student" &&
+      candidate.rightsStatus === "approved");
     if (!source || source.textbookId !== link.activityBookId ||
+        source.linkedBookId !== link.studentBookId || !linkedStudentSource ||
         !["activity", "workbook"].includes(source.role) || !activityPagesPresent) {
       issue(issues, "activity-source-mismatch", "التمرين لا يطابق كتاب النشاط وصفحاته المعتمدة.", { itemId: link.id, sourceId: link.sourceId });
     } else if (source.rightsStatus !== "approved") {
@@ -260,7 +270,9 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
   const sources = new Map<string, ReleaseSourceRecord>();
   for (const source of candidate.sources) {
     if (!source || !isNonEmpty(source.sourceId) || sources.has(source.sourceId) ||
-        !isNonEmpty(source.textbookId) || !isNonEmpty(source.edition) ||
+        !isNonEmpty(source.textbookId) ||
+        (["activity", "workbook"].includes(source.role) && !isNonEmpty(source.linkedBookId)) ||
+        !isNonEmpty(source.edition) ||
         !isNonEmpty(source.contentFingerprint) || source.rightsStatus !== "approved" ||
         !["student", "activity", "workbook", "reference"].includes(source.role) ||
         !Array.isArray(source.pageNumbers) || source.pageNumbers.length > 100_000 ||
@@ -296,6 +308,9 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
         link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
         !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt) ||
         !source || source.textbookId !== link.activityBookId ||
+        source.linkedBookId !== link.studentBookId ||
+        ![...sources.values()].some((studentSource) => studentSource.textbookId === link.studentBookId &&
+          studentSource.role === "student" && studentSource.rightsStatus === "approved") ||
         !["activity", "workbook"].includes(source.role) ||
         !source.activityItems?.some((item) => item.itemId === link.itemId &&
           item.title === link.title && item.pageStart === link.pageStart && item.pageEnd === link.pageEnd)) return false;
