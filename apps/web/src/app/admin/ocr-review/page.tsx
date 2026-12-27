@@ -118,7 +118,7 @@ export default function OcrReviewPage() {
   const persist = useCallback((next: PdfOcrReviewSession, message: string) => {
     try {
       const serialized = JSON.stringify(next);
-      if (serialized.length > MAX_JSON_BYTES) throw new Error("حجم جلسة المراجعة أكبر من الحد المحلي المسموح.");
+      if (new Blob([serialized]).size > MAX_JSON_BYTES) throw new Error("حجم جلسة المراجعة أكبر من الحد المحلي المسموح.");
       localStorage.setItem(STORAGE_KEY, serialized);
       setSession(next);
       setStatus(message);
@@ -267,7 +267,7 @@ export default function OcrReviewPage() {
     </section> : <>
       <section className="ocr-review-workspace">
         <div className="ocr-review-source panel">
-          <div className="panel-heading"><div><span>01 · المصدر الأصلي</span><h2>صورة صفحة الكتاب</h2></div><small>{pdfName || "لم يتم تحميل PDF"}</small></div>
+          <div className="panel-heading"><div><span>01 · المصدر الأصلي</span><h2>صورة صفحة الكتاب</h2></div><small>{pdfName ? toAsciiDigits(pdfName) : "لم يتم تحميل PDF"}</small></div>
           <div className="ocr-source-confirm"><label><input type="checkbox" checked={sourceMatchConfirmed} disabled={!pdfData} onChange={(event) => setSourceMatchConfirmed(event.target.checked)}/> أؤكد أن ملف PDF هو نفس الطبعة والكتاب المرتبطان ببيانات OCR.</label><small>مرجع صفحة OCR: {model.sourcePageRef ? toAsciiDigits(model.sourcePageRef) : "غير محدد"}</small></div>
           <div className="ocr-page-stage">
             <div className="ocr-page-overlay">
@@ -295,7 +295,7 @@ export default function OcrReviewPage() {
               className={`ocr-region-item ${selectedRegionId === region.id ? "active" : ""}`}
               onClick={() => chooseRegion(region.id)}>
               <span className={`ocr-region-state ${region.status}`}/>
-              <span className="ocr-region-copy"><strong>{regionLabel(region.kind)} · {toAsciiDigits(region.id)}</strong><small>{region.currentText || "لا يوجد نص مستخرج"}</small></span>
+              <span className="ocr-region-copy"><strong>{toAsciiDigits(regionLabel(region.kind))} · {toAsciiDigits(region.id)}</strong><small>{region.currentText || "لا يوجد نص مستخرج"}</small></span>
               <span className="ocr-region-confidence">{region.confidence.combined === null ? "غير معروفة" : `${Math.round(region.confidence.combined * 100)}%`}</span>
             </button>)}
           </div>
@@ -306,7 +306,7 @@ export default function OcrReviewPage() {
             {selectedRegion && <span className={`ocr-status-pill ${selectedRegion.status}`}>{selectedRegion.status === "verified" ? "مؤكدة" : selectedRegion.status === "excluded" ? "مستبعدة" : "بانتظار الفحص"}</span>}
           </div>
           {!selectedRegion ? <p className="ocr-empty-note">اختر منطقة من القائمة لعرض تفاصيلها.</p> : <>
-            <div className="ocr-region-meta"><span>النوع: {regionLabel(selectedRegion.kind)}</span><span>الحالة: {selectedRegion.parseStatus}</span><span>الأولوية: {selectedRegion.priority}</span></div>
+            <div className="ocr-region-meta"><span>النوع: {toAsciiDigits(regionLabel(selectedRegion.kind))}</span><span>الحالة: {toAsciiDigits(selectedRegion.parseStatus)}</span><span>الأولوية: {selectedRegion.priority}</span></div>
             <label className="ocr-field"><span>النص الأصلي من OCR</span><textarea readOnly value={selectedRegion.originalText ?? "لا يوجد نص أصلي."}/></label>
             <label className="ocr-field"><span>النص الحالي / التصحيح المقترح</span><textarea value={draftText} onChange={(event) => setDraftText(toAsciiDigits(event.target.value))} placeholder="النص المصحح..."/></label>
             <div className="ocr-correction-diff">{selectedRegion.textCorrected ? "توجد تعديلات محفوظة مقارنة بنص OCR الأصلي." : "لم يُسجل تصحيح للنص الأصلي."}</div>
@@ -329,7 +329,7 @@ export default function OcrReviewPage() {
               <span>ثقة النص: {selectedRegion.confidence.text === null ? "—" : `${Math.round(selectedRegion.confidence.text * 100)}%`}</span>
               <span>ثقة التخطيط: {selectedRegion.confidence.layout === null ? "—" : `${Math.round(selectedRegion.confidence.layout * 100)}%`}</span>
               <span>مرجع الصورة: {selectedRegion.sourceImageRef ? toAsciiDigits(selectedRegion.sourceImageRef) : "غير متوفر"}</span>
-              {selectedRegion.fallbackReason && <span>سبب التحويل: {selectedRegion.fallbackReason}</span>}
+              {selectedRegion.fallbackReason && <span>سبب التحويل: {toAsciiDigits(selectedRegion.fallbackReason)}</span>}
             </div>
           </>}
         </section>
@@ -353,7 +353,7 @@ export default function OcrReviewPage() {
         {!model.auditTimeline.length ? <p className="ocr-empty-note">لم تُسجل قرارات بعد.</p> : <ol>
           {model.auditTimeline.map((entry) => <li key={entry.eventId} className={entry.decision}>
             <span className="audit-revision">R{entry.revision}</span>
-            <div><strong>{entry.changeType}</strong><p>{toAsciiDigits(entry.reason)}</p><small>{entry.actorId} · {formatTime(entry.occurredAt)} · {toAsciiDigits(entry.regionIds.join("، ")) || "مستوى الصفحة"}</small></div>
+            <div><strong>{toAsciiDigits(entry.changeType)}</strong><p>{toAsciiDigits(entry.reason)}</p><small>{toAsciiDigits(entry.actorId)} · {formatTime(entry.occurredAt)} · {toAsciiDigits(entry.regionIds.join("، ")) || "مستوى الصفحة"}</small></div>
             <span className={`audit-decision ${entry.decision}`}>{entry.decision === "accepted" ? "مقبول" : "مرفوض"}</span>
           </li>)}
         </ol>}
