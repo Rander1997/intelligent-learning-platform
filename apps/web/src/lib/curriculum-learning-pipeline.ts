@@ -104,6 +104,7 @@ function isCitationInput(value: unknown): value is LearningCitation {
     (value.ocrReview === undefined || (
       isRecord(value.ocrReview) &&
       typeof value.ocrReview.sessionId === "string" && value.ocrReview.sessionId.trim().length > 0 &&
+      typeof value.ocrReview.sourcePageRef === "string" && value.ocrReview.sourcePageRef.trim().length > 0 &&
       Number.isSafeInteger(value.ocrReview.revision) && Number(value.ocrReview.revision) >= 0 &&
       Array.isArray(value.ocrReview.regionIds) && value.ocrReview.regionIds.length > 0 &&
       value.ocrReview.regionIds.every((id) => typeof id === "string" && id.trim().length > 0) &&
