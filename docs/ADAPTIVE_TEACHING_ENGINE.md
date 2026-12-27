@@ -33,3 +33,8 @@ Student attempt persistence, identity/sync, analytics, teacher dashboards, runti
 
 ## Validation
 Companion tests cover supported success, repeated independent success, rubric-only diagnosis, unknown errors, unapproved lessons, citation gaps, duplicate attempts, out-of-lesson references, unregistered question IDs, and later failure superseding earlier success. Tests are authored but have not been executed in this change.
+
+
+## Review-state resolution
+
+For each assessment item, only its latest recorded result determines whether teacher review is still required. A newer resolved result clears an older `needs-review` state for that item; an item whose latest result remains unresolved still escalates. This prevents stale review flags from blocking a learner indefinitely without silently discarding a current unresolved result.
