@@ -104,3 +104,26 @@ test("blocks release when lesson quality gates report uncited or low-confidence 
   assert.equal(result.ok, false);
   assert.ok(result.issues.some((issue) => issue.code === "lesson-quality-blocker"));
 });
+
+test("rejects modified lesson content when the immutable release fingerprint is unchanged", () => {
+  const built = releaseApi.buildCurriculumReleasePackage(input());
+  assert.equal(built.ok, true);
+  const tampered = structuredClone(built.package);
+  tampered.lesson.title = "Altered after publication";
+  assert.equal(releaseApi.validateCurriculumReleasePackage(tampered), false);
+});
+test("rejects modified activity provenance even when the link still looks structurally valid", () => {
+  const built = releaseApi.buildCurriculumReleasePackage(input());
+  assert.equal(built.ok, true);
+  const tampered = structuredClone(built.package);
+  tampered.approvedActivityLinks[0].pageStart = 19;
+  assert.equal(releaseApi.validateCurriculumReleasePackage(tampered), false);
+});
+test("rejects imported release packages with unapproved audio references", () => {
+  const built = releaseApi.buildCurriculumReleasePackage(input());
+  assert.equal(built.ok, true);
+  const tampered = structuredClone(built.package);
+  tampered.speechManifest.entries[0].status = "approved";
+  tampered.speechManifest.entries[0].audioAssetRef = "";
+  assert.equal(releaseApi.validateCurriculumReleasePackage(tampered), false);
+});
