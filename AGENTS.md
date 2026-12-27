@@ -99,3 +99,6 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Confidence-based priority is triage only. It must never auto-accept a region or replace comparison with the original page image.
 
 - Page confirmation must also remain blocked when the provider-neutral normalizer rejected any source region or explicit relationship. Surface those rejected counts in the workbench; a UI must not hide or silently discard them.
+
+- OCR review event timestamps must be valid and non-decreasing from the session creation time. Preserve revision order as the canonical audit order; reject events that predate the session or move backwards in time.
+- The teacher workbench should render the audit timeline from `buildPdfOcrReviewAuditTimeline`. Show accepted and rejected proposals distinctly, including actor, time, reason, revision and affected region IDs; never hide rejected proposals.
