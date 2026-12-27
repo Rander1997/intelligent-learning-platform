@@ -51,6 +51,8 @@ export type QuestionBankIssue = {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   Boolean(v && typeof v === "object" && !Array.isArray(v));
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+const uniqueTextValues = (values: unknown[], normalize = (value: string) => value.trim()): boolean =>
+  values.every(isText) && new Set(values.map((value) => normalize(value as string))).size === values.length;
 const interactions: QuestionInteraction[] = ["choice", "numeric", "short-text", "essay", "drawing", "matching", "ordering"];
 const lifecycles: QuestionLifecycle[] = ["draft", "needs-review", "approved", "retired"];
 const difficulties: QuestionDifficulty[] = ["introductory", "developing", "proficient", "advanced"];
@@ -75,12 +77,12 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
       !isText(value.subjectId) || !isText(value.curriculumId) || !isText(value.textbookEditionId) ||
       !isText(value.gradeId) || !isText(value.lessonId) ||
       !interactions.includes(value.interaction as QuestionInteraction) || !isText(value.stem) ||
-      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || value.skillIds.length === 0 || !value.skillIds.every(isText) ||
-      !Array.isArray(value.learningObjectiveIds) || value.learningObjectiveIds.length === 0 || !value.learningObjectiveIds.every(isText) ||
+      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || value.skillIds.length === 0 || !uniqueTextValues(value.skillIds) ||
+      !Array.isArray(value.learningObjectiveIds) || value.learningObjectiveIds.length === 0 || !uniqueTextValues(value.learningObjectiveIds) ||
       !difficulties.includes(value.difficulty as QuestionDifficulty) ||
       !cognitiveDemands.includes(value.cognitiveDemand as CognitiveDemand) ||
-      !Array.isArray(value.sourceRefs) || value.sourceRefs.length === 0 || !value.sourceRefs.every(isText) ||
-      !Array.isArray(value.tags) || !value.tags.every(isText) ||
+      !Array.isArray(value.sourceRefs) || value.sourceRefs.length === 0 || !uniqueTextValues(value.sourceRefs) ||
+      !Array.isArray(value.tags) || !uniqueTextValues(value.tags, normalizeQuestionText) ||
       (value.estimatedTimeSeconds !== undefined &&
         (!Number.isInteger(value.estimatedTimeSeconds) || (value.estimatedTimeSeconds as number) < 1))) return false;
 
@@ -97,12 +99,13 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
     if (scoring.mode !== "numeric" || !Array.isArray(scoring.acceptedValues) ||
         scoring.acceptedValues.length === 0 ||
         !scoring.acceptedValues.every((n) => typeof n === "number" && Number.isFinite(n)) ||
+        new Set(scoring.acceptedValues).size !== scoring.acceptedValues.length ||
         (scoring.tolerance !== undefined &&
           (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) || scoring.tolerance < 0)) ||
         (scoring.unit !== undefined && !isText(scoring.unit))) return false;
   } else if (value.interaction === "short-text") {
     if (scoring.mode !== "accepted-text" || !Array.isArray(scoring.acceptedAnswers) ||
-        scoring.acceptedAnswers.length === 0 || !scoring.acceptedAnswers.every(isText) ||
+        scoring.acceptedAnswers.length === 0 || !uniqueTextValues(scoring.acceptedAnswers, normalizeQuestionText) ||
         (scoring.caseSensitive !== undefined && typeof scoring.caseSensitive !== "boolean")) return false;
   } else if (scoring.mode !== "manual") return false;
 
