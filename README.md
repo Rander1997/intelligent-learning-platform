@@ -213,3 +213,8 @@ Rander can evaluate a curriculum-authored prerequisite graph against one learner
 ## Source-grounded lesson presentation and motion
 
 Universal lessons can now carry an optional typed presentation sequence. The domain engine validates source-linked visual elements, timed narration cues, bounded animation tracks, connectors, and scene transitions, then compiles a deterministic seekable timeline with reduced-motion support. Current visual primitives include text, image references, formulas, geometric shapes, connectors, charts, tables and timelines. This now includes a responsive React player with scene transitions, timed visual animation, semantic progress reveals for charts/tables/timelines, source-block caption fallback, pause/play, seeking, scene navigation and reduced-motion support. The teacher authoring UI, audio playback, asset registry and persisted publication workflow remain future work. See [Lesson Presentation and Motion Engine](docs/LESSON_PRESENTATION_ENGINE.md).
+
+
+## Deterministic lesson storyboard planning
+
+Rander now includes a subject-neutral storyboard planner that maps existing lesson blocks into a pedagogical scene sequence while preserving exact source-block and citation references. It never invents explanations, examples, exercises or answer keys. See [Lesson storyboard planner](docs/LESSON_STORYBOARD_ENGINE.md).
