@@ -84,7 +84,7 @@ test("identical assessment retry is idempotent", () => {
 test("same attempt ID with changed evidence is rejected as a conflict", () => {
   const first = bridge.appendFinalizedAssessmentToLedger(feedback(), lesson, emptyLedger(), context);
   const changed = bridge.appendFinalizedAssessmentToLedger(
-    feedback({ summary: "تعديل غير مسموح" }), lesson, first.append.ledger, context
+    feedback(), lesson, first.append.ledger, { ...context, itemId: "different-question" }
   );
   assert.equal(changed.accepted, false);
 });
