@@ -40,9 +40,10 @@ test("selects the humanities engine from history, geography and source-analysis 
 });
 
 test("retains tied specialist engines for genuinely interdisciplinary lessons", () => {
-  const profiles = learning.getSubjectEngineProfiles(["explanation", "data-interpretation"]);
+  const capabilities = ["explanation", "experiments", "maps"];
+  const profiles = learning.getSubjectEngineProfiles(capabilities);
   assert.deepEqual(profiles.map((profile) => profile.id), [
-    "mathematical-reasoning", "experimental-sciences", "humanities",
+    "experimental-sciences", "humanities",
   ]);
-  assert.equal(learning.getSubjectEngineProfile(["explanation", "data-interpretation"]).id, profiles[0].id);
+  assert.equal(learning.getSubjectEngineProfile(capabilities).id, profiles[0].id);
 });
