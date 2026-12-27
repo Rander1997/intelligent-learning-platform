@@ -246,3 +246,32 @@ test("rejects duplicate or malformed verifier approvals instead of silently norm
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "semantic-verification-incomplete"));
 });
+
+
+test("rejects collapsed diagram polygons with no drawable area", async () => {
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].shape = [{x:0.1,y:0.1},{x:0.2,y:0.2},{x:0.3,y:0.3}];
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
+
+test("rejects self-crossing diagram polygons instead of rendering ambiguous shapes", async () => {
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].shape = [
+    {x:0.1,y:0.1},{x:0.3,y:0.3},{x:0.1,y:0.3},{x:0.3,y:0.1},
+  ];
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
+
+test("rejects repeated polygon vertices that can collapse a diagram outline", async () => {
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].shape = [
+    {x:0.1,y:0.1},{x:0.3,y:0.1},{x:0.3,y:0.1},{x:0.1,y:0.3},
+  ];
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
