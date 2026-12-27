@@ -19,7 +19,7 @@ Evidence weighting is explicit:
 - Solution-viewed responses count minimally and never prove independent mastery.
 - Retrieval and transfer responses receive modestly higher weights than ordinary practice.
 
-The current estimate uses a transparent Beta(1,1)-prior weighted score. It is **not a calibrated probability**. Mastery additionally requires at least five independent attempts, at least two retrieval attempts at least seven days old, a transfer attempt, consecutive independent success, and no recent independent failure. These are conservative product defaults to calibrate with Iraqi learner data.
+The current estimate uses a transparent Beta(1,1)-prior weighted score. It is **not a calibrated probability**. Mastery additionally requires at least five independent attempts, at least two retrieval attempts at least seven days old and separated from one another by at least seven days, a transfer attempt, consecutive independent success, and no recent independent failure. These are conservative product defaults to calibrate with Iraqi learner data.
 
 ## Skill states and next action
 
