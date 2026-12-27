@@ -110,3 +110,5 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Textbook ingestion exports the selected page as provider-neutral OCR evidence for `/admin/ocr-review`. Preserve Tesseract line-level normalized boxes when valid; keep missing line confidence, layout confidence and combined confidence null. Never copy page confidence into every line or invent line geometry.
 
 - Use `createTesseractPdfPageEvidence` for local ingestion-to-review handoff. Keep the source page reference, Tesseract line geometry and per-line confidence separate; never fabricate combined/layout confidence. If the OCR engine omits line geometry or confidence, preserve null and show a warning.
+
+- Preserve OCR reading order as editable evidence. Use the append-only `move-region` event with a bounded target index; invalidate review dispositions for every region whose relative order changed. Expose source order separately from confidence-prioritized workbench order.
