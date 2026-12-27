@@ -73,3 +73,8 @@ test("rejects contradictory legacy boolean and explicit correctness verdicts", (
  const mixed={...payload,items:[{...payload.items[0],isCorrect:true,correctness:"incorrect"}]};
  assert.equal(api.projectStudentAssessmentResult(mixed,makePolicy(),context()),null);
 });
+
+test("rejects an unresolved item marked as part of a finalized grade", () => {
+ const unresolved={...payload,items:[{...payload.items[0],isCorrect:undefined,correctness:"needs-review"}]};
+ assert.equal(api.projectStudentAssessmentResult(unresolved,makePolicy(),context({isGradeFinal:true})),null);
+});
