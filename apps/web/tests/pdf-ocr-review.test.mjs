@@ -24,6 +24,16 @@ const event = (overrides = {}) => ({
   ...overrides,
 });
 const session = () => review.createPdfOcrReviewSession(evidence, "review-1", "2026-12-27T09:00:00.000Z");
+const reviewAllRegions = (input) => {
+  let current = input;
+  for (const region of current.original.regions) {
+    current = review.appendPdfOcrReviewDecision(current, event({
+      eventId: `review-region-${region.id}-${current.events.length + 1}`,
+      change: { type: "review-region", regionId: region.id, disposition: "verified" },
+    }));
+  }
+  return current;
+};
 
 test("retains the original OCR snapshot while projecting an accepted text correction", () => {
   const original = session();
@@ -174,6 +184,7 @@ test("requires an explicit accepted final confirmation before marking a page rev
     change: { type: "replace-text", regionId: "heading", value: "Unit 1" },
   }));
   assert.equal(review.projectPdfOcrReviewSession(updated).status, "review-required");
+  updated = reviewAllRegions(updated);
   updated = review.appendPdfOcrReviewDecision(updated, event({
     eventId: "confirm-1",
     change: { type: "confirm-review" },
@@ -181,11 +192,14 @@ test("requires an explicit accepted final confirmation before marking a page rev
   const projection = review.projectPdfOcrReviewSession(updated);
   assert.equal(projection.status, "reviewed-with-corrections");
   assert.equal(projection.reviewConfirmed, true);
-  assert.equal(projection.revision, 2);
+  assert.equal(projection.revision, 5);
+  assert.equal(projection.reviewedRegions.length, 3);
+  assert.deepEqual(projection.pendingRegionIds, []);
 });
 
 test("supports explicit confirmation without corrections and prevents later mutation", () => {
-  const confirmed = review.appendPdfOcrReviewDecision(session(), event({
+  const prepared = reviewAllRegions(session());
+  const confirmed = review.appendPdfOcrReviewDecision(prepared, event({
     change: { type: "confirm-review" },
   }));
   const projection = review.projectPdfOcrReviewSession(confirmed);
@@ -200,4 +214,35 @@ test("does not treat a rejected suggestion as a completed review", () => {
   const rejected = review.appendPdfOcrReviewDecision(session(), event({ decision: "rejected" }));
   assert.equal(review.projectPdfOcrReviewSession(rejected).reviewConfirmed, false);
   assert.equal(review.projectPdfOcrReviewSession(rejected).status, "review-required");
+});
+
+test("cannot confirm a page until every OCR region has an explicit review disposition", () => {
+  let partial = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "review-region", regionId: "heading", disposition: "verified" },
+  }));
+  assert.deepEqual(review.projectPdfOcrReviewSession(partial).pendingRegionIds, ["figure", "caption"]);
+  assert.throws(() => review.appendPdfOcrReviewDecision(partial, event({
+    eventId: "premature-confirm",
+    change: { type: "confirm-review" },
+  })), /Every OCR region/);
+});
+
+test("accepted edits invalidate the region's prior review disposition", () => {
+  let current = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "review-region", regionId: "heading", disposition: "verified" },
+  }));
+  current = review.appendPdfOcrReviewDecision(current, event({
+    eventId: "change-after-review",
+    change: { type: "replace-text", regionId: "heading", value: "Unit 1" },
+  }));
+  assert.deepEqual(review.projectPdfOcrReviewSession(current).pendingRegionIds, ["heading", "figure", "caption"]);
+});
+
+test("supports explicit exclusion as a reviewed region disposition", () => {
+  const current = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "review-region", regionId: "figure", disposition: "excluded" },
+  }));
+  const projection = review.projectPdfOcrReviewSession(current);
+  assert.deepEqual(projection.reviewedRegions, [{ regionId: "figure", disposition: "excluded" }]);
+  assert.deepEqual(projection.pendingRegionIds, ["heading", "caption"]);
 });
