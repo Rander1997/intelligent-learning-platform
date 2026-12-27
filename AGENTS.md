@@ -97,3 +97,5 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 
 - The teacher-facing OCR workbench must consume the deterministic `buildPdfOcrReviewWorkbenchModel` projection: show the immutable source-page reference, original and corrected text, region geometry, confidence, parse/fallback state, and verified/excluded/pending disposition. Do not let the UI infer review state by scanning raw events.
 - Confidence-based priority is triage only. It must never auto-accept a region or replace comparison with the original page image.
+
+- Page confirmation must also remain blocked when the provider-neutral normalizer rejected any source region or explicit relationship. Surface those rejected counts in the workbench; a UI must not hide or silently discard them.
