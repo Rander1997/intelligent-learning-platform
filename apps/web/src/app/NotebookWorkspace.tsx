@@ -59,7 +59,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number; pressure?: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
-type Notebook = { id: string; title: string; subject: string; meta: string; date: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string; template?: "blank" | "ruled" | "english" | "grid" | "lesson"; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
 const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
 const shapeWidthOptions = [1.5, 2.5, 4, 6];
@@ -174,13 +174,21 @@ export default function HomePage() {
       setRecoveryRaw(recoveredPayload);
       setBackupRaw(getLocalWorkspaceBackup());
       setLearnerId(saved.learnerId);
-      setNotebooks(saved.notebooks);
+      const params = new URLSearchParams(window.location.search);
+      const requested = params.get("notebook");
+      const requestedTemplate = params.get("new");
+      const template = ["blank", "ruled", "english", "grid", "lesson"].includes(requestedTemplate ?? "") ? requestedTemplate as NonNullable<Notebook["template"]> : null;
+      const requestedSubject = params.get("subject") || (template === "english" ? "English" : template === "grid" ? "Science" : "Personal notes");
+      const requestedTitle = params.get("title") || (template === "english" ? "English notebook" : template === "ruled" ? "Ruled notebook" : template === "grid" ? "Grid notebook" : template === "lesson" ? "Lesson notes" : "New notebook");
+      const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 1, folderId: null } satisfies Notebook : null;
+      const loadedNotebooks = created ? [...saved.notebooks, created] : saved.notebooks;
+      setNotebooks(loadedNotebooks);
       setFolders(saved.folders ?? []);
       setDrawings(saved.drawings);
       setProgress(saved.progress);
       setAnnotations(saved.annotations ?? {});
-      const requested = new URLSearchParams(window.location.search).get("notebook");
-      setSelected(saved.notebooks.some((note) => note.id === requested) ? requested! : saved.activeNotebookId);
+      setSelected(created?.id ?? (saved.notebooks.some((note) => note.id === requested) ? requested! : saved.activeNotebookId));
+      if (template) window.history.replaceState({}, "", window.location.pathname);
       setPage(saved.currentPage);
       setSaveStatus(recoveredPayload
         ? "عُثر على بيانات تحتاج إلى استرداد؛ أوقفنا الحفظ التلقائي لحماية النسخة الأصلية. صدّر نسخة الاسترداد أولاً."
@@ -1396,7 +1404,7 @@ export default function HomePage() {
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
-          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : "paper-page notebook-paper-page"} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
+          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${activeNotebook?.template ?? "blank"}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab">
