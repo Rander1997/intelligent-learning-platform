@@ -191,3 +191,6 @@ The curriculum pipeline now validates the lesson envelope and required collectio
 
 
 The learner-study-plan boundary also excludes all copies of duplicated attempt IDs before mastery derivation. This prevents duplicate or replayed records from artificially satisfying independent-attempt and study-day thresholds.
+
+
+Teacher approval now validates the decision object, question list, notes and timestamp type before accepting sign-off. The learner study-plan aggregator also rejects duplicate attempt IDs before mastery calculations, distinguishing duplicate, malformed and out-of-scope records.
