@@ -1329,3 +1329,16 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Corrected line-chart scaling to represent negative and positive values around a shared data range instead of clipping negative values at the baseline.
 - Timed narration cues can display a text fallback extracted from their linked official lesson block when no caption is authored. This keeps the fallback anchored to the selected lesson content rather than inventing a new explanation.
 - Added three focused test declarations for progress interpolation, range validation and default static state. Presentation test declarations now total 32; not executed.
+
+
+## Textbook diagram understanding and visual teaching — December 27, 2026
+
+- Added apps/web/src/lib/textbook-diagram-teaching-engine.ts: a typed, subject-neutral contract for official textbook diagrams, with diagram families for anatomy, maps, circuits, chemistry, physical models, processes, graphs and geometry.
+- Every extracted node and relation must carry source ID, exact page number, normalized page region, literal page quotation and a confidence score. Labels unsupported by page text, cross-page evidence, missing references and extraction confidence below 0.75 block compilation.
+- Added deterministic teaching progression: whole-diagram overview, one-part focus while preserving context, evidence-backed relationships, full reconstruction and active recall with labels hidden.
+- Added page-relative vector marks, anchors, connector endpoints and page aspect-ratio preservation.
+- Added apps/web/src/components/TextbookDiagramTeacher.tsx and CSS: a reusable Arabic RTL student-facing player with step controls, lesson-block explanations, source-page attribution and optional trusted source-page image overlay.
+- Added 15 test declarations for provenance, confidence, label grounding, relation integrity, teaching progression, recall masking, map/science subject neutrality and page geometry. Tests remain unexecuted in this environment.
+- Competitive study included BioDigital, Visible Body, PhET and Interactive Image. Rander adopts guided spatial exploration, interactive relationships and touch-friendly diagram hotspots, but grounds each diagram in the exact selected curriculum page and adds reconstruction/recall.
+- Explicit limitation: this slice validates structured vision/OCR analysis; it does not yet detect figures in PDFs, run image segmentation or vision inference, or mount the player in a student lesson route. OCR/layout primitives already exist in the repository, but their integration into a diagram-region extraction adapter remains next work.
+- Typecheck, lint, production build and tests remain unverified. GitHub Actions were not invoked.
