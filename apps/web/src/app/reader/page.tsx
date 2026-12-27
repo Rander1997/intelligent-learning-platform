@@ -234,7 +234,7 @@ export default function PdfReaderPage() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const loaded = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
-      const item: LocalPdfDocument = { id: crypto.randomUUID(), name: file.name, size: file.size, pageCount: loaded.numPages, updatedAt: new Date().toISOString() };
+      const params = new URLSearchParams(window.location.search);\n      const requestedFolderId = params.get("folderId");\n      const item: LocalPdfDocument = { id: crypto.randomUUID(), name: file.name, size: file.size, pageCount: loaded.numPages, updatedAt: new Date().toISOString(), lastActivityAt: new Date().toISOString(), ...(requestedFolderId ? { folderId: requestedFolderId } : {}) };
       await saveLocalPdf({ ...item, data: bytes });
       await loaded.destroy();
       await refreshDocuments();
