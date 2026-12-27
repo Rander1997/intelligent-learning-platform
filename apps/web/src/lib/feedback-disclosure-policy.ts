@@ -17,7 +17,7 @@ export type FeedbackPolicy = {
 };
 export type ApprovedFeedbackAsset = {
   id: string; itemId: string; lessonId: string; sourceBlockId: string; citationKeys: string[];
-  kind: "hint" | "explanation" | "answer-key" | "correctness"; stage?: number; approved: boolean;
+  kind: "hint" | "explanation" | "answer-key" | "correctness"; stage?: number; outcome?: "correct" | "incorrect"; approved: boolean;
 };
 export type FeedbackAssessmentItem = {
   id: string; lessonId: string; sourceBlockId: string; citationKeys: string[];
@@ -30,7 +30,7 @@ export type FeedbackDisclosureInput = {
 export type FeedbackDisclosure = {
   itemId: string; attemptId?: string; state: "not-attempted" | "awaiting-review" | "feedback-available";
   correctness: "hidden" | "show-correct" | "show-incorrect" | "await-teacher";
-  hintAssetIds: string[]; nextHintAssetId?: string; explanationAssetId?: string; answerKeyAssetId?: string;
+  hintAssetIds: string[]; nextHintAssetId?: string; correctnessAssetId?: string; explanationAssetId?: string; answerKeyAssetId?: string;
   answerKeyState: "locked" | "available" | "not-provided" | "never"; reasons: string[];
 };
 export type FeedbackDisclosurePlan = {
@@ -67,7 +67,9 @@ export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):Feed
     !Array.isArray(x.citationKeys)||!x.citationKeys.length||x.citationKeys.some(k=>!text(k))||
     !["hint","explanation","answer-key","correctness"].includes(x.kind)||
     (x.kind==="hint"&&(!Number.isInteger(x.stage)||(x.stage as number)<1||(x.stage as number)>5))||
-    (x.kind!=="hint"&&x.stage!==undefined))||new Set(assetIds).size!==assetIds.length)
+    (x.kind!=="hint"&&x.stage!==undefined)||
+    (x.kind==="correctness"&&!["correct","incorrect"].includes(x.outcome??""))||
+    (x.kind!=="correctness"&&x.outcome!==undefined))||new Set(assetIds).size!==assetIds.length)
     return fail(input.learnerId,input.lessonId,"سجل أصول التغذية الراجعة يحتوي بيانات مكررة أو غير صالحة.");
   const attemptIds=input.attempts.map(x=>x?.id);
   if(input.attempts.some(a=>!a||!text(a.id)||!text(a.learnerId)||a.learnerId!==input.learnerId||
@@ -99,7 +101,7 @@ export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):Feed
     const latest=history[history.length-1],assets=assetsByItem.get(item.id)??[];
     const of=(kind:ApprovedFeedbackAsset["kind"])=>assets.filter(a=>a.kind===kind)
       .sort((a,b)=>(a.stage??0)-(b.stage??0)||a.id.localeCompare(b.id));
-    const hints=of("hint"),explanations=of("explanation"),answers=of("answer-key");
+    const hints=of("hint"),explanations=of("explanation"),answers=of("answer-key"),correctnessAssets=of("correctness");
     if(!latest){
       disclosures.push({itemId:item.id,state:"not-attempted",correctness:"hidden",hintAssetIds:[],
         answerKeyState:item.policy.answerKey==="never"?"never":answers.length?"locked":"not-provided",
@@ -122,6 +124,8 @@ export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):Feed
       (item.policy.explanation==="teacher-only"&&latest.teacherReviewed===true);
     disclosures.push({itemId:item.id,attemptId:latest.id,state:"feedback-available",correctness,
       hintAssetIds:eligibleHints.map(h=>h.id),...(nextHint?{nextHintAssetId:nextHint.id}:{}),
+      ...(item.policy.correctness==="after-submit"&&correctnessAssets.find(a=>a.outcome===latest.outcome)?
+        {correctnessAssetId:correctnessAssets.find(a=>a.outcome===latest.outcome)!.id}:{}),
       ...(explanationAllowed&&explanations[0]?{explanationAssetId:explanations[0].id}:{}),
       ...(answer?{answerKeyAssetId:answer.id}:{}),
       answerKeyState:item.policy.answerKey==="never"?"never":!answers.length?"not-provided":answer?"available":"locked",
