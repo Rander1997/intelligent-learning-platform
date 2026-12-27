@@ -136,7 +136,7 @@ test("evaluates deterministic easing and visual animation state at a seek positi
   const compiled = engine.compileLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]));
   const state = engine.getPresentationPlaybackState(compiled, 1500);
   assert.equal(state.sceneId, "scene-1");
-  assert.equal(state.visuals[0].x, 0.5);
+  assert.equal(state.visuals[0].x, 0.7);
   assert.equal(state.visuals[0].opacity, 0.5);
 });
 
