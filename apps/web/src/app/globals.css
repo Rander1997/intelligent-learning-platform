@@ -719,3 +719,5 @@ button, input, select, textarea {
 .catalog-start-lesson{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;margin-top:18px;padding:9px 12px;border:1px solid #dce4ff;border-radius:9px;background:#f3f6ff;color:#4e66d5;text-decoration:none;font-size:10px;font-weight:700;transition:background .15s,border-color .15s}
 .catalog-start-lesson:hover{background:#eaf0ff;border-color:#cbd7ff}
 @media(max-width:760px){.paper-page.template-english{background-size:auto,auto}.paper-page.template-grid{background-size:20px 20px}}
+
+.paper-page.template-lesson{background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#e5eaf3 36px);background-position:0 26px}
