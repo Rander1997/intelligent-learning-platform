@@ -198,9 +198,13 @@
 }
 .caption {
   position: absolute;
+  display: grid;
+  gap: 4px;
   inset-inline: 5%;
   bottom: 4%;
   z-index: 1000;
+  max-height: 34%;
+  overflow: auto;
   padding: 8px 12px;
   border-radius: 8px;
   background: rgb(18 24 36 / 86%);
@@ -208,6 +212,11 @@
   text-align: center;
   font-size: clamp(12px, 1.5vw, 18px);
 }
+.caption small {
+  color: rgb(255 255 255 / 76%);
+  font-size: clamp(9px, 1vw, 12px);
+}
+
 .controls {
   display: grid;
   gap: 10px;
