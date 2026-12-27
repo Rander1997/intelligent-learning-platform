@@ -337,3 +337,39 @@
   .preferenceRow { justify-content: stretch; }
   .preferenceRow label, .motionControl { flex: 1 1 45%; justify-content: center; }
 }
+
+
+.player:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 28px);
+  overflow: hidden;
+  background: #101827;
+  color: #f5f7fb;
+}
+.player:fullscreen .stage {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-color: rgb(255 255 255 / 14%);
+  border-radius: 16px;
+  background: #fdfdfd;
+  color: #202533;
+}
+.player:fullscreen .transport button,
+.player:fullscreen .preferenceRow select,
+.player:fullscreen .motionControl {
+  border-color: rgb(255 255 255 / 20%);
+  background: #202c40;
+  color: #f5f7fb;
+}
+.player:fullscreen .transport .primaryControl {
+  border-color: var(--accent, #315de8);
+  background: var(--accent, #315de8);
+}
+.player:fullscreen .progressTrack {
+  background: rgb(255 255 255 / 20%);
+}
