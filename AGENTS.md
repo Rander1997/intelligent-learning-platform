@@ -108,3 +108,5 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Keep original OCR text visible and unchanged as provenance. Normalize edited display/input metadata to ASCII digits; preserve original source text as captured.
 
 - Textbook ingestion exports the selected page as provider-neutral OCR evidence for `/admin/ocr-review`. Preserve Tesseract line-level normalized boxes when valid; keep missing line confidence, layout confidence and combined confidence null. Never copy page confidence into every line or invent line geometry.
+
+- Use `createTesseractPdfPageEvidence` for local ingestion-to-review handoff. Keep the source page reference, Tesseract line geometry and per-line confidence separate; never fabricate combined/layout confidence. If the OCR engine omits line geometry or confidence, preserve null and show a warning.
