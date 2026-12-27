@@ -151,3 +151,25 @@
 .groupResizeHandle::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border-right: 2px solid #6256e8; border-bottom: 2px solid #6256e8; }
 .groupResizeHandle:focus-visible { outline: 2px solid #5ef2e0; outline-offset: 3px; }
 @media print { .groupSelection,.groupResizeHandle,.groupRotateHandle { display: none !important; } }
+
+/* Permanent editor toolbar: fixed navigation/history frame + independently scrollable tool frame. */
+.fixedTools { height: 48px; display: flex; flex: none; align-items: center; gap: 5px; padding: 4px; border: 1px solid #5ef2e066; border-radius: 14px; }
+.fixedToolButton { width: 38px; height: 38px; display: grid; flex: none; place-items: center; padding: 8px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: #dbe7ff; }
+.fixedToolButton svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fixedToolButton:disabled { opacity: .32; cursor: not-allowed; }
+.toolScroller { min-width: 0; min-height: 48px; display: flex; flex: 1 1 180px; align-items: center; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
+.toolScroller::-webkit-scrollbar { display: none; }
+.toolScroller .toolGroup { width: max-content; min-width: 100%; flex-wrap: nowrap; }
+.toolButton,.toolActive,.toolPicked { width: 42px; min-width: 42px; height: 42px; display: grid; flex: none; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #b8c7e4; }
+.toolButton svg,.toolActive svg,.toolPicked svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.toolActive { border-color: #5ef2e066; background: linear-gradient(120deg,#5ef2e022,#8b7bff22); color: #81eee3; }
+.toolPicked { outline: 2px dashed #5ef2e0; outline-offset: -3px; background: #5ef2e022; color: #81eee3; }
+.reorderButton { width: 42px; min-width: 42px; height: 42px; display: grid; flex: none; place-items: center; padding: 9px; border: 1px solid #ffffff20; border-radius: 12px; background: #ffffff09; color: #b8c7e4; }
+.reorderButton svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fixedToolButton:focus-visible,.toolButton:focus-visible,.toolActive:focus-visible,.toolPicked:focus-visible,.reorderButton:focus-visible { outline: 2px solid #5ef2e0; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .fixedTools { height: 44px; gap: 3px; padding: 3px; }
+  .fixedToolButton { width: 35px; height: 35px; padding: 7px; }
+  .toolScroller { min-height: 44px; flex-basis: 120px; }
+  .toolButton,.toolActive,.toolPicked,.reorderButton { width: 38px; min-width: 38px; height: 38px; }
+}
