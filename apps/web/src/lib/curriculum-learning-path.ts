@@ -150,11 +150,17 @@ export function buildCurriculumLearningPath(
 
   const items = safeNodes.map((node): CurriculumLearningPathItem => {
     const candidate = progressByKey.get(node.skillKey);
+    const candidateStatus = candidate?.progress?.status;
     const card = candidate &&
       candidate.skillId === node.skillId &&
       candidate.subjectId === node.subjectId &&
       candidate.curriculumId === node.curriculumId &&
-      candidate.textbookEditionId === node.textbookEditionId
+      candidate.textbookEditionId === node.textbookEditionId &&
+      ["not-started", "practicing", "provisional", "mastered", "needs-review"].includes(candidateStatus) &&
+      Number.isInteger(candidate.progress.totalAttempts) &&
+      candidate.progress.totalAttempts >= 0 &&
+      typeof candidate.reviewDue === "boolean" &&
+      Number.isFinite(Date.parse(candidate.nextReviewAt))
       ? candidate : undefined;
     const unmetPrerequisiteKeys = node.prerequisiteSkillKeys.filter((key) => !masteredKeys.has(key));
     const progressStatus = card?.progress?.status ?? "not-started";
