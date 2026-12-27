@@ -180,3 +180,6 @@ Personal-PDF activities can be organized into review sessions bounded by a learn
 
 
 The platform also provides a cross-subject review-session planner that groups due skills into a learner-selected time budget, prioritizes human-review cases and older due work, and reports deferred skills without altering learning history.
+
+
+Duplicate review-task identifiers are excluded rather than arbitrarily selected, and the planner reports how many duplicate records were found.
