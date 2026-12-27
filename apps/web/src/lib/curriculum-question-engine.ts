@@ -110,9 +110,15 @@ export function generateCurriculumQuestionCandidates(
   blocks: LearningBlock[],
   options: QuestionEngineOptions = {},
 ): CurriculumQuestionCandidate[] {
-  const minimumOcrConfidence = Math.min(1, Math.max(0, options.minimumOcrConfidence ?? DEFAULTS.minimumOcrConfidence));
-  const maximumCandidates = Math.max(1, Math.min(500, Math.floor(options.maximumCandidates ?? DEFAULTS.maximumCandidates)));
-  const maximumTextLength = Math.max(100, Math.min(50_000, Math.floor(options.maximumTextLength ?? DEFAULTS.maximumTextLength)));
+  const minimumOcrConfidence = Number.isFinite(options.minimumOcrConfidence)
+    ? Math.min(1, Math.max(0, options.minimumOcrConfidence as number))
+    : DEFAULTS.minimumOcrConfidence;
+  const maximumCandidates = Number.isFinite(options.maximumCandidates)
+    ? Math.max(1, Math.min(500, Math.floor(options.maximumCandidates as number)))
+    : DEFAULTS.maximumCandidates;
+  const maximumTextLength = Number.isFinite(options.maximumTextLength)
+    ? Math.max(100, Math.min(50_000, Math.floor(options.maximumTextLength as number)))
+    : DEFAULTS.maximumTextLength;
   const results: CurriculumQuestionCandidate[] = [];
   const seenPrompts = new Set<string>();
 
