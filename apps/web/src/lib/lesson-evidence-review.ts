@@ -48,7 +48,6 @@ export type LessonReviewReport = {
 };
 
 export type LessonReviewDecision = {
-  lesson: UniversalLesson;
   reviewerId: string;
   reviewedAt: string;
   notes?: string[];
