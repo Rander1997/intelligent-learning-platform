@@ -44,6 +44,7 @@ test("student progress exposes long-term mastery only with explicit modes and so
     ["a3","2026-12-10T10:00:00.000Z","exercise-1","practice"],
     ["a4","2026-12-11T10:00:00.000Z","exercise-2","transfer"],
     ["a5","2026-12-12T10:00:00.000Z","exercise-1","practice"],
+    ["a6","2026-12-13T10:00:00.000Z","exercise-2","practice"],
   ];
   const records = rows.map(([id,date,exerciseId,learningMode]) => attempt(id,"cell-structure",date,{
     exerciseId, learningMode, sourceBlockIds:["block-" + exerciseId],
