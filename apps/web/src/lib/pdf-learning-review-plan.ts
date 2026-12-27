@@ -22,6 +22,7 @@ export type PdfLearningReviewPlan = {
   scheduledCount: number;
   deferredDueIds: string[];
   invalidCount: number;
+  duplicateCount: number;
   futureCount: number;
   overdueCount: number;
   estimatedSeconds: number;
@@ -76,7 +77,12 @@ export function buildPdfLearningReviewPlan(
   }
 
   const valid = input.filter(isValidStoredPdfLearningActivity);
-  const approved = valid.filter((item) => item.status === "approved");
+  const idCounts = new Map<string, number>();
+  for (const item of valid) idCounts.set(item.id, (idCounts.get(item.id) ?? 0) + 1);
+  const duplicateIds = new Set([...idCounts.entries()].filter(([, count]) => count > 1).map(([id]) => id));
+  // Fail closed: if the same activity ID appears more than once, schedule none of its copies.
+  const uniqueValid = valid.filter((item) => !duplicateIds.has(item.id));
+  const approved = uniqueValid.filter((item) => item.status === "approved");
   const nowMs = now.getTime();
   const due = approved.filter((item) => Date.parse(item.dueAt) <= nowMs);
   const future = approved.filter((item) => Date.parse(item.dueAt) > nowMs);
@@ -126,6 +132,7 @@ export function buildPdfLearningReviewPlan(
     scheduledCount: scheduled.length,
     deferredDueIds,
     invalidCount: input.length - valid.length,
+    duplicateCount: valid.length - uniqueValid.length,
     futureCount: future.length,
     overdueCount: due.filter((item) => Date.parse(item.dueAt) < nowMs).length,
     estimatedSeconds,
