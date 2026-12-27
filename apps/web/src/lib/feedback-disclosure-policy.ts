@@ -59,13 +59,13 @@ export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):Feed
   const itemIds=input.items.map(x=>x?.id);
   if(input.items.some(x=>!x||!text(x.id)||!text(x.lessonId)||!text(x.sourceBlockId)||
     !Array.isArray(x.citationKeys)||!x.citationKeys.length||x.citationKeys.some(k=>!text(k))||
-    !validPolicy(x.policy))||new Set(itemIds).size!==itemIds.length)
+    typeof x.approved!=="boolean"||!validPolicy(x.policy))||new Set(itemIds).size!==itemIds.length)
     return fail(input.learnerId,input.lessonId,"تعريف سؤال مكرر أو بلا مصدر أو بسياسة إفصاح غير صالحة.");
   const itemMap=new Map(input.items.filter(x=>x.approved&&x.lessonId===input.lessonId).map(x=>[x.id,x]));
   const assetIds=input.assets.map(x=>x?.id);
   if(input.assets.some(x=>!x||!text(x.id)||!text(x.itemId)||!text(x.lessonId)||!text(x.sourceBlockId)||
     !Array.isArray(x.citationKeys)||!x.citationKeys.length||x.citationKeys.some(k=>!text(k))||
-    !["hint","explanation","answer-key","correctness"].includes(x.kind)||
+    typeof x.approved!=="boolean"||!["hint","explanation","answer-key","correctness"].includes(x.kind)||
     (x.kind==="hint"&&(!Number.isInteger(x.stage)||(x.stage as number)<1||(x.stage as number)>5))||
     (x.kind!=="hint"&&x.stage!==undefined)||
     (x.kind==="correctness"&&!["correct","partially-correct","incorrect"].includes(x.outcome??""))||
