@@ -10,7 +10,7 @@ export type RegistryLesson = {
   reviewStatus: RegistryReviewStatus;
 };
 export type RegistryUnit = { id: string; title: string; order: number; lessons: RegistryLesson[] };
-export type RegistryStructureKind = "part" | "unit" | "chapter" | "topic" | "section" | "lesson";
+export type RegistryStructureKind = "part" | "unit" | "chapter" | "topic" | "section" | "lesson" | "exercise" | "review";
 export type RegistryStructureNode = {
   id: string;
   title: string;
@@ -219,9 +219,9 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
               issue(issues, "invalid-structure-nodes", bookPath + ".structureNodes", "البنية التفصيلية للكتاب يجب أن تكون قائمة.");
             } else {
               const structureById = new Map<string, Record<string, unknown>>();
-              const structureRanks: Record<string, number> = { part: 1, unit: 2, chapter: 3, topic: 4, section: 5, lesson: 6 };
+              const structureRanks: Record<string, number> = { part: 1, unit: 2, chapter: 3, topic: 4, section: 5, lesson: 6, exercise: 7, review: 7 };
               validateOrdered(book.structureNodes, bookPath + ".structureNodes", (node, nodePath) => {
-                if (!["part", "unit", "chapter", "topic", "section", "lesson"].includes(String(node.kind))) {
+                if (!["part", "unit", "chapter", "topic", "section", "lesson", "exercise", "review"].includes(String(node.kind))) {
                   issue(issues, "invalid-structure-kind", nodePath + ".kind", "نوع عنصر بنية الكتاب غير معروف.");
                 }
                 if (!["pending", "reviewed", "approved"].includes(String(node.reviewStatus))) {
