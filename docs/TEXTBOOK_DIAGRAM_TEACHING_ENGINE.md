@@ -71,6 +71,8 @@ The orchestration now defines strict, provider-neutral interfaces:
 5. A separate \`DiagramSemanticVerifier\` must confirm every node and relation against the actual page image and page text. Missing, rejected, uncertain or extra verification IDs block publication.
 6. Only then does the deterministic teaching compiler produce a student-facing diagram lesson.
 
+The resolver must return the exact lesson blocks in the same order as the requested block IDs; missing, duplicate, reordered or foreign lesson blocks are rejected before the vision model runs. The vision and verifier receive the actual authorized lesson text, not just opaque block IDs. This closes a critical grounding gap: a model cannot claim that a part is explained by a block it has never been given, and the verifier must approve each mapping.
+
 The provider interfaces are deliberately injectable. They prevent vendor lock-in and allow test doubles, but **they are not a connected vision model, OCR service, database resolver or semantic-verification model**. No production provider credentials or model endpoints were found/configured in the repository during this change.
 
 ### 4. Student diagram player
@@ -85,7 +87,7 @@ The Arabic RTL player supports lesson-block explanations, source page attributio
 
 - The source resolver must authorize official curriculum assets and must never route student personal uploads into the official-curriculum pipeline.
 - Vision may describe only what is present in the selected source page; it cannot import external labels, facts, maps, measurements or diagrams.
-- Node labels must match literal page OCR evidence. Each relation must have page-local text or visual evidence and independent semantic verification.
+- Node labels must match literal page OCR evidence. Each relation must have page-local text or visual evidence and independent semantic verification. Every mapped explanation block must be part of the selected lesson, and every mapping must receive explicit verifier approval.
 - Confidence below 0.75 blocks a node or relation.
 - OCR confidence below 0.65 blocks automatic vision extraction and requests review.
 - Ambiguous model output must abstain; a visually polished but unsupported diagram is worse than asking for human review.
@@ -98,7 +100,7 @@ The Arabic RTL player supports lesson-block explanations, source page attributio
 - \`apps/web/tests/textbook-diagram-ocr-bridge.test.mjs\`: 5 declarations.
 - \`apps/web/tests/textbook-diagram-extraction-pipeline.test.mjs\`: 11 declarations.
 
-**37 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
+**40 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
 
 ## Remaining production work
 
@@ -114,3 +116,8 @@ The Arabic RTL player supports lesson-block explanations, source page attributio
 ## Verification status
 
 The files and GitHub commits were reviewed through repository APIs. Tests, typecheck, lint and build have not been run in a local checkout. No CI or GitHub Actions were started.
+
+
+## Latest grounding hardening
+
+The trusted resolver now supplies the actual lesson explanation blocks (IDs, optional titles and source-authored body text) alongside the authorized official page. The pipeline checks exact ID order, uniqueness and bounded content before calling vision. Both vision and semantic verification receive these lesson blocks. The verifier must return explicit approvals for each mapping in the form \`node:<nodeId>:<blockId>\` or \`relation:<relationId>:<blockId>\`; incomplete, duplicate or extra mapping approvals prevent the diagram from becoming ready for teaching. The player continues to display the original lesson block text rather than model-authored replacement explanations.
