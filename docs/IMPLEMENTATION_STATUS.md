@@ -1622,3 +1622,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Follow-up schema hardening: the shared question-bank validator now rejects malformed numeric unit labels and non-boolean accepted-text case-sensitivity flags. Added two regression tests to the existing question-bank suite (23 declarations currently present).
 - The grader's gradedCount counts machine-scored correct/incorrect responses only; unanswered and needs-review counts remain separate.
+
+- Result-release hardening: explicit partially-correct and pending-review states are supported alongside legacy boolean correctness. Provisional grades suppress totals, points, correctness for already-scored items, answer keys and feedback regardless of immediate display settings; pending-review may be shown without leaking the answer. A finalized payload containing unresolved manual grading is rejected.
+- Added four regression tests to assessment-result-release.test.mjs for partial correctness, provisional secrecy, contradictory verdicts and unresolved-final rejection.
