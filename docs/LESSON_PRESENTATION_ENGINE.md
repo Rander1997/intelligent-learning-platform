@@ -499,3 +499,19 @@ Added `tesseract-pdf-evidence-adapter.ts` and connected it to the textbook inges
 - Added 9 adapter regression test declarations covering geometry, line/page confidence separation, unknown confidence, native text fallback, empty pages and malformed evidence.
 
 The relevant test declarations now total 67: OCR review ledger 23, workbench/audit timeline 6, curriculum OCR gate 9, curriculum pipeline 20, and Tesseract evidence adapter 9. These are authored declarations, not executed results.
+
+## OCR reading-order correction
+
+Added the append-only `move-region` event and surfaced source reading order in the teacher workbench.
+
+- Teachers can move a selected OCR region earlier or later in the page's reading sequence.
+- The event validates the region and target index, then changes only the projected evidence order; the immutable provider snapshot remains unchanged.
+- Every region between the old and new positions is marked pending again because its relative reading sequence changed.
+- The workbench displays source order separately from its confidence/priority-sorted review queue, so prioritizing difficult regions never silently rewrites lesson reading order.
+- Added regression declarations for valid moves, invalid targets, resulting region sequence and review invalidation.
+
+### Competitor feedback incorporated
+
+Adobe's suspect-word workflow is efficient for flagged recognition errors, but users report that obvious OCR errors can remain unflagged, that table structure/search text can be lost, and that multi-column reading order can be damaged. Other users specifically describe the friction of correcting invisible OCR text one word at a time. These are individual community reports, not controlled benchmark results. Rander's response is to expose every extracted region, keep the source page visible, allow direct region correction and exclusion, and make reading order editable as first-class evidence rather than forcing users to rerun OCR or edit an invisible text layer. References: https://www.reddit.com/r/pdf/comments/1s04avv/how_to_edit_ocr_recognized_text_in_a_pdf/ , https://www.reddit.com/r/Acrobat/comments/1krcfbi/trouble_with_ocr/ , https://www.reddit.com/r/pdf/comments/1svcc9o/adobe_correct_recognized_text_is_terrible_and_ocr_needs_work/ .
+
+The current review test declaration total is 70 across five suites: ledger 25, workbench 7, curriculum OCR gate 9, curriculum pipeline 20, and Tesseract evidence adapter 9. Tests are authored but have not been executed.
