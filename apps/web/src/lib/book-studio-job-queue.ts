@@ -1,3 +1,5 @@
+import type { BookStudioPlan } from "./book-development-studio";
+
 /**
  * Book Studio resumable job queue — pure transition engine.
  *
@@ -239,4 +241,53 @@ export function getStudioQueueSummary(queue: StudioJobQueue) {
   const counts = { queued: 0, leased: 0, completed: 0, failed: 0, cancelled: 0 };
   for (const job of queue.jobs) counts[job.status] += 1;
   return { total: queue.jobs.length, ...counts, active: counts.queued + counts.leased };
+}
+
+
+/**
+ * Creates one job per lesson that has passed the book planner's readiness
+ * gates. Blocked lessons are omitted, not silently converted into work.
+ * sourceFingerprint must be a server-computed cryptographic PDF checksum.
+ */
+export function createStudioJobQueueFromBookPlan(
+  plan: BookStudioPlan,
+  input: { sourceFingerprint: string; createdAt: number; maxAttempts?: number },
+): {
+  queue: StudioJobQueue;
+  issues: QueueIssue[];
+  scheduledLessonIds: string[];
+  skippedLessons: Array<{ lessonId: string; readiness: string }>;
+} {
+  if (!plan || plan.schemaVersion !== "rander-book-studio-plan/1.0" ||
+      !nonblank(plan.book?.bookId) || !nonblank(plan.book?.textbookEditionId) ||
+      !nonblank(input?.sourceFingerprint) || !finite(input?.createdAt) ||
+      input.createdAt < 0) {
+    return {
+      queue: { schemaVersion: "rander-book-studio-queue/1.0", revision: 0, jobs: [] },
+      issues: [{ code: "invalid-book-plan", message: "خطة الكتاب أو بصمة PDF غير صالحة لإنشاء مهام الدروس." }],
+      scheduledLessonIds: [],
+      skippedLessons: [],
+    };
+  }
+  const ready = plan.lessons.filter((lesson) => lesson.readiness === "ready-for-drafting");
+  const skippedLessons = plan.lessons
+    .filter((lesson) => lesson.readiness !== "ready-for-drafting")
+    .map((lesson) => ({ lessonId: lesson.lessonId, readiness: lesson.readiness }));
+  const seeds: StudioJobSeed[] = ready.map((lesson) => ({
+    id: `${plan.book.bookId}:${lesson.lessonId}:${lesson.generationKey}`,
+    idempotencyKey: lesson.generationKey,
+    bookId: plan.book.bookId,
+    textbookEditionId: plan.book.textbookEditionId,
+    lessonId: lesson.lessonId,
+    generationKey: lesson.generationKey,
+    sourceFingerprint: input.sourceFingerprint,
+    createdAt: input.createdAt,
+    ...(input.maxAttempts !== undefined ? { maxAttempts: input.maxAttempts } : {}),
+  }));
+  const created = createStudioJobQueue(seeds);
+  return {
+    ...created,
+    scheduledLessonIds: created.queue.jobs.map((job) => job.lessonId),
+    skippedLessons,
+  };
 }
