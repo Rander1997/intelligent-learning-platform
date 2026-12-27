@@ -162,6 +162,15 @@ export function inspectGeometryConstruction(
         issues.push({ code: "invalid-dependency-order", message: "يجب تعريف النقاط والعناصر التابعة قبل استخدامها.", elementId: raw.id });
         continue;
       }
+      const requiredPointRefs =
+        raw.type === "segment" || raw.type === "line" || raw.type === "ray" ? [String(raw.from), String(raw.to)] :
+        raw.type === "circle" ? [String(raw.center)] :
+        raw.type === "angle" ? [String(raw.vertex), String(raw.from), String(raw.to)] :
+        raw.type === "polygon" ? (raw.points as string[]) :
+        raw.type === "parallel" || raw.type === "perpendicular" ? [String(raw.through)] : [];
+      if (requiredPointRefs.includes(ref) && dependency.type !== "point") {
+        issues.push({ code: "invalid-point-dependency", message: "هذا الإنشاء يتطلب نقطة هندسية في موضع المرجع المحدد.", elementId: raw.id as string });
+      }
       if ((raw.type === "parallel" || raw.type === "perpendicular") &&
           dependency.type !== "line" && dependency.type !== "segment" && dependency.type !== "ray") {
         issues.push({ code: "invalid-line-dependency", message: "الإنشاء المتوازي أو العمودي يتطلب خطاً أو قطعة مستقيمة أو شعاعاً.", elementId: raw.id });
