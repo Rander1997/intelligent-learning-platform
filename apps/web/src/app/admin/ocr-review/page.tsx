@@ -60,6 +60,8 @@ export default function OcrReviewPage() {
     [session],
   );
   const selectedRegion = model?.regions.find((region) => region.id === selectedRegionId) ?? null;
+  const sourcePageAvailable = Boolean(model && Number.isSafeInteger(model.pageNumber) &&
+    model.pageNumber >= 1 && model.pageNumber <= pdfPageCount);
 
   useEffect(() => {
     try {
@@ -268,11 +270,11 @@ export default function OcrReviewPage() {
       <section className="ocr-review-workspace">
         <div className="ocr-review-source panel">
           <div className="panel-heading"><div><span>01 · المصدر الأصلي</span><h2>صورة صفحة الكتاب</h2></div><small>{pdfName ? toAsciiDigits(pdfName) : "لم يتم تحميل PDF"}</small></div>
-          <div className="ocr-source-confirm"><label><input type="checkbox" checked={sourceMatchConfirmed} disabled={!pdfData} onChange={(event) => setSourceMatchConfirmed(event.target.checked)}/> أؤكد أن ملف PDF هو نفس الطبعة والكتاب المرتبطان ببيانات OCR.</label><small>مرجع صفحة OCR: {model.sourcePageRef ? toAsciiDigits(model.sourcePageRef) : "غير محدد"}</small></div>
+          <div className="ocr-source-confirm"><label><input type="checkbox" checked={sourceMatchConfirmed} disabled={!pdfData || !sourcePageAvailable} onChange={(event) => setSourceMatchConfirmed(event.target.checked)}/> أؤكد أن ملف PDF هو نفس الطبعة والكتاب المرتبطان ببيانات OCR.</label><small>مرجع صفحة OCR: {model.sourcePageRef ? toAsciiDigits(model.sourcePageRef) : "غير محدد"}</small></div>
           <div className="ocr-page-stage">
             <div className="ocr-page-overlay">
               <canvas ref={canvasRef}/>
-              {(sourceMatchConfirmed ? model.regions : []).filter((region) => region.bbox).map((region) => {
+              {(sourceMatchConfirmed && sourcePageAvailable ? model.regions : []).filter((region) => region.bbox).map((region) => {
                 const box = region.bbox!;
                 return <button key={region.id} type="button"
                   className={`ocr-region-box ${region.status} ${selectedRegionId === region.id ? "selected" : ""}`}
