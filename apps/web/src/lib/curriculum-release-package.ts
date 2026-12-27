@@ -77,7 +77,8 @@ function isSpeechManifest(value: unknown, lessonId: string): value is SpeechAsse
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const manifest = value as Partial<SpeechAssetManifest>;
   if (manifest.schemaVersion !== "rander-speech-manifest/1.0" || manifest.lessonId !== lessonId ||
-      !Array.isArray(manifest.entries) || !Array.isArray(manifest.staleEntries)) return false;
+      !Array.isArray(manifest.entries) || manifest.entries.length > 100_000 ||
+      !Array.isArray(manifest.staleEntries) || manifest.staleEntries.length > 100_000) return false;
   const validEntry = (entry: unknown, stale: boolean) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
     const item = entry as Partial<SpeechAssetManifest["entries"][number]>;
@@ -298,8 +299,9 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
   }
   const linkIds = new Set<string>();
   for (const link of candidate.approvedActivityLinks) {
+    if (!link || typeof link !== "object" || Array.isArray(link)) return false;
     const source = sources.get(link.sourceId);
-    if (!link || !isNonEmpty(link.id) || linkIds.has(link.id) ||
+    if (!isNonEmpty(link.id) || linkIds.has(link.id) ||
         link.lessonId !== candidate.lesson.id || !isNonEmpty(link.activityBookId) ||
         !isNonEmpty(link.studentBookId) || !candidate.lesson.curriculum.textbookIds.includes(link.studentBookId) ||
         !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
