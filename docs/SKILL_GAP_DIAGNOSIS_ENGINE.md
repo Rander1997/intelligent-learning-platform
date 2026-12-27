@@ -58,7 +58,7 @@ Each recommendation contains:
 
 ## Test coverage added
 
-`apps/web/tests/skill-gap-diagnosis-engine.test.mjs` contains 15 test declarations covering valid DAG ordering, cycles, missing provenance, unapproved/dangling/duplicate edges, transitive required prerequisites, supporting-only dependencies, evidence-based direct practice, teacher review, baseline assessment, demonstrated target handling, scope isolation, unknown targets, required-edge propagation, shared prerequisite branches and multiple target lineage.
+`apps/web/tests/skill-gap-diagnosis-engine.test.mjs` contains 16 test declarations covering valid DAG ordering, cycles, missing provenance, unapproved/dangling/duplicate edges, transitive required prerequisites, supporting-only dependencies, evidence-based direct practice, teacher review, baseline assessment, demonstrated target handling, scope isolation, unknown targets, required-edge propagation, shared prerequisite branches and multiple target lineage.
 
 Tests are written but have not been executed. Typecheck, lint and production build remain unverified.
 
