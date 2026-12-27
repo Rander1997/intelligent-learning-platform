@@ -289,6 +289,14 @@ export function getGeometryConstructionState(
     } else return [];
     if (raw.label !== undefined && !isText(raw.label)) return [];
   }
+  // Annotation primitives must point to an existing drawable primitive, not
+  // to themselves or to another annotation. Snapshots can be restored from
+  // storage, so this relationship is revalidated independently of compilation.
+  for (const raw of compiled.primitives) {
+    if (raw.kind !== "label" && raw.kind !== "measurement") continue;
+    const target = compiled.primitives.find((candidate) => candidate.id === raw.targetId);
+    if (!target || target.id === raw.id || target.kind === "label" || target.kind === "measurement") return [];
+  }
 
   const current = Math.max(0, Math.min(compiled.stepCount - 1, Math.floor(step)));
   return compiled.primitives
