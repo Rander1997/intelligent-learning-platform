@@ -318,4 +318,7 @@ test("rejects reading-order moves with missing regions or invalid target indices
   assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
     change: { type: "move-region", regionId: "heading", targetIndex: 9 },
   })), /valid target index/);
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "move-region", regionId: "heading", targetIndex: 0 },
+  })), /valid target index/);
 });
