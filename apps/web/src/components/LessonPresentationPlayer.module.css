@@ -79,6 +79,23 @@
   font-size: clamp(18px, 3vw, 36px);
   font-weight: 650;
 }
+.formulaVisual math {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: Cambria Math, STIX Two Math, "Times New Roman", serif;
+  font-size: clamp(22px, 3.4vw, 42px);
+  font-weight: 400;
+}
+.formulaVisual math mi {
+  font-style: italic;
+}
+.formulaVisual math mo {
+  padding-inline: 0.08em;
+}
 .formulaVisual small {
   font-family: inherit;
   font-size: 12px;
