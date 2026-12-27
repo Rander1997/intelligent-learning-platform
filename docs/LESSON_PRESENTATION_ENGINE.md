@@ -485,7 +485,7 @@ Added `/admin/ocr-review` with an Arabic RTL responsive workspace and a link fro
 - Reviewer-authored text, metadata IDs and timestamps use ASCII digits. Original OCR text is preserved as source evidence.
 - The UI does not authenticate teacher identity, store the session on a server, prove PDF identity cryptographically, or approve lesson publication. The curriculum provenance gate remains separate and returns `publishable: false`.
 
-Regression declarations now total 58 across the four relevant suites: OCR review ledger 23, workbench and audit timeline 6, curriculum OCR gate 9, and curriculum pipeline integration 20. These are authored tests; none were executed in this development session.
+Regression declarations then totaled 58 across four suites; the subsequent Tesseract adapter adds 8 more, bringing the current total to 66 across five suites. These are authored tests; none were executed in this development session.
 
 ## Local PDF extraction handoff
 
