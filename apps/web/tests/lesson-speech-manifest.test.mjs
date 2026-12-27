@@ -78,3 +78,13 @@ test("changing the semantic role of an identical phrase invalidates the old asse
   assert.equal(next.entries[0].status, "pending");
   assert.equal(next.staleEntries[0].status, "stale");
 });
+
+test("ignores malformed supplemental speech lines instead of crashing the manifest builder", () => {
+  const lines = api.collectLessonSpeechLines(lesson, { interactionLines: [
+    null,
+    { contextKey: "", text: "Bad", locale: "en", voiceProfile: "v1", role: "hint" },
+    { contextKey: "good", text: "A valid hint.", locale: "en", voiceProfile: "v1", role: "hint" },
+  ] });
+  assert.ok(lines.some((line) => line.contextKey === "good"));
+  assert.ok(!lines.some((line) => line.contextKey === ""));
+});
