@@ -300,3 +300,40 @@
 }
 
 .geometrySvg {\n  display: block;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  color: var(--foreground, #202938);\n}\n.geometrySvg text {\n  fill: currentColor;\n  font-size: 34px;\n  font-weight: 600;\n  paint-order: stroke;\n  stroke: var(--surface, #fff);\n  stroke-width: 5px;\n  stroke-linejoin: round;\n}\n
+
+.preferenceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 2px;
+}
+.preferenceRow label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted-foreground, #657084);
+  font-size: 12px;
+}
+.preferenceRow select, .motionControl {
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+.motionControl[aria-pressed="true"] {
+  border-color: var(--accent, #315de8);
+  background: color-mix(in srgb, var(--accent, #315de8) 9%, white);
+  color: var(--accent, #315de8);
+}
+.preferenceRow select:focus-visible, .motionControl:focus-visible {
+  outline: 3px solid var(--focus, #315de8);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .preferenceRow { justify-content: stretch; }
+  .preferenceRow label, .motionControl { flex: 1 1 45%; justify-content: center; }
+}
