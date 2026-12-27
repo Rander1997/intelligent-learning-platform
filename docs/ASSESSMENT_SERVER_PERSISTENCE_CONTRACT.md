@@ -23,7 +23,7 @@ Every accepted command must commit these changes in one database transaction:
 
 The outbox's expiring cross-tab lease reduces duplicate local dispatch. It is not a substitute for this transaction or server idempotency. Network retries are expected; the server must make them safe. The pure browser aggregate now uses a deterministic SHA-256 digest for local command receipts and final-answer consistency checks; this is tamper-evident bookkeeping, not proof of identity, approval, or server authority. The server must independently recompute and persist its own digest.
 
-The PostgreSQL schema foundation is represented by migrations 0001–0003 under apps/web/db/migrations. Migration 0003 requires the embedded runtime snapshot to match the immutable snapshot column and enforces lowercase 64-character SHA-256 digests for command receipts and audit events. These migrations define constraints only; they do not provision authentication, row-level security, connection pooling, or HTTP handlers, and they have not been applied to a live database.
+The PostgreSQL schema foundation is represented by migrations 0001–0003 under apps/web/db/migrations. Migration 0003 adds runtime/snapshot parity and lowercase 64-character SHA-256 checks as `NOT VALID`. PostgreSQL enforces them for new or changed rows without forcing immediate full-table validation that could reject legacy short checksums or cause an unplanned scan. Run the preflight queries below, remediate legacy rows explicitly, then validate each constraint in a controlled window. These migrations define constraints only; they do not provision authentication, row-level security, connection pooling, or HTTP handlers, and they have not been applied to a live database.
 
 ## Suggested storage model
 
@@ -76,3 +76,32 @@ Result release is a separate server-authorized read, not a field toggle controll
 ## Deployment prerequisite
 
 Before wiring an HTTP transport, replace the static-export-only deployment assumption with a supported server runtime or a separately deployed authenticated API. Keep static curriculum assets and the student UI if desired, but route attempt creation, command commits, ownership checks, and result release through the trusted server. Do not add a fake API route to the current static export and do not label IndexedDB as cloud persistence.
+
+
+## Migration 0003 rollout checks
+
+Run these read-only checks before deciding whether to validate the new constraints:
+
+```sql
+SELECT count(*) AS snapshot_mismatches
+FROM rander.assessment_attempts
+WHERE NOT (runtime ? 'snapshot' AND (runtime -> 'snapshot') = snapshot);
+
+SELECT count(*) AS legacy_receipt_digests
+FROM rander.assessment_attempt_command_receipts
+WHERE request_digest !~ '^[0-9a-f]{64}$';
+
+SELECT count(*) AS legacy_event_digests
+FROM rander.assessment_attempt_events
+WHERE event_digest !~ '^[0-9a-f]{64}$';
+```
+
+Only after each count is zero, validate separately:
+
+```sql
+ALTER TABLE rander.assessment_attempts VALIDATE CONSTRAINT assessment_attempt_runtime_snapshot_matches;
+ALTER TABLE rander.assessment_attempt_command_receipts VALIDATE CONSTRAINT assessment_attempt_receipt_sha256_digest;
+ALTER TABLE rander.assessment_attempt_events VALIDATE CONSTRAINT assessment_attempt_event_sha256_digest;
+```
+
+Do not rewrite legacy digests by hashing the old digest string. Recompute from the original canonical command/event payload using a documented digest version, or retain the record as explicitly versioned legacy evidence.
