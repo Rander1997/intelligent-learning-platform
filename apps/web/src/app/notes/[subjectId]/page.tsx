@@ -28,6 +28,8 @@ type ActiveGroupMove = { pointerId: number; startX: number; startY: number; boun
 type ActiveGroupResize = { pointerId: number; startX: number; startY: number; bounds: { x: number; y: number; width: number; height: number }; elements: NotePage["elements"]; ids: string[] };
 type ActiveGroupRotate = { pointerId: number; centerX: number; centerY: number; startAngle: number; elements: NotePage["elements"]; ids: string[] };
 const PEN_PREFERENCES_KEY = "rander.notes.editor.pen.v1";
+const TOOL_ORDER_KEY = "rander.notes.editor.tool-order.v1";
+const DEFAULT_TOOL_ORDER: Tool[] = ["select", "lasso", "text", "pen", "eraser"];
 
 export default function NotebookEditorPage() {
   const params = useParams<{ subjectId: string }>();
@@ -36,6 +38,10 @@ export default function NotebookEditorPage() {
   const [ready, setReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("loading");
   const [tool, setTool] = useState<Tool>("text");
+  const [toolOptionsOpen, setToolOptionsOpen] = useState(false);
+  const [toolOrder, setToolOrder] = useState<Tool[]>(DEFAULT_TOOL_ORDER);
+  const [reorderingTools, setReorderingTools] = useState(false);
+  const [pickedTool, setPickedTool] = useState<Tool | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [lassoPoints, setLassoPoints] = useState<Array<{ x: number; y: number }>>([]);
@@ -47,6 +53,20 @@ export default function NotebookEditorPage() {
   const [ignoreFingerTouch, setIgnoreFingerTouch] = useState(false);
   const [smartRecognition, setSmartRecognition] = useState(true);
   const [penPreferencesReady, setPenPreferencesReady] = useState(false);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(TOOL_ORDER_KEY) || "null") as unknown;
+      if (Array.isArray(stored)) {
+        const valid = stored.filter((value): value is Tool => DEFAULT_TOOL_ORDER.includes(value as Tool));
+        const complete = [...valid, ...DEFAULT_TOOL_ORDER.filter((value) => !valid.includes(value))];
+        setToolOrder(complete);
+      }
+    } catch { /* Keep the default order when storage is unavailable or invalid. */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(TOOL_ORDER_KEY, JSON.stringify(toolOrder)); }
+    catch { /* The current session remains reorderable if storage is blocked. */ }
+  }, [toolOrder]);
   const pageRef = useRef<HTMLDivElement>(null);
   const liveCanvasRef = useRef<HTMLCanvasElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -63,6 +83,33 @@ export default function NotebookEditorPage() {
       setEraserCursor(null);
     }
   }, [tool]);
+
+  const handleToolPress = useCallback((nextTool: Tool) => {
+    if (reorderingTools) {
+      if (!pickedTool) {
+        setPickedTool(nextTool);
+        return;
+      }
+      if (pickedTool === nextTool) {
+        setPickedTool(null);
+        return;
+      }
+      setToolOrder((current) => {
+        const next = current.filter((item) => item !== pickedTool);
+        const targetIndex = next.indexOf(nextTool);
+        next.splice(targetIndex < 0 ? next.length : targetIndex, 0, pickedTool);
+        return next;
+      });
+      setPickedTool(null);
+      return;
+    }
+    if (tool === nextTool) {
+      setToolOptionsOpen((open) => !open);
+      return;
+    }
+    setTool(nextTool);
+    setToolOptionsOpen(false);
+  }, [pickedTool, reorderingTools, tool]);
 
   const frameRef = useRef<number | null>(null);
   latestDocument.current = document;
@@ -649,29 +696,34 @@ export default function NotebookEditorPage() {
   return (
     <main className={styles.editorShell}>
       <header className={styles.header}>
-        <Link href="/notes" className={styles.backLink} aria-label="العودة إلى الدفاتر"><BackIcon /></Link>
         <div className={styles.titleBlock}><strong>{subject.name}</strong><span>{saveStateLabel(saveState)}</span></div>
         <div className={styles.headerActions}>
-          <button type="button" onClick={history.undo} disabled={!history.canUndo} aria-label="تراجع"><UndoIcon /></button>
-          <button type="button" onClick={history.redo} disabled={!history.canRedo} aria-label="إعادة"><RedoIcon /></button>
-          <button type="button" onClick={addPage} className={styles.addPage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES}><AddIcon /><span>صفحة</span></button>
+          <button type="button" onClick={addPage} className={styles.addPage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES} aria-label="إضافة صفحة"><AddIcon /><span>صفحة</span></button>
         </div>
       </header>
 
       <nav className={styles.toolDock} aria-label="أدوات الصفحة">
-        <div className={styles.toolGroup}>
-          <ToolButton active={tool === "select"} label="تحديد" onClick={() => setTool("select")}><SelectIcon /></ToolButton>
-          <ToolButton active={tool === "lasso"} label="تحديد حر" onClick={() => setTool("lasso")}><LassoIcon /></ToolButton>
-          <ToolButton active={tool === "text"} label="نص" onClick={() => setTool("text")}><TextIcon /></ToolButton>
-          <ToolButton active={tool === "pen"} label="قلم" onClick={() => setTool("pen")}><PenIcon /></ToolButton>
-          <ToolButton active={tool === "eraser"} label="ممحاة ذكية" onClick={() => setTool("eraser")}><EraserIcon /></ToolButton>
+        <div className={styles.fixedTools}>
+          <Link href="/notes" className={styles.fixedToolButton} aria-label="العودة إلى الدفاتر"><BackIcon /></Link>
+          <button type="button" className={styles.fixedToolButton} onClick={history.undo} disabled={!history.canUndo} aria-label="تراجع"><UndoIcon /></button>
+          <button type="button" className={styles.fixedToolButton} onClick={history.redo} disabled={!history.canRedo} aria-label="إعادة"><RedoIcon /></button>
         </div>
-        {tool === "eraser" && <div className={styles.eraserSettings}>
+        <div className={styles.toolScroller}>
+          <div className={styles.toolGroup}>
+            {toolOrder.map((item) => (
+              <ToolButton key={item} active={tool === item} label={item === "select" ? "تحديد" : item === "lasso" ? "تحديد حر" : item === "text" ? "نص" : item === "pen" ? "قلم" : "ممحاة ذكية"} picked={pickedTool === item} onClick={() => handleToolPress(item)}>
+                {item === "select" ? <SelectIcon /> : item === "lasso" ? <LassoIcon /> : item === "text" ? <TextIcon /> : item === "pen" ? <PenIcon /> : <EraserIcon />}
+              </ToolButton>
+            ))}
+            <button type="button" className={reorderingTools ? styles.toolActive : styles.reorderButton} aria-label="إعادة ترتيب الأدوات" aria-pressed={reorderingTools} onClick={() => { setReorderingTools((active) => !active); setPickedTool(null); setToolOptionsOpen(false); }}><ReorderIcon /></button>
+          </div>
+        </div>
+        {tool === "eraser" && toolOptionsOpen && <div className={styles.eraserSettings}>
           <label>حجم الممحاة<input aria-label="حجم الممحاة" type="range" min="6" max="40" step="2" value={eraserSize} onChange={(event) => setEraserSize(Number(event.target.value))} /></label>
           <span>{eraserSize.toLocaleString("ar")} px</span>
           <span>تمحو أجزاء الرسم بدقة</span>
         </div>}
-        {tool === "pen" && <div className={styles.penSettings}>
+        {tool === "pen" && toolOptionsOpen && <div className={styles.penSettings}>
           {(["#17243b", "#d32f2f", "#1565c0", "#2e7d32", "#8e24aa"] as const).map((color) => <button key={color} type="button" className={styles.colorDot} style={{ background: color }} aria-label={"لون " + color} aria-pressed={inkColor === color} onClick={() => setInkColor(color)} />)}
           <label className={styles.miniSetting}>السماكة<input aria-label="سماكة القلم" type="range" min="1" max="8" step="0.2" value={inkWidth} onChange={(event) => setInkWidth(Number(event.target.value))} /></label>
           <label className={styles.miniSetting}>تنعيم<input aria-label="تنعيم الخط" type="range" min="0" max="100" step="5" value={smoothing * 100} onChange={(event) => setSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} /></label>
@@ -774,11 +826,12 @@ function saveStateLabel(state: SaveState) {
   return "تم الحفظ";
 }
 
-function ToolButton({ active, label, onClick, children }: { active: boolean; label: string; onClick: () => void; children: ReactNode }) {
-  return <button type="button" className={active ? styles.toolActive : styles.toolButton} aria-label={label} aria-pressed={active} onClick={onClick}>{children}<span>{label}</span></button>;
+function ToolButton({ active, label, picked, onClick, children }: { active: boolean; label: string; picked: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" className={picked ? styles.toolPicked : active ? styles.toolActive : styles.toolButton} aria-label={label} title={label} aria-pressed={active} onClick={onClick}>{children}</button>;
 }
 
 function BackIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>; }
+function ReorderIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4m-4 12 4 4 4-4" /></svg>; }
 function UndoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2" /></svg>; }
 function RedoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5h-9a7 7 0 0 0 0 14h2" /></svg>; }
 function AddIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>; }
