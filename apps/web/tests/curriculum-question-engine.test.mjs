@@ -1,15 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { Buffer } from "node:buffer";
-import ts from "typescript";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const source = await readFile(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url), "utf8");
-const output = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const url = "data:text/javascript;base64," + Buffer.from(output).toString("base64");
-const engine = await import(url);
+const engine = await loadTypeScriptModule(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url));
 
 const citation = {
   sourceId: "iraq-english-student-2026",
