@@ -113,3 +113,17 @@ test("refuses to project adaptive evidence from a tampered ledger snapshot", () 
  assert.equal(projection.attempts.length, 0);
  assert.ok(projection.issues.length > 0);
 });
+
+test("fails closed for null event rows and missing projection scope", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ assert.equal(engine.isLearningProgressLedgerSafe({ ...ledger, events: [null] }, scope.now), false);
+ const projection = engine.projectLearningProgressToAdaptiveAttempts(ledger, null);
+ assert.equal(projection.attempts.length, 0);
+ assert.ok(projection.issues.length > 0);
+});
+test("rejects a new event whose server recording time moves backwards", () => {
+ const ledger = add(engine.createLearningProgressLedger(scope)).ledger;
+ const next = { ...base, eventId: "event-2", sequence: 2,
+  occurredAt: "2026-12-27T10:30:00Z", recordedAt: "2026-12-27T10:30:01Z" };
+ assert.equal(add(ledger, next).status, "rejected");
+});
