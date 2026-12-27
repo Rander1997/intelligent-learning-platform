@@ -200,3 +200,8 @@ Teacher approval payloads and timestamps are validated before state changes; dup
 
 
 Malformed question candidate and block-evidence payloads are rejected or reported as blocking provenance issues before review processing.
+
+
+## Curriculum-aware learning paths
+
+Rander can evaluate a curriculum-authored prerequisite graph against one learner's evidence-derived progress. A lesson is unlocked only when its explicitly declared prerequisites are mastered in the same subject, curriculum and textbook edition. The planner preserves existing official lesson references, rejects duplicate or cyclic graph data, and does not invent prerequisite relationships or curriculum content.
