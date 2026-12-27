@@ -40,6 +40,8 @@ export type PdfOcrReviewWorkbenchModel = {
   pendingCount: number;
   verifiedCount: number;
   excludedCount: number;
+  unresolvedProviderRegionCount: number;
+  unresolvedProviderRelationshipCount: number;
   reviewConfirmed: boolean;
   canConfirm: boolean;
   warnings: string[];
@@ -111,8 +113,12 @@ export function buildPdfOcrReviewWorkbenchModel(
     pendingCount,
     verifiedCount,
     excludedCount,
+    unresolvedProviderRegionCount: projection.evidence.rejectedRegionCount,
+    unresolvedProviderRelationshipCount: projection.evidence.rejectedRelationshipCount,
     reviewConfirmed: projection.reviewConfirmed,
-    canConfirm: !projection.reviewConfirmed && pendingCount === 0,
+    canConfirm: !projection.reviewConfirmed && pendingCount === 0 &&
+      projection.evidence.rejectedRegionCount === 0 &&
+      projection.evidence.rejectedRelationshipCount === 0,
     warnings: [...projection.evidence.warnings],
     rejectedRegionCount: projection.evidence.rejectedRegionCount,
     rejectedRelationshipCount: projection.evidence.rejectedRelationshipCount,
