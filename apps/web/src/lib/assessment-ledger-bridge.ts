@@ -1,0 +1,110 @@
+import type { UniversalLesson } from "./learning-content";
+import type { AssessmentFeedback } from "./assessment-feedback";
+import {
+  appendLearningProgressEvent,
+  isLearningProgressLedgerSafe,
+  type LearningProgressLedger,
+  type LearningProgressAppendResult,
+} from "./learning-progress-ledger";
+import { canFinalizeAssessmentAgainstLesson } from "./assessment-source-traceability";
+
+export type AssessmentLedgerBridgeContext = {
+  learnerId: string;
+  lessonId: string;
+  contentScope: "official-curriculum" | "learner-upload";
+  actorId: string;
+  itemId: string;
+  occurredAt: string;
+  recordedAt: string;
+  assistance: "none" | "hint" | "guided";
+  learningMode: "retrieval" | "practice" | "transfer";
+  responseTimeMs?: number;
+  selfConfidence?: number;
+};
+
+export type AssessmentLedgerBridgeResult =
+  | { accepted: true; append: LearningProgressAppendResult; sourceBlockIds: string[] }
+  | { accepted: false; issues: string[] };
+
+/**
+ * The only supported bridge from finalized assessment feedback into the
+ * append-only progress ledger. It deliberately requires exact lesson block
+ * IDs (not merely book/page citation IDs) for every assessed criterion.
+ *
+ * Identity and recordedAt must be supplied by the trusted server boundary.
+ * This pure function validates consistency; it is not an authorization layer.
+ */
+export function appendFinalizedAssessmentToLedger(
+  feedback: unknown,
+  lesson: unknown,
+  ledger: unknown,
+  context: AssessmentLedgerBridgeContext,
+): AssessmentLedgerBridgeResult {
+  const fail = (...issues: string[]): AssessmentLedgerBridgeResult => ({ accepted: false, issues });
+  if (!canFinalizeAssessmentAgainstLesson(feedback, lesson)) {
+    return fail("التقييم غير نهائي أو لا يجتاز فحص سلامة المصدر؛ لم يُسجل في سجل التقدم.");
+  }
+  if (!lesson || typeof lesson !== "object" || !Array.isArray((lesson as UniversalLesson).blocks)) {
+    return fail("بنية الدرس غير صالحة.");
+  }
+  const typedLesson = lesson as UniversalLesson;
+  const typedFeedback = feedback as AssessmentFeedback;
+  if (!context || ![context.learnerId, context.lessonId, context.actorId, context.itemId].every(
+    value => typeof value === "string" && value.trim().length > 0
+  ) || context.lessonId !== typedLesson.id ||
+      !["official-curriculum", "learner-upload"].includes(context.contentScope) ||
+      !["none", "hint", "guided"].includes(context.assistance) ||
+      !["retrieval", "practice", "transfer"].includes(context.learningMode) ||
+      !Number.isFinite(Date.parse(context.occurredAt)) ||
+      !Number.isFinite(Date.parse(context.recordedAt)) ||
+      Date.parse(context.occurredAt) > Date.parse(context.recordedAt) ||
+      Date.parse(context.recordedAt) > Date.now() ||
+      (context.responseTimeMs !== undefined && (!Number.isFinite(context.responseTimeMs) || context.responseTimeMs < 0)) ||
+      (context.selfConfidence !== undefined && (!Number.isFinite(context.selfConfidence) || context.selfConfidence < 0 || context.selfConfidence > 1))) {
+    return fail("سياق المحاولة أو هوية الفاعل أو التوقيت أو بيانات النشاط غير صالحة.");
+  }
+  const existingLedger = ledger as LearningProgressLedger;
+  if (!isLearningProgressLedgerSafe(existingLedger, context.recordedAt) ||
+      existingLedger.learnerId !== context.learnerId ||
+      existingLedger.lessonId !== context.lessonId ||
+      existingLedger.contentScope !== context.contentScope) {
+    return fail("سجل التقدم غير صالح أو لا يطابق الطالب والدرس ونطاق المحتوى.");
+  }
+
+  const blockIds = new Set(typedLesson.blocks.map(block => block.id));
+  const sourceBlockIds = [...new Set(typedFeedback.criteria.flatMap(criterion =>
+    (criterion.sourceRefs ?? []).filter(reference => blockIds.has(reference))
+  ))].sort();
+  const criteriaWithoutBlockEvidence = typedFeedback.criteria.filter(criterion =>
+    !(criterion.sourceRefs ?? []).some(reference => blockIds.has(reference))
+  );
+  if (!sourceBlockIds.length || criteriaWithoutBlockEvidence.length) {
+    return fail("كل معيار تقييم يجب أن يرتبط مباشرة بكتلة محتوى حقيقية في الدرس؛ إحالة الكتاب أو الصفحة وحدها لا تكفي.");
+  }
+
+  const event = {
+    schemaVersion: "learning-progress-event/1.0" as const,
+    eventId: typedFeedback.attemptId,
+    sequence: existingLedger.events.length + 1,
+    learnerId: context.learnerId,
+    lessonId: context.lessonId,
+    contentScope: context.contentScope,
+    actorId: context.actorId,
+    actorRole: "learner" as const,
+    occurredAt: context.occurredAt,
+    recordedAt: context.recordedAt,
+    eventType: "assessment-attempt-recorded" as const,
+    payload: {
+      itemId: context.itemId,
+      result: typedFeedback.verdict as "correct" | "partially-correct" | "incorrect",
+      assistance: context.assistance,
+      sourceBlockIds,
+      learningMode: context.learningMode,
+      ...(context.responseTimeMs === undefined ? {} : { responseTimeMs: context.responseTimeMs }),
+      ...(context.selfConfidence === undefined ? {} : { selfConfidence: context.selfConfidence }),
+    },
+  };
+  const append = appendLearningProgressEvent(existingLedger, event, context.recordedAt);
+  if (append.status === "rejected") return fail(...append.issues);
+  return { accepted: true, append, sourceBlockIds };
+}
