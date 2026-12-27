@@ -98,7 +98,8 @@ export default function CurriculumPage() {
   const structureLabel = unit?.kind ? structureLabels[unit.kind] ?? "Section" : "Unit or chapter";
   const structurePath = unit?.path?.length ? unit.path : unit?.title ? [unit.title] : [];
   const path = [system?.title, grade?.title, subject?.title, book?.title, ...structurePath, lesson?.title].filter(Boolean);
-  const selectedCount = [system, grade, subject, book, unit, lesson].filter(Boolean).length;
+  const stepComplete = [Boolean(system), Boolean(gradeId), Boolean(subject), Boolean(book), Boolean(unit), Boolean(lesson)];
+  const selectedCount = stepComplete.filter(Boolean).length;
 
   return (
     <main className="catalog-page" dir="ltr">
@@ -125,7 +126,7 @@ export default function CurriculumPage() {
             </div>
             <div className="catalog-progress-track" aria-hidden="true"><span style={{ width: String((selectedCount / 6) * 100) + "%" }} /></div>
             <div className="catalog-step-list" aria-label="Lesson selection steps">
-              {steps.map((step, index) => <div className="catalog-step-item" key={step[0]}><span className={index < selectedCount ? "catalog-step-number complete" : "catalog-step-number"}>{index < selectedCount ? <Icon name="check" size={13} /> : step[0]}</span><span><strong>{step[1]}</strong><small>{step[2]}</small></span></div>)}
+              {steps.map((step, index) => <div className="catalog-step-item" key={step[0]}><span className={stepComplete[index] ? "catalog-step-number complete" : "catalog-step-number"}>{stepComplete[index] ? <Icon name="check" size={13} /> : step[0]}</span><span><strong>{step[1]}</strong><small>{step[2]}</small></span></div>)}
             </div>
             <div className="catalog-fields">
               <label><span><b>1</b> Country and curriculum</span><div className="catalog-input-wrap"><Icon name="globe" size={16} /><select value={system?.id ?? ""} onChange={(event) => chooseSystem(event.target.value)} disabled={!catalog.length} aria-label="Country and curriculum">{catalog.map((item) => <option key={item.id} value={item.id}>{item.countryName} — {item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
