@@ -236,7 +236,7 @@ export function analyzeLearnerSkillGaps(input: {
     const visit = (currentId: string, relationship: "required" | "supporting") => {
       for (const edge of prereqs.get(currentId) ?? []) {
         const previous = ancestors.get(edge.prerequisiteSkillId);
-        const strongest = previous === "required" || (relationship === "required" && edge.relationship === "required") ? "required" : "supporting";
+        const strongest = previous === "required" || relationship === "required" ? "required" : "supporting";
         if (previous === "required" || previous === strongest) continue;
         ancestors.set(edge.prerequisiteSkillId, strongest);
         visit(edge.prerequisiteSkillId, strongest);
