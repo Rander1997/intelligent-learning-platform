@@ -335,3 +335,12 @@ test("allows connectors between two distinct drawable elements", () => {
   assert.equal(engine.validateLessonPresentation(lesson,
     presentation([scene({ visuals: [baseVisual(), target, arrow] })])), true);
 });
+
+test("bounds narration cue identifiers and transcript payloads", () => {
+  const oversizedId = scene({ narration: [{ id: "x".repeat(201), blockId: "explain-1", startMs: 0, endMs: 1000 }] });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([oversizedId]))
+    .some((issue) => issue.code === "invalid-narration-cue"));
+  const oversizedText = scene({ narration: [{ id: "cue", blockId: "explain-1", startMs: 0, endMs: 1000, text: "x".repeat(10001) }] });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([oversizedText]))
+    .some((issue) => issue.code === "invalid-narration-cue"));
+});
