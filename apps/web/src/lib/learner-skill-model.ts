@@ -117,7 +117,7 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   let level: LearnerSkillLevel;
   if (!attempts.length) { level = "not-started"; reasons.push("لا توجد محاولات موثقة لهذه المهارة بعد."); }
   else if (recentFailure && estimate < 0.78) { level = "needs-review"; reasons.push("توجد إجابة مستقلة غير صحيحة حديثة؛ يلزم مراجعة المفهوم قبل رفع مستوى الإتقان."); }
-  else if (estimate >= 0.88 && independent.length >= 5 && delayed.length >= 2 && transfers.length >= 1 && streak >= 2 && !recentFailure) {
+  else if (estimate >= 0.87 && independent.length >= 5 && delayed.length >= 2 && transfers.length >= 1 && streak >= 2 && !recentFailure) {
     level = "mastered"; reasons.push("تحقق أداء مستقل قوي، واسترجاع متباعد، وتطبيق في سياق نقل أو تعميم.");
   } else if (estimate >= 0.82 && independent.length >= 3 && streak >= 2) {
     level = "proficient"; reasons.push("توجد أدلة مستقلة متكررة على إتقان المهارة، لكن شروط الإتقان الراسخ لم تكتمل بعد.");
