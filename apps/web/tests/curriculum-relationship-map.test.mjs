@@ -7,14 +7,14 @@ const student = {
   id: "student-book", role: "student", linkedBookId: "activity-book",
   nodes: [
     { id: "u1", kind: "unit", title: "Living things", order: 1, source: source("student-book","student",1,30), confirmed: true },
-    { id: "l1", kind: "lesson", title: "Characteristics of living things", order: 1, parentId: "u1", source: source("student-book","student",4,8), confirmed: true },
+    { id: "l1", kind: "lesson", title: "Characteristics of living things", contentText: "living organisms grow reproduce and respond to environment", order: 1, parentId: "u1", source: source("student-book","student",4,8), confirmed: true },
     { id: "l2", kind: "lesson", title: "Classification of animals", order: 2, parentId: "u1", source: source("student-book","student",9,14), confirmed: true },
   ]
 };
 const activity = {
   id: "activity-book", role: "activity", linkedBookId: "student-book",
   nodes: [
-    { id: "a1", kind: "exercise", title: "Living things: characteristics", order: 1, parentId: "au1", source: source("activity-book","activity",5,6), confirmed: true },
+    { id: "a1", kind: "exercise", title: "Living things: characteristics", contentText: "describe how organisms grow reproduce and respond", order: 1, parentId: "au1", source: source("activity-book","activity",5,6), confirmed: true },
     { id: "a2", kind: "exercise", title: "Animal classification practice", order: 2, parentId: "au1", source: source("activity-book","activity",7,8), confirmed: true },
     { id: "au1", kind: "unit", title: "Living things", order: 1, source: source("activity-book","activity",1,20), confirmed: true },
   ]
