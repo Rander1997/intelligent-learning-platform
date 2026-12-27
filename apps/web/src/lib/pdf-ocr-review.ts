@@ -1,0 +1,200 @@
+import {
+  normalizePdfOcrProviderPageEvidence,
+  type PdfOcrExplicitRelationship,
+  type PdfOcrProviderPageEvidence,
+  type PdfOcrRelationshipKind,
+} from "./pdf-ocr-provider-evidence";
+
+export type PdfOcrReviewChange =
+  | { type: "replace-text"; regionId: string; value: string }
+  | { type: "set-kind"; regionId: string; value: string }
+  | { type: "set-parent"; regionId: string; parentRegionId: string | null }
+  | { type: "add-relationship"; relationship: Omit<PdfOcrExplicitRelationship, "evidence" | "pageNumber"> }
+  | { type: "remove-relationship"; relationshipId: string };
+
+export type PdfOcrReviewEvent = {
+  eventId: string;
+  revision: number;
+  actorId: string;
+  occurredAt: string;
+  reason: string;
+  decision: "accepted" | "rejected";
+  change: PdfOcrReviewChange;
+};
+
+export type PdfOcrReviewSession = {
+  schemaVersion: "rander-pdf-ocr-review/1.0";
+  sessionId: string;
+  createdAt: string;
+  original: PdfOcrProviderPageEvidence;
+  events: PdfOcrReviewEvent[];
+};
+
+export type PdfOcrReviewProjection = {
+  evidence: PdfOcrProviderPageEvidence;
+  revision: number;
+  acceptedCount: number;
+  rejectedCount: number;
+  status: "review-required" | "reviewed-with-corrections" | "reviewed-no-change";
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value && typeof value === "object" && !Array.isArray(value));
+const clean = (value: unknown, max = 256): string =>
+  typeof value === "string" && value.trim().length > 0 && value.length <= max ? value.trim() : "";
+const validDate = (value: unknown): value is string =>
+  typeof value === "string" && Number.isFinite(Date.parse(value));
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const relationshipKinds = new Set<PdfOcrRelationshipKind>([
+  "caption-of", "footnote-of", "belongs-to-heading", "contains", "continues",
+]);
+
+function assertAcyclicParents(evidence: PdfOcrProviderPageEvidence): void {
+  const byId = new Map(evidence.regions.map((region) => [region.id, region]));
+  for (const region of evidence.regions) {
+    const seen = new Set([region.id]);
+    let parentId = region.parentRegionId;
+    while (parentId) {
+      if (seen.has(parentId)) throw new TypeError("The reviewed region hierarchy cannot contain a cycle.");
+      seen.add(parentId);
+      parentId = byId.get(parentId)?.parentRegionId ?? null;
+    }
+  }
+}
+
+function applyChange(
+  evidence: PdfOcrProviderPageEvidence,
+  event: PdfOcrReviewEvent,
+): PdfOcrProviderPageEvidence {
+  const next = clone(evidence);
+  const change = event.change;
+  if (!isRecord(change) || typeof change.type !== "string") {
+    throw new TypeError("Invalid OCR review change.");
+  }
+
+  if (change.type === "replace-text" || change.type === "set-kind" || change.type === "set-parent") {
+    const regionId = clean(change.regionId, 128);
+    const region = next.regions.find((item) => item.id === regionId);
+    if (!region) throw new TypeError("The reviewed region does not exist on this page.");
+    if (change.type === "replace-text") {
+      if (typeof change.value !== "string" || change.value.length > 100_000) {
+        throw new TypeError("Corrected OCR text must be a string within the supported limit.");
+      }
+      region.text = change.value;
+    } else if (change.type === "set-kind") {
+      const kind = clean(change.value, 64);
+      if (!kind) throw new TypeError("A corrected region kind is required.");
+      region.kind = kind;
+    } else {
+      const parentId = change.parentRegionId === null ? null : clean(change.parentRegionId, 128);
+      if (change.parentRegionId !== null && !parentId) throw new TypeError("The parent region identifier is invalid.");
+      if (parentId && !next.regions.some((item) => item.id === parentId)) {
+        throw new TypeError("A reviewed parent must exist on the same page.");
+      }
+      region.parentRegionId = parentId;
+      assertAcyclicParents(next);
+    }
+    return next;
+  }
+
+  if (change.type === "add-relationship") {
+    const relation = change.relationship;
+    if (!isRecord(relation)) throw new TypeError("A reviewed relationship is required.");
+    const id = clean(relation.id, 128);
+    const kind = relation.kind;
+    const sourceRegionId = clean(relation.sourceRegionId, 128);
+    const targetRegionId = clean(relation.targetRegionId, 128);
+    const ids = new Set(next.regions.map((region) => region.id));
+    if (!id || !relationshipKinds.has(kind as PdfOcrRelationshipKind) ||
+        !sourceRegionId || !targetRegionId || sourceRegionId === targetRegionId ||
+        !ids.has(sourceRegionId) || !ids.has(targetRegionId) ||
+        next.relationships.some((item) => item.id === id)) {
+      throw new TypeError("The reviewed relationship has an invalid type, identifier or endpoint.");
+    }
+    next.relationships.push({
+      id, kind: kind as PdfOcrRelationshipKind, sourceRegionId, targetRegionId,
+      evidence: "teacher-reviewed", pageNumber: next.pageNumber,
+    });
+    return next;
+  }
+
+  if (change.type === "remove-relationship") {
+    const id = clean(change.relationshipId, 128);
+    const index = next.relationships.findIndex((item) => item.id === id);
+    if (!id || index < 0) throw new TypeError("The relationship to remove does not exist.");
+    next.relationships.splice(index, 1);
+    return next;
+  }
+
+  throw new TypeError("Unsupported OCR review change type.");
+}
+
+/** Creates a review session while retaining a normalized, immutable OCR snapshot. */
+export function createPdfOcrReviewSession(
+  rawEvidence: unknown,
+  sessionId: string,
+  createdAt: string,
+): PdfOcrReviewSession {
+  const id = clean(sessionId, 128);
+  if (!id || !validDate(createdAt)) throw new TypeError("Invalid OCR review session metadata.");
+  const original = normalizePdfOcrProviderPageEvidence(rawEvidence);
+  return {
+    schemaVersion: "rander-pdf-ocr-review/1.0",
+    sessionId: id,
+    createdAt,
+    original: clone(original),
+    events: [],
+  };
+}
+
+/** Replays the append-only decision log; rejected suggestions never alter evidence. */
+export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcrReviewProjection {
+  if (!isRecord(session) || session.schemaVersion !== "rander-pdf-ocr-review/1.0" ||
+      !clean(session.sessionId, 128) || !validDate(session.createdAt) || !Array.isArray(session.events)) {
+    throw new TypeError("Invalid OCR review session.");
+  }
+  let evidence = clone(normalizePdfOcrProviderPageEvidence(session.original));
+  const eventIds = new Set<string>();
+  let acceptedCount = 0;
+  let rejectedCount = 0;
+  session.events.forEach((raw, index) => {
+    if (!isRecord(raw)) throw new TypeError("Invalid OCR review event.");
+    const event = raw as unknown as PdfOcrReviewEvent;
+    if (!clean(event.eventId, 128) || eventIds.has(event.eventId) ||
+        event.revision !== index + 1 || !clean(event.actorId, 128) ||
+        !validDate(event.occurredAt) || !clean(event.reason, 1000) ||
+        (event.decision !== "accepted" && event.decision !== "rejected")) {
+      throw new TypeError("OCR review events must have unique IDs and a contiguous, auditable revision history.");
+    }
+    eventIds.add(event.eventId);
+    if (event.decision === "accepted") {
+      evidence = applyChange(evidence, event);
+      acceptedCount += 1;
+    } else {
+      rejectedCount += 1;
+    }
+  });
+  return {
+    evidence,
+    revision: session.events.length,
+    acceptedCount,
+    rejectedCount,
+    status: acceptedCount ? "reviewed-with-corrections" :
+      rejectedCount ? "reviewed-no-change" : "review-required",
+  };
+}
+
+/** Appends one immutable review decision and returns a new session value. */
+export function appendPdfOcrReviewDecision(
+  session: PdfOcrReviewSession,
+  input: Omit<PdfOcrReviewEvent, "revision">,
+): PdfOcrReviewSession {
+  const current = projectPdfOcrReviewSession(session);
+  const event = { ...clone(input), revision: current.revision + 1 } as PdfOcrReviewEvent;
+  const next: PdfOcrReviewSession = {
+    ...clone(session),
+    events: [...clone(session.events), event],
+  };
+  projectPdfOcrReviewSession(next);
+  return next;
+}
