@@ -21,11 +21,38 @@ export type OfficialDiagramPageInput = {
   lessonBlockIds: string[];
   sourceId: string;
   pageNumber: number;
+};
+
+export type ResolvedOfficialDiagramPage = {
+  authorized: true;
+  sourceKind: "official-curriculum";
+  sourceId: string;
+  pageNumber: number;
   pageWidth: number;
   pageHeight: number;
-  /** Opaque ID resolved by the official curriculum asset service; never a URL. */
+  /** Opaque ID from the trusted official curriculum asset resolver; never a URL. */
   pageImageAssetId: string;
   ocrWords: Parameters<typeof prepareDiagramOcrPage>[0]["words"];
+};
+
+export type OfficialCurriculumDiagramPageResolver = {
+  /** Must enforce server-side lesson/source/page permissions and exclude personal uploads. */
+  resolveOfficialPage(input: OfficialDiagramPageInput): Promise<ResolvedOfficialDiagramPage | null>;
+};
+
+export type DiagramSemanticVerificationRequest = {
+  pageImageAssetId: string;
+  sourceId: string;
+  pageNumber: number;
+  pageText: string;
+  diagramRegion: DiagramRegion;
+  nodes: Array<{ id: string; label: string; quote: string; confidence: number }>;
+  relations: Array<{ id: string; fromNodeId: string; toNodeId: string; kind: string; quote: string; confidence: number }>;
+};
+export type DiagramSemanticVerifier = {
+  verifierId: string;
+  /** Independent semantic check: confirm each claim is actually depicted and supported by this page. */
+  verify(request: DiagramSemanticVerificationRequest): Promise<unknown>;
 };
 
 export type DiagramVisionRequest = {
@@ -85,6 +112,7 @@ export type DiagramExtractionResult = {
   warnings: string[];
   issues: DiagramIssue[];
   providerId: string;
+  verifierId: string;
 };
 
 const MAX_ASSET_ID = 200;
@@ -195,32 +223,41 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
 export async function extractOfficialTextbookDiagram(
   input: OfficialDiagramPageInput,
   provider: DiagramVisionProvider,
+  resolver: OfficialCurriculumDiagramPageResolver,
+  verifier: DiagramSemanticVerifier,
 ): Promise<DiagramExtractionResult> {
   if (!input || !isText(input.lessonId) || !Array.isArray(input.lessonBlockIds) ||
       !input.lessonBlockIds.length || input.lessonBlockIds.some((id) => !isText(id)) ||
       new Set(input.lessonBlockIds).size !== input.lessonBlockIds.length ||
       !isText(input.sourceId) || !Number.isSafeInteger(input.pageNumber) || input.pageNumber < 1 ||
-      !finite(input.pageWidth) || input.pageWidth <= 0 || !finite(input.pageHeight) || input.pageHeight <= 0 ||
-      !assetIdIsOpaque(input.pageImageAssetId) || !Array.isArray(input.ocrWords) ||
-      !provider || !isText(provider.providerId) || typeof provider.analyzePage !== "function") {
+      !provider || !isText(provider.providerId) || typeof provider.analyzePage !== "function" ||
+      !resolver || typeof resolver.resolveOfficialPage !== "function" ||
+      !verifier || !isText(verifier.verifierId) || typeof verifier.verify !== "function") {
     throw new Error("مدخلات استخراج رسم المنهج أو موفر الرؤية غير صالحة.");
   }
+  const resolved = await resolver.resolveOfficialPage(input);
+  if (!resolved || resolved.authorized !== true || resolved.sourceKind !== "official-curriculum" ||
+      resolved.sourceId !== input.sourceId || resolved.pageNumber !== input.pageNumber ||
+      !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || !finite(resolved.pageHeight) || resolved.pageHeight <= 0 ||
+      !assetIdIsOpaque(resolved.pageImageAssetId) || !Array.isArray(resolved.ocrWords)) {
+    throw new Error("لا يمكن تحليل صفحة لا تنتمي إلى مصدر رسمي مصرح به لهذا الدرس.");
+  }
   const prepared = prepareDiagramOcrPage({
-    sourceId: input.sourceId, pageNumber: input.pageNumber,
-    pageWidth: input.pageWidth, pageHeight: input.pageHeight, words: input.ocrWords,
+    sourceId: resolved.sourceId, pageNumber: resolved.pageNumber,
+    pageWidth: resolved.pageWidth, pageHeight: resolved.pageHeight, words: resolved.ocrWords,
   });
   const warnings = [...prepared.warnings];
   const emptyResult = (status: DiagramExtractionResult["status"], issues: DiagramIssue[] = [], region: DiagramRegion | null = null): DiagramExtractionResult => ({
     status, diagram: null, sourcePage: prepared.page, detectedRegion: region,
-    warnings, issues, providerId: provider.providerId,
+    warnings, issues, providerId: provider.providerId, verifierId: verifier.verifierId,
   });
   if (!prepared.lines.length || prepared.confidence === null || prepared.confidence < 0.65) {
     warnings.push("أُوقف التحليل الآلي قبل تفسير التسميات بسبب غياب نص OCR موثوق؛ يلزم فحص الصفحة يدوياً.");
     return emptyResult("needs-review");
   }
   const raw = await provider.analyzePage({
-    pageImageAssetId: input.pageImageAssetId, sourceId: input.sourceId,
-    pageNumber: input.pageNumber, pageWidth: input.pageWidth, pageHeight: input.pageHeight,
+    pageImageAssetId: resolved.pageImageAssetId, sourceId: input.sourceId,
+    pageNumber: input.pageNumber, pageWidth: resolved.pageWidth, pageHeight: resolved.pageHeight,
     lessonId: input.lessonId, ocrLines: prepared.lines,
     groundingPolicy: "selected-official-page-only",
   });
@@ -233,8 +270,37 @@ export async function extractOfficialTextbookDiagram(
     warnings.push("اقتراح الرؤية لم يجتز فحوص البنية أو أدلة الصفحة؛ لم يتم إنشاء درس منه.");
     return emptyResult("needs-review", parsed.issues);
   }
+  const document = parsed.proposal.document;
+  const verification = await verifier.verify({
+    pageImageAssetId: resolved.pageImageAssetId, sourceId: input.sourceId,
+    pageNumber: input.pageNumber, pageText: prepared.page.text,
+    diagramRegion: parsed.proposal.region,
+    nodes: document.nodes.map((node) => ({ id: node.id, label: node.label,
+      quote: node.evidence[0].quote, confidence: node.confidence })),
+    relations: document.relations.map((relation) => ({ id: relation.id,
+      fromNodeId: relation.fromNodeId, toNodeId: relation.toNodeId, kind: relation.kind,
+      quote: relation.evidence[0].quote, confidence: relation.confidence })),
+  });
+  if (!isRecord(verification) || !Array.isArray(verification.approvedNodeIds) ||
+      !Array.isArray(verification.approvedRelationIds) ||
+      !Array.isArray(verification.rejectedIds) || !Array.isArray(verification.uncertainIds)) {
+    warnings.push("لم تتوفر نتيجة تحقق دلالي مستقلة وصالحة؛ أُوقف نشر الرسم.");
+    return emptyResult("needs-review", [issue("semantic-verification-unavailable", "يلزم تحقق دلالي مستقل من أجزاء الرسم وعلاقاته.")], parsed.proposal.region);
+  }
+  const approvedNodes = new Set(verification.approvedNodeIds.filter(isText));
+  const approvedRelations = new Set(verification.approvedRelationIds.filter(isText));
+  const expectedNodes = document.nodes.map((node) => node.id);
+  const expectedRelations = document.relations.map((relation) => relation.id);
+  const allVerified = expectedNodes.every((id) => approvedNodes.has(id)) &&
+    expectedRelations.every((id) => approvedRelations.has(id)) &&
+    verification.rejectedIds.length === 0 && verification.uncertainIds.length === 0 &&
+    approvedNodes.size === expectedNodes.length && approvedRelations.size === expectedRelations.length;
+  if (!allVerified) {
+    warnings.push("لم يجتز جزء أو علاقة التحقق الدلالي المستقل؛ لم يُنشر الرسم كدرس جاهز.");
+    return emptyResult("needs-review", [issue("semantic-verification-incomplete", "يجب التحقق من كل جزء وعلاقة قبل تدريس الرسم.")], parsed.proposal.region);
+  }
   const compiled = compileTextbookDiagramTeaching(
-    input.lessonId, input.lessonBlockIds, prepared.page, parsed.proposal.document,
+    input.lessonId, input.lessonBlockIds, prepared.page, document,
   );
   if (compiled.issues.length) {
     warnings.push("لم يجتز الرسم التحقق النهائي من المصدر والعلاقات والثقة؛ يحتاج إلى مراجعة.");
@@ -242,6 +308,6 @@ export async function extractOfficialTextbookDiagram(
   }
   return {
     status: "ready-for-teaching", diagram: compiled, sourcePage: prepared.page,
-    detectedRegion: parsed.proposal.region, warnings, issues: [], providerId: provider.providerId,
+    detectedRegion: parsed.proposal.region, warnings, issues: [], providerId: provider.providerId, verifierId: verifier.verifierId,
   };
 }
