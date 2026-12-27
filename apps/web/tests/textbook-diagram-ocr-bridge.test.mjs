@@ -58,3 +58,28 @@ test("rejects malformed page metadata and invalid evidence regions", () => {
     ...result.lines[0], region: { x: 0.9, y: 0.9, width: 0.5, height: 0.5 },
   }, "nucleus"), null);
 });
+
+
+test("does not average away one weak OCR word that may be a diagram label", () => {
+  const mixed = [
+    ...words.slice(0, 3).map((word) => ({ ...word, confidence: 0.99 })),
+    { ...words[3], confidence: 0.2 },
+  ];
+  const result = bridge.prepareDiagramOcrPage({
+    sourceId: "book-1", pageNumber: 4, pageWidth: 800, pageHeight: 1100, words: mixed,
+  });
+  assert.equal(result.lines[0].confidence, 0.2);
+  assert.equal(result.confidence, 0.2);
+  assert.equal(result.lines[0].reviewSuggested, true);
+});
+
+test("treats missing word confidence as unknown rather than omitting it from the average", () => {
+  const incomplete = words.map((word) => ({ ...word }));
+  delete incomplete[3].confidence;
+  const result = bridge.prepareDiagramOcrPage({
+    sourceId: "book-1", pageNumber: 4, pageWidth: 800, pageHeight: 1100, words: incomplete,
+  });
+  assert.equal(result.lines[0].confidence, null);
+  assert.equal(result.confidence, null);
+  assert.ok(result.warnings.some((warning) => warning.includes("غير متاحة")));
+});
