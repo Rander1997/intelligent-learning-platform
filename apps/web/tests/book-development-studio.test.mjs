@@ -126,3 +126,15 @@ test("rejects invalid page ranges and incomplete book metadata", () => {
   assert.ok(plan.issues.some((issue) => issue.code === "invalid-book-metadata"));
   assert.equal(studio.isBookStudioReadyForDrafting(plan), false);
 });
+
+test("flags selected ranges that cut through a lesson boundary", () => {
+  const plan = studio.createBookStudioPlan(base({ selectedRange: { startPage: 1, endPage: 2 } }));
+  assert.ok(plan.issues.some((issue) => issue.code === "partial-lesson-boundary"));
+  assert.equal(studio.isBookStudioReadyForDrafting(plan), false);
+});
+
+test("restricted rights block the affected lesson rather than only warning", () => {
+  const plan = studio.createBookStudioPlan(base({ rightsStatus: "restricted" }));
+  assert.equal(plan.lessons[0].readiness, "blocked");
+  assert.ok(plan.lessons[0].blockers.includes("rights-restricted"));
+});
