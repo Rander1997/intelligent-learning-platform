@@ -191,16 +191,19 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
   let acceptedChangeCount = 0;
   let reviewConfirmed = false;
   const reviewedRegions = new Map<string, "verified" | "excluded">();
+  let previousEventTime = Date.parse(session.createdAt);
   session.events.forEach((raw, index) => {
     if (reviewConfirmed) throw new TypeError("A review confirmation must be the final event in the session.");
     if (!isRecord(raw)) throw new TypeError("Invalid OCR review event.");
     const event = raw as unknown as PdfOcrReviewEvent;
     if (!clean(event.eventId, 128) || eventIds.has(event.eventId) ||
         event.revision !== index + 1 || !clean(event.actorId, 128) ||
-        !validDate(event.occurredAt) || !clean(event.reason, 1000) ||
+        !validDate(event.occurredAt) || Date.parse(event.occurredAt) < previousEventTime ||
+        !clean(event.reason, 1000) ||
         (event.decision !== "accepted" && event.decision !== "rejected")) {
-      throw new TypeError("OCR review events must have unique IDs and a contiguous, auditable revision history.");
+      throw new TypeError("OCR review events must have unique IDs, contiguous revisions and chronological audit timestamps.");
     }
+    previousEventTime = Date.parse(event.occurredAt);
     eventIds.add(event.eventId);
     if (event.change?.type === "confirm-review" && event.decision !== "accepted") {
       throw new TypeError("A review confirmation cannot be recorded as rejected.");
