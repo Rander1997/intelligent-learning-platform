@@ -70,6 +70,26 @@ function fingerprint(value: string): string {
   }
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
+function isSpeechManifest(value: unknown, lessonId: string): value is SpeechAssetManifest {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const manifest = value as Partial<SpeechAssetManifest>;
+  if (manifest.schemaVersion !== "rander-speech-manifest/1.0" || manifest.lessonId !== lessonId ||
+      !Array.isArray(manifest.entries) || !Array.isArray(manifest.staleEntries)) return false;
+  const validEntry = (entry: unknown, stale: boolean) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+    const item = entry as Partial<SpeechAssetManifest["entries"][number]>;
+    return isNonEmpty(item.key) && isNonEmpty(item.contextKey) && isNonEmpty(item.text) &&
+      isNonEmpty(item.locale) && isNonEmpty(item.voiceProfile) && isNonEmpty(item.textHash) &&
+      ["lesson-content", "instruction", "correct-feedback", "incorrect-feedback", "hint", "retry", "completion"].includes(String(item.role)) &&
+      ["pending", "generated", "reviewed", "approved", "stale", "rejected"].includes(String(item.status)) &&
+      Number.isSafeInteger(item.assetVersion) && Number(item.assetVersion) > 0 &&
+      (stale ? item.status === "stale" : item.status !== "stale") &&
+      (item.status !== "approved" || isNonEmpty(item.audioAssetRef));
+  };
+  const entries = [...manifest.entries, ...manifest.staleEntries];
+  return entries.every((entry, index) => validEntry(entry, index >= manifest.entries!.length)) &&
+    new Set(entries.map((entry) => entry.key)).size === entries.length;
+}
 function issue(issues: CurriculumReleaseIssue[], code: CurriculumReleaseIssueCode, message: string, details: Partial<CurriculumReleaseIssue> = {}) {
   issues.push({ code, message, ...details });
 }
@@ -177,8 +197,7 @@ export function buildCurriculumReleasePackage(input: {
     }
   }
   const speech = input.speechManifest;
-  if (!speech || speech.schemaVersion !== "rander-speech-manifest/1.0" ||
-      speech.lessonId !== lesson.id || !Array.isArray(speech.entries) || !Array.isArray(speech.staleEntries)) {
+  if (!isSpeechManifest(speech, lesson.id)) {
     issue(issues, "invalid-speech-manifest", "بيان الأصول الصوتية لا يطابق هذا الدرس.");
   }
   if (issues.length) return { ok: false, package: null, issues };
@@ -224,8 +243,7 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
     validateUniversalLesson(candidate.lesson) && candidate.lesson.status === "published" &&
     Array.isArray(candidate.structurePath) && candidate.structurePath.every(isNonEmpty) &&
     Array.isArray(candidate.sources) && Array.isArray(candidate.approvedActivityLinks) &&
-    candidate.speechManifest?.schemaVersion === "rander-speech-manifest/1.0" &&
-    candidate.speechManifest.lessonId === candidate.lesson.id &&
+    isSpeechManifest(candidate.speechManifest, candidate.lesson.id) &&
     candidate.runtimePolicy?.readOnly === true &&
     candidate.runtimePolicy.allowOnDemandSpeechGeneration === false &&
     candidate.runtimePolicy.playApprovedSpeechAssetsOnly === true &&
