@@ -31,7 +31,8 @@ export default function DashboardPage() {
   const [query, setQuery] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [folderOpen, setFolderOpen] = useState(true);
-  const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);\n  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } void listLocalPdfs().then(setPdfs).catch(() => setPdfs([])); const params = new URLSearchParams(window.location.search); setActiveFolderId(params.get("folder")); }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPickerOpen(false); };
