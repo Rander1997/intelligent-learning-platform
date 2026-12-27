@@ -266,7 +266,7 @@ test("persists OCR page text and returns only records matching the source docume
   await assert.rejects(pdfStore.savePdfOcrPage({ ...record, pageNumber: 3, id: id + ":3" }), /غير صالحة/);
 });
 
-test("includes OCR records in portable version 2 backup and restores them atomically", async () => {
+test("includes OCR records in the version 4 portable backup and restores them atomically", async () => {
   const id = "ocr-archive-book";
   const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
   await pdfStore.saveLocalPdf({ id, name: "ocr.pdf", size: bytes.length, pageCount: 1, updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer });
