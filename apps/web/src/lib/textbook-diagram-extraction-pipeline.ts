@@ -129,6 +129,8 @@ export type DiagramExtractionResult = {
 };
 
 const MAX_ASSET_ID = 200;
+const MAX_LESSON_BLOCKS = 80;
+const MAX_PAGE_DIMENSION = 100000;
 const MAX_NODES = 160;
 const MAX_RELATIONS = 320;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -294,7 +296,8 @@ export async function extractOfficialTextbookDiagram(
   verifier: DiagramSemanticVerifier,
 ): Promise<DiagramExtractionResult> {
   if (!input || !isText(input.lessonId) || !Array.isArray(input.lessonBlockIds) ||
-      !input.lessonBlockIds.length || input.lessonBlockIds.some((id) => !isText(id)) ||
+      !input.lessonBlockIds.length || input.lessonBlockIds.length > MAX_LESSON_BLOCKS ||
+      input.lessonBlockIds.some((id) => !isText(id)) ||
       new Set(input.lessonBlockIds).size !== input.lessonBlockIds.length ||
       !isText(input.sourceId) || !Number.isSafeInteger(input.pageNumber) || input.pageNumber < 1 ||
       !provider || !isText(provider.providerId) || typeof provider.analyzePage !== "function" ||
@@ -305,7 +308,8 @@ export async function extractOfficialTextbookDiagram(
   const resolved = await resolver.resolveOfficialPage(input);
   if (!resolved || resolved.authorized !== true || resolved.sourceKind !== "official-curriculum" ||
       resolved.sourceId !== input.sourceId || resolved.pageNumber !== input.pageNumber ||
-      !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || !finite(resolved.pageHeight) || resolved.pageHeight <= 0 ||
+      !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || resolved.pageWidth > MAX_PAGE_DIMENSION ||
+      !finite(resolved.pageHeight) || resolved.pageHeight <= 0 || resolved.pageHeight > MAX_PAGE_DIMENSION ||
       !assetIdIsOpaque(resolved.pageImageAssetId) || !Array.isArray(resolved.ocrWords) ||
       !Array.isArray(resolved.lessonBlocks) || resolved.lessonBlocks.length !== input.lessonBlockIds.length ||
       resolved.lessonBlocks.some((block, index) => !isRecord(block) || block.id !== input.lessonBlockIds[index] ||
