@@ -197,3 +197,18 @@ test("candidate count and text length limits are enforced", () => {
   }], { maximumTextLength: 100 });
   assert.ok(large.issues.includes("oversized-content"));
 });
+
+
+test("preserves every explicitly accepted textbook answer variant without inventing alternatives", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "exercise-accepted-answers",
+    type: "exercise",
+    prompt: "ما معنى الكلمة؟",
+    answerKey: "عادةً",
+    acceptedAnswers: ["غالباً", "عادةً"],
+    citations: [citation],
+  }]);
+  assert.deepEqual(item.answerKey, ["عادةً", "غالباً"]);
+  assert.match(item.evidenceExcerpt, /غالباً/);
+  assert.equal(item.reviewState, "review-required");
+});
