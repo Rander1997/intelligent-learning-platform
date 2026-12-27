@@ -1,7 +1,7 @@
 # Lesson Presentation and Motion Engine
 
 **Engineering slice:** 27 December 2026  
-**Status:** deterministic domain engine, responsive React player and test definitions added; authoring UI, audio/media pipeline and persistence are not yet implemented.
+**Status:** deterministic domain engine, responsive React player, reusable teacher authoring editor and immutable edit/history engine are implemented. Route integration, audio/media pipeline and persistence remain outstanding.
 
 ## Product goal
 
