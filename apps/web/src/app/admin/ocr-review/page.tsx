@@ -201,7 +201,9 @@ export default function OcrReviewPage() {
       setPdfName(file.name);
       setStatus("تم تحميل ملف PDF محليًا. لم يُرفع إلى خادم.");
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "تعذر فتح ملف PDF.");
+      const message = error instanceof Error ? error.message : "تعذر فتح ملف PDF.";
+      setStatus(message);
+      setRenderStatus(message);
     } finally {
       if (pdfInputRef.current) pdfInputRef.current.value = "";
     }
