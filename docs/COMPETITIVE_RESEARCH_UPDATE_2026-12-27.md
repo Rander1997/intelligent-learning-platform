@@ -121,3 +121,22 @@ Rander's new progress summary implements the full-curriculum denominator and amb
 ### Rander implementation in this update
 
 The progress event contract now preserves explicitly authored learning mode, response time and learner confidence. The learner intelligence projection calls the conservative long-term mastery model only when the mode metadata is complete, teacher review is resolved, and at least two distinct approved questions have independent correct evidence. Missing metadata remains unavailable rather than being inferred. This is a domain-engine integration, not yet a dashboard or database integration.
+
+## Assessment evidence pipeline benchmark — 27 December 2026
+
+### Fresh competitor review
+
+- Khan Academy's current teacher reporting separates activity overview, skill-level reports, mastery goals, assignment scores and individual learner reports. The class skills report supports course/unit/mastery filters and drill-down to individual learners. This is strong operational design: teachers can move from a class pattern to a specific learner and skill without losing context. Sources: https://support.khanacademy.org/hc/en-us/articles/360031129891-What-reporting-options-are-available-on-Khan-Academy-for-teachers and https://en.khanacademy.org/khan-for-educators/khan-for-educators-advanced-course/x2e5750eab575b791%3Ausing-ka-reports-to-personalize-learning/a/navigating-the-class-skills-report
+- Khan Academy's 2026 materials emphasize progress monitoring, errors, growth trends and teacher intervention workflows. Rander should adopt the drill-down and actionable grouping pattern, but attach each flagged skill to verified textbook blocks and keep the teacher's evidence trail visible. Source: https://www.khanacademy.org/math/algebra-1-tx/x36b5a29ce1c3a684%3Aimra-2026/x36b5a29ce1c3a684%3Aimra-2026-evidence/a/imra-2026-evidence
+- Duolingo's research program uses longitudinal practice data, including response times and repeated recall observations, and its 2026 HLR paper focuses on explainable personalized spaced repetition. This supports recording task mode and temporal evidence, but does not validate a universal forgetting model across school subjects. Sources: https://research.duolingo.com/ and https://proceedings.mlr.press/v339/ilidio26a.html
+
+### Gaps Rander should avoid
+
+1. A dashboard can show mastery levels while hiding how an answer became evidence. Rander must preserve the assessment event, activity mode, assistance, exact question identity and lesson block references behind every derived state.
+2. A score or mastery badge can look more certain than its measurement model. Rander should expose why a state is unavailable or provisional, and avoid presenting heuristic estimates as calibrated probabilities.
+3. A teacher dashboard can identify weak skills but still leave teachers to reconstruct the source manually. Rander should provide one-click drill-down from class-level pattern to learner attempt, criterion, exact textbook/activity block and teacher decision.
+4. Language-learning repetition research is not a substitute for validation in other domains. Rander's review scheduling must remain conservative until longitudinal Iraqi student data supports subject-specific parameters.
+
+### Implementation delivered in this branch
+
+The new `assessment-ledger-bridge.ts` now joins finalizable, source-traceable feedback to the append-only progress ledger. Unlike a generic event append, it requires every assessment criterion to identify an exact lesson block, rejects citation-only references for mastery updates, carries explicit authored learning mode and assistance, checks learner/lesson/content scope, and supports idempotent retries. Its tests are authored but not executed. The bridge is still a domain layer: authentication, approved-activity verification, transactional persistence and teacher/class dashboards remain outstanding.
