@@ -261,3 +261,13 @@ test("hierarchy edits reopen the child and both affected parent regions", () => 
   }));
   assert.deepEqual(review.projectPdfOcrReviewSession(current).pendingRegionIds, ["heading", "caption"]);
 });
+
+test("blocks page confirmation when the provider adapter rejected source regions", () => {
+  const raw = { ...evidence, regions: [...evidence.regions, { ...evidence.regions[0] }] };
+  let current = review.createPdfOcrReviewSession(raw, "rejected-source-region", "2026-12-27T09:00:00.000Z");
+  current = reviewAllRegions(current);
+  assert.throws(() => review.appendPdfOcrReviewDecision(current, event({
+    eventId: "confirm-rejected-source",
+    change: { type: "confirm-review" },
+  })), /rejected regions or relationships/);
+});
