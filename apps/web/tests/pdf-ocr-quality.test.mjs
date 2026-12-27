@@ -65,3 +65,9 @@ test("does not flag ordinary prose as a formula review candidate",()=>{
  assert.equal(result.formulaReviewRequired,false);
  assert.deepEqual(result.formulaReviewReasons,[]);
 });
+
+
+test("detects slash fractions and algebraic operators as math-review candidates",()=>{
+ assert.equal(api.assessPdfOcr("1/2 + a * b",98).formulaReviewRequired,true);
+ assert.equal(api.assessPdfOcr("3 / 4",98).formulaReviewRequired,true);
+});
