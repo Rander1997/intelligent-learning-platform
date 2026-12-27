@@ -29,11 +29,12 @@ const diagram = (overrides = {}) => ({
 test("compiles overview, isolated parts, relationships, reconstruction and recall", () => {
   const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
   assert.deepEqual(compiled.issues, []);
-  assert.equal(compiled.steps.length, 9);
+  assert.equal(compiled.steps.length, 10);
   assert.equal(compiled.steps[0].kind, "overview");
   assert.equal(compiled.steps[1].kind, "part-focus");
   assert.equal(compiled.steps[5].kind, "reconstruction");
-  assert.equal(compiled.steps[6].kind, "active-recall");
+  assert.equal(compiled.steps[8].kind, "active-recall");
+  assert.equal(compiled.steps[9].kind, "answer-review");
   assert.equal(compiled.marks.filter((mark) => mark.kind === "label").length, 3);
   assert.deepEqual(compiled.marks.find((mark) => mark.kind === "region" && mark.nodeId === "nucleus").explanationBlockIds, ["block-1"]);
   assert.equal(compiled.marks.filter((mark) => mark.kind === "connector").length, 1);
@@ -101,7 +102,7 @@ test("part-focus isolates one node and relationship steps require a relation", (
 
 test("active recall hides labels while preserving the expected node set", () => {
   const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
-  const state = engine.getDiagramTeachingStepState(compiled, compiled.steps.length - 1);
+  const state = engine.getDiagramTeachingStepState(compiled, compiled.steps.length - 2);
   assert.equal(state?.step.kind, "active-recall");
   assert.deepEqual(state?.hiddenNodeIds, ["nucleus", "chromatin", "nucleolus"]);
   assert.equal(state?.visibleMarks.some((mark) => mark.kind === "label"), false);
@@ -109,7 +110,7 @@ test("active recall hides labels while preserving the expected node set", () => 
 
 test("clamps navigation and fails closed for invalid compiled output", () => {
   const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
-  assert.equal(engine.getDiagramTeachingStepState(compiled, 999)?.step.id, "active-recall");
+  assert.equal(engine.getDiagramTeachingStepState(compiled, 999)?.step.id, "answer-review");
   assert.equal(engine.getDiagramTeachingStepState({ ...compiled, issues: [{ code: "bad", message: "bad" }] }, 0), null);
 });
 
@@ -168,4 +169,15 @@ test("reconstruction reveals the textbook figure progressively in a stable drawi
   assert.equal(first?.visibleMarks.filter((mark) => mark.kind === "connector").length, 0);
   assert.equal(last?.visibleMarks.filter((mark) => mark.kind === "region").length, 3);
   assert.equal(last?.visibleMarks.filter((mark) => mark.kind === "connector").length, 1);
+});
+
+
+test("active recall suppresses explanation blocks until the explicit answer-review step", () => {
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
+  const recall = compiled.steps.at(-2);
+  const answer = compiled.steps.at(-1);
+  assert.equal(recall.kind, "active-recall");
+  assert.deepEqual(recall.explanationBlockIds, []);
+  assert.equal(answer.kind, "answer-review");
+  assert.ok(answer.explanationBlockIds.includes("block-1"));
 });
