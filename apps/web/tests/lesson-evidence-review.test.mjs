@@ -125,13 +125,16 @@ test("approval requires review state, reviewer identity, valid time, and a clean
   const cleanLesson = lesson();
   const [question] = engine.generateCurriculumQuestionCandidates(cleanLesson.blocks);
   assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], {
-    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z",
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [],
   }), /إرساله إلى المراجعة/);
   assert.throws(() => review.approveLessonForPublication(lesson(), [question], {
-    reviewerId: "", reviewedAt: "2026-12-27T10:00:00.000Z",
+    reviewerId: "", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [],
   }), /هوية المعلم/);
+  assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], {
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [],
+  }), /مراجعة كل سؤال/);
   const approved = review.approveLessonForPublication(cleanLesson, [question], {
-    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z",
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [question.id],
     notes: ["تمت مطابقة الإجابات مع الكتاب."],
   });
   assert.equal(approved.status, "approved");
@@ -144,7 +147,7 @@ test("publishing is a separate step and cannot bypass teacher approval", () => {
   assert.throws(() => review.publishApprovedLesson(cleanLesson), /اعتماد المعلم/);
   const [question] = engine.generateCurriculumQuestionCandidates(cleanLesson.blocks);
   const approved = review.approveLessonForPublication(cleanLesson, [question], {
-    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z",
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [question.id],
   });
   const published = review.publishApprovedLesson(approved);
   assert.equal(published.status, "published");
