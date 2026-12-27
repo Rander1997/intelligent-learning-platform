@@ -448,6 +448,41 @@ function animationValue(animation: PresentationAnimation, localMs: number): numb
   return animation.from + (animation.to - animation.from) * progress;
 }
 
+/**
+ * Returns the narration cues active at a global presentation timestamp.
+ * Cue timing remains local to its authored scene; the compiler supplies the
+ * scene offset so audio, captions and highlighted source blocks can stay in sync.
+ */
+export function getActiveNarrationCues(
+  compiled: CompiledLessonPresentation,
+  timeMs: number,
+): Array<{
+  sceneId: string;
+  cue: PresentationNarrationCue;
+  localTimeMs: number;
+  progress: number;
+}> {
+  if (!isRecord(compiled) || !Array.isArray(compiled.scenes) ||
+      !Array.isArray(compiled.issues) || compiled.issues.length > 0 ||
+      !finite(compiled.durationMs) || !finite(timeMs) ||
+      timeMs < 0 || timeMs > compiled.durationMs) return [];
+  const active = [...compiled.scenes].reverse().find((entry) =>
+    isRecord(entry) && finite(entry.startMs) && finite(entry.endMs) &&
+    timeMs >= entry.startMs && timeMs < entry.endMs);
+  if (!active || !isRecord(active.scene) || !Array.isArray(active.scene.narration)) return [];
+  const localTimeMs = timeMs - active.startMs;
+  return active.scene.narration.filter((cue): cue is PresentationNarrationCue =>
+    isRecord(cue) && isText(cue.id) && isText(cue.blockId) &&
+    finite(cue.startMs) && finite(cue.endMs) && cue.endMs > cue.startMs &&
+    localTimeMs >= cue.startMs && localTimeMs < cue.endMs
+  ).map((cue) => ({
+    sceneId: active.id,
+    cue,
+    localTimeMs,
+    progress: Math.max(0, Math.min(1, (localTimeMs - cue.startMs) / (cue.endMs - cue.startMs))),
+  }));
+}
+
 export function getPresentationPlaybackState(
   compiled: CompiledLessonPresentation,
   timeMs: number,
