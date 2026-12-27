@@ -216,8 +216,10 @@ export default function OcrReviewPage() {
         "pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url,
       ).toString();
       const pdf = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+      const pageCount = pdf.numPages;
+      await pdf.destroy();
       setPdfData(bytes);
-      setPdfPageCount(pdf.numPages);
+      setPdfPageCount(pageCount);
       setSourceMatchConfirmed(false);
       setPdfName(file.name);
       setStatus("تم تحميل ملف PDF محليًا. لم يُرفع إلى خادم.");
