@@ -110,8 +110,7 @@ export function buildLearningNextSteps(
         reason = "mastered-skill-is-due";
         priority = 40;
       }
-    } else if (card.latestAttempt.assessment.verdict === "incorrect" ||
-        (card.progress.incorrect > 0 && status === "practicing")) {
+    } else if (card.latestAttempt.assessment.verdict === "incorrect") {
       action = "revisit-source-lesson";
       reason = "recent-errors-need-reteaching";
       priority = 80;
