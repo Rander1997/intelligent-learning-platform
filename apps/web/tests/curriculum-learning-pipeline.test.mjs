@@ -433,3 +433,26 @@ test("blocks OCR review sessions whose page image identity differs from the offi
   });
   assert.ok(report.issues.some((issue) => issue.code === "ocr-page-reference-mismatch"));
 });
+
+test("blocks a question that substitutes a different OCR page image under the same session", () => {
+  const ocrCitation = {
+    ...citation,
+    extractionMethod: "ocr",
+    ocrConfidence: 0.96,
+    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 1, regionIds: ["term"] },
+  };
+  const base = makeInput();
+  const lesson = { ...base.lesson, blocks: [{ ...base.lesson.blocks[0], citations: [ocrCitation] }] };
+  const altered = {
+    id: "wrong-page-question", sourceBlockId: "vocab-1", kind: "short-answer",
+    prompt: "ما معنى usually؟", answerKey: "عادةً",
+    evidenceExcerpt: "المصطلح: usually",
+    citation: { ...ocrCitation, ocrReview: { ...ocrCitation.ocrReview, sourcePageRef: "other-image" } },
+    citations: [{ ...ocrCitation, ocrReview: { ...ocrCitation.ocrReview, sourcePageRef: "other-image" } }],
+    reviewState: "review-required", issues: [], generationRule: "teacher-authored",
+  };
+  const report = pipeline.createCurriculumLessonPipelineReport({
+    ...base, lesson, questions: [altered],
+  });
+  assert.ok(report.issues.some((issue) => issue.code === "question-ocr-review-mismatch"));
+});
