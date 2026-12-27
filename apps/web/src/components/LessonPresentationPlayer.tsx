@@ -24,6 +24,25 @@ type Props = {
   allowDraftPreview?: boolean;
 };
 
+function getBlockCaption(lesson: UniversalLesson, blockId: string): string | undefined {
+  const block = lesson.blocks.find((item) => item.id === blockId);
+  if (!block) return undefined;
+  switch (block.type) {
+    case "explanation": return [block.title, block.body].filter(Boolean).join("\n");
+    case "vocabulary": return [block.term, block.meaning, block.pronunciation, ...(block.examples ?? [])].filter(Boolean).join(" — ");
+    case "formula": return [block.expression, ...(block.conditions ?? []), ...(block.variables ?? []).map((item) => item.symbol + ": " + item.meaning)].join("\n");
+    case "worked-example": return [block.prompt, ...block.steps, block.answer].filter(Boolean).join("\n");
+    case "experiment": return [block.objective, ...(block.materials ?? []), block.procedure.join("\n"), ...(block.observations ?? [])].filter(Boolean).join("\n");
+    case "timeline": return block.events.map((event) => [event.date, event.title, event.description].filter(Boolean).join(" — ")).join("\n");
+    case "map": case "diagram": return [block.title, block.description, ...(block.labels ?? [])].filter(Boolean).join(" — ");
+    case "table": return [block.columns.join(" | "), ...block.rows.map((row) => row.join(" | "))].join("\n");
+    case "exercise": return block.prompt;
+    case "media": return block.caption;
+    case "source-analysis": return [block.context, block.sourceText, ...block.questions].filter(Boolean).join("\n");
+    case "custom": return undefined;
+  }
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -333,7 +352,7 @@ export default function LessonPresentationPlayer({
           return <SceneLayer key={entry.id} compiled={compiled} entry={entry} timeMs={timeMs}
             assetUrls={assetUrls} zIndex={index} transitionProgress={transitionProgress} isEntering={entering} />;
         })}
-        {cue?.text && <div className={styles.caption} aria-live="polite">{cue.text}</div>}
+        {cue && <div className={styles.caption} aria-live="polite" dir="auto">{cue.text || getBlockCaption(lesson, cue.blockId) || ""}</div>}
       </div>
       <div className={styles.controls}>
         <div className={styles.transport}>
