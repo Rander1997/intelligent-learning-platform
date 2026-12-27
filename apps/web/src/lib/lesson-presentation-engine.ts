@@ -228,7 +228,14 @@ export function inspectLessonPresentation(
     }
     sceneIds.add(rawScene.id);
     totalDuration += Number(rawScene.durationMs);
-    if (sceneIds.size > 1) {\n      const previousScene = (presentation.scenes as unknown[])[sceneIds.size - 2];\n      if (isRecord(previousScene) && finite(previousScene.durationMs) &&\n          rawScene.transitionIn.type !== "cut" && rawScene.transitionIn.durationMs > previousScene.durationMs) {\n        issues.push({ code: "transition-exceeds-previous-scene", message: "مدة الانتقال أطول من المشهد السابق.", sceneId: rawScene.id });\n      }\n    }\n    const visualIds = new Set<string>();
+    if (sceneIds.size > 1) {
+      const previousScene = (presentation.scenes as unknown[])[sceneIds.size - 2];
+      if (isRecord(previousScene) && finite(previousScene.durationMs) &&
+          rawScene.transitionIn.type !== "cut" && rawScene.transitionIn.durationMs > previousScene.durationMs) {
+        issues.push({ code: "transition-exceeds-previous-scene", message: "مدة الانتقال أطول من المشهد السابق.", sceneId: rawScene.id });
+      }
+    }
+    const visualIds = new Set<string>();
     for (const rawVisual of rawScene.visuals) {
       const visual = rawVisual as PresentationVisual;
       if (visualIds.has(visual.id)) {
@@ -243,7 +250,10 @@ export function inspectLessonPresentation(
         }
       }
     }
-    if (rawScene.narration !== undefined && !Array.isArray(rawScene.narration)) {\n      issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة.", sceneId: rawScene.id });\n    }\n    for (const rawCue of (Array.isArray(rawScene.narration) ? rawScene.narration : []) as unknown[]) {
+    if (rawScene.narration !== undefined && !Array.isArray(rawScene.narration)) {
+      issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة.", sceneId: rawScene.id });
+    }
+    for (const rawCue of (Array.isArray(rawScene.narration) ? rawScene.narration : []) as unknown[]) {
       if (!isRecord(rawCue) || !isText(rawCue.id) || !isText(rawCue.blockId) ||
           !blockIds.has(rawCue.blockId) || !inRange(rawCue.startMs, 0, Number(rawScene.durationMs)) ||
           !inRange(rawCue.endMs, 0, Number(rawScene.durationMs)) || rawCue.endMs <= rawCue.startMs ||
@@ -300,7 +310,10 @@ export function compileLessonPresentation(
   scenes.forEach((scene, index) => {
     const incoming = index === 0 || scale === 0 ? 0 :
       scene.transitionIn.type === "cut" ? 0 : Math.round(scene.transitionIn.durationMs * scale);
-    if (incoming > cursor) {\n      return;\n    }\n    const startMs = Math.max(0, cursor - incoming);
+    if (incoming > cursor) {
+      return;
+    }
+    const startMs = Math.max(0, cursor - incoming);
     const endMs = startMs + scene.durationMs;
     compiled.push({
       id: scene.id, title: scene.title, startMs, endMs,
@@ -308,7 +321,11 @@ export function compileLessonPresentation(
     });
     cursor = endMs;
   });
-  if (compiled.length !== scenes.length) {\n    return { lessonId: lesson.id, durationMs: 0, scenes: [],\n      issues: [{ code: "transition-exceeds-timeline", message: "مدة الانتقال تتجاوز الجزء المتاح من الخط الزمني." }] };\n  }\n  return { lessonId: lesson.id, durationMs: cursor, scenes: compiled, issues: [] };
+  if (compiled.length !== scenes.length) {
+    return { lessonId: lesson.id, durationMs: 0, scenes: [],
+      issues: [{ code: "transition-exceeds-timeline", message: "مدة الانتقال تتجاوز الجزء المتاح من الخط الزمني." }] };
+  }
+  return { lessonId: lesson.id, durationMs: cursor, scenes: compiled, issues: [] };
 }
 
 function easedProgress(progress: number, easing: PresentationEasing): number {
