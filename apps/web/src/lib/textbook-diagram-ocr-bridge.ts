@@ -83,7 +83,7 @@ export function createDiagramEvidenceFromOcrLine(
       line.region.x < 0 || line.region.y < 0 || line.region.width <= 0 || line.region.height <= 0 ||
       line.region.x + line.region.width > 1.001 || line.region.y + line.region.height > 1.001) return null;
   return {
-    sourceId: page.sourceId, pageNumber: page.pageNumber, quote,
+    sourceId: page.sourceId, pageNumber: page.pageNumber, modality: "text", quote,
     region: { ...line.region },
   };
 }
