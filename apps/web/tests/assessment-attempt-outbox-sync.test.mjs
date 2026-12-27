@@ -149,3 +149,22 @@ test("a lease reclaimed while a server request is in flight returns busy without
   assert.equal(state.entries[0].leaseOwner, "other-tab");
   await outbox.close();
 });
+
+
+test("a reclaimed lease during a failed request is reported busy without a retry mutation", async () => {
+  const { outbox, add } = setup();
+  await add("c1", 0);
+  const result = await syncModule.flushAssessmentAttemptOutbox({
+    outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
+    send: async () => {
+      await outbox.claimNext("learner-sync", "attempt-sync", "other-tab",
+        new Date(Date.now() + 120_000).toISOString(), 60_000);
+      throw new Error("late network failure");
+    },
+  });
+  assert.equal(result.status, "busy");
+  const state = await outbox.snapshot("learner-sync", "attempt-sync");
+  assert.equal(state.entries[0].retryCount, 0);
+  assert.equal(state.entries[0].leaseOwner, "other-tab");
+  await outbox.close();
+});
