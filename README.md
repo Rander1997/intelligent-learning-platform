@@ -194,3 +194,6 @@ The curriculum and teacher-review gates validate imported/generated lesson struc
 
 
 Duplicate attempt IDs are excluded from learner progress aggregation so repeated records cannot falsely increase mastery evidence.
+
+
+Teacher approval payloads and timestamps are validated before state changes; duplicate attempt IDs are excluded from mastery aggregation and reported separately.
