@@ -11,7 +11,7 @@ const lesson = (citationOverrides = {}) => ({
     citations: [{
       sourceId: "student-book", sourceTitle: "Student Book", pageNumber: 7,
       extractionMethod: "ocr", ocrConfidence: 0.97,
-      ocrReview: { sessionId: "review-7", revision: 1, regionIds: ["heading", "paragraph"] },
+      ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 1, regionIds: ["heading", "paragraph"] },
       ...citationOverrides,
     }],
   }],
@@ -62,12 +62,12 @@ test("blocks sessions that have edits but no explicit final teacher confirmation
 test("blocks stale review revisions, page mismatches and missing regions", () => {
   const session = reviewed();
   assert.ok(gate.inspectCurriculumOcrReviewEvidence(lesson({
-    ocrReview: { sessionId: "review-7", revision: 0, regionIds: ["heading"] },
+    ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 0, regionIds: ["heading"] },
   }), [session]).issues.some((issue) => issue.code === "stale-review-revision"));
   assert.ok(gate.inspectCurriculumOcrReviewEvidence(lesson({ pageNumber: 99 }), [session])
     .issues.some((issue) => issue.code === "review-page-mismatch"));
   assert.ok(gate.inspectCurriculumOcrReviewEvidence(lesson({
-    ocrReview: { sessionId: "review-7", revision: 1, regionIds: ["absent"] },
+    ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 1, regionIds: ["absent"] },
   }), [session]).issues.some((issue) => issue.code === "review-region-missing"));
 });
 
