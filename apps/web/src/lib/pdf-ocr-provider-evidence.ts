@@ -29,7 +29,7 @@ export type PdfOcrExplicitRelationship = {
   kind: PdfOcrRelationshipKind;
   sourceRegionId: string;
   targetRegionId: string;
-  evidence: "provider-explicit";
+  evidence: "provider-explicit" | "teacher-reviewed";
   pageNumber: number;
 };
 export type PdfOcrProviderPageEvidence = {
