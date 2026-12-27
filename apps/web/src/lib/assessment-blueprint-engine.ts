@@ -1,5 +1,4 @@
 import {
-  inspectQuestionBankItem,
   questionFingerprint,
   validateQuestionBankItem,
   type CognitiveDemand,
@@ -24,13 +23,16 @@ export type AssessmentBlueprint = {
   difficultyMinimums?: Partial<Record<QuestionDifficulty, number>>;
   interactionMinimums?: Partial<Record<QuestionInteraction, number>>;
   maxItemsPerSourceRef?: number;
+  /** Minimum number of distinct source references represented in the assessment. */
+  minimumDistinctSourceRefs?: number;
 };
 
 export type AssessmentBlueprintIssueCode =
   | "invalid-blueprint"
   | "invalid-coverage-target"
   | "duplicate-coverage-key"
-  | "coverage-exceeds-item-count";
+  | "coverage-exceeds-item-count"
+  | "invalid-source-diversity";
 
 export type AssessmentBlueprintIssue = { code: AssessmentBlueprintIssueCode; detail: string };
 
@@ -57,6 +59,7 @@ export type AssessmentSelectionPlan = {
   cognitiveDemandGaps: AssessmentCoverageGap[];
   difficultyGaps: AssessmentCoverageGap[];
   interactionGaps: AssessmentCoverageGap[];
+  sourceDiversity: { minimum: number; actual: number; missing: number; distinctSourceRefs: string[] };
   exclusions: AssessmentSelectionExclusions;
   issues: AssessmentBlueprintIssue[];
   publishable: false;
@@ -152,6 +155,12 @@ export function inspectAssessmentBlueprint(value: unknown): AssessmentBlueprintI
        Number(value.maxItemsPerSourceRef) > 10)) {
     issues.push({ code: "invalid-blueprint", detail: "حد تكرار المصدر يجب أن يكون بين 1 و10." });
   }
+  if (value.minimumDistinctSourceRefs !== undefined &&
+      (!Number.isInteger(value.minimumDistinctSourceRefs) ||
+       Number(value.minimumDistinctSourceRefs) < 1 ||
+       Number(value.minimumDistinctSourceRefs) > Number(value.itemCount))) {
+    issues.push({ code: "invalid-source-diversity", detail: "الحد الأدنى للمصادر المختلفة يجب أن يكون بين 1 وعدد أسئلة الاختبار." });
+  }
   return issues;
 }
 
@@ -197,6 +206,7 @@ export function buildAssessmentFromBlueprint(
     requestedCount: Number.isInteger(blueprint?.itemCount) ? blueprint.itemCount : 0,
     selectedCount: selectedItems.length,
     skillGaps: [], objectiveGaps: [], cognitiveDemandGaps: [], difficultyGaps: [], interactionGaps: [],
+    sourceDiversity: { minimum: 1, actual: 0, missing: 1, distinctSourceRefs: [] },
     exclusions, issues, publishable: false,
   });
   if (issues.length) return emptyPlan();
@@ -213,7 +223,6 @@ export function buildAssessmentFromBlueprint(
   for (const raw of bankItems) {
     if (!validateQuestionBankItem(raw)) {
       exclusions.invalid++;
-      inspectQuestionBankItem(raw);
       continue;
     }
     const item = raw;
@@ -250,6 +259,11 @@ export function buildAssessmentFromBlueprint(
         continue;
       }
       let score = 0;
+      const newSourceRefs = new Set(item.sourceRefs.filter((ref) => !sourceUse.has(ref)));
+      // Source diversity is a secondary objective: required skill/objective
+      // coverage remains more important, but equivalent candidates prefer
+      // bringing evidence from a new page or section.
+      score += newSourceRefs.size * 5;
       for (const gap of current.skill) if (gap.missing && item.skillIds.includes(gap.key)) score += 100;
       for (const gap of current.objective) if (gap.missing && item.learningObjectiveIds.includes(gap.key)) score += 60;
       for (const gap of current.cognitive) if (gap.missing && item.cognitiveDemand === gap.key) score += 30;
@@ -272,7 +286,16 @@ export function buildAssessmentFromBlueprint(
 
   const finalGaps = gaps();
   const allGaps = [finalGaps.skill, finalGaps.objective, finalGaps.cognitive, finalGaps.difficulty, finalGaps.interaction];
-  const complete = selected.length === blueprint.itemCount && totalMissing(allGaps) === 0;
+  const distinctSourceRefs = [...new Set(selected.flatMap((item) => item.sourceRefs))].sort();
+  const minimumDistinctSourceRefs = blueprint.minimumDistinctSourceRefs ?? 1;
+  const sourceDiversity = {
+    minimum: minimumDistinctSourceRefs,
+    actual: distinctSourceRefs.length,
+    missing: Math.max(0, minimumDistinctSourceRefs - distinctSourceRefs.length),
+    distinctSourceRefs,
+  };
+  const complete = selected.length === blueprint.itemCount && totalMissing(allGaps) === 0 &&
+    sourceDiversity.missing === 0;
   return {
     schemaVersion: "rander-assessment-selection/1.0",
     blueprintId: blueprint.id,
@@ -285,6 +308,7 @@ export function buildAssessmentFromBlueprint(
     cognitiveDemandGaps: finalGaps.cognitive,
     difficultyGaps: finalGaps.difficulty,
     interactionGaps: finalGaps.interaction,
+    sourceDiversity,
     exclusions,
     issues: [],
     publishable: false,
