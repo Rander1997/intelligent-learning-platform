@@ -91,10 +91,11 @@ test("requires explicit visual evidence and keeps recap last", () => {
   const changed = structuredClone(flow);
   changed.beats[2].kind = "visual-demonstration";
   changed.beats[2].sceneId = "scene-1";
+  changed.beats[3].kind = "recap";
   changed.beats[4].kind = "explanation";
   const report = gate.inspectLessonTeachingFlow(lesson, presentation, changed);
   assert.ok(report.issues.some((issue) => issue.code === "visual-beat-without-visual"));
-  assert.ok(report.issues.some((issue) => issue.code === "recap-not-last") === false);
+  assert.ok(report.issues.some((issue) => issue.code === "recap-not-last"));
 });
 
 test("returns a structured failure for malformed inputs and mismatched lesson identity", () => {
