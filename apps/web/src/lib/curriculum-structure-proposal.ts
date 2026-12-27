@@ -48,7 +48,7 @@ function classify(raw: string): Classified | null {
  if(line.length<3||line.length>120)return null;
  for(const p of patterns){const m=line.match(p.regex);if(m)return {kind:p.kind,title:clean(m[1]||line)||line,confidence:p.confidence,reasons:[]};}
  const n=line.match(/^(\d{1,2}(?:\.\d{1,2}){0,3}|[٠-٩]{1,2}(?:\.[٠-٩]{1,2}){0,3})\s*[).:\-–]\s*(.{3,100})$/);
- if(n&&/^(?:lesson|unit|chapter|part|topic|الدرس|الوحدة|الفصل|الجزء|الموضوع)\b/i.test(n[2])){
+ if(n&&/^(?:lesson|unit|chapter|part|topic|الدرس|الوحدة|الفصل|الجزء|الموضوع)(?=\s|$)/i.test(n[2])){
   const k:StructureKind=/^(?:unit|الوحدة)/i.test(n[2])?"unit":/^(?:chapter|الفصل)/i.test(n[2])?"chapter":/^(?:part|الجزء)/i.test(n[2])?"part":/^(?:topic|الموضوع)/i.test(n[2])?"topic":"lesson";
   return {kind:k,title:clean(n[2]),confidence:.76,reasons:["numbered-heading-needs-context-review"]};
  }
