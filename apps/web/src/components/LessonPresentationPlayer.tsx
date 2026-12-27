@@ -372,7 +372,7 @@ export default function LessonPresentationPlayer({
         <div className={styles.transport}>
           <button type="button" onClick={() => jumpScene(-1)} aria-label="المشهد السابق">السابق</button>
           <button type="button" onClick={() => seek(timeMs - 10000)} aria-label="الرجوع عشر ثوانٍ">−10 ث</button>
-          <button type="button" className={styles.primaryControl} onClick={() => {
+          <button type="button" className={styles.primaryControl} aria-pressed={playing} onClick={() => {
             if (timeMs >= compiled.durationMs) seek(0);
             setPlaying((value) => !value);
           }}>{playing ? "إيقاف مؤقت" : "تشغيل"}</button>
@@ -381,7 +381,8 @@ export default function LessonPresentationPlayer({
         </div>
         <div className={styles.seekRow}>
           <span>{Math.floor(timeMs / 1000)} ث</span>
-          <input aria-label="موضع العرض" type="range" min={0} max={compiled.durationMs} step={100}
+          <input aria-label="موضع العرض" aria-valuetext={Math.floor(timeMs / 1000) + " ثانية من " + Math.ceil(compiled.durationMs / 1000) + " ثانية"}
+            type="range" min={0} max={compiled.durationMs} step={100}
             value={timeMs} onChange={(event) => seek(Number(event.target.value))} />
           <span>{Math.ceil(compiled.durationMs / 1000)} ث</span>
         </div>
