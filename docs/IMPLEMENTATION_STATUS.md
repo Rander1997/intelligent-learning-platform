@@ -1732,3 +1732,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `apps/web/tests/assessment-ledger-bridge.test.mjs` and `docs/ASSESSMENT_LEDGER_BRIDGE.md`.
 - This is a pure domain integration, not a production persistence/authentication layer. Server-derived identity/time, approved-activity verification, transactional append, and database uniqueness constraints are still required.
 - The new tests have been authored but not executed. No CI, GitHub Actions, deployment, or merge was run.
+
+## Approved activity provenance and teacher class insights — 27 December 2026
+
+- Strengthened `apps/web/src/lib/assessment-ledger-bridge.ts`: assessment evidence now requires an approved/published lesson, a server-loaded approved activity blueprint, an item present in that blueprint, exact exercise-block and learning-mode agreement, and every criterion linked to the selected exercise block.
+- Added `ApprovedAssessmentActivityBlueprint` as an explicit contract. The bridge validates the approval identity/time and blueprint structure, but it is not a cryptographic trust boundary; production must load this object server-side and authorize the learner.
+- Added `apps/web/src/lib/teacher-class-insights.ts`: aggregates learner skill reports by skill, isolates official curriculum from learner uploads, applies minimum cohort and concern-ratio thresholds, and keeps unresolved teacher review separate from class-wide practice concerns.
+- Duplicate learner reports are excluded rather than resolved by arbitrary ordering. Small cohorts remain `insufficient-cohort`; class patterns do not rewrite learner mastery or generate new questions.
+- Added `apps/web/tests/teacher-class-insights.test.mjs` and expanded `apps/web/tests/assessment-ledger-bridge.test.mjs`.
+- Added `docs/TEACHER_CLASS_INSIGHTS.md`; expanded `docs/ASSESSMENT_LEDGER_BRIDGE.md` and the competitive research update.
+- Competitor review covered Khan Academy teacher class/individual reporting and interim assessment reporting, plus Google Classroom class insights and practice-set workflows. Sources are recorded in `docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md`.
+- New and expanded tests are authored but not executed. No GitHub Actions, CI, deployment or merge was run.
+- Remaining production blockers: authenticated class roster authorization, server-authoritative blueprint retrieval, transactional durable ledger writes with uniqueness/optimistic concurrency, and teacher/student UI integration.
