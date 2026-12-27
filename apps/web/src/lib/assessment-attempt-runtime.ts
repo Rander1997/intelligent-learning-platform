@@ -256,6 +256,7 @@ export function projectLearnerAttemptView(state: AssessmentAttemptRuntime): Lear
     answers: Object.fromEntries(Object.entries(state.answers).map(([id, answer]) => [id, copy(answer.value)])),
     questions: state.snapshot.items.map((item) => ({
       order: item.order, questionId: item.questionId, objectiveId: item.objectiveId,
+      questionVersion: item.questionVersion,
       question: learnerSafeQuestionValue(copy(item.question)) as Record<string, unknown>,
     })),
   };
