@@ -94,8 +94,8 @@ export default function CurriculumPage() {
         <Link className="catalog-brand" href="/dashboard"><span className="catalog-brand-mark"><Icon name="brand" size={23} /></span><span>Rander<small>Learning workspace</small></span></Link>
         <nav className="catalog-header-links" aria-label="Main navigation">
            
-          <Link className="catalog-header-link" href="/reader"><Icon name="book" size={15} /> Books</Link>
-          <Link className="catalog-header-link" href="/"><Icon name="pen" size={15} /> Workspace</Link>
+          <Link className="catalog-header-link" href="/gallery"><Icon name="book" size={15} /> Books</Link>
+          <Link className="catalog-header-link" href="/notebooks"><Icon name="pen" size={15} /> Workspace</Link>
           <Link className="catalog-back" href="/dashboard"><Icon name="arrow-left" size={14} /> Home</Link>
         </nav>
       </header>
