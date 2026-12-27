@@ -212,6 +212,101 @@ export function isValidSemanticMath(value: unknown): value is SemanticMathNode {
   return visit(value, 0);
 }
 
+export type SemanticMathSpeechSegment = {
+  path: string;
+  type: SemanticMathNode["type"];
+  depth: number;
+  spokenText: string;
+};
+
+const ARABIC_OPERATOR_SPEECH: Record<string, string> = {
+  "=": "يساوي", "+": "زائد", "-": "ناقص", "×": "ضرب", "*": "ضرب",
+  "÷": "قسمة", "/": "على", "<": "أصغر من", ">": "أكبر من",
+  "≤": "أصغر من أو يساوي", "≥": "أكبر من أو يساوي", "≠": "لا يساوي",
+  "≈": "يساوي تقريباً", "±": "زائد أو ناقص",
+};
+const ENGLISH_OPERATOR_SPEECH: Record<string, string> = {
+  "=": "equals", "+": "plus", "-": "minus", "×": "times", "*": "times",
+  "÷": "divided by", "/": "over", "<": "less than", ">": "greater than",
+  "≤": "less than or equal to", "≥": "greater than or equal to",
+  "≠": "not equal to", "≈": "approximately equal to", "±": "plus or minus",
+};
+
+/**
+ * Produces a deterministic, localized structural reading from authored math data.
+ * It deliberately does not infer meanings for variables or add mathematical claims.
+ */
+export function getSemanticMathSpeechSegments(
+  value: unknown,
+  language: "ar" | "en" = "ar",
+): SemanticMathSpeechSegment[] {
+  if (!isValidSemanticMath(value)) return [];
+  const segments: SemanticMathSpeechSegment[] = [];
+  const visit = (node: SemanticMathNode, path: string, depth: number): string => {
+    const child = (part: SemanticMathNode, suffix: string) => visit(part, path ? path + "." + suffix : suffix, depth + 1);
+    let spokenText = "";
+    switch (node.type) {
+      case "identifier": case "number":
+        spokenText = node.text;
+        break;
+      case "operator":
+        spokenText = (language === "ar" ? ARABIC_OPERATOR_SPEECH : ENGLISH_OPERATOR_SPEECH)[node.text] ?? node.text;
+        break;
+      case "row":
+        spokenText = node.children.map((part, index) => child(part, String(index))).join("، ");
+        break;
+      case "fraction": {
+        const numerator = child(node.numerator, "numerator");
+        const denominator = child(node.denominator, "denominator");
+        spokenText = language === "ar"
+          ? "كسر، البسط " + numerator + "، المقام " + denominator
+          : "fraction, numerator " + numerator + ", denominator " + denominator;
+        break;
+      }
+      case "superscript": {
+        const base = child(node.base, "base");
+        const script = child(node.script, "script");
+        spokenText = language === "ar" ? base + " أس " + script : base + " to the power of " + script;
+        break;
+      }
+      case "subscript": {
+        const base = child(node.base, "base");
+        const script = child(node.script, "script");
+        spokenText = language === "ar" ? base + " مؤشر " + script : base + " subscript " + script;
+        break;
+      }
+      case "square-root": {
+        const radicand = child(node.radicand, "radicand");
+        spokenText = language === "ar" ? "الجذر التربيعي لـ " + radicand : "square root of " + radicand;
+        break;
+      }
+      case "root": {
+        const index = child(node.index, "index");
+        const radicand = child(node.radicand, "radicand");
+        spokenText = language === "ar" ? "الجذر من الرتبة " + index + " لـ " + radicand : "root of index " + index + " of " + radicand;
+        break;
+      }
+      case "fenced": {
+        const content = node.children.map((part, index) => child(part, String(index))).join("، ");
+        spokenText = language === "ar" ? "بين قوسين " + content : "open " + node.open + " " + content + " close " + node.close;
+        break;
+      }
+    }
+    segments.push({ path, type: node.type, depth, spokenText });
+    return spokenText;
+  };
+  visit(value, "root", 0);
+  return segments;
+}
+
+export function getSemanticMathAccessibleDescription(
+  value: unknown,
+  language: "ar" | "en" = "ar",
+): string | undefined {
+  const segments = getSemanticMathSpeechSegments(value, language);
+  return segments.length ? segments[0].spokenText : undefined;
+}
+
 function validVisual(value: unknown, sceneDurationMs: number): value is PresentationVisual {
   if (!isRecord(value) || !boundedText(value.id, 200) || !validRect(value.bounds) ||
       !uniqueStrings(value.sourceBlockIds) || !boundedText(value.altText, 500)) return false;
