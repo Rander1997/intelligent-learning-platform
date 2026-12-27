@@ -297,5 +297,16 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
     }
     linkIds.add(link.id);
   }
-  return true;
+  const payload = {
+    lesson: candidate.lesson,
+    lessonVersion: candidate.lessonVersion,
+    structurePath: candidate.structurePath,
+    sources: candidate.sources,
+    approvedActivityLinks: candidate.approvedActivityLinks,
+    speechManifest: candidate.speechManifest,
+  };
+  const expectedFingerprint = fingerprint(JSON.stringify(payload));
+  const expectedReleaseId = "release-" + fingerprint(candidate.lesson.id + "|" +
+    candidate.lessonVersion + "|" + expectedFingerprint);
+  return candidate.contentFingerprint === expectedFingerprint && candidate.releaseId === expectedReleaseId;
 }
