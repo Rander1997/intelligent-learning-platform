@@ -1,5 +1,6 @@
 import type { UniversalLesson } from "./learning-content";
 import {
+  compileLessonPresentation,
   inspectLessonPresentation,
   type LessonPresentation,
   type LessonPresentationScene,
@@ -278,8 +279,10 @@ export function applyPresentationEdit(
 
   if (!next) return fail(current, "target-not-found", "العنصر أو المشهد المطلوب غير موجود.");
   const nextIssues = inspectLessonPresentation(lesson, next);
-  if (nextIssues.length) {
-    return result(current, false, nextIssues.map((item) => issue(item.code, item.message)));
+  const compiled = compileLessonPresentation(lesson, next);
+  const allIssues = [...nextIssues, ...compiled.issues];
+  if (allIssues.length) {
+    return result(current, false, allIssues.map((item) => issue(item.code, item.message)));
   }
   return result(next, JSON.stringify(next) !== JSON.stringify(current));
 }
