@@ -1,0 +1,125 @@
+/**
+ * Evidence-led adaptive teaching planner. It selects from reviewed lesson blocks;
+ * it never generates or imports instructional content or assessment items.
+ */
+export type AdaptiveAction = "independent-check" | "guided-reteach" | "visual-revisit" | "targeted-practice" | "independent-recheck" | "mastered" | "teacher-review";
+export type AdaptiveErrorCode = "concept" | "procedure" | "vocabulary" | "representation" | "calculation" | "reading" | "unknown";
+export type AdaptiveAttempt = {
+  id: string; itemId: string; occurredAt: string;
+  result: "correct" | "partially-correct" | "incorrect" | "needs-review";
+  assistance: "none" | "hint" | "guided";
+  /** Set only by a validated rubric or teacher; never inferred from raw text. */
+  diagnosedError?: AdaptiveErrorCode;
+  sourceBlockIds: string[];
+};
+export type AdaptiveSourceBlock = {
+  id: string;
+  kind: "explanation" | "diagram" | "map" | "worked-example" | "vocabulary" | "exercise" | "other";
+  citationKeys: string[];
+};
+export type AdaptiveTeachingInput = {
+  lessonId: string; lessonStatus: "draft" | "needs-review" | "approved" | "published";
+  officialCurriculum: boolean; sourceBlocks: AdaptiveSourceBlock[]; attempts: AdaptiveAttempt[];
+  minimumIndependentSuccesses?: number;
+};
+export type AdaptiveTeachingPlan = {
+  schemaVersion: "adaptive-teaching-plan/1.0"; lessonId: string; action: AdaptiveAction;
+  reasonCode: string; explanation: string; sourceBlockIds: string[]; evidenceAttemptIds: string[];
+  independentSuccessCount: number; assistedSuccessCount: number; masteryEstablished: boolean;
+  requiresTeacherReview: boolean; issues: string[];
+};
+const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+const validDate = (v: string) => isText(v) && Number.isFinite(Date.parse(v));
+const unique = (v: string[]) => [...new Set(v)];
+function invalidPlan(lessonId: string, issue: string): AdaptiveTeachingPlan {
+  return { schemaVersion: "adaptive-teaching-plan/1.0", lessonId, action: "teacher-review",
+    reasonCode: "invalid-or-untrusted-input", explanation: "تعذر اتخاذ قرار تعليمي آمن؛ أُحيلت الحالة إلى مراجعة المعلم.",
+    sourceBlockIds: [], evidenceAttemptIds: [], independentSuccessCount: 0, assistedSuccessCount: 0,
+    masteryEstablished: false, requiresTeacherReview: true, issues: [issue] };
+}
+/** A supported answer is not independent mastery; mastery needs repeated unaided success. */
+export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): AdaptiveTeachingPlan {
+  if (!input || !isText(input.lessonId) || !Array.isArray(input.sourceBlocks) ||
+      !Array.isArray(input.attempts) || typeof input.officialCurriculum !== "boolean")
+    return invalidPlan("", "بيانات الخطة أو الدرس غير مكتملة.");
+  if (!["approved", "published"].includes(input.lessonStatus))
+    return invalidPlan(input.lessonId, "لا يمكن توجيه تعلم من درس غير معتمد.");
+  const blockIds = input.sourceBlocks.map((b) => b?.id);
+  if (input.sourceBlocks.some((b) => !b || !isText(b.id) || !Array.isArray(b.citationKeys) ||
+      b.citationKeys.length === 0 || b.citationKeys.some((k) => !isText(k))) ||
+      new Set(blockIds).size !== blockIds.length)
+    return invalidPlan(input.lessonId, "توجد كتل مصدر مفقودة أو مكررة أو بلا إحالات موثقة.");
+  const allowed = new Set(blockIds);
+  const attemptIds = input.attempts.map((a) => a?.id);
+  if (input.attempts.some((a) => !a || !isText(a.id) || !isText(a.itemId) || !validDate(a.occurredAt) ||
+      !["correct", "partially-correct", "incorrect", "needs-review"].includes(a.result) ||
+      !["none", "hint", "guided"].includes(a.assistance) || !Array.isArray(a.sourceBlockIds) ||
+      a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !allowed.has(id)) ||
+      (a.diagnosedError !== undefined && !["concept", "procedure", "vocabulary", "representation", "calculation", "reading", "unknown"].includes(a.diagnosedError))) ||
+      new Set(attemptIds).size !== attemptIds.length)
+    return invalidPlan(input.lessonId, "سجل المحاولات غير صالح أو يشير إلى محتوى خارج الدرس.");
+  const minimum = input.minimumIndependentSuccesses ?? 2;
+  if (!Number.isInteger(minimum) || minimum < 2 || minimum > 5)
+    return invalidPlan(input.lessonId, "حد الإتقان المستقل يجب أن يكون بين محاولتين وخمس.");
+  const attempts = [...input.attempts].sort((a,b) => Date.parse(a.occurredAt)-Date.parse(b.occurredAt));
+  const independent = attempts.filter((a) => a.assistance === "none" && a.result === "correct");
+  const assisted = attempts.filter((a) => a.assistance !== "none" && a.result === "correct");
+  const latest = attempts[attempts.length-1];
+  const allBlocks = unique(attempts.flatMap((a) => a.sourceBlockIds));
+  const issuesBlocks = unique(attempts.filter((a) => a.result !== "correct").flatMap((a) => a.sourceBlockIds));
+  const byId = new Map(input.sourceBlocks.map((b) => [b.id,b]));
+  let action: AdaptiveAction, reasonCode: string, explanation: string, sourceBlockIds: string[];
+  let requiresTeacherReview = false;
+  if (attempts.some((a) => a.result === "needs-review")) {
+    action="teacher-review"; reasonCode="assessment-needs-review";
+    explanation="نتيجة التقييم غير محسومة؛ لا نستنتج سبب الخطأ آلياً.";
+    sourceBlockIds=latest?.sourceBlockIds ?? allBlocks; requiresTeacherReview=true;
+  } else if (!latest) {
+    action="independent-check"; reasonCode="no-attempt-evidence";
+    explanation="لا توجد محاولة مسجلة؛ ابدأ بفحص مستقل من تدريب معتمد في الدرس.";
+    sourceBlockIds=input.sourceBlocks.filter((b)=>b.kind==="exercise").map((b)=>b.id).slice(0,1);
+  } else if (independent.length >= minimum && latest.assistance==="none" && latest.result==="correct") {
+    action="mastered"; reasonCode="repeated-independent-success";
+    explanation="تحقق الحد الأدنى من الإجابات الصحيحة المستقلة المتكررة؛ يمكن تسجيل إتقان هذا النطاق.";
+    sourceBlockIds=allBlocks;
+  } else if (latest.result==="correct" && latest.assistance!=="none") {
+    action="independent-recheck"; reasonCode="assisted-success-not-mastery";
+    explanation="نجح الطالب بمساعدة؛ نحتاج فحصاً مستقلاً قبل احتساب الإتقان.";
+    sourceBlockIds=latest.sourceBlockIds;
+  } else if (latest.diagnosedError && latest.diagnosedError!=="unknown") {
+    const preferred: AdaptiveSourceBlock["kind"][] = latest.diagnosedError==="representation" ? ["diagram","map"] :
+      latest.diagnosedError==="vocabulary" ? ["vocabulary","explanation"] :
+      latest.diagnosedError==="procedure" || latest.diagnosedError==="calculation" ? ["worked-example","explanation"] :
+      ["explanation","worked-example"];
+    const matched=input.sourceBlocks.filter((b)=>preferred.includes(b.kind)&&latest.sourceBlockIds.includes(b.id)).map((b)=>b.id);
+    action=latest.diagnosedError==="representation"?"visual-revisit":"guided-reteach";
+    reasonCode="rubric-diagnosed-"+latest.diagnosedError;
+    explanation="اختيرت إعادة تعليم مرتبطة بتشخيص صريح من rubric، لا بتخمين من نص الإجابة.";
+    sourceBlockIds=matched.length?matched:latest.sourceBlockIds;
+  } else if (latest.result==="incorrect" || latest.result==="partially-correct") {
+    action="targeted-practice"; reasonCode="error-without-reliable-diagnosis";
+    explanation="ظهر تعثر، لكن لا يوجد تشخيص موثوق لنوعه؛ نعرض تدريباً من نفس نطاق الدرس دون تسمية مفهوم خاطئ.";
+    sourceBlockIds=issuesBlocks.length?issuesBlocks:latest.sourceBlockIds;
+  } else {
+    action="independent-check"; reasonCode="insufficient-evidence";
+    explanation="الأدلة الحالية لا تكفي لتحديد الإتقان؛ يلزم فحص مستقل إضافي.";
+    sourceBlockIds=latest.sourceBlockIds;
+  }
+  sourceBlockIds=unique(sourceBlockIds).filter((id)=>byId.has(id));
+  return { schemaVersion:"adaptive-teaching-plan/1.0", lessonId:input.lessonId, action, reasonCode,
+    explanation, sourceBlockIds, evidenceAttemptIds:attempts.map((a)=>a.id),
+    independentSuccessCount:independent.length, assistedSuccessCount:assisted.length,
+    masteryEstablished:action==="mastered", requiresTeacherReview,
+    issues:sourceBlockIds.length?[]:["لا يوجد محتوى مصدر صالح للإجراء المقترح؛ يلزم تجهيز محتوى معتمد."] };
+}
+export function isAdaptiveTeachingPlanSafe(plan: AdaptiveTeachingPlan, allowedSourceBlockIds: string[]): boolean {
+  if (!plan || plan.schemaVersion!=="adaptive-teaching-plan/1.0" || !isText(plan.lessonId) ||
+      !Array.isArray(plan.sourceBlockIds) || !Array.isArray(plan.evidenceAttemptIds) ||
+      !Array.isArray(allowedSourceBlockIds)) return false;
+  const allowed=new Set(allowedSourceBlockIds);
+  if (plan.sourceBlockIds.some((id)=>!allowed.has(id))) return false;
+  if (plan.masteryEstablished !== (plan.action==="mastered")) return false;
+  if (plan.requiresTeacherReview && plan.action!=="teacher-review") return false;
+  if (plan.action==="mastered" && plan.independentSuccessCount<2) return false;
+  return true;
+}
