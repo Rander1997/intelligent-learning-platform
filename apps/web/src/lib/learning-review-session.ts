@@ -13,6 +13,7 @@ export type LearningReviewSessionPlan = {
   dueSkills: number;
   scheduledSkills: number;
   deferredSkillKeys: string[];
+  duplicateCount: number;
   overdueSkills: number;
   estimatedMinutes: number;
   timeBudgetMinutes: number;
@@ -58,8 +59,13 @@ export function buildLearningReviewSession(
     ["not-started", "practicing", "provisional", "mastered", "needs-review"]
       .includes(card.progress.status),
   );
-  const due = valid.filter((card) => Date.parse(card.nextReviewAt) <= now.getTime());
-  const future = valid.filter((card) => Date.parse(card.nextReviewAt) > now.getTime());
+  const keyCounts = new Map<string, number>();
+  for (const card of valid) keyCounts.set(card.key, (keyCounts.get(card.key) ?? 0) + 1);
+  const duplicateKeys = new Set([...keyCounts.entries()].filter(([, count]) => count > 1).map(([key]) => key));
+  // Duplicate skill keys are ambiguous and must not inflate a learner's workload.
+  const uniqueValid = valid.filter((card) => !duplicateKeys.has(card.key));
+  const due = uniqueValid.filter((card) => Date.parse(card.nextReviewAt) <= now.getTime());
+  const future = uniqueValid.filter((card) => Date.parse(card.nextReviewAt) > now.getTime());
 
   due.sort((a, b) =>
     Number(b.progress.status === "needs-review") - Number(a.progress.status === "needs-review") ||
@@ -117,6 +123,7 @@ export function buildLearningReviewSession(
     dueSkills: due.length,
     scheduledSkills: scheduled.length,
     deferredSkillKeys,
+    duplicateCount: valid.length - uniqueValid.length,
     overdueSkills: due.filter((card) => Date.parse(card.nextReviewAt) < now.getTime()).length,
     estimatedMinutes,
     timeBudgetMinutes,
