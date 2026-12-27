@@ -271,3 +271,31 @@ test("blocks page confirmation when the provider adapter rejected source regions
     change: { type: "confirm-review" },
   })), /rejected regions or relationships/);
 });
+
+test("rejects audit events that predate the session or move backwards in time", () => {
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    eventId: "before-session",
+    occurredAt: "2026-12-27T08:59:59.000Z",
+  })), /chronological audit timestamps/);
+  let current = review.appendPdfOcrReviewDecision(session(), event({
+    eventId: "first",
+    occurredAt: "2026-12-27T10:00:00.000Z",
+  }));
+  assert.throws(() => review.appendPdfOcrReviewDecision(current, event({
+    eventId: "earlier-second",
+    occurredAt: "2026-12-27T09:59:59.000Z",
+  })), /chronological audit timestamps/);
+});
+
+test("preserves chronological order and rejects post-confirmation events", () => {
+  let current = reviewAllRegions(session());
+  current = review.appendPdfOcrReviewDecision(current, event({
+    eventId: "confirmation",
+    occurredAt: "2026-12-27T11:00:00.000Z",
+    change: { type: "confirm-review" },
+  }));
+  assert.throws(() => review.appendPdfOcrReviewDecision(current, event({
+    eventId: "after-confirmation",
+    occurredAt: "2026-12-27T11:01:00.000Z",
+  })), /final event/);
+});
