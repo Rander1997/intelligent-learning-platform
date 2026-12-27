@@ -239,7 +239,7 @@ export function inspectLessonPresentation(
         }
       }
     }
-    for (const rawCue of (rawScene.narration ?? []) as unknown[]) {
+    if (rawScene.narration !== undefined && !Array.isArray(rawScene.narration)) {\n      issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة.", sceneId: rawScene.id });\n    }\n    for (const rawCue of (Array.isArray(rawScene.narration) ? rawScene.narration : []) as unknown[]) {
       if (!isRecord(rawCue) || !isText(rawCue.id) || !isText(rawCue.blockId) ||
           !blockIds.has(rawCue.blockId) || !inRange(rawCue.startMs, 0, Number(rawScene.durationMs)) ||
           !inRange(rawCue.endMs, 0, Number(rawScene.durationMs)) || rawCue.endMs <= rawCue.startMs ||
