@@ -79,13 +79,13 @@ Files:
 - \`apps/web/src/components/TextbookDiagramTeacher.tsx\`
 - \`apps/web/src/components/TextbookDiagramTeacher.module.css\`
 
-The Arabic RTL player supports lesson-block explanations, source page attribution, a trusted source-page image overlay, detected-region cropping, step navigation, rebuild sequence and active recall. It is a reusable component; it has not yet been mounted on a student lesson route because the required server-side official source resolver and model services do not exist yet.
+The Arabic RTL player supports lesson-block explanations, source page attribution, a trusted source-page image overlay, detected-region cropping, step navigation, accessible tap/keyboard hotspots and a progressive rebuild. The original source image is hidden during reconstruction and active recall so labels printed on the textbook page cannot leak the answer; a separate answer-review step reveals the full source again. It is a reusable component; it has not yet been mounted on a student lesson route because the required server-side official source resolver and model services do not exist yet.
 
 ## Safety and curriculum boundaries
 
 - The source resolver must authorize official curriculum assets and must never route student personal uploads into the official-curriculum pipeline.
 - Vision may describe only what is present in the selected source page; it cannot import external labels, facts, maps, measurements or diagrams.
-- Node labels must match literal page OCR evidence. Each relation must have page-local text evidence and independent semantic verification.
+- Node labels must match literal page OCR evidence. Each relation must have page-local text or visual evidence and independent semantic verification.
 - Confidence below 0.75 blocks a node or relation.
 - OCR confidence below 0.65 blocks automatic vision extraction and requests review.
 - Ambiguous model output must abstain; a visually polished but unsupported diagram is worse than asking for human review.
@@ -98,7 +98,7 @@ The Arabic RTL player supports lesson-block explanations, source page attributio
 - \`apps/web/tests/textbook-diagram-ocr-bridge.test.mjs\`: 5 declarations.
 - \`apps/web/tests/textbook-diagram-extraction-pipeline.test.mjs\`: 11 declarations.
 
-**35 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
+**37 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
 
 ## Remaining production work
 
