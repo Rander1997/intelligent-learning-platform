@@ -41,7 +41,8 @@ test("rejected suggestions remain in the audit log but do not change evidence", 
   const projection = review.projectPdfOcrReviewSession(updated);
   assert.equal(projection.evidence.regions[0].text, "Unit l");
   assert.equal(projection.rejectedCount, 1);
-  assert.equal(projection.status, "reviewed-no-change");
+  assert.equal(projection.status, "review-required");
+  assert.equal(projection.reviewConfirmed, false);
 });
 
 test("supports reviewed region type and parent corrections without changing original provenance", () => {
@@ -166,4 +167,37 @@ test("rejects corrected geometry outside the normalized page bounds", () => {
   assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
     change: { type: "set-bbox", regionId: "heading", bbox: { x: 0.9, y: 0.1, width: 0.2, height: 0.2 } },
   })), /inside the page/);
+});
+
+test("requires an explicit accepted final confirmation before marking a page reviewed", () => {
+  let updated = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "replace-text", regionId: "heading", value: "Unit 1" },
+  }));
+  assert.equal(review.projectPdfOcrReviewSession(updated).status, "review-required");
+  updated = review.appendPdfOcrReviewDecision(updated, event({
+    eventId: "confirm-1",
+    change: { type: "confirm-review" },
+  }));
+  const projection = review.projectPdfOcrReviewSession(updated);
+  assert.equal(projection.status, "reviewed-with-corrections");
+  assert.equal(projection.reviewConfirmed, true);
+  assert.equal(projection.revision, 2);
+});
+
+test("supports explicit confirmation without corrections and prevents later mutation", () => {
+  const confirmed = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "confirm-review" },
+  }));
+  const projection = review.projectPdfOcrReviewSession(confirmed);
+  assert.equal(projection.status, "reviewed-no-change");
+  assert.equal(projection.reviewConfirmed, true);
+  assert.throws(() => review.appendPdfOcrReviewDecision(confirmed, event({
+    eventId: "after-confirm",
+  })), /confirmation must be the final event/);
+});
+
+test("does not treat a rejected suggestion as a completed review", () => {
+  const rejected = review.appendPdfOcrReviewDecision(session(), event({ decision: "rejected" }));
+  assert.equal(review.projectPdfOcrReviewSession(rejected).reviewConfirmed, false);
+  assert.equal(review.projectPdfOcrReviewSession(rejected).status, "review-required");
 });
