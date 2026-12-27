@@ -485,8 +485,8 @@ export default function LessonPresentationPlayer({
             value={timeMs} onChange={(event) => seek(Number(event.target.value))} />
           <span>{Math.ceil(compiled.durationMs / 1000)} ث</span>
         </div>
-        <div className={styles.sceneMeta} aria-live="polite" aria-atomic="true">
-          <span>{current?.title ?? "بداية الدرس"} · مشهد {current ? compiled.scenes.findIndex((entry) => entry.id === current.id) + 1 : 0} من {compiled.scenes.length}</span>
+        <div className={styles.sceneMeta}>
+          <span aria-live="polite" aria-atomic="true">{current?.title ?? "بداية الدرس"} · مشهد {current ? compiled.scenes.findIndex((entry) => entry.id === current.id) + 1 : 0} من {compiled.scenes.length}</span>
           <span>{Math.round(progress * 100)}%</span>
         </div>
         <p className={styles.keyboardHint}>اختصارات لوحة المفاتيح: المسافة تشغيل/إيقاف · ← و→ خمس ثوانٍ · Home البداية · End النهاية</p>
