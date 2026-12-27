@@ -87,3 +87,10 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Review confirmation is a human review checkpoint, not semantic entailment or publication approval. The final official-curriculum owner approval gate remains separate.
 
 - For OCR citations, bind the review reference to the exact official page image identity (`sourcePageRef`) as well as source ID, page number, session ID, revision and supporting regions. A matching page number alone is insufficient.
+
+## OCR review must be region-complete
+
+- Before an OCR page can receive `confirm-review`, every normalized region in the immutable source snapshot must have an accepted `review-region` event with disposition `verified` or `excluded`.
+- A rejected region-review proposal does not count. Accepted OCR text, kind, geometry, hierarchy or relationship changes invalidate the affected region review markers; require the affected regions to be reviewed again before page confirmation.
+- A region marked `excluded` is not a valid source for any curriculum citation or generated assessment item. The curriculum OCR gate must fail closed if a citation points to an excluded region.
+- Keep per-region disposition in the replay projection so the future teacher workbench can show verified, excluded and pending states without interpreting event logs independently.
