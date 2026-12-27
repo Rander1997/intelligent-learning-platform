@@ -1269,3 +1269,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Hardened teacher approval payloads: malformed decision objects, non-array question sets, invalid notes and non-string timestamps are rejected before approval logic runs.
 - Added duplicate-attempt-ID protection to learner study planning so replayed/conflicting submissions cannot inflate mastery; duplicate, malformed and out-of-scope records have separate counts.
+
+
+- Hardened the curriculum pipeline's question-candidate and content-evidence boundaries: malformed candidate objects are rejected before dereferencing, and malformed block evidence produces blocking provenance findings.
