@@ -87,10 +87,10 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   const independentSuccessCount = currentItemEvidence.filter((a) => a.assistance === "none" && a.result === "correct").length;
   const assisted = currentItemEvidence.filter((a) => a.assistance !== "none" && a.result === "correct");
   const latest = attempts[attempts.length-1];
-  const unresolvedReviewAttempt = currentItemEvidence
+  const unresolvedReviewAttempts = currentItemEvidence
     .filter((attempt) => attempt.result === "needs-review")
-    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt))
-    .at(-1);
+    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+  const unresolvedReviewAttempt = unresolvedReviewAttempts[unresolvedReviewAttempts.length - 1];
   const allBlocks = unique(attempts.flatMap((a) => a.sourceBlockIds));
   const issuesBlocks = unique(attempts.filter((a) => a.result !== "correct").flatMap((a) => a.sourceBlockIds));
   const byId = new Map(input.sourceBlocks.map((b) => [b.id,b]));
