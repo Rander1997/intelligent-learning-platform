@@ -14,6 +14,11 @@ import {
   type QuestionEvidenceAuditReport,
 } from "./curriculum-question-evidence-audit.js";
 import {
+  inspectCurriculumOcrReviewEvidence,
+  type CurriculumOcrReviewGateReport,
+} from "./curriculum-ocr-review-gate.js";
+import type { PdfOcrReviewSession } from "./pdf-ocr-review.js";
+import {
   inspectSourceGrounding,
   type CurriculumScope,
   type GroundedContentUnit,
@@ -48,7 +53,8 @@ export type CurriculumPipelineIssueCode =
   | "orphan-content-unit"
   | "question-source-block-missing"
   | "question-source-citation-mismatch"
-  | "question-evidence-audit-blocked";
+  | "question-evidence-audit-blocked"
+  | "ocr-review-evidence-blocked";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -66,6 +72,8 @@ export type CurriculumLessonPipelineInput = {
   contentUnits: GroundedContentUnit[];
   /** Omit to generate conservative candidates from the lesson's typed blocks. */
   questions?: CurriculumQuestionCandidate[];
+  /** Required when lesson citations were extracted by OCR. */
+  ocrReviewSessions?: PdfOcrReviewSession[];
   generatedAt?: string;
 };
 
@@ -76,6 +84,7 @@ export type CurriculumLessonPipelineReport = {
   issues: CurriculumPipelineIssue[];
   groundingIssues: SourceGroundingIssue[];
   questionEvidenceAudit: QuestionEvidenceAuditReport;
+  ocrReviewGate: CurriculumOcrReviewGateReport;
   officialPageCount: number;
   contentUnitCount: number;
   readyForReview: boolean;
@@ -123,7 +132,8 @@ function assertPipelineInput(value: unknown): asserts value is CurriculumLessonP
   }
   if (!Array.isArray(input.officialPages) || !Array.isArray(input.contentUnits) ||
       (input.questions !== undefined && (!Array.isArray(input.questions) ||
-        !input.questions.every(isQuestionCandidateInput)))) {
+        !input.questions.every(isQuestionCandidateInput))) ||
+      (input.ocrReviewSessions !== undefined && !Array.isArray(input.ocrReviewSessions))) {
     throw new Error("صفحات الكتب الرسمية ووحدات المحتوى والأسئلة يجب أن تكون قوائم صالحة، وأن تحتوي الأسئلة على مراجع سليمة.");
   }
 }
@@ -300,6 +310,17 @@ export function createCurriculumLessonPipelineReport(
     blockCitationPageKeys.set(block.id, citedPageKeys);
   }
 
+  const ocrReviewGate = inspectCurriculumOcrReviewEvidence(lesson, input.ocrReviewSessions ?? []);
+  for (const finding of ocrReviewGate.issues) {
+    issues.push({
+      code: "ocr-review-evidence-blocked",
+      itemId: finding.blockId,
+      sourceId: finding.sourceId || undefined,
+      pageNumber: finding.pageNumber,
+      message: finding.detail,
+    });
+  }
+
   const questions = input.questions ?? generateCurriculumQuestionCandidates(lesson.blocks);
   const lessonBlocksById = new Map(lesson.blocks.map((block) => [block.id, block]));
   for (const question of questions) {
@@ -435,6 +456,7 @@ export function createCurriculumLessonPipelineReport(
     issues,
     groundingIssues,
     questionEvidenceAudit,
+    ocrReviewGate,
     officialPageCount: pageMap.size,
     contentUnitCount: groundingUnits.length,
     readyForReview,
