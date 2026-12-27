@@ -96,7 +96,9 @@ export function buildLearnerStudyPlan(
   });
   const learningPath = options.curriculumPath === undefined
     ? null
-    : buildCurriculumLearningPath(options.curriculumPath, progress.skills);
+    : buildCurriculumLearningPath(options.curriculumPath, progress.skills, {
+        curriculumId: options.curriculumId,
+      });
 
   return {
     learnerId: options.learnerId,
