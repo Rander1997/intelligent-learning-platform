@@ -1,9 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
-import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+import { readFile } from "node:fs/promises";
+import { loadTypeScriptModule, loadTypeScriptSource } from "./helpers/load-typescript.mjs";
 
-const storage = await loadTypeScriptModule(new URL("../src/lib/notes/editor/storage.ts", import.meta.url));
+const typography = await loadTypeScriptModule(new URL("../src/lib/notebook-typography.ts", import.meta.url));
+let source = await readFile(new URL("../src/lib/notes/editor/storage.ts", import.meta.url), "utf8");
+source = source.replace(
+  'import { normalizeNotebookFontSize, normalizeNotebookLineHeight } from "../../notebook-typography";',
+  `const DEFAULT_NOTEBOOK_TEXT_STYLE = { fontSize: 16, lineHeight: 1.55 };
+const normalizeNotebookFontSize = ${typography.normalizeNotebookFontSize.toString()};
+const normalizeNotebookLineHeight = ${typography.normalizeNotebookLineHeight.toString()};`,
+);
+const storage = await loadTypeScriptSource(source);
 
 function document(subjectId, subjectName, text) {
   const page = { id: "page-" + subjectName, background: "plain", elements: [{
