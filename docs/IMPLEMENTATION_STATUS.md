@@ -1693,3 +1693,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Updated competitive research with Khan Academy's 2026 learner dashboard, mastery reversibility, readiness checks, and Duolingo's published longitudinal spaced-repetition research. These are design references, not evidence that Rander's thresholds are calibrated.
 - **Not integrated:** no persistent event ledger, authentication, production dashboard or live curriculum skill registry is connected yet. The progress summary consumes trusted snapshots supplied by its caller.
 - Tests are authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
+
+
+## Immutable learner evidence ledger — 27 December 2026
+
+- Added `apps/web/src/lib/learner-evidence-ledger.ts`: immutable append-only event snapshots, strict event shape and timestamp checks, exact replay idempotency, conflicting event-ID rejection, chronological ordering, and a configurable ledger bound.
+- Added Node tests for valid append, immutable snapshots, exact replay, conflicting identity, future timestamps, missing source references, chronological order, capacity handling and replay at capacity.
+- Added `docs/LEARNER_EVIDENCE_LEDGER.md` and indexed the module in README.
+- **Persistence is not implemented:** this is a pure ledger primitive, not IndexedDB, a database, or cross-device sync. Production must enforce a transactional unique key, authenticated learner identity, server-derived timestamps and data retention/deletion controls.
+- Tests are authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
