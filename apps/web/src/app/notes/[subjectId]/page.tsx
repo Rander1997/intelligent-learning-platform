@@ -827,7 +827,7 @@ function saveStateLabel(state: SaveState) {
 }
 
 function ToolButton({ active, label, picked, onClick, children }: { active: boolean; label: string; picked: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" className={picked ? styles.toolPicked : active ? styles.toolActive : styles.toolButton} aria-label={label} title={label} aria-pressed={active} onClick={onClick}>{children}</button>;
+  return <button type="button" className={picked ? styles.toolPicked : active ? styles.toolActive : styles.toolButton} aria-label={label} aria-pressed={active} onClick={onClick}>{children}</button>;
 }
 
 function BackIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>; }
