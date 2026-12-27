@@ -15,7 +15,7 @@ const diagram = (overrides = {}) => ({
   kind: "anatomical", title: "Nucleus", sourceId: page.sourceId, pageNumber: page.pageNumber,
   pageWidth: page.width, pageHeight: page.height,
   nodes: [
-    { id: "nucleus", kind: "part", label: "nucleus", evidence: [evidence("nucleus")], confidence: 0.98, shape: [
+    { id: "nucleus", kind: "part", label: "nucleus", evidence: [evidence("nucleus")], confidence: 0.98, explanationBlockIds: ["block-1"], shape: [
       { x: 0.2, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.4, y: 0.4 }, { x: 0.2, y: 0.4 },
     ] },
     { id: "chromatin", kind: "part", label: "chromatin", evidence: [evidence("chromatin")], confidence: 0.98 },
@@ -112,7 +112,7 @@ test("clamps navigation and fails closed for invalid compiled output", () => {
 
 test("rejects oversized diagrams and lesson mismatch", () => {
   const oversized = diagram({ nodes: Array.from({ length: 161 }, (_, i) => ({
-    id: "n" + i, kind: "part", label: "nucleus", evidence: [evidence("nucleus")], confidence: 0.98,
+    id: "n" + i, kind: "part", label: "nucleus", evidence: [evidence("nucleus")], confidence: 0.98, explanationBlockIds: ["block-1"],
   })) });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, oversized)
     .some((item) => item.code === "invalid-diagram-document"));
@@ -132,11 +132,11 @@ test("creates a deterministic plan for a geography map as well as a science diag
 
 test("blocks low-confidence node and relationship extraction", () => {
   const lowNode = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus",
-    evidence: [evidence("nucleus")], confidence: 0.4 }] });
+    evidence: [evidence("nucleus")], confidence: 0.4, explanationBlockIds: ["block-1"] }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, lowNode)
     .some((item) => item.code === "low-confidence-node"));
   const lowRelation = diagram({ relations: [{ id: "weak", fromNodeId: "nucleus", toNodeId: "chromatin",
-    kind: "part-of", evidence: [evidence("contains chromatin")], confidence: 0.4 }] });
+    kind: "part-of", evidence: [evidence("contains chromatin")], confidence: 0.4, explanationBlockIds: ["block-1"] }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, lowRelation)
     .some((item) => item.code === "low-confidence-relation"));
 });
