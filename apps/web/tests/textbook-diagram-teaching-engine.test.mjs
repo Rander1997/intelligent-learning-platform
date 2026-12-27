@@ -18,11 +18,11 @@ const diagram = (overrides = {}) => ({
     { id: "nucleus", kind: "part", label: "nucleus", evidence: [evidence("nucleus")], confidence: 0.98, explanationBlockIds: ["block-1"], shape: [
       { x: 0.2, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.4, y: 0.4 }, { x: 0.2, y: 0.4 },
     ] },
-    { id: "chromatin", kind: "part", label: "chromatin", evidence: [evidence("chromatin")], confidence: 0.98 },
-    { id: "nucleolus", kind: "part", label: "nucleolus", evidence: [evidence("nucleolus")], confidence: 0.98 },
+    { id: "chromatin", kind: "part", label: "chromatin", evidence: [evidence("chromatin")], confidence: 0.98, explanationBlockIds: ["block-1"] },
+    { id: "nucleolus", kind: "part", label: "nucleolus", evidence: [evidence("nucleolus")], confidence: 0.98, explanationBlockIds: ["block-1"] },
   ],
   relations: [{ id: "contains-chromatin", fromNodeId: "nucleus", toNodeId: "chromatin",
-    kind: "part-of", evidence: [evidence("contains chromatin")], confidence: 0.98 }],
+    kind: "part-of", evidence: [evidence("contains chromatin")], confidence: 0.98, explanationBlockIds: ["block-1"] }],
   ...overrides,
 });
 
@@ -39,7 +39,7 @@ test("compiles overview, isolated parts, relationships, reconstruction and recal
 });
 
 test("rejects labels not literally supported by page evidence", () => {
-  const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "mitochondria", evidence: [evidence("nucleus")], confidence: 0.98 }] });
+  const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "mitochondria", evidence: [evidence("nucleus")], confidence: 0.98, explanationBlockIds: ["block-1"] }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
     .some((item) => item.code === "node-label-not-grounded"));
 });
@@ -47,17 +47,17 @@ test("rejects labels not literally supported by page evidence", () => {
 test("rejects evidence from another page and quotations missing from extracted page text", () => {
   const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus", evidence: [
     { ...evidence("nucleus"), pageNumber: 99 },
-  ], confidence: 0.98 }] });
+  ], confidence: 0.98, explanationBlockIds: ["block-1"] }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
     .some((item) => item.code === "evidence-page-mismatch"));
-  const missing = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus", evidence: [evidence("not on page")], confidence: 0.98 }] });
+  const missing = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus", evidence: [evidence("not on page")], confidence: 0.98, explanationBlockIds: ["block-1"] }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, missing)
     .some((item) => item.code === "evidence-quote-not-found"));
 });
 
 test("rejects invalid page coordinates, regions and page dimensions", () => {
   const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus",
-    evidence: [evidence("nucleus", { x: 0.9, y: 0.9, width: 0.5, height: 0.5 })], confidence: 0.98 }] });
+    evidence: [evidence("nucleus", { x: 0.9, y: 0.9, width: 0.5, height: 0.5 })], confidence: 0.98, explanationBlockIds: ["block-1"] }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
     .some((item) => item.code === "invalid-diagram-node"));
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], { ...page, width: 0 }, diagram())
@@ -66,7 +66,7 @@ test("rejects invalid page coordinates, regions and page dimensions", () => {
 
 test("rejects unknown relationship endpoints", () => {
   const invalid = diagram({ relations: [{ id: "bad", fromNodeId: "nucleus", toNodeId: "missing",
-    kind: "flows-to", evidence: [evidence("contains chromatin")], confidence: 0.98 }] });
+    kind: "flows-to", evidence: [evidence("contains chromatin")], confidence: 0.98, explanationBlockIds: ["block-1"] }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
     .some((item) => item.code === "unknown-relation-node"));
 });
@@ -122,7 +122,7 @@ test("rejects oversized diagrams and lesson mismatch", () => {
 
 test("creates a deterministic plan for a geography map as well as a science diagram", () => {
   const map = diagram({ kind: "geographical-map", title: "Map",
-    nodes: [{ id: "river", kind: "landmark", label: "river", evidence: [evidence("river")], confidence: 0.98 }],
+    nodes: [{ id: "river", kind: "landmark", label: "river", evidence: [evidence("river")], confidence: 0.98, explanationBlockIds: ["block-1"] }],
     relations: [] });
   assert.deepEqual(engine.createDiagramTeachingPlan(map, ["block-1"]),
     engine.createDiagramTeachingPlan(map, ["block-1"]));
