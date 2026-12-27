@@ -200,3 +200,20 @@ test("rejects malformed lesson and scope objects before dereferencing untrusted 
     ...makeInput(), contentUnits: null,
   }), /قوائم صالحة/);
 });
+
+
+test("rejects malformed question records and reports malformed block evidence without crashing", () => {
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport(makeInput({
+    questions: [null],
+  })), /مراجع سليمة/);
+
+  const report = pipeline.createCurriculumLessonPipelineReport(makeInput({
+    contentUnits: [{
+      id: "vocab-1", kind: "explanation", text: "usually تعني عادةً",
+      scope, origin: "textbook", evidence: null,
+    }],
+  }));
+  assert.equal(report.readyForReview, false);
+  assert.ok(report.issues.some((issue) => issue.code === "block-evidence-citation-mismatch"));
+  assert.ok(report.groundingIssues.some((issue) => issue.code === "missing-evidence"));
+});
