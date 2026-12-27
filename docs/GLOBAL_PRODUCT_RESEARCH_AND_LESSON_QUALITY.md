@@ -194,3 +194,6 @@ The learner-study-plan boundary also excludes all copies of duplicated attempt I
 
 
 Teacher approval now validates the decision object, question list, notes and timestamp type before accepting sign-off. The learner study-plan aggregator also rejects duplicate attempt IDs before mastery calculations, distinguishing duplicate, malformed and out-of-scope records.
+
+
+The curriculum pipeline now validates question candidate records before inspecting their citations and handles malformed content-unit evidence as a blocking provenance issue. This closes a failure mode where untrusted AI/import payloads could crash the review path instead of being rejected cleanly.
