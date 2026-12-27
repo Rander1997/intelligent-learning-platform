@@ -116,3 +116,31 @@ test("duplicate attempt IDs are excluded so repeated submissions cannot inflate 
   assert.equal(plan.progress.masteredSkills, 0);
   assert.equal(plan.progress.totalAttempts, 0);
 });
+
+
+test("integrates a curriculum-authored prerequisite path without inventing lesson identifiers", () => {
+  const firstSkillKey = JSON.stringify(["learner-1", "science", "iraq-national", "2026", "fractions"]);
+  const secondSkillKey = JSON.stringify(["learner-1", "science", "iraq-national", "2026", "equivalent-fractions"]);
+  const plan = api.buildLearnerStudyPlan([
+    attempt("fraction-attempt", "learner-1", "iraq-national", "fractions", "2026-12-26T12:00:00.000Z"),
+  ], {
+    learnerId: "learner-1", curriculumId: "iraq-national", now,
+    curriculumPath: [
+      {
+        skillKey: firstSkillKey, skillId: "fractions", subjectId: "science",
+        curriculumId: "iraq-national", textbookEditionId: "2026",
+        lessonId: "official-fractions-lesson", title: "Fractions", order: 1,
+        prerequisiteSkillKeys: [],
+      },
+      {
+        skillKey: secondSkillKey, skillId: "equivalent-fractions", subjectId: "science",
+        curriculumId: "iraq-national", textbookEditionId: "2026",
+        lessonId: "official-equivalent-fractions-lesson", title: "Equivalent fractions", order: 2,
+        prerequisiteSkillKeys: [firstSkillKey],
+      },
+    ],
+  });
+  assert.equal(plan.learningPath.status, "ready");
+  assert.equal(plan.learningPath.nextLesson.lessonId, "official-fractions-lesson");
+  assert.equal(plan.learningPath.items[1].status, "locked");
+});
