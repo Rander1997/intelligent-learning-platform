@@ -79,9 +79,13 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   if (!Number.isInteger(minimum) || minimum < 2 || minimum > 5)
     return invalidPlan(input.lessonId, "حد الإتقان المستقل يجب أن يكون بين محاولتين وخمس.");
   const attempts = [...input.attempts].sort((a,b) => Date.parse(a.occurredAt)-Date.parse(b.occurredAt));
-  const independentItems = new Set(attempts.filter((a) => a.assistance === "none" && a.result === "correct").map((a) => a.itemId));
-  const independentSuccessCount = independentItems.size;
-  const assisted = attempts.filter((a) => a.assistance !== "none" && a.result === "correct");
+  // The latest result for each item is authoritative; later failure or supported recall
+  // supersedes an older unaided success for current mastery evidence.
+  const latestByItem = new Map<string, AdaptiveAttempt>();
+  for (const attempt of attempts) latestByItem.set(attempt.itemId, attempt);
+  const currentItemEvidence = [...latestByItem.values()];
+  const independentSuccessCount = currentItemEvidence.filter((a) => a.assistance === "none" && a.result === "correct").length;
+  const assisted = currentItemEvidence.filter((a) => a.assistance !== "none" && a.result === "correct");
   const latest = attempts[attempts.length-1];
   const allBlocks = unique(attempts.flatMap((a) => a.sourceBlockIds));
   const issuesBlocks = unique(attempts.filter((a) => a.result !== "correct").flatMap((a) => a.sourceBlockIds));
