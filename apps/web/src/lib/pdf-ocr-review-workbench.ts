@@ -27,6 +27,17 @@ export type PdfOcrWorkbenchRegion = {
   priority: PdfOcrWorkbenchRegionPriority;
 };
 
+export type PdfOcrReviewAuditEntry = {
+  eventId: string;
+  revision: number;
+  actorId: string;
+  occurredAt: string;
+  reason: string;
+  decision: "accepted" | "rejected";
+  changeType: string;
+  regionIds: string[];
+};
+
 export type PdfOcrReviewWorkbenchModel = {
   schemaVersion: "rander-pdf-ocr-review-workbench/1.0";
   sessionId: string;
@@ -45,6 +56,7 @@ export type PdfOcrReviewWorkbenchModel = {
   reviewConfirmed: boolean;
   canConfirm: boolean;
   warnings: string[];
+  auditTimeline: PdfOcrReviewAuditEntry[];
   rejectedRegionCount: number;
   rejectedRelationshipCount: number;
 };
@@ -59,6 +71,35 @@ function priorityFor(region: PdfOcrRegionEvidence): PdfOcrWorkbenchRegionPriorit
   if (score === null || score < 0.65) return "high";
   if (region.bbox === null || score < 0.85) return "medium";
   return "standard";
+}
+
+
+function affectedRegionIds(change: PdfOcrReviewSession["events"][number]["change"]): string[] {
+  if (change.type === "review-region" || change.type === "replace-text" ||
+      change.type === "set-kind" || change.type === "set-parent" || change.type === "set-bbox") {
+    return [change.regionId];
+  }
+  if (change.type === "add-relationship") {
+    return [change.relationship.sourceRegionId, change.relationship.targetRegionId];
+  }
+  return [];
+}
+
+/** Returns an audit-safe timeline; rejected proposals remain visible and distinct. */
+export function buildPdfOcrReviewAuditTimeline(
+  rawSession: PdfOcrReviewSession,
+): PdfOcrReviewAuditEntry[] {
+  const projection = projectPdfOcrReviewSession(rawSession);
+  return rawSession.events.map((event) => ({
+    eventId: event.eventId,
+    revision: event.revision,
+    actorId: event.actorId,
+    occurredAt: event.occurredAt,
+    reason: event.reason,
+    decision: event.decision,
+    changeType: event.change.type,
+    regionIds: affectedRegionIds(event.change),
+  })).sort((a, b) => a.revision - b.revision);
 }
 
 /**
@@ -120,6 +161,7 @@ export function buildPdfOcrReviewWorkbenchModel(
       projection.evidence.rejectedRegionCount === 0 &&
       projection.evidence.rejectedRelationshipCount === 0,
     warnings: [...projection.evidence.warnings],
+    auditTimeline: buildPdfOcrReviewAuditTimeline(rawSession),
     rejectedRegionCount: projection.evidence.rejectedRegionCount,
     rejectedRelationshipCount: projection.evidence.rejectedRelationshipCount,
   };
