@@ -217,6 +217,8 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
       return Array.isArray(value.columns) && value.columns.length > 0 && value.columns.length <= 30 &&
         value.columns.every(isText) && Array.isArray(value.rows) && value.rows.length <= 200 &&
         value.rows.every((row) => Array.isArray(row) && row.length === value.columns.length && row.every(isText));
+    case "geometry":
+      return isRecord(value.construction);
     case "timeline":
       return Array.isArray(value.events) && value.events.length > 0 && value.events.length <= 100 &&
         value.events.every((event) => isRecord(event) && isText(event.label) &&
@@ -287,6 +289,12 @@ export function inspectLessonPresentation(
           sceneId: rawScene.id, elementId: visual.id });
       }
       visualIds.add(visual.id);
+      if (visual.type === "geometry") {
+        const geometryIssues = inspectGeometryConstruction(lesson.id, blockIdList, visual.construction);
+        for (const issue of geometryIssues) {
+          issues.push({ code: "geometry-" + issue.code, message: issue.message, sceneId: rawScene.id, elementId: visual.id });
+        }
+      }
       for (const blockId of visual.sourceBlockIds) {
         if (!blockIds.has(blockId)) {
           issues.push({ code: "unknown-source-block", message: "العنصر المرئي يشير إلى كتلة درس غير موجودة.",
