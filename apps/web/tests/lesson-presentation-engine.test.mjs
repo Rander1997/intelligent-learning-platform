@@ -174,3 +174,27 @@ test("enforces scene and total duration safety limits", () => {
   const scenes = Array.from({ length: 25 }, (_, index) => scene({ id: "s-" + index, durationMs: 10 * 60 * 1000 }));
   assert.ok(engine.inspectLessonPresentation(lesson, presentation(scenes)).some((issue) => issue.code === "presentation-too-long"));
 });
+
+test("rejects malformed lesson evidence before dereferencing it", () => {
+  assert.ok(engine.inspectLessonPresentation({ ...lesson, blocks: [null] }, presentation())
+    .some((issue) => issue.code === "invalid-lesson"));
+});
+
+test("rejects transitions longer than the preceding scene", () => {
+  const scenes = [
+    scene({ durationMs: 300 }),
+    scene({ id: "scene-2", transitionIn: { type: "fade", durationMs: 500 } }),
+  ];
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation(scenes))
+    .some((issue) => issue.code === "transition-exceeds-previous-scene"));
+});
+
+test("zero-duration animation tracks switch at their exact start time", () => {
+  const visual = baseVisual({ animations: [{
+    id: "instant", property: "opacity", from: 0, to: 1,
+    startMs: 1000, durationMs: 0, easing: "step",
+  }] });
+  const compiled = engine.compileLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]));
+  assert.equal(engine.getPresentationPlaybackState(compiled, 999).visuals[0].opacity, 0);
+  assert.equal(engine.getPresentationPlaybackState(compiled, 1000).visuals[0].opacity, 1);
+});
