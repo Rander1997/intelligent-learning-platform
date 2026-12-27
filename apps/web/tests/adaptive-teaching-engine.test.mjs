@@ -50,3 +50,13 @@ test("a later resolved result clears an older needs-review state for the same it
  assert.equal(p.action,"independent-check");
  assert.equal(p.independentSuccessCount,1);
 });
+
+test("same-time evidence resolves deterministically regardless of input array order",()=>{
+ const first=attempt({id:"a-first",occurredAt:"2026-12-27T08:00:00Z",result:"correct",itemId:"q1"});
+ const last=attempt({id:"z-last",occurredAt:"2026-12-27T08:00:00Z",result:"incorrect",itemId:"q1"});
+ const p1=engine.createAdaptiveTeachingPlan({...base,attempts:[first,last]});
+ const p2=engine.createAdaptiveTeachingPlan({...base,attempts:[last,first]});
+ assert.equal(p1.action,p2.action);
+ assert.equal(p1.independentSuccessCount,p2.independentSuccessCount);
+ assert.deepEqual(p1,p2);
+});
