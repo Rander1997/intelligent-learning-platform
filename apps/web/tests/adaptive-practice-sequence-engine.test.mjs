@@ -28,3 +28,14 @@ test("rejects attempts recorded in the future relative to the planning clock",()
  assert.equal(p.selected.length,0);
  assert.ok(p.issues.length>0);
 });
+
+test("uses a stable attempt ID tie-break when item attempts share a timestamp",()=>{
+ const sameTime=[
+  attempt("z-last","q1",{occurredAt:"2026-12-26T12:00:00Z",outcome:"incorrect"}),
+  attempt("a-first","q1",{occurredAt:"2026-12-26T12:00:00Z",outcome:"correct"})
+ ];
+ const p1=engine.createAdaptivePracticeSequence({...base,attempts:sameTime});
+ const p2=engine.createAdaptivePracticeSequence({...base,attempts:[...sameTime].reverse()});
+ assert.equal(p1.selected.find(x=>x.itemId==="q1")?.priority,"recovery");
+ assert.deepEqual(p1.selected,p2.selected);
+});
