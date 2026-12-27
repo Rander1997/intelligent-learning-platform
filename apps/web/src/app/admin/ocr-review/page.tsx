@@ -112,6 +112,7 @@ export default function OcrReviewPage() {
         ).toString();
         const pdf = await pdfjs.getDocument({ data: pdfData.slice(), isEvalSupported: false }).promise;
         loadedPdf = pdf;
+        if (cancelled) { void pdf.destroy(); return; }
         const page = await pdf.getPage(pageNumber);
         const baseViewport = page.getViewport({ scale: 1 });
         const scale = Math.min(1.35, 920 / baseViewport.width);
@@ -157,7 +158,7 @@ export default function OcrReviewPage() {
     try {
       const next = appendPdfOcrReviewDecision(session, {
         eventId: newId(),
-        actorId: "local-teacher",
+        actorId: "local-reviewer",
         occurredAt: new Date().toISOString(),
         reason: reason.trim(),
         decision: "accepted",
