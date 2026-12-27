@@ -1,8 +1,6 @@
 name: Deploy Rander to GitHub Pages
 
 on:
-  push:
-    branches: ["feat/notes-step1-upload"]
   workflow_dispatch:
 
 permissions:
