@@ -85,6 +85,19 @@ test("blocked questions prevent lesson approval", () => {
   assert.ok(report.issues.some((item) => item.code === "question-blocked"));
 });
 
+test("draft submission requires a complete source-backed lesson", () => {
+  const draft = lesson({ status: "draft" });
+  const submitted = review.submitLessonForReview(draft);
+  assert.equal(submitted.status, "needs-review");
+  assert.equal(submitted.review.required, true);
+  assert.throws(() => review.submitLessonForReview(lesson()), /حالة المسودة/);
+  const invalid = lesson({
+    status: "draft",
+    blocks: [{ id: "no-source", type: "vocabulary", term: "word", meaning: "كلمة", citations: [] }],
+  });
+  assert.throws(() => review.submitLessonForReview(invalid), /إصلاح أخطاء المصدر/);
+});
+
 test("approval requires review state, reviewer identity, valid time, and a clean report", () => {
   const cleanLesson = lesson();
   const [question] = engine.generateCurriculumQuestionCandidates(cleanLesson.blocks);
