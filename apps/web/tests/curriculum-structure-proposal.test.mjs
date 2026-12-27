@@ -104,3 +104,19 @@ test("uses safe defaults when structure proposal limits are non-finite",()=>{
  assert.equal(r.candidates.length,3);
  assert.ok(r.issues.some(x=>x.code==="low-ocr-confidence"));
 });
+
+test("handles malformed page records without throwing",()=>{
+ const r=engine.proposeCurriculumStructure([null,{pageNumber:"1",text:"الوحدة الأولى"},{pageNumber:1,text:"الوحدة الأولى"}]);
+ assert.equal(r.candidates.length,1);
+ assert.equal(r.issues.filter(x=>x.code==="invalid-page").length,2);
+});
+
+test("keeps truncated candidate ranges accurate using headings beyond the display limit",()=>{
+ const r=engine.proposeCurriculumStructure([
+  {pageNumber:1,text:"الوحدة الأولى\nالدرس الأول"},
+  {pageNumber:2,text:"الدرس الثاني"},
+  {pageNumber:3,text:"الوحدة الثانية\nالدرس الأول"}
+ ],{maximumCandidates:1});
+ assert.equal(r.candidates.length,1);
+ assert.equal(r.candidates[0].endPage,2);
+});
