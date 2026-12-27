@@ -117,3 +117,6 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Confidence ranking is only a review-priority hint; never treat confidence as correctness or auto-confirm a region.
 
 - Do not confirm OCR pages when the neutral evidence contract reports rejected source regions or relationships. Surface these unresolved counts and require reprocessing or explicit resolution before completion.
+
+- Validate OCR audit chronology: every event timestamp must be at or after session creation and must not move backwards relative to the previous revision. Revision sequence remains canonical.
+- Use `buildPdfOcrReviewAuditTimeline` for the audit panel. Display rejected proposals as well as accepted changes with actor, timestamp, reason and affected regions.
