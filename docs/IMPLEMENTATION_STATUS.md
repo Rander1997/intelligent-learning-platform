@@ -1368,3 +1368,8 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Diagram connector anchors now use detected component polygon centroids rather than OCR line centers, avoiding collapsed connectors when several labels share one OCR line.
 - Tightened lesson mapping validation: node/relation mappings must be unique, non-empty IDs belonging to the selected lesson; added regression declarations for out-of-lesson mappings.
 - Current focused test declarations: 18 diagram-domain + 5 OCR bridge + 12 extraction pipeline = 35. Not executed.
+
+
+- Added dual-modality evidence for diagram relationships: textual evidence tied to exact OCR lines, or visual evidence tied to a normalized region inside the detected figure. This allows map routes, boundaries, arrows and circuit connections to be verified even when no explanatory phrase is printed beside them. Nodes still require literal text evidence for their displayed labels.
+- The student player now hides the original labeled page image during reconstruction and active recall, preventing the textbook's printed labels from leaking answers; the original source returns in the separate answer-review stage.
+- Focused diagram tests now total 37 declarations (18 domain, 5 OCR bridge, 14 extraction pipeline). Not executed.
