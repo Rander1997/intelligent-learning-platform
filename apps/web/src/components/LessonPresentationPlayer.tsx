@@ -157,9 +157,9 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, pro
 }
 
 
-function renderGeometry(visual: Extract<PresentationVisual, { type: "geometry" }>) {
+function renderGeometry(visual: Extract<PresentationVisual, { type: "geometry" }>, progress = 1) {
   const compiled = compileGeometryConstruction(visual.construction.lessonId, visual.sourceBlockIds, visual.construction);
-  const primitives = getGeometryConstructionState(compiled, visual.construction.stepCount - 1);
+  const primitives = getGeometryConstructionState(compiled, (visual.construction.stepCount - 1) * clamp(progress, 0, 1));
   const anchorFor = (id: string) => {
     const target = primitives.find((item) => item.id === id);
     if (!target) return { x: 0.5, y: 0.5 };
@@ -243,7 +243,7 @@ function VisualElement({
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
       {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
-      {visual.type === "shape" && renderShape(visual)}\n      {visual.type === "geometry" && renderGeometry(visual)}
+      {visual.type === "shape" && renderShape(visual)}\n      {visual.type === "geometry" && renderGeometry(visual, state.progress)}
       {visual.type === "connector" && from && to && (
         <svg className={styles.connectorSvg} viewBox="0 0 1000 1000" aria-hidden="true">
           {visual.routing === "elbow" ? (
