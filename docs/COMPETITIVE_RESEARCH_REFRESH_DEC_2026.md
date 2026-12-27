@@ -1,0 +1,199 @@
+# Competitive Research Refresh — Visual Teaching, AI Tutoring, and Curriculum Trust
+
+**Research date:** 27 December 2026  
+**Purpose:** Convert current public product evidence into actionable Rander product and engineering decisions. This document is research and specification, not a claim that every capability is implemented.
+
+## Executive decision
+
+Rander should not compete by generating more AI text, more quizzes, or more animation. Its defensible product is a **curriculum-evidence-controlled teaching system**: it knows exactly which official book, edition, lesson and page are in scope; chooses a teaching representation appropriate to the subject; presents the explanation as a coherent sequence; checks what the learner actually understood; and uses the resulting evidence to choose the next action.
+
+The strongest opportunity is to connect capabilities that competitors often expose as separate experiences:
+- source-grounded lesson authoring and review;
+- visual and animated explanation;
+- interactive practice tied to the exact taught concept;
+- step-aware assessment and misconception diagnosis;
+- transparent, workload-bounded revision;
+- teacher approval and learner progress evidence.
+
+## Product study
+
+### Khan Academy / Khanmigo
+
+**Strengths to learn from**
+- A tutoring interaction is designed to guide the learner rather than simply return an answer.
+- Its broader learning platform connects instruction, practice, mastery signals and teacher workflows.
+- Khan Academy has publicly described interactive diagrams that can be generated when a visual representation may help, including learner interaction with the diagram and tutor responses to those actions.
+- Its published product experimentation emphasizes latency, subsequent independent correctness and engagement rather than relying only on satisfaction.
+
+**Limitations and risks to design against**
+- Khan Academy itself acknowledges that AI can be wrong or misleading and publishes safety, feedback and escalation measures.
+- Independent implementation analysis notes friction such as teacher insights requiring multiple clicks, limited visibility into why a student reasoned incorrectly, and the need to coordinate AI use with teacher-led instruction. Treat these as contextual observations, not universal findings.
+- A broad tutor can drift away from a selected national textbook unless the product deliberately constrains its evidence scope.
+
+**Rander response**
+- Every tutor turn must inherit a locked lesson scope and cite the exact lesson block/page used.
+- Interactive diagrams must be generated from typed, validated visual specifications, not arbitrary executable model output.
+- Record the learner's manipulation/answer as evidence, then ask a focused follow-up that tests whether the concept transferred.
+- Teacher dashboards should expose actionable misconception and next-step summaries directly, with filters and saved views.
+
+References:
+- https://www.khanmigo.ai/learners
+- https://support.khanacademy.org/hc/en-us/articles/14394814244365-What-safety-features-does-Khanmigo-have
+- https://blog.khanacademy.org/new-ai-tools-bring-interactive-diagrams-and-targeted-practice-thanks-to-khan-academys-partnership-with-google-org/
+- https://blog.khanacademy.org/how-khan-academy-is-building-a-better-ai-tutor-our-most-recent-learnings/
+- https://ailearningtour.instructionpartners.org/products/khan-academy
+
+### Quizlet
+
+**Strengths to learn from**
+- Short transition from explanation or study material to flashcards, practice modes and test-like practice.
+- Learner control over practice format and a familiar, low-friction study loop.
+
+**Limitations and risks to design against**
+- Feature availability can vary by plan, language, age, region and client surface; core learning should not become unpredictable because a particular AI feature is unavailable.
+- Quizlet's own historical announcement states Q-Chat was discontinued in June 2025. Rander should not base a strategic dependency on a competitor feature that has already been retired.
+- Flexible user uploads are useful, but arbitrary uploaded material is not equivalent to an approved official curriculum source.
+
+**Rander response**
+- Keep practice generation inside the exact approved lesson scope.
+- Make core explanation, source viewing, attempts and progress usable without a paid AI-only interaction.
+- Clearly label personal-PDF study as learner-owned material and never silently promote it into the official catalogue.
+- Preserve a direct route from a learner's confusion to the relevant explanation block and a new independent attempt.
+
+References:
+- https://quizlet.com/features/ai-test-generator
+- https://help.quizlet.com/hc/en-us/articles/25946589648013-Studying-with-Practice-Tests
+- https://quizlet.com/blog/meet-q-chat/
+
+### Anki
+
+**Strengths to learn from**
+- Transparent spaced-repetition controls and a documented FSRS option.
+- Explicit explanation of the trade-off between desired retention and daily review workload.
+
+**Limitations and risks to design against**
+- A powerful review scheduler can still create an intimidating backlog if daily workload is not made understandable.
+- Sync and media state must be explicit; a spinner is not proof that a learner's materials are safely available on another device.
+
+**Rander response**
+- Continue time-budgeted sessions and show due, overdue, deferred and next-due work separately.
+- Never mark a planned activity as reviewed or increase mastery from scheduling alone.
+- Do not claim FSRS equivalence unless the actual algorithm, data requirements and validation are implemented.
+- Show last confirmed sync, per-item failure and a recoverable retry state when cloud sync is introduced.
+
+References:
+- https://docs.ankiweb.net/deck-options
+- https://docs.ankiweb.net/syncing.html
+
+### Kahoot! and Google Classroom
+
+**Strengths to learn from**
+- Kahoot! supports AI-assisted question drafting from source materials and presents generated questions for human review.
+- Google Classroom provides recognizable work states and reusable, contextual teacher feedback.
+
+**Limitations and risks to design against**
+- AI-generated questions can be inaccurate; a review button alone does not prove curriculum alignment.
+- Generic comments are less useful than feedback connected to a specific objective, student evidence and next learning action.
+
+**Rander response**
+- A question cannot pass merely because it is well-formed or plausible: it must trace to the same approved textbook edition and lesson block.
+- Teacher feedback should attach to an objective, a cited evidence span, an identified misconception (or an explicit uncertainty), and a concrete next action.
+- Preserve queue filters, sort, due dates, bulk operations, keyboard access and browser navigation.
+
+References:
+- https://support.kahoot.com/hc/en-us/articles/40803785990675-How-to-generate-a-kahoot-with-AI
+- https://support.google.com/edu/classroom/answer/16643267?hl=en
+
+## Rander's visual explanation system: product requirements
+
+### 1. Choose the representation before drawing
+
+The engine must select from a subject-neutral catalogue of visual strategies using the lesson objective and typed content:
+- mathematics: number line, algebraic transformation, graph, geometric construction, proportion model;
+- physics: labelled system diagram, vector/free-body diagram, graph, sequence of physical states;
+- chemistry: particle model, molecular structure, reaction sequence, balanced equation and conservation view;
+- biology: labelled structure, process cycle, classification tree, causal sequence;
+- history: chronology, cause/effect map, source comparison;
+- geography: map, spatial comparison, climate/landform diagram, data chart;
+- languages: sentence structure, morphology, pronunciation/word relationship and dialogue sequence;
+- other subjects: extensible registered visual strategy, never a hardcoded subject allowlist.
+
+The strategy registry must be extensible. A subject without a specialized renderer should still receive a readable text-first explanation, not a fabricated visual.
+
+### 2. Build explanations as teachable scenes
+
+Each scene should have:
+- one clear teaching purpose and one cognitive focus;
+- a source-linked claim or concept;
+- a short narration/caption segment;
+- visual elements with stable IDs and typed properties;
+- an ordered reveal/animation sequence;
+- optional learner interaction with a defined expected observation;
+- a transition that explains why the next scene follows;
+- reduced-motion and static alternatives that preserve all information.
+
+Avoid decorative motion. Animation is justified only when it explains change, order, direction, causality, comparison or construction.
+
+### 3. Use safe, typed interaction
+
+Never execute arbitrary code or SVG supplied by a model. The model proposes a constrained JSON-like domain structure; deterministic validators enforce:
+- allowlisted element types and bounded counts;
+- finite coordinates, dimensions, durations and keyframes;
+- valid references and dependency order;
+- no script, event handler, external resource fetch or unsafe markup;
+- source provenance for curriculum claims;
+- a static fallback for unsupported or invalid visuals.
+
+### 4. Separate explanation from assessment
+
+An analogy can clarify a concept but must be explicitly labelled as external context. It cannot be converted into a curriculum fact, worked example claimed to be from the book, answer key or assessed question. Assessed material must be generated only from approved source blocks and validated against the selected edition.
+
+### 5. Accessibility and performance
+
+- Arabic RTL, English LTR and mixed mathematical notation must be tested independently.
+- Every animation must have pause, replay, seek/step and reduced-motion behavior.
+- Diagrams need meaningful text alternatives and keyboard/touch-accessible controls.
+- The lesson must remain understandable if images fail to load.
+- Precompute static scene snapshots and load heavy assets lazily.
+- Respect low-bandwidth mode, avoid autoplay audio, and preserve learner position after interruption.
+
+## Release-quality benchmark
+
+Do not use one aggregate AI accuracy score. Build a teacher-labelled benchmark stratified by curriculum, grade, subject, book edition, language/script, OCR condition and question type.
+
+Minimum gates:
+1. **Source fidelity:** every curriculum claim and assessed question resolves to a valid approved block/page in the selected edition.
+2. **No external-question leakage:** adversarial tests attempt to inject outside facts, examples and answer keys; all must be blocked from official assessment.
+3. **Visual correctness:** labels, units, directions, formulae, sequence and source alignment are checked by subject experts.
+4. **Assessment validity:** final-answer and reasoning evidence are separately evaluated where the task asks for a worked solution.
+5. **Learning value:** measure independent performance on a later aligned item, not only immediate success with hints.
+6. **Reliability:** measure render latency, crash rate, save/restore success, offline behavior and interruption recovery.
+7. **Accessibility:** test screen readers, keyboard, touch, reduced motion, contrast, zoom and mixed-script layout.
+8. **Fairness:** report performance by dialect, language, device class, connectivity and OCR quality.
+
+Every failure should become a versioned regression case. Human approval remains mandatory for publication until benchmark evidence supports a narrower, explicitly documented automation policy.
+
+## Priority engineering sequence
+
+1. Complete the typed presentation engine and scene player as a stable reusable domain/runtime.
+2. Connect curriculum evidence IDs to every scene, caption, visual claim and question.
+3. Add subject-specific visual strategy modules behind a common registry.
+4. Add safe learner interactions with recorded observation evidence.
+5. Add teacher authoring/review tools with preview, source inspection and immutable version history.
+6. Add benchmark fixtures and deterministic adversarial tests before provider integration.
+7. Connect narration/audio only after caption timing, asset rights and accessibility behavior are settled.
+8. Integrate with durable persistence and authorization only after the storage and role model is approved.
+
+## Explicit non-goals
+
+- No free-form web research inside official lesson generation.
+- No outside exercises or questions in official curriculum assessments.
+- No decorative animation that slows learning or device performance.
+- No automatic publication of AI drafts.
+- No claim that model confidence is a calibrated probability.
+- No claim that a diagram is correct merely because it renders.
+- No claim that planned, assisted or hinted work demonstrates independent mastery.
+
+## Evidence quality note
+
+Official product documentation is strongest for describing a feature's existence and stated constraints. Vendor claims about efficacy are not independent validation. Third-party implementation reviews and public community discussions are useful for generating failure hypotheses, not for estimating prevalence. Rander should validate all major design decisions with Iraqi teachers and learners using representative textbooks, devices and network conditions.
