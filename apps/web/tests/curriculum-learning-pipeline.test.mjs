@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const pipeline = await loadTypeScriptModule(new URL("../src/lib/curriculum-learning-pipeline.ts", import.meta.url));
+const ocrReview = await loadTypeScriptModule(new URL("../src/lib/pdf-ocr-review.ts", import.meta.url));
 
 const scope = {
   subjectId: "english",
@@ -296,4 +297,79 @@ test("runs the independent typed-block evidence audit before allowing teacher re
   assert.ok(report.questionEvidenceAudit.items[0].issues.some(
     (issue) => issue.code === "answer-not-in-source" || issue.code === "evidence-excerpt-not-in-source",
   ));
+});
+
+test("requires a confirmed OCR review session and exact reviewed regions before curriculum review", () => {
+  const ocrCitation = {
+    ...citation,
+    extractionMethod: "ocr",
+    ocrConfidence: 0.96,
+    ocrReview: { sessionId: "review-page-12", revision: 1, regionIds: ["term", "meaning"] },
+  };
+  const base = makeInput();
+  const lesson = {
+    ...base.lesson,
+    blocks: [{ ...base.lesson.blocks[0], citations: [ocrCitation] }],
+  };
+  const input = { ...base, lesson };
+  const blocked = pipeline.createCurriculumLessonPipelineReport(input);
+  assert.equal(blocked.readyForReview, false);
+  assert.ok(blocked.issues.some((issue) => issue.code === "ocr-review-evidence-blocked"));
+
+  let session = ocrReview.createPdfOcrReviewSession({
+    provider: "mathpix-v3-pdf",
+    pageNumber: 12,
+    sourcePageRef: "student-page-12",
+    regions: [
+      { id: "term", kind: "text", text: "usually" },
+      { id: "meaning", kind: "text", text: "عادةً" },
+    ],
+    relationships: [],
+  }, "review-page-12", "2026-12-27T09:00:00.000Z");
+  session = ocrReview.appendPdfOcrReviewDecision(session, {
+    eventId: "confirm-page-12",
+    actorId: "teacher-1",
+    occurredAt: "2026-12-27T10:00:00.000Z",
+    reason: "Compared both OCR regions against the official page image.",
+    decision: "accepted",
+    change: { type: "confirm-review" },
+  });
+  const ready = pipeline.createCurriculumLessonPipelineReport({
+    ...input,
+    ocrReviewSessions: [session],
+  });
+  assert.equal(ready.ocrReviewGate.verifiedCitationCount, 1);
+  assert.equal(ready.readyForReview, true);
+  assert.deepEqual(ready.questions[0].citation.ocrReview, ocrCitation.ocrReview);
+});
+
+test("blocks generated questions that change or drop the source block's OCR review provenance", () => {
+  const ocrCitation = {
+    ...citation,
+    extractionMethod: "ocr",
+    ocrConfidence: 0.96,
+    ocrReview: { sessionId: "review-page-12", revision: 1, regionIds: ["term", "meaning"] },
+  };
+  const base = makeInput();
+  const lesson = {
+    ...base.lesson,
+    blocks: [{ ...base.lesson.blocks[0], citations: [ocrCitation] }],
+  };
+  const question = {
+    id: "altered-review-question",
+    sourceBlockId: "vocab-1",
+    kind: "short-answer",
+    prompt: "ما معنى usually؟",
+    answerKey: "عادةً",
+    evidenceExcerpt: "المصطلح: usually\nالمعنى: عادةً",
+    citation: { ...ocrCitation, ocrReview: { ...ocrCitation.ocrReview, revision: 0 } },
+    citations: [{ ...ocrCitation, ocrReview: { ...ocrCitation.ocrReview, revision: 0 } }],
+    reviewState: "review-required",
+    issues: [],
+    generationRule: "vocabulary-definition",
+  };
+  const report = pipeline.createCurriculumLessonPipelineReport({
+    ...base, lesson, questions: [question],
+  });
+  assert.ok(report.issues.some((issue) => issue.code === "question-ocr-review-mismatch"));
 });
