@@ -1197,3 +1197,16 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Follow-up review hardening: repeated question drafts from the same source block now merge all page/section citations instead of creating duplicate prompts; duplicate prompts across different blocks are blocked. The editorial inspector independently rechecks source/page provenance, OCR confidence and choice-answer membership. Choice sets with missing/duplicate options or a key absent from the listed choices are blocked.
 - Additional regression cases cover missing citations, invalid choice keys, multi-page provenance merging, and independent OCR/answer-option revalidation. These tests remain authored but unexecuted.
+
+
+## Lesson evidence review workflow — December 27, 2026
+
+- Added `apps/web/src/lib/lesson-evidence-review.ts`, a deterministic review report over lesson identity, curriculum subject, linked official textbooks, learning objectives, block identifiers, source citations, and question provenance.
+- Added exact question-to-source-block citation matching. A candidate cannot pass if its citations do not match the page/section evidence attached to its originating block.
+- Added a validated draft-to-review transition; incomplete source-backed lesson structures cannot enter the teacher review queue.
+- Added explicit teacher approval requiring review state, reviewer identity, a valid timestamp, and a report with no blocking defects.
+- Added a separate publication transition that requires approved status and recorded reviewer/time.
+- Added `apps/web/tests/lesson-evidence-review.test.mjs` for clean reports, missing source data, duplicate block IDs, question/source mismatch, blocked questions, invalid transitions, and publication gates.
+- Review warnings (e.g. a question still awaiting teacher approval) are distinguished from structural blocking defects; the approval function remains the explicit human decision.
+- Added `docs/GLOBAL_PRODUCT_RESEARCH_AND_LESSON_QUALITY.md` with current public product research on Quizlet, Kahoot!, Google Classroom, and Anki, and translated strengths/trade-offs into Rander product invariants.
+- This remains a pure domain/test slice: no UI, database persistence, server-side authorization, immutable audit log, or AI provider is wired yet. Test execution and build/typecheck are pending; no green result is claimed.
