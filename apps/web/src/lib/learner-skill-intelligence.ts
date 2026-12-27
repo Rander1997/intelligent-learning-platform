@@ -207,7 +207,7 @@ export function buildLearnerSkillIntelligence(input: {
         distinctQuestionIds, sourceBlockIds: [...new Set(attempts.flatMap((attempt) => attempt.sourceBlockIds))].sort(),
         attemptEventIds: attempts.map((attempt) => attempt.eventId),
       },
-      latestAttemptAt: attempts.at(-1)?.occurredAt ?? null,
+      latestAttemptAt: attempts.length ? attempts[attempts.length - 1].occurredAt : null,
       nextAction,
     };
   }).sort((a, b) => a.subjectId.localeCompare(b.subjectId) || a.curriculumId.localeCompare(b.curriculumId) ||
