@@ -1527,6 +1527,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `book-studio-job-queue.ts`, a pure state-transition engine for per-lesson production jobs generated only from lessons that pass the Book Development Studio readiness gate.
 - Supports unique idempotency keys, source fingerprints, deterministic oldest-first claims, bounded worker leases, stale-worker rejection, lease recovery, bounded retry/backoff, terminal failures, cancellation and completion only after a durable result reference is supplied.
 - Expired final-attempt leases are transitioned to failed instead of remaining stuck indefinitely. Queue snapshots are validated before transitions and the pure API does not mutate caller-owned snapshots.
-- Added 14 focused test declarations, authored but not executed.
+- Added 16 focused test declarations, authored but not executed.
 - This is not a persistent queue, distributed lock, authenticated worker service or AI provider integration. A production adapter still needs transactional storage/CAS, server-generated lease tokens, PDF checksum calculation, object storage, worker execution, observability and dead-letter handling.
 - Audio jobs remain intentionally excluded; the future Audio Factory will have its own job type and lifecycle.
+
+
+## Book Studio readiness hardening — 27 December 2026
+
+- Invalid extraction/review states and OCR confidence values outside the normalized 0–1 range now fail closed at page level.
+- Duplicate page records no longer count as successfully supplied pages.
+- Whole-book drafting readiness now requires a clean book-wide issue report, so overlapping lesson boundaries or other structural defects cannot be bypassed merely because individual lesson rows look ready.
+- Added 3 regression test declarations. The Book Development Studio planner now has 17 authored tests; the queue engine has 16 authored tests. None have been executed.
