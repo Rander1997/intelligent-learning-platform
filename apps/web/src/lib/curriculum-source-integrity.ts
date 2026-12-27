@@ -157,13 +157,13 @@ export function inspectCurriculumSourceIntegrity(
           message: `ثقة OCR أقل من الحد المطلوب ${Math.round(minimumOcrConfidence * 100)}%؛ لا تعتمد المحتوى قبل تصحيح الاستخراج.`,
         });
       }
-      if ((citation.bookRole === "activity" || citation.bookRole === "workbook") && block.type !== "exercise") {
+      if ((citation.bookRole === "activity" || citation.bookRole === "workbook") && !["exercise", "experiment"].includes(block.type)) {
         issues.push({
           code: "activity-source-used-as-concept",
           blockId: block.id,
           sourceId,
           citationIndex,
-          message: "مصدر كتاب النشاط أو التمارين لا يجوز أن يحل محل كتاب الطالب في بناء الشرح المفاهيمي؛ اربط هذا المصدر بكتلة تمرين أو نشاط.",
+          message: "مصدر كتاب النشاط أو التمارين لا يجوز أن يحل محل كتاب الطالب في بناء الشرح المفاهيمي؛ اربط هذا المصدر بكتلة تمرين أو تجربة/نشاط موثق.",
         });
       }
     }
