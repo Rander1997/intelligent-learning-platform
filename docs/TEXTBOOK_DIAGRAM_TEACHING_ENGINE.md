@@ -100,7 +100,7 @@ The Arabic RTL player supports lesson-block explanations, source page attributio
 - \`apps/web/tests/textbook-diagram-ocr-bridge.test.mjs\`: 5 declarations.
 - \`apps/web/tests/textbook-diagram-extraction-pipeline.test.mjs\`: 11 declarations.
 
-**40 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
+**41 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
 
 ## Remaining production work
 
@@ -121,3 +121,8 @@ The files and GitHub commits were reviewed through repository APIs. Tests, typec
 ## Latest grounding hardening
 
 The trusted resolver now supplies the actual lesson explanation blocks (IDs, optional titles and source-authored body text) alongside the authorized official page. The pipeline checks exact ID order, uniqueness and bounded content before calling vision. Both vision and semantic verification receive these lesson blocks. The verifier must return explicit approvals for each mapping in the form \`node:<nodeId>:<blockId>\` or \`relation:<relationId>:<blockId>\`; incomplete, duplicate or extra mapping approvals prevent the diagram from becoming ready for teaching. The player continues to display the original lesson block text rather than model-authored replacement explanations.
+
+
+### Verifier output integrity
+
+Verifier approvals are treated as a strict set, not normalized into one: duplicate IDs, duplicate mappings, malformed entries, unknown approvals and incomplete mappings all block readiness. This avoids a permissive verifier response being silently accepted after filtering.
