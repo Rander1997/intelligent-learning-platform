@@ -113,3 +113,22 @@ test("reports operational queue counts", () => {
   const queue = q.createStudioJobQueue(seeds()).queue;
   assert.deepEqual(q.getStudioQueueSummary(queue), { total: 2, queued: 2, leased: 0, completed: 0, failed: 0, cancelled: 0, active: 2 });
 });
+
+test("marks an expired final lease failed instead of leaving it stuck", () => {
+  const input = seeds().slice(0, 1).map((seed) => ({ ...seed, maxAttempts: 1 }));
+  const queue = q.createStudioJobQueue(input).queue;
+  const claim = q.claimNextStudioJob(queue, { workerId: "w", leaseToken: "last", now: 1000, leaseDurationMs: 1000 });
+  const next = q.claimNextStudioJob(claim.queue, { workerId: "w2", leaseToken: "retry", now: 2000, leaseDurationMs: 1000 });
+  assert.equal(next.claimed, null);
+  assert.equal(next.queue.jobs[0].status, "failed");
+  assert.equal(next.queue.jobs[0].lease, undefined);
+});
+
+test("does not mutate the input queue when claiming or completing", () => {
+  const queue = q.createStudioJobQueue(seeds()).queue;
+  const original = JSON.stringify(queue);
+  const claim = q.claimNextStudioJob(queue, { workerId: "w", leaseToken: "t", now: 1000, leaseDurationMs: 5000 });
+  assert.equal(JSON.stringify(queue), original);
+  q.completeStudioJob(claim.queue, { jobId: "job-a", leaseToken: "t", now: 1100, resultRef: "asset:1" });
+  assert.equal(JSON.stringify(queue), original);
+});
