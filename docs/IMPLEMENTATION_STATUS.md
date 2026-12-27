@@ -1638,3 +1638,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added focused Node test declarations in `apps/web/tests/lesson-teaching-flow.test.mjs` and documentation in `docs/LESSON_TEACHING_FLOW_QUALITY_GATE.md`.
 - The report always sets `publishable: false`; it does not prove semantic entailment, content correctness, teaching quality, teacher approval, or publication authorization.
 - Tests, TypeScript, lint and production build have **not** been executed locally: this environment has no checked-out repository or pnpm installation. No GitHub Actions or deployment was triggered.
+
+
+## Curriculum source integrity gate — 27 December 2026
+
+- Added `apps/web/src/lib/curriculum-source-integrity.ts` to verify lesson citations against the exact registered textbook allow-list.
+- Every content block must be cited; citations must resolve to a registered book and, by default, a page or section locator.
+- OCR provenance must include a confidence score and meet the configurable 85% default threshold.
+- Student-book citations may support conceptual blocks; activity/workbook citations are limited to exercise blocks to protect the Student Book as the conceptual authority.
+- Duplicate block IDs and duplicate registered textbook IDs are blocked.
+- Added focused Node tests and documented the trust boundary. Passing metadata checks do not prove semantic entailment or authorize publication.
+- Local test/typecheck/lint/build execution remains outstanding; no Actions or deployment triggered.
