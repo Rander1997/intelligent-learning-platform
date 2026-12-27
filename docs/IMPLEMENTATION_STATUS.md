@@ -1454,6 +1454,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Independent and assisted attempts are separated. Hints, scene views and lesson-step completion cannot create mastery evidence.
 - Two distinct independently correct approved question IDs produce a conservative `demonstrated` status; this is an initial deterministic rule, not a calibrated probability.
 - Unresolved teacher review takes precedence; independent incorrect/partial evidence recommends returning to the source lesson.
-- Added 10 test declarations in `apps/web/tests/learner-skill-intelligence.test.mjs`.
+- Added 13 test declarations in `apps/web/tests/learner-skill-intelligence.test.mjs`.
 - Added competitor analysis and production gates in `docs/LEARNER_SKILL_INTELLIGENCE.md`.
 - This is a pure domain projection, not a connected dashboard UI, authenticated API, database, or durable event store. Tests, typecheck, lint and build have not been executed in this environment.
