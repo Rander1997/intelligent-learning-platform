@@ -406,3 +406,30 @@ test("rejects malformed OCR review metadata on official lesson block citations",
   }];
   assert.throws(() => pipeline.createCurriculumLessonPipelineReport(input), /التحقق البنيوي/);
 });
+
+test("blocks OCR review sessions whose page image identity differs from the official page", () => {
+  const ocrCitation = {
+    ...citation,
+    extractionMethod: "ocr",
+    ocrConfidence: 0.96,
+    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 1, regionIds: ["term"] },
+  };
+  const base = makeInput();
+  const lesson = { ...base.lesson, blocks: [{ ...base.lesson.blocks[0], citations: [ocrCitation] }] };
+  let session = ocrReview.createPdfOcrReviewSession({
+    provider: "mathpix-v3-pdf", pageNumber: 12, sourcePageRef: "student-page-12",
+    regions: [{ id: "term", kind: "text", text: "usually" }], relationships: [],
+  }, "review-page-12", "2026-12-27T09:00:00.000Z");
+  session = ocrReview.appendPdfOcrReviewDecision(session, {
+    eventId: "confirm-page-12", actorId: "teacher-1",
+    occurredAt: "2026-12-27T10:00:00.000Z",
+    reason: "Compared against the official page image.", decision: "accepted",
+    change: { type: "confirm-review" },
+  });
+  const report = pipeline.createCurriculumLessonPipelineReport({
+    ...base, lesson,
+    officialPages: base.officialPages.map((page) => ({ ...page, sourcePageRef: "different-page-image" })),
+    ocrReviewSessions: [session],
+  });
+  assert.ok(report.issues.some((issue) => issue.code === "ocr-page-reference-mismatch"));
+});
