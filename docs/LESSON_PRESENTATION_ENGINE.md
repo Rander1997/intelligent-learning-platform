@@ -208,3 +208,15 @@ This is a deterministic timing contract, not audio transcription or automatic na
 - Construction-step reveal is discrete at cue start; interpolated compass/ruler drawing and gesture playback are future work.
 - Screen-reader descriptions for the geometry scene still need a richer, ordered textual representation of each construction step.
 - Human review remains necessary for extracted diagram semantics, especially when the page's visual evidence is ambiguous.
+
+
+### Teacher authoring lifecycle
+
+The authoring layer now preserves the geometry-to-narration relationship across structural edits:
+
+- Duplicating a scene creates fresh visual and cue IDs and remaps every geometry-step cue to the duplicated geometry visual.
+- Removing a geometry visual also removes narration cues that target it, avoiding dangling step references.
+- The authoring summary reports `geometryStepCueCount` separately from the total narration cue count.
+- Every edit still passes through the lesson presentation validator and compiler before it is accepted; a failed edit returns the unchanged prior presentation.
+
+These rules keep visual step references stable under undoable editing workflows and prevent cloned scenes from accidentally controlling the original scene's drawing.
