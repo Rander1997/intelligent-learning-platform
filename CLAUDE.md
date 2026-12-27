@@ -30,3 +30,11 @@ Every number written or displayed anywhere in Rander must use ASCII digits `0123
 This applies to all UI text, AI-generated explanations, summaries, examples, exercises, questions, answers, dates, counters, metadata, code comments, documentation, and exports. The forbidden glyphs may appear only in the conversion map and regression-test fixtures that verify normalization, or in policy documentation explaining the rule. All future AI coding agents and future ChatGPT sessions must follow this rule. Use `toAsciiDigits` and `containsNonAsciiDigits` from `apps/web/src/lib/numeral-policy.ts` for learner-facing text normalization and validation. Do not allow locale-sensitive formatting to emit non-ASCII digits; explicitly request Latin numbering and test it.
 
 Preserve immutable official-source evidence and exact quotations when source fidelity is required. Normalize only the learner-facing presentation copy; never rewrite the original source artifact or falsify a source quotation. See `AGENTS.md` and `docs/NUMERAL_POLICY.md`. This rule is mandatory and must not be weakened or removed without explicit owner approval.
+
+
+## Lesson presentation engineering rules
+
+- Keep presentation payloads declarative, typed, bounded, and source-linked. Do not introduce executable HTML, JavaScript, CSS, or raw SVG content.
+- Geometry step narration bindings must reference a geometry visual in the same scene, an in-range integer construction step, and a lesson block included in that visual's source evidence.
+- Scene duplication must remap geometry cue visual IDs; visual removal must clean dependent cues. Preserve compatibility for older scenes that use progress-driven geometry reveal without explicit step cues.
+- Add regression tests for validation, playback-time lookup, and authoring lifecycle changes. Never claim speech synthesis, automatic audio alignment, or accessibility parity unless those features are actually implemented.
