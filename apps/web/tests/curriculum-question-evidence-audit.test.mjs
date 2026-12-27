@@ -106,3 +106,31 @@ test("does not accept empty or missing answer keys even when citations exist", (
   const report = audit.auditCurriculumQuestionEvidence([candidate({ answerKey: undefined })], blocks);
   assert.ok(report.items[0].issues.some((issue) => issue.code === "answer-not-in-source"));
 });
+
+
+test("integrated generation sends only independently audited questions to teacher review", () => {
+  const result = audit.generateAuditedCurriculumQuestionCandidates([{
+    id: "integrated-vocab",
+    type: "vocabulary",
+    term: "usually",
+    meaning: "عادةً",
+    citations: [citation],
+  }]);
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.blockedCandidates.length, 0);
+  assert.equal(result.candidates[0].answerKey, "عادةً");
+  assert.equal(result.audit.publishable, false);
+});
+
+test("integrated generation keeps weak-source candidates out of the review-ready collection", () => {
+  const weakCitation = { ...citation, extractionMethod: "ocr", ocrConfidence: 0.2 };
+  const result = audit.generateAuditedCurriculumQuestionCandidates([{
+    id: "integrated-weak",
+    type: "vocabulary",
+    term: "usually",
+    meaning: "عادةً",
+    citations: [weakCitation],
+  }]);
+  assert.equal(result.candidates.length, 0);
+  assert.equal(result.blockedCandidates.length, 1);
+});
