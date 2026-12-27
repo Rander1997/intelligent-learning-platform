@@ -248,7 +248,7 @@ export function compileGeometryConstruction(
     } else if (item.type === "label" || item.type === "measurement") {
       primitives.push({ id: item.id, kind: item.type, targetId: item.targetId,
         text: item.type === "label" ? item.text : item.value + (item.unit ? " " + item.unit : ""),
-        offset: item.offset ?? { x: 0.02, y: -0.03 }, ...style, ...meta });
+        offset: item.type === "label" ? item.offset ?? { x: 0.02, y: -0.03 } : { x: 0.02, y: -0.03 }, ...style, ...meta });
     }
   }
   return { lessonId, stepCount: document.stepCount as number, primitives, issues: [] };
