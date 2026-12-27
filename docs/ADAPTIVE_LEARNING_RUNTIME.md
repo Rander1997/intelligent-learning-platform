@@ -38,6 +38,6 @@ The result is a curriculum-grounded composition of these patterns, not a claim t
 
 ## Tests and limitations
 
-The focused Node test file declares 11 cases for the runtime boundaries and orchestration paths. These tests have not been executed in this environment. Typecheck, lint and production build have not been run. No GitHub Actions were invoked.
+The focused Node test file currently declares 14 cases for the runtime boundaries, mastered-state routing and orchestration paths. These tests have not been executed in this environment. Typecheck, lint and production build have not been run. No GitHub Actions were invoked.
 
 Persistence, server authorization, authenticated session wiring, item-bank/database adapters, live student route integration, teacher authoring UI and empirical scheduling calibration remain future work.
