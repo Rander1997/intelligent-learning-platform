@@ -42,6 +42,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Lesson presentation and motion engine](docs/LESSON_PRESENTATION_ENGINE.md)
 - [Lesson teaching flow quality gate](docs/LESSON_TEACHING_FLOW_QUALITY_GATE.md)
 - [Curriculum source integrity gate](docs/CURRICULUM_SOURCE_INTEGRITY_GATE.md)
+- [Competitive research update — 27 December 2026](docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md)
 - [Lesson presentation authoring studio](docs/LESSON_PRESENTATION_AUTHORING.md)
 - [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
