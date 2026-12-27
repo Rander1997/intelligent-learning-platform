@@ -1457,3 +1457,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added 13 test declarations in `apps/web/tests/learner-skill-intelligence.test.mjs`.
 - Added competitor analysis and production gates in `docs/LEARNER_SKILL_INTELLIGENCE.md`.
 - This is a pure domain projection, not a connected dashboard UI, authenticated API, database, or durable event store. Tests, typecheck, lint and build have not been executed in this environment.
+
+
+## Curriculum-grounded skill gap diagnosis added
+
+- Added `apps/web/src/lib/skill-gap-diagnosis-engine.ts` and exported the canonical composite skill identity from learner skill intelligence.
+- Added validation for curriculum-scoped prerequisite DAGs, skill/source lineage, approved edge authorship, duplicate/dangling/self edges and cycle detection.
+- Added deterministic transitive remediation paths with required vs supporting prerequisite distinction.
+- Learner evidence is joined by content scope, subject, curriculum, textbook edition and skill ID. Official curriculum and personal uploads remain isolated.
+- Teacher-review cases are escalated; not-started targets receive a baseline independent check; demonstrated targets are not assigned remediation.
+- The output explicitly marks prerequisite gaps as non-causal risk signals and retains lesson/source block IDs for every path step.
+- Added 15 test declarations in `apps/web/tests/skill-gap-diagnosis-engine.test.mjs` and competitor study/production gates in `docs/SKILL_GAP_DIAGNOSIS_ENGINE.md`.
+- Pure domain engine only: no authenticated curriculum graph registry, database, teacher authoring workflow, remediation scheduler or student UI is connected. Tests, typecheck, lint and build have not been executed.
