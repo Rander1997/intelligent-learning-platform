@@ -381,18 +381,19 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
 }
 
 function validGeometryStepCue(value: Record<string, unknown>, visuals: unknown[]): boolean {
-  if (value.geometryStep === undefined) return true;
-  if (!isRecord(value.geometryStep) || !boundedText(value.geometryStep.visualId, 200) ||
-      !Number.isInteger(value.geometryStep.stepIndex) || !finite(value.geometryStep.stepIndex)) return false;
+  const geometryStep = value.geometryStep;
+  if (geometryStep === undefined) return true;
+  if (!isRecord(geometryStep) || !boundedText(geometryStep.visualId, 200) ||
+      !Number.isInteger(geometryStep.stepIndex) || !finite(geometryStep.stepIndex) ||
+      typeof value.blockId !== "string") return false;
   const visual = visuals.find((item) => isRecord(item) &&
-    item.id === value.geometryStep!.visualId && item.type === "geometry");
+    item.id === geometryStep.visualId && item.type === "geometry");
   if (!isRecord(visual) || !isRecord(visual.construction) ||
-      !inRange(value.geometryStep.stepIndex, 0, Number(visual.construction.stepCount) - 1) ||
-      !Array.isArray(visual.sourceBlockIds) || typeof value.blockId !== "string" ||
+      !inRange(geometryStep.stepIndex, 0, Number(visual.construction.stepCount) - 1) ||
+      !Array.isArray(visual.sourceBlockIds) ||
       !visual.sourceBlockIds.includes(value.blockId)) return false;
   return true;
 }
-
 export function inspectLessonPresentation(
   lesson: UniversalLesson,
   presentation: unknown,
@@ -629,7 +630,8 @@ export function getGeometryStepAtTime(
   localTimeMs: number,
 ): number | undefined {
   if (!isRecord(scene) || !isText(visualId) || !finite(localTimeMs) ||
-      localTimeMs < 0 || !Array.isArray(scene.narration)) return undefined;
+      !finite(scene.durationMs) || !inRange(localTimeMs, 0, scene.durationMs) ||
+      !Array.isArray(scene.narration)) return undefined;
   let selected: { startMs: number; stepIndex: number } | undefined;
   for (const cue of scene.narration) {
     if (!isRecord(cue) || !isRecord(cue.geometryStep) ||
