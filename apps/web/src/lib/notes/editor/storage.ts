@@ -223,7 +223,7 @@ const saveQueues = new Map<string, Promise<"indexeddb" | "localstorage" | "memor
 export function saveDocument(document: NoteDocument): Promise<"indexeddb" | "localstorage" | "memory"> {
   const subjectId = document.subjectId;
   const previous = saveQueues.get(subjectId) ?? Promise.resolve("memory" as const);
-  const queued = previous.then(() => writeDocument(document));
+  const queued = previous.catch(() => "memory" as const).then(() => writeDocument(document)).catch(() => "memory" as const);
   saveQueues.set(subjectId, queued);
   void queued.then(() => {
     if (saveQueues.get(subjectId) === queued) saveQueues.delete(subjectId);
