@@ -18,7 +18,7 @@ const covers = [
   { id: "english", name: "English", color: "#315fc0", glyph: "Aa", template: "english" },
   { id: "math", name: "رياضيات", color: "#6950b7", glyph: "π", template: "grid" },
   { id: "physics", name: "فيزياء", color: "#147d88", glyph: "∿", template: "grid" },
-  { id: "chemistry", name: "كيمياء", color: "#25865e", glyph: "⚗", template: "dots" },
+  { id: "chemistry", name: "كيمياء", color: "#25865e", glyph: "◇", template: "dots" },
   { id: "biology", name: "أحياء", color: "#658b35", glyph: "⌁", template: "ruled" },
   { id: "ruled", name: "مسطّر", color: "#59667e", glyph: "≡", template: "ruled" },
   { id: "grid", name: "مربعات", color: "#92712c", glyph: "▦", template: "grid" },
@@ -57,7 +57,7 @@ export default function DashboardPage() {
   return (
     <main className="rander-home" dir="rtl">
       <aside className="rander-side">
-        <div className="rander-side-top"><Link href="/dashboard" className="rander-brand"><span className="rander-brand-mark"><Icon name="brand" size={25}/></span><span><strong>راندَر</strong><small>مساحة التعلّم</small></span></Link><button className="rander-icon-button" aria-label="الإعدادات"><Icon name="settings" size={19}/></button></div>
+        <div className="rander-side-top"><Link href="/dashboard" className="rander-brand"><span className="rander-brand-mark"><Icon name="brand" size={25}/></span><span><strong>راندَر</strong><small>مساحة التعلّم</small></span></Link><button className="rander-icon-button" aria-label="الإعدادات"><Icon name="more" size={19}/></button></div>
         <label className="rander-search"><Icon name="search" size={17}/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="بحث في المكتبة" aria-label="بحث في المكتبة"/></label>
         <nav className="rander-nav" aria-label="القائمة الرئيسية">{nav.map((item)=><Link key={item.href} href={item.href} className={item.href==="/dashboard"?"active":""}><Icon name={item.icon} size={19}/><span>{item.label}</span></Link>)}</nav>
         <div className="rander-folder-heading"><button onClick={()=>setFolderOpen(v=>!v)} aria-expanded={folderOpen}><Icon name="chevron-down" size={14}/> المجلدات</button><button className="rander-add-folder" onClick={createFolder} aria-label="إضافة مجلد"><Icon name="plus" size={19}/></button></div>
@@ -67,9 +67,9 @@ export default function DashboardPage() {
       <section className="rander-main">
         <header className="rander-topbar"><span>المكتبة <b>/</b> الرئيسية</span><div><time>{dateLabel.format(new Date())}</time><span className="rander-avatar">R</span></div></header>
         <div className="rander-content">
-          <div className="rander-actions"><button onClick={()=>window.location.href="/reader"}><Icon name="monitor" size={20}/> سبورة</button><button onClick={()=>window.location.href="/reader"}><Icon name="mic" size={20}/> تسجيل</button><button onClick={()=>fileRef.current?.click()}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>window.location.href="/curriculum"}><Icon name="book-open" size={20}/> إضافة المنهج</button><input ref={fileRef} type="file" accept="application/pdf" hidden onChange={()=>window.location.href="/gallery"}/></div>
+          <div className="rander-actions"><button onClick={()=>window.location.href="/reader"}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>window.location.href="/reader"}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>fileRef.current?.click()}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>window.location.href="/curriculum"}><Icon name="book-open" size={20}/> إضافة المنهج</button><input ref={fileRef} type="file" accept="application/pdf" hidden onChange={()=>window.location.href="/gallery"}/></div>
           <div className="rander-welcome"><span>مساحة التعلّم الخاصة بك</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
-          <section className="rander-resume"><div className="rander-section-title"><h2>أكمل من حيث توقفت</h2>{last&&<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>فتح الدفاتر <Icon name="arrow-up-left" size={15}/></Link>}</div>
+          <section className="rander-resume"><div className="rander-section-title"><h2>أكمل من حيث توقفت</h2>{last&&<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>فتح الدفاتر <Icon name="arrow-up-right" size={15}/></Link>}</div>
             {last?<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="rander-last-card"><span className="rander-last-cover"><Icon name="book-open" size={27}/></span><span className="rander-last-copy"><small>آخر ما فتحته</small><strong>{last.subject} · {last.title}</strong><span>{last.meta}</span></span><span className="rander-last-page">الصفحة {workspace?.currentPage ?? 1}</span><Icon name="arrow-up-left" size={19}/></Link>:<div className="rander-empty"><strong>مساحة دراستك جاهزة</strong><p>أنشئ دفتراً جديداً لتبدأ.</p><button onClick={()=>setPickerOpen(true)}>إنشاء أول دفتر</button></div>}
           </section>
           <section className="rander-recent"><div className="rander-section-title"><h2>آخر ما فتحته</h2><Link href="/notebooks">عرض الكل <Icon name="arrow-up-left" size={15}/></Link></div>
