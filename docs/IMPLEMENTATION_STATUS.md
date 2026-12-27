@@ -1794,3 +1794,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression tests for evidence propagation, legacy behavior, blueprint generation/rejection, stable attempt IDs, and the distinction between exercise identity and taught-content evidence.
 - **Not yet production-integrated:** the browser UI still writes through the localStorage adapter; no authenticated server attempt endpoint, transactional database persistence, server-loaded approval store, or full UI-to-ledger orchestration exists. Client-provided approval metadata is not trusted.
 - Tests were authored but not executed locally. No GitHub Actions, CI, deployment, or merge was triggered.
+
+
+## Learner exercise interaction hardening — 27 December 2026
+
+- The learner exercise card now locks answer inputs after submission so the recorded response cannot be edited in place.
+- Added an explicit new-attempt action; the next submission receives a fresh UUID and is stored as a distinct attempt rather than silently overwriting the previous one.
+- Added a temporary review marker with aria-pressed, visible focus treatment, and reduced-motion support. The marker is page-local UI state and is not represented as synchronized/persisted data.
+- Updated learner-facing save copy to distinguish device-local storage from account synchronization. No cloud-save claim is made.
+- Confirmed the current Next.js configuration uses output: export. An authenticated server API route cannot be added safely without first changing the hosting/runtime architecture; the existing IndexedDB outbox and sync transport remain unconnected primitives.
+- The local practice component receives the exercise object and its deterministic answer key in the browser. This is acceptable only for formative/local practice; it is not a secure exam delivery path. Secure exams still require server-side answer-key isolation, authenticated learner ownership, transactionally persisted revisions, and server-enforced disclosure.
+- Component-level browser testing and local package tests have not been run in this environment. No GitHub Actions, CI, deployment, or merge was triggered.
