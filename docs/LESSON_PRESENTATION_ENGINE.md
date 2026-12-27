@@ -98,6 +98,7 @@ The reusable React player now exposes learner-controlled pacing and motion prefe
 - The player continues to observe the platform's `prefers-reduced-motion` setting and the compiler preserves the scene sequence and information when motion is reduced.
 - Scene position is now explicit (current scene / total scenes), so the learner can understand where they are in a multi-scene explanation.
 - A restart control is available alongside previous/next scene and ±10-second seeking.
+- An immersive fullscreen presentation mode expands the stage and retains the playback controls, speed and motion preferences in a high-contrast teaching layout.
 
 This is a focused player usability improvement, not a replacement for the still-needed student lesson route, published lesson delivery service, or server-side lesson authorization. The component remains reusable and is currently mounted in the teacher's draft preview.
 
