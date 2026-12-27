@@ -1,0 +1,112 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const authoring = await loadTypeScriptModule(new URL("../src/lib/lesson-presentation-authoring.ts", import.meta.url));
+const lesson = {
+  schemaVersion: "universal-lesson/1.0", id: "lesson-1", status: "approved",
+  curriculum: { subjectId: "science", subjectTitle: "Science", language: "ar", textbookIds: ["book-1"] },
+  title: "درس تجريبي", learningObjectives: ["فهم الفكرة"], capabilities: ["explanation"],
+  blocks: [{ id: "explain-1", type: "explanation", body: "نص من الكتاب",
+    citations: [{ sourceId: "book-1", sourceTitle: "الكتاب", pageNumber: 12 }] }],
+  review: { required: false, reviewedBy: "teacher", reviewedAt: "2026-01-01T00:00:00.000Z" },
+};
+const visual = (overrides = {}) => ({
+  id: "title", type: "text", bounds: { x: 0.1, y: 0.1, width: 0.8, height: 0.2 },
+  sourceBlockIds: ["explain-1"], altText: "عنوان", text: "عنوان الدرس", animations: [], ...overrides,
+});
+const scene = (overrides = {}) => ({
+  id: "scene-1", title: "المشهد الأول", durationMs: 4000,
+  transitionIn: { type: "cut", durationMs: 0 }, visuals: [visual()], ...overrides,
+});
+const presentation = () => ({ schemaVersion: "lesson-presentation/1.0", lessonId: lesson.id, scenes: [scene()] });
+
+test("moves and resizes visual elements without allowing them outside the slide", () => {
+  let value = presentation();
+  let applied = authoring.applyPresentationEdit(lesson, value, { type: "move-visual", sceneId: "scene-1", visualId: "title", x: 0.9, y: -4 });
+  assert.equal(applied.changed, true);
+  value = applied.presentation;
+  assert.equal(value.scenes[0].visuals[0].bounds.x, 0.2);
+  assert.equal(value.scenes[0].visuals[0].bounds.y, 0);
+  applied = authoring.applyPresentationEdit(lesson, value, { type: "resize-visual", sceneId: "scene-1", visualId: "title", width: 0.7, height: 0.5 });
+  assert.equal(applied.changed, true);
+  assert.equal(applied.presentation.scenes[0].visuals[0].bounds.width, 0.7);
+  assert.equal(applied.presentation.scenes[0].visuals[0].bounds.x, 0.2);
+});
+
+test("rejects editing commands that introduce missing curriculum evidence", () => {
+  const applied = authoring.applyPresentationEdit(lesson, presentation(), {
+    type: "update-visual", sceneId: "scene-1", visualId: "title", patch: { sourceBlockIds: ["missing"] },
+  });
+  assert.equal(applied.changed, false);
+  assert.ok(applied.issues.some((item) => item.code === "unknown-source-block"));
+  assert.equal(applied.presentation.scenes[0].visuals[0].sourceBlockIds[0], "explain-1");
+});
+
+test("duplicates scenes with distinct scene and visual identifiers", () => {
+  const applied = authoring.applyPresentationEdit(lesson, presentation(), {
+    type: "duplicate-scene", sceneId: "scene-1", newSceneId: "scene-2",
+  });
+  assert.equal(applied.changed, true);
+  assert.equal(applied.presentation.scenes.length, 2);
+  assert.equal(applied.presentation.scenes[1].visuals[0].id, "title-scene-2");
+});
+
+test("prevents removing the final scene", () => {
+  const applied = authoring.applyPresentationEdit(lesson, presentation(), { type: "remove-scene", sceneId: "scene-1" });
+  assert.equal(applied.changed, false);
+  assert.equal(applied.issues[0].code, "last-scene");
+});
+
+test("reorders scenes deterministically", () => {
+  const initial = { ...presentation(), scenes: [scene(), scene({ id: "scene-2", title: "الثاني" })] };
+  const applied = authoring.applyPresentationEdit(lesson, initial, { type: "reorder-scene", sceneId: "scene-2", targetIndex: 0 });
+  assert.equal(applied.presentation.scenes[0].id, "scene-2");
+});
+
+test("trims out-of-range animations and narration when a scene is shortened", () => {
+  const initial = presentation();
+  initial.scenes[0].narration = [{ id: "cue-1", blockId: "explain-1", startMs: 3000, endMs: 3900 }];
+  initial.scenes[0].visuals[0].animations = [{ id: "anim-1", property: "opacity", from: 0, to: 1, startMs: 3000, durationMs: 900, easing: "linear" }];
+  const applied = authoring.applyPresentationEdit(lesson, initial, { type: "set-scene-duration", sceneId: "scene-1", durationMs: 2000 });
+  assert.equal(applied.changed, true);
+  assert.equal(applied.presentation.scenes[0].narration.length, 0);
+  assert.equal(applied.presentation.scenes[0].visuals[0].animations.length, 0);
+});
+
+test("undo and redo preserve immutable presentation snapshots", () => {
+  let history = authoring.createPresentationHistory(presentation());
+  const committed = authoring.commitPresentationEdit(lesson, history, { type: "rename-scene", sceneId: "scene-1", title: "عنوان جديد" });
+  history = committed.history;
+  assert.equal(history.present.scenes[0].title, "عنوان جديد");
+  history = authoring.undoPresentationEdit(history);
+  assert.equal(history.present.scenes[0].title, "المشهد الأول");
+  history = authoring.redoPresentationEdit(history);
+  assert.equal(history.present.scenes[0].title, "عنوان جديد");
+});
+
+test("clears redo history after a new edit", () => {
+  let history = authoring.createPresentationHistory(presentation());
+  history = authoring.commitPresentationEdit(lesson, history, { type: "rename-scene", sceneId: "scene-1", title: "عنوان ب" }).history;
+  history = authoring.undoPresentationEdit(history);
+  history = authoring.commitPresentationEdit(lesson, history, { type: "rename-scene", sceneId: "scene-1", title: "عنوان ج" }).history;
+  assert.equal(history.future.length, 0);
+});
+
+test("summarizes scene, visual, animation and narration counts", () => {
+  const value = presentation();
+  value.scenes[0].narration = [{ id: "cue-1", blockId: "explain-1", startMs: 0, endMs: 1000 }];
+  const summary = authoring.getPresentationAuthoringSummary(value);
+  assert.equal(summary.sceneCount, 1);
+  assert.equal(summary.visualCount, 1);
+  assert.equal(summary.narrationCueCount, 1);
+  assert.equal(summary.durationMs, 4000);
+});
+
+test("rejects an edit targeting a different lesson", () => {
+  const applied = authoring.applyPresentationEdit({ ...lesson, id: "other" }, presentation(), {
+    type: "rename-scene", sceneId: "scene-1", title: "غير مسموح",
+  });
+  assert.equal(applied.changed, false);
+  assert.equal(applied.issues[0].code, "lesson-mismatch");
+});
