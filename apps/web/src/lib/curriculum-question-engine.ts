@@ -124,7 +124,8 @@ export function generateCurriculumQuestionCandidates(
     }
     const key = clean(item.prompt).toLocaleLowerCase();
     const sameBlockDuplicate = key
-      ? results.find((existing) => existing.sourceBlockId === item.sourceBlockId &&
+      ? results.find((existing) => existing.id === item.id &&
+          existing.sourceBlockId === item.sourceBlockId &&
           clean(existing.prompt).toLocaleLowerCase() === key)
       : undefined;
     if (sameBlockDuplicate) {
