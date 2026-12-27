@@ -357,7 +357,6 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
 export function isBookStudioReadyForDrafting(plan: BookStudioPlan): boolean {
   return Boolean(plan && plan.schemaVersion === "rander-book-studio-plan/1.0" &&
     plan.lessons.length > 0 && plan.summary.blocked === 0 &&
-    plan.summary.needsReview === 0 && plan.issues.every((issue) =>
-      issue.code === "rights-not-approved") &&
+    plan.summary.needsReview === 0 && plan.issues.length === 0 &&
     plan.lessons.every((lesson) => lesson.readiness === "ready-for-drafting"));
 }
