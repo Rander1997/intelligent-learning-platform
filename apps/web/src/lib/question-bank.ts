@@ -98,10 +98,12 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
         scoring.acceptedValues.length === 0 ||
         !scoring.acceptedValues.every((n) => typeof n === "number" && Number.isFinite(n)) ||
         (scoring.tolerance !== undefined &&
-          (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) || scoring.tolerance < 0))) return false;
+          (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) || scoring.tolerance < 0)) ||
+        (scoring.unit !== undefined && !isText(scoring.unit))) return false;
   } else if (value.interaction === "short-text") {
     if (scoring.mode !== "accepted-text" || !Array.isArray(scoring.acceptedAnswers) ||
-        scoring.acceptedAnswers.length === 0 || !scoring.acceptedAnswers.every(isText)) return false;
+        scoring.acceptedAnswers.length === 0 || !scoring.acceptedAnswers.every(isText) ||
+        (scoring.caseSensitive !== undefined && typeof scoring.caseSensitive !== "boolean")) return false;
   } else if (scoring.mode !== "manual") return false;
 
   return true;
