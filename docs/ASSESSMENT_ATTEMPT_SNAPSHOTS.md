@@ -35,3 +35,8 @@
 The immutable snapshot is now complemented by a pure attempt runtime in `apps/web/src/lib/assessment-attempt-runtime.ts`. It provides revision-checked answer saves, idempotent command receipts, stale-tab conflict detection, deadline transitions, immutable final submission and a learner projection that removes scoring keys. See [autosave, resume and final submission research](./ASSESSMENT_ATTEMPT_AUTOSAVE_AND_RESUME.md).
 
 The runtime is not persistence or delivery. The trusted server must validate the complete snapshot, atomically store state and receipts, and return only the learner-safe projection.
+## Learner projection privacy rule
+
+The immutable attempt snapshot may retain authorized teacher-review metadata such as choice-specific feedback. The learner projection must not expose either the scoring object or per-choice feedback before the configured result-release policy allows it. In particular, a `QuestionChoice.feedback` string can reveal the correct answer or explain why a distractor is wrong, so it is stripped from every choice in `projectLearnerAttemptView`. The stored snapshot is left unchanged for authorized review.
+
+This projection is a data-minimization safeguard, not an authorization boundary. The trusted server must still authorize the learner, return only that learner's attempt, and apply the result-release policy before exposing any feedback or answer keys.
