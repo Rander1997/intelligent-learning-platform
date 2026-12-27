@@ -93,3 +93,23 @@ test("keeps unknown native parse statuses unknown", () => {
   }));
   assert.equal(result.regions[0].parseStatus, "unknown");
 });
+
+test("keeps malformed native confidence unknown and exposes a review warning", () => {
+  const result = adapter.adaptMathpixPdfLinesPage(page({
+    lines: [{
+      id: "bad-score", type: "text", text: "Check this",
+      confidence: 1.5, text_confidence: -0.2, layout_confidence: null,
+    }],
+  }));
+  assert.deepEqual(result.regions[0].confidence, { text: null, layout: null, combined: null });
+  assert.ok(result.warnings.some((warning) => warning.includes("invalid confidence")));
+});
+
+test("passes oversized native text to the bounded neutral validator for rejection", () => {
+  const result = adapter.adaptMathpixPdfLinesPage(page({
+    lines: [{ id: "too-long", type: "text", text: "x".repeat(100001) }],
+  }));
+  assert.equal(result.regions.length, 0);
+  assert.equal(result.rejectedRegionCount, 1);
+  assert.ok(result.warnings.some((warning) => warning.includes("oversized Mathpix line")));
+});
