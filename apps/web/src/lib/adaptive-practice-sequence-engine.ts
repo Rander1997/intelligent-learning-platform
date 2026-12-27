@@ -67,11 +67,16 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
     priority:"recovery",reasonCode:latest.assistance!=="none"?"assisted-answer-needs-independent-recall":"recent-error-needs-retrieval",
     dueAt:input.now});continue;
   }
+  // Multiple retries on the same day are not separate spaced-retrieval
+  // successes. Count at most one successful retrieval per UTC calendar day,
+  // while any intervening unsuccessful/assisted attempt still breaks the streak.
   let streak=0;
+  const countedDays=new Set<string>();
   for(let i=history.length-1;i>=0;i--){
    const a=history[i];
-   if(a.outcome==="correct"&&a.assistance==="none")streak++;
-   else break;
+   if(a.outcome!=="correct"||a.assistance!=="none")break;
+   const day=new Date(Date.parse(a.occurredAt)).toISOString().slice(0,10);
+   if(!countedDays.has(day)){countedDays.add(day);streak++;}
   }
   const intervalDays=intervals[Math.min(Math.max(streak-1,0),intervals.length-1)];
   const due=Date.parse(latest.occurredAt)+intervalDays*DAY;
