@@ -178,3 +178,15 @@ test("rejects restored annotations with missing or chained targets", () => {
   chained.primitives[1].targetId = "label-A";
   assert.deepEqual(engine.getGeometryConstructionState(chained, 1), []);
 });
+
+
+test("rejects impossible closed paths in restored geometry snapshots", () => {
+  const valid = engine.compileGeometryConstruction("lesson-1", evidence, doc([
+    point("A", 0.2, 0.3), point("B", 0.8, 0.3),
+    { id: "AB", type: "segment", from: "A", to: "B", sourceBlockIds: evidence, visibleFromStep: 0 },
+  ]));
+  const tampered = structuredClone(valid);
+  const path = tampered.primitives.find((item) => item.kind === "path");
+  path.closed = true;
+  assert.deepEqual(engine.getGeometryConstructionState(tampered, 0), []);
+});
