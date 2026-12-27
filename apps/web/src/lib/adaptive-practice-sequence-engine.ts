@@ -59,13 +59,13 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   const latest=history[history.length-1];
   if(!latest){
    candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
-    priority:"new-learning",reasonCode:"not-yet-attempted",dueAt:input.now});continue;
+    priority:"new-learning",reasonCode:"not-yet-attempted",dueAt:input.now,citationKeys:[...item.citationKeys]});continue;
   }
   if(latest.outcome==="needs-review"){excludedItemCount++;continue;}
   if(latest.outcome!=="correct"||latest.assistance!=="none"){
    candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
     priority:"recovery",reasonCode:latest.assistance!=="none"?"assisted-answer-needs-independent-recall":"recent-error-needs-retrieval",
-    dueAt:input.now});continue;
+    dueAt:input.now,citationKeys:[...item.citationKeys]});continue;
   }
   // Multiple retries on the same day are not separate spaced-retrieval
   // successes. Count at most one successful retrieval per UTC calendar day,
@@ -82,7 +82,7 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   const due=Date.parse(latest.occurredAt)+intervalDays*DAY;
   if(due<=now){
    candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
-    priority:"overdue-review",reasonCode:"spaced-retrieval-due",dueAt:new Date(due).toISOString()});
+    priority:"overdue-review",reasonCode:"spaced-retrieval-due",dueAt:new Date(due).toISOString(),citationKeys:[...item.citationKeys]});
   }
  }
  const rank={recovery:0,"overdue-review":1,"new-learning":2};
