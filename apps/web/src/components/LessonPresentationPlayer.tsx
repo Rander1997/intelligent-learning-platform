@@ -132,8 +132,13 @@ function VisualElement({
   sceneVisuals: PresentationVisual[];
 }) {
   const isConnector = visual.type === "connector";
-  const from = isConnector ? sceneVisuals.find((item) => item.id === visual.fromElementId) : undefined;
-  const to = isConnector ? sceneVisuals.find((item) => item.id === visual.toElementId) : undefined;
+  const resolvedAssetUrl = visual.type === "image" ? assetUrls[visual.assetRef] : undefined;
+  const safeAssetUrl = typeof resolvedAssetUrl === "string" &&
+    (resolvedAssetUrl.startsWith("https://") || resolvedAssetUrl.startsWith("http://") ||
+     resolvedAssetUrl.startsWith("/") || resolvedAssetUrl.startsWith("blob:")) &&
+    !resolvedAssetUrl.startsWith("//") && !resolvedAssetUrl.startsWith("javascript:");
+  const from = visual.type === "connector" ? sceneVisuals.find((item) => item.id === visual.fromElementId) : undefined;
+  const to = visual.type === "connector" ? sceneVisuals.find((item) => item.id === visual.toElementId) : undefined;
   const style: CSSProperties = {
     left: `${state.x * 100}%`,
     top: `${state.y * 100}%`,
@@ -150,8 +155,8 @@ function VisualElement({
     <div className={styles.visual} style={style} data-visual-id={visual.id}>
       {visual.type === "text" && <div className={styles.textVisual} data-role={visual.role} style={{ textAlign: visual.align === "start" ? "start" : visual.align === "end" ? "end" : visual.align ?? "start" }} dir="auto">{visual.text}</div>}
       {visual.type === "image" && (
-        assetUrls[visual.assetRef]
-          ? <img className={styles.imageVisual} src={assetUrls[visual.assetRef]} alt={visual.altText} loading="lazy" />
+        safeAssetUrl
+          ? <img className={styles.imageVisual} src={resolvedAssetUrl} alt={visual.altText} loading="lazy" />
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
       {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
