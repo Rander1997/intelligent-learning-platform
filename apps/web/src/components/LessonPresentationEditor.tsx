@@ -116,12 +116,15 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
       role: "body", align: "start", animations: [],
     });
   };
-  const addShape = () => addVisual({
-    id: nextId("shape"), type: "shape", shape: "rectangle",
-    bounds: { x: 0.3, y: 0.3, width: 0.4, height: 0.3 },
-    sourceBlockIds: [sourceBlock.id], altText: "شكل توضيحي",
-    fill: "#e8efff", stroke: "#315de8", strokeWidth: 3, animations: [],
-  });
+  const addShape = () => {
+    if (!sourceBlock) return;
+    addVisual({
+      id: nextId("shape"), type: "shape", shape: "rectangle",
+      bounds: { x: 0.3, y: 0.3, width: 0.4, height: 0.3 },
+      sourceBlockIds: [sourceBlock.id], altText: "شكل توضيحي",
+      fill: "#e8efff", stroke: "#315de8", strokeWidth: 3, animations: [],
+    });
+  };
   const addGeometry = () => {
     const block = sourceBlock;
     if (!block || !selectedScene) return;
