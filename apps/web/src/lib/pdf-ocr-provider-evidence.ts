@@ -156,6 +156,22 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
     }
   }
 
+  // Break any provider-declared parent cycle before downstream traversal.
+  const regionById = new Map(regions.map((region) => [region.id, region]));
+  for (const region of regions) {
+    const ancestry = new Set<string>([region.id]);
+    let parentId = region.parentRegionId;
+    while (parentId) {
+      if (ancestry.has(parentId)) {
+        warnings.push(`Region hierarchy containing ${region.id} has a cycle; the closing parent link was cleared.`);
+        region.parentRegionId = null;
+        break;
+      }
+      ancestry.add(parentId);
+      parentId = regionById.get(parentId)?.parentRegionId ?? null;
+    }
+  }
+
   const relationships: PdfOcrExplicitRelationship[] = [];
   const relationshipIds = new Set<string>();
   let rejectedRelationshipCount = 0;
