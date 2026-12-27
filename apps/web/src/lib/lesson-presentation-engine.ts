@@ -307,10 +307,10 @@ export function inspectLessonPresentation(
     }
     const narrationIds = new Set<string>();
     for (const rawCue of (Array.isArray(rawScene.narration) && rawScene.narration.length <= 500 ? rawScene.narration : []) as unknown[]) {
-      if (!isRecord(rawCue) || !isText(rawCue.id) || !isText(rawCue.blockId) ||
+      if (!isRecord(rawCue) || !boundedText(rawCue.id, 200) || !boundedText(rawCue.blockId, 200) ||
           !blockIds.has(rawCue.blockId) || !inRange(rawCue.startMs, 0, Number(rawScene.durationMs)) ||
           !inRange(rawCue.endMs, 0, Number(rawScene.durationMs)) || rawCue.endMs <= rawCue.startMs ||
-          (rawCue.text !== undefined && typeof rawCue.text !== "string")) {
+          (rawCue.text !== undefined && (typeof rawCue.text !== "string" || rawCue.text.length > 10000))) {
         issues.push({ code: "invalid-narration-cue", message: "توجد إشارة شرح صوتي غير صالحة أو غير مرتبطة بكتلة درس.",
           sceneId: rawScene.id });
       } else if (narrationIds.has(rawCue.id)) {
