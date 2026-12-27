@@ -161,3 +161,9 @@ Personal PDF OCR now includes a conservative page-structure navigator derived fr
 ## Network-aware experience
 
 The global app shell now displays an accessible offline notice based on the browser's online/offline hint. It does not claim backend availability or cloud synchronization. See [Network-aware learner experience](docs/NETWORK_AWARE_UX.md) for limitations and acceptance criteria for future reliable uploads and synchronization.
+
+
+## Lesson quality and review workflow
+
+- [Global product research and Rander lesson quality bar](docs/GLOBAL_PRODUCT_RESEARCH_AND_LESSON_QUALITY.md)
+- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
