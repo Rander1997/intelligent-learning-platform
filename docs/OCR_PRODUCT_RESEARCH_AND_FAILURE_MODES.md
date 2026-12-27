@@ -206,3 +206,14 @@ Known limitations:
 - OCR confidence is a signal for review, not a calibrated probability that the cell text is correct.
 - A bilingual table can legitimately contain mixed direction; the warning is deliberately conservative and does not reorder text within a cell beyond the OCR word layout.
 - No local test, typecheck, lint, or production build was run in this change session. The regression tests were added but remain unexecuted.
+
+## Mathematical notation needs a separate OCR review gate — December 27, 2026
+
+General page-level OCR confidence is not a reliable proxy for mathematical symbol accuracy. A page can score highly while a superscript, minus sign, decimal point, fraction bar, radical, or variable has been misread. The PDF OCR quality assessment now flags likely mathematical notation independently of the overall confidence band.
+
+- Candidate detection is intentionally heuristic and only signals that the text may contain mathematical notation; it does not claim to recognize or parse an equation.
+- Every flagged candidate requires visual comparison with the original page before it can be trusted. High prose confidence never auto-approves an equation.
+- The assessment reports separate reasons so review interfaces can distinguish general OCR quality from symbol-level mathematical risk.
+- This is a review gate only. It does not yet provide a dedicated equation OCR model, semantic MathML reconstruction, or symbol bounding boxes.
+
+Regression cases cover English and Arabic mathematical notation, high overall page confidence with equation review still required, and ordinary prose that should not be flagged.
