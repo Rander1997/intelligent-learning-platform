@@ -9,6 +9,7 @@ const migration = await readFile(
 
 test("database requires the embedded runtime snapshot to match the immutable snapshot column", () => {
   assert.match(migration, /runtime\s*->\s*'snapshot'\)\s*=\s*snapshot/i);
+  assert.match(migration, /runtime\s*\?\s*'snapshot'/i);
 });
 
 test("database receipts and audit events require canonical SHA-256 digests", () => {
