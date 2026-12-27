@@ -33,6 +33,8 @@ export type OfficialTextbookPage = SourcePage & {
   edition: string;
   bookRole: OfficialBookRole;
   section?: string;
+  /** Stable identity of the exact rendered source page used for OCR review. */
+  sourcePageRef?: string;
 };
 
 export type CurriculumPipelineIssueCode =
@@ -55,6 +57,7 @@ export type CurriculumPipelineIssueCode =
   | "question-source-citation-mismatch"
   | "question-evidence-audit-blocked"
   | "ocr-review-evidence-blocked"
+  | "ocr-page-reference-mismatch"
   | "question-ocr-review-mismatch";
 
 export type CurriculumPipelineIssue = {
@@ -199,6 +202,18 @@ function addCitationIssues(
       sourceId: citation.sourceId,
       pageNumber: citation.pageNumber,
       message: "طبعة الاستشهاد لا تطابق طبعة المنهج المحددة.",
+    });
+  }
+  if (resolved.page && citation.extractionMethod === "ocr" &&
+      (!resolved.page.sourcePageRef ||
+       !citation.ocrReview?.sourcePageRef ||
+       citation.ocrReview.sourcePageRef !== resolved.page.sourcePageRef)) {
+    issues.push({
+      code: "ocr-page-reference-mismatch",
+      itemId,
+      sourceId: citation.sourceId,
+      pageNumber: resolved.page.pageNumber,
+      message: "يجب أن يطابق مرجع صورة الصفحة الأصلي في الاستشهاد مرجع الصفحة الرسمية نفسه؛ لا يكفي تطابق رقم الصفحة وحده.",
     });
   }
   if (resolved.page && citation.bookRole !== resolved.page.bookRole) {
