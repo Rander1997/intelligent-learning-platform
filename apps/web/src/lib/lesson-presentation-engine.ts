@@ -631,14 +631,19 @@ export function getGeometryStepAtTime(
 ): number | undefined {
   if (!isRecord(scene) || !isText(visualId) || !finite(localTimeMs) ||
       !finite(scene.durationMs) || !inRange(localTimeMs, 0, scene.durationMs) ||
-      !Array.isArray(scene.narration)) return undefined;
+      !Array.isArray(scene.visuals) || !Array.isArray(scene.narration)) return undefined;
+  const visual = scene.visuals.find((item) => isRecord(item) && item.id === visualId && item.type === "geometry");
+  if (!isRecord(visual) || !isRecord(visual.construction) ||
+      !inRange(visual.construction.stepCount, 1, MAX_SCENE_DURATION_MS) ||
+      !Array.isArray(visual.sourceBlockIds)) return undefined;
   let selected: { startMs: number; stepIndex: number } | undefined;
   for (const cue of scene.narration) {
     if (!isRecord(cue) || !isRecord(cue.geometryStep) ||
-        cue.geometryStep.visualId !== visualId ||
+        cue.geometryStep.visualId !== visualId || typeof cue.blockId !== "string" ||
+        !visual.sourceBlockIds.includes(cue.blockId) ||
         !finite(cue.startMs) || cue.startMs > localTimeMs ||
         !Number.isInteger(cue.geometryStep.stepIndex) ||
-        !finite(cue.geometryStep.stepIndex)) continue;
+        !inRange(cue.geometryStep.stepIndex, 0, Number(visual.construction.stepCount) - 1)) continue;
     if (!selected || cue.startMs >= selected.startMs) {
       selected = { startMs: cue.startMs, stepIndex: cue.geometryStep.stepIndex };
     }
