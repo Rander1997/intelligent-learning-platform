@@ -9,6 +9,7 @@ const api = await loadTypeScriptModule(
 const page = (overrides = {}) => ({
   provider: "sample-ocr",
   pageNumber: 3,
+  pageConfidence: { text: 0.97, layout: 0.91, combined: 0.91 },
   regions: [
     { id: "heading", kind: "heading", text: "Unit 1", confidence: { text: 0.99, layout: 0.92, combined: 0.92 } },
     { id: "figure", kind: "figure", text: null, parseStatus: "image_fallback", fallbackReason: "unsupported-structure", sourceImageRef: "page-3-crop-1", bbox: { x: 0.1, y: 0.2, width: 0.4, height: 0.3 } },
@@ -20,8 +21,9 @@ const page = (overrides = {}) => ({
   ...overrides,
 });
 
-test("preserves separate text, layout and combined confidence without deriving missing values", () => {
+test("preserves page-level and region-level confidence independently", () => {
   const result = api.normalizePdfOcrProviderPageEvidence(page());
+  assert.deepEqual(result.pageConfidence, { text: 0.97, layout: 0.91, combined: 0.91 });
   assert.deepEqual(result.regions[0].confidence, { text: 0.99, layout: 0.92, combined: 0.92 });
   assert.deepEqual(result.regions[2].confidence, { text: 0.98, layout: null, combined: null });
 });
@@ -128,4 +130,12 @@ test("breaks cyclic provider-declared region parent chains before traversal", ()
     }
   }
   assert.ok(result.warnings.some((warning) => warning.includes("cycle")));
+});
+
+test("retains missing page confidence as unknown and warns on invalid components", () => {
+  const result = api.normalizePdfOcrProviderPageEvidence(page({
+    pageConfidence: { text: null, layout: 1.5, combined: null },
+  }));
+  assert.deepEqual(result.pageConfidence, { text: null, layout: null, combined: null });
+  assert.ok(result.warnings.some((warning) => warning.includes("Page-level OCR confidence")));
 });
