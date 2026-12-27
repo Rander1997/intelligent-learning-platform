@@ -197,3 +197,6 @@ Duplicate attempt IDs are excluded from learner progress aggregation so repeated
 
 
 Teacher approval payloads and timestamps are validated before state changes; duplicate attempt IDs are excluded from mastery aggregation and reported separately.
+
+
+Malformed question candidate and block-evidence payloads are rejected or reported as blocking provenance issues before review processing.
