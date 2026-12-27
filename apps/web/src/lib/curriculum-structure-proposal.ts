@@ -98,7 +98,7 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
   current.endPage=boundary?Math.max(current.startPage,boundary.startPage-1):(pages[pages.length-1]?.pageNumber??current.startPage);
   while(stack.length&&rank[stack[stack.length-1].kind]>=rank[current.kind])stack.pop();
   if(stack.length&&rank[stack[stack.length-1].kind]<rank[current.kind])current.parentId=stack[stack.length-1].id;
-  if(["part","unit","chapter","topic","lesson"].includes(current.kind))stack.push(current);
+  if(["part","unit","chapter","topic","lesson","section"].includes(current.kind))stack.push(current);
   if(next&&next.startPage===current.startPage){
    for(const item of [current,next]){item.reviewReasons.push("multiple-boundaries-on-same-page");item.confidence=clamp(item.confidence*.82);item.confidenceBand=item.confidence>=.85?"high":item.confidence>=.65?"medium":"low";}
    issues.push({code:"same-page-boundaries",pageNumber:current.startPage,detail:"توجد عناوين متعددة في الصفحة نفسها؛ لا يمكن تحديد حدود دقيقة بأرقام الصفحات وحدها."});
