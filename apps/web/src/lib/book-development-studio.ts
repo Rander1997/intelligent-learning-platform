@@ -247,7 +247,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
     if (entry.kind === "lesson" && entry.parentId &&
         !structure.some((candidate) => candidate.id === entry.parentId &&
           (["part", "unit", "chapter", "topic"].includes(candidate.kind)))) {
-      issues.push({ code: "missing-unit-parent", entryId: entry.id, message: `الدرس «${entry.title}» مرتبط بوحدة أو فصل غير موجود.` });
+      issues.push({ code: "missing-unit-parent", entryId: entry.id, message: `الدرس «${entry.title}» مرتبط بعنصر بنيوي أب غير موجود أو غير صالح.` });
     }
     validEntries.push(entry);
   }
