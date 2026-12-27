@@ -43,6 +43,7 @@ export type SkillEvidenceSummary = {
     distinctQuestionIds: number;
     sourceBlockIds: string[];
     attemptEventIds: string[];
+    latestItemEventIds: string[];
   };
   latestAttemptAt: string | null;
   nextAction: "start-source-lesson" | "teacher-review" | "revisit-source-lesson" | "independent-check" | "continue-to-next-skill";
@@ -181,12 +182,15 @@ export function buildLearnerSkillIntelligence(input: {
 
   const skills: SkillEvidenceSummary[] = [...groups.entries()].map(([skillKey, group]) => {
     const attempts = group.attempts.sort((a, b) => dateValue(a.occurredAt) - dateValue(b.occurredAt) || a.eventId.localeCompare(b.eventId));
-    const unresolvedReviews = attempts.filter((attempt) => attempt.result === "needs-review").length;
-    const independent = attempts.filter((attempt) => attempt.assistance === "none");
+    const latestByItem = new Map<string, (typeof attempts)[number]>();
+    for (const attempt of attempts) latestByItem.set(attempt.itemId, attempt);
+    const currentAttempts = [...latestByItem.values()];
+    const unresolvedReviews = currentAttempts.filter((attempt) => attempt.result === "needs-review").length;
+    const independent = currentAttempts.filter((attempt) => attempt.assistance === "none");
     const independentCorrect = independent.filter((attempt) => attempt.result === "correct").length;
     const independentIncorrect = independent.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
-    const incorrectAttempts = attempts.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
-    const assistedAttempts = attempts.length - independent.length;
+    const incorrectAttempts = currentAttempts.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
+    const assistedAttempts = currentAttempts.length - independent.length;
     const distinctQuestionIds = new Set(independent.filter((attempt) => attempt.result === "correct").map((attempt) => attempt.itemId)).size;
     let status: SkillEvidenceStatus = "not-started";
     if (unresolvedReviews > 0) status = "needs-teacher-review";
