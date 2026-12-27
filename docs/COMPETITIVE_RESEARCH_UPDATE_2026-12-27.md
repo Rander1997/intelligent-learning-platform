@@ -234,3 +234,10 @@ The keyboard player controls and limited scene announcements have been implement
 5. Preserve source-linked scene order and content; navigation is only a presentation control, not a content-generation mechanism.
 
 These are product design choices based on the cited product documentation and research. They do not establish that Rander outperforms those products; that requires controlled usability and learning-outcome evaluation with Iraqi students and teachers.
+
+
+## Assessment delivery patterns translated into Rander — 27 December 2026
+
+Moodle's current student quiz guidance documents question navigation, temporary flagging, an unanswered-question summary, autosave, resumable attempts and teacher-configured review visibility. Its review settings separate attempt content, correctness, marks, specific/general feedback and right answers. These are valuable controls, but the breadth of configuration can become cognitively heavy for learners and administrators. Rander's implementation direction is a simpler learner-first flow with explicit practice/exam modes and a single staged disclosure policy rather than scattering visibility switches across question UI. Sources: [Moodle student quiz workflow](https://docs.moodle.org/501/en/mod/quiz/attempt), [Moodle review options](https://docs.moodle.org/404/en/Quiz_configuration).
+
+Rander now adds a concrete authored-provenance handoff: an exercise must explicitly name lesson evidence blocks and its learning mode before it can contribute long-term evidence. This is intentionally stricter than treating any scored response as mastery. It addresses a common integrity weakness in assessment analytics: a correct score alone does not establish which taught content or learning behavior the item measured. The change is a domain integration step, not a deployed server workflow or validated psychometric model.
