@@ -19,3 +19,10 @@ test("unapproved lesson fails closed",()=>{const p=engine.createAdaptiveTeaching
 test("rejects attempts pointing outside this lesson",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({sourceBlockIds:["external"]})]});assert.equal(p.action,"teacher-review");});
 test("rejects uncited blocks and duplicate attempt IDs",()=>{const p=engine.createAdaptiveTeachingPlan({...base,sourceBlocks:[{id:"x",kind:"exercise",citationKeys:[]}]});assert.equal(p.action,"teacher-review");const d=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),attempt({itemId:"q2",occurredAt:"2026-12-27T08:05:00Z"})]});assert.equal(d.action,"teacher-review");});
 test("assisted and incorrect attempts do not count as independent successes",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({result:"incorrect"}),attempt({id:"a2",itemId:"q2",assistance:"guided",occurredAt:"2026-12-27T08:05:00Z"})]});assert.equal(p.independentSuccessCount,0);assert.equal(p.assistedSuccessCount,1);assert.notEqual(p.action,"mastered");});
+
+test("repeating the same item does not create multiple mastery evidence points",()=>{
+ const repeated=attempt({id:"a2",occurredAt:"2026-12-27T08:05:00Z"});
+ const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),repeated]});
+ assert.equal(p.independentSuccessCount,1);
+ assert.notEqual(p.action,"mastered");
+});
