@@ -349,7 +349,9 @@ export function transitionAssessmentNavigation(input: {
   validateQuestions(input.questions);
   const known = new Set(input.questions.map((question) => question.questionId));
   if (!input.session || !known.has(input.session.currentQuestionId) ||
-      !input.action || !known.has(input.action.questionId)) {
+      !validateIdList(input.session.visitedQuestionIds) || !validateIdList(input.session.flaggedQuestionIds) ||
+      !input.action || typeof input.action.questionId !== "string" || !known.has(input.action.questionId) ||
+      (input.method !== undefined && input.method !== "free" && input.method !== "sequential")) {
     throw new Error("تعذر تنفيذ إجراء التنقل لعدم تطابق السؤال مع المحاولة.");
   }
   const currentIndex = input.questions.findIndex((question) => question.questionId === input.session.currentQuestionId);
