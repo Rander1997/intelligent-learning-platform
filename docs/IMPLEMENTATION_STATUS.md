@@ -1683,3 +1683,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Refreshed competitive research using Khan Academy's mastery documentation, Duolingo's adaptive learning and half-life regression research (including a 2026 explainability paper), and OECD Digital Education Outlook 2026.
 - **Not integrated into production attempt persistence, curriculum skill graph, student dashboard or teacher dashboard.** The current weighted estimate is a transparent heuristic, not a calibrated probability. Mastery thresholds and review intervals require longitudinal validation with Iraqi learners.
 - Tests have been authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
+
+
+## Learner path hardening and course progress summary — 27 December 2026
+
+- Hardened `apps/web/src/lib/learner-path-planner.ts`: cyclic prerequisite graphs, duplicate skill definitions, duplicate assessment snapshots, unknown prerequisite IDs and invalid assessment levels now fail closed instead of yielding unsafe recommendations. Skill nodes must carry unique curriculum source block IDs.
+- Added `apps/web/src/lib/learner-progress-summary.ts`: a deterministic course progress projection that calculates Proficient/Mastered coverage against the full curriculum skill inventory, keeps unattempted and unverified skills distinct, reports due reviews, and rejects ambiguous duplicate snapshots from mastery totals.
+- Added focused tests for both modules, including cycles, duplicate snapshots, missing source blocks, full-curriculum denominators and empty courses.
+- Updated competitive research with Khan Academy's 2026 learner dashboard, mastery reversibility, readiness checks, and Duolingo's published longitudinal spaced-repetition research. These are design references, not evidence that Rander's thresholds are calibrated.
+- **Not integrated:** no persistent event ledger, authentication, production dashboard or live curriculum skill registry is connected yet. The progress summary consumes trusted snapshots supplied by its caller.
+- Tests are authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
