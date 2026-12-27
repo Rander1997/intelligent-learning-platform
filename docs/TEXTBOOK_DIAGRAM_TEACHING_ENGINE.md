@@ -44,7 +44,7 @@ File: \`apps/web/src/lib/textbook-diagram-teaching-engine.ts\`
 - Subject-neutral diagram families: anatomy, geography/maps, circuits, chemistry, physical models, processes, graphs, geometry and general diagrams.
 - Typed nodes and relationships with source-page quotations, normalized evidence regions, confidence and explicit lesson explanation-block IDs.
 - Cross-page references, unsupported labels, invalid shapes, unknown relationship endpoints, low-confidence semantics and explanation blocks outside the selected lesson are rejected.
-- Deterministic teaching plan: overview, one-part focus, relation explanation, progressive node-by-node reconstruction and active recall with labels hidden.
+- Deterministic teaching plan: overview, one-part focus, relation explanation, progressive node-by-node reconstruction and active recall with labels hidden. Every part and relation is explicitly mapped to lesson explanation-block IDs; invalid or out-of-lesson mappings are rejected.
 - Reconstruction adds the figure in a stable sequence; relation connectors appear only after both endpoints have been reconstructed.
 - Part focus retains the full figure context while highlighting the selected label.
 
