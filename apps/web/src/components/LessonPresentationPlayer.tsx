@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import {
   compileLessonPresentation,
@@ -27,7 +27,7 @@ type Props = {
   allowDraftPreview?: boolean;
 };
 
-function renderSemanticMathNode(node: SemanticMathNode): React.ReactNode {
+function renderSemanticMathNode(node: SemanticMathNode): ReactNode {
   switch (node.type) {
     case "identifier": return createElement("mi", null, node.text);
     case "number": return createElement("mn", null, node.text);
@@ -58,6 +58,7 @@ function renderFormula(visual: Extract<PresentationVisual, { type: "formula" }>)
         ? createElement("math", {
             xmlns: "http://www.w3.org/1998/Math/MathML",
             display: "block",
+            dir: "ltr",
             role: "math",
             "aria-label": visual.description,
           }, renderSemanticMathNode(visual.semantic))
