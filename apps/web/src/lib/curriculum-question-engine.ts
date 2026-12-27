@@ -56,8 +56,9 @@ function validCitation(citation: LearningCitation | undefined): citation is Lear
 }
 
 function sourceIssues(citation: LearningCitation | undefined, minimumOcrConfidence: number): QuestionQualityIssue[] {
-  if (!citation || !clean(citation.sourceId) || !clean(citation.sourceTitle)) return ["missing-source"];
+  if (!citation) return ["missing-source", "missing-page-or-section"];
   const issues: QuestionQualityIssue[] = [];
+  if (!clean(citation.sourceId) || !clean(citation.sourceTitle)) issues.push("missing-source");
   if (!validCitation(citation)) issues.push("missing-page-or-section");
   if (citation.extractionMethod === "ocr" &&
       (typeof citation.ocrConfidence !== "number" || !Number.isFinite(citation.ocrConfidence) ||
