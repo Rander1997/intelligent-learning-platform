@@ -9,6 +9,7 @@ export type PdfOcrReviewChange =
   | { type: "replace-text"; regionId: string; value: string }
   | { type: "set-kind"; regionId: string; value: string }
   | { type: "set-parent"; regionId: string; parentRegionId: string | null }
+  | { type: "set-bbox"; regionId: string; bbox: { x: number; y: number; width: number; height: number } | null }
   | { type: "add-relationship"; relationship: Omit<PdfOcrExplicitRelationship, "evidence" | "pageNumber"> }
   | { type: "remove-relationship"; relationshipId: string };
 
@@ -72,7 +73,7 @@ function applyChange(
     throw new TypeError("Invalid OCR review change.");
   }
 
-  if (change.type === "replace-text" || change.type === "set-kind" || change.type === "set-parent") {
+  if (change.type === "replace-text" || change.type === "set-kind" || change.type === "set-parent" || change.type === "set-bbox") {
     const regionId = clean(change.regionId, 128);
     const region = next.regions.find((item) => item.id === regionId);
     if (!region) throw new TypeError("The reviewed region does not exist on this page.");
@@ -85,7 +86,7 @@ function applyChange(
       const kind = clean(change.value, 64);
       if (!kind) throw new TypeError("A corrected region kind is required.");
       region.kind = kind;
-    } else {
+    } else if (change.type === "set-parent") {
       const parentId = change.parentRegionId === null ? null : clean(change.parentRegionId, 128);
       if (change.parentRegionId !== null && !parentId) throw new TypeError("The parent region identifier is invalid.");
       if (parentId && !next.regions.some((item) => item.id === parentId)) {
@@ -93,6 +94,17 @@ function applyChange(
       }
       region.parentRegionId = parentId;
       assertAcyclicParents(next);
+    } else {
+      const box = change.bbox;
+      if (box !== null && (!isRecord(box) ||
+          ![box.x, box.y, box.width, box.height].every((value) => typeof value === "number" && Number.isFinite(value)) ||
+          (box.x as number) < 0 || (box.y as number) < 0 ||
+          (box.width as number) <= 0 || (box.height as number) <= 0 ||
+          (box.x as number) + (box.width as number) > 1 ||
+          (box.y as number) + (box.height as number) > 1)) {
+        throw new TypeError("A corrected bounding box must be normalized and remain inside the page.");
+      }
+      region.bbox = box === null ? null : { ...box };
     }
     return next;
   }
