@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   getDiagramTeachingStepState,
   type CompiledDiagramTeaching,
@@ -24,7 +24,7 @@ const stepTitles: Record<string, string> = {
   "active-recall": "اختبر ذاكرتك",
 };
 
-function renderMark(mark: CompiledDiagramMark, focused: Set<string>) {
+function renderMark(mark: CompiledDiagramMark, focused: Set<string>, markerId: string) {
   if (mark.kind === "region") {
     const isFocused = focused.has(mark.nodeId);
     return (
@@ -45,7 +45,7 @@ function renderMark(mark: CompiledDiagramMark, focused: Set<string>) {
         x2={mark.to.x}
         y2={mark.to.y}
         className={styles.connector}
-        markerEnd="url(#diagram-arrow)"
+        markerEnd={`url(#${markerId})`}
       />
     );
   }
@@ -60,9 +60,11 @@ function renderMark(mark: CompiledDiagramMark, focused: Set<string>) {
 /** A safe, source-grounded student-facing diagram teaching player. */
 export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePageImageUrl }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
+  const markerId = "diagram-arrow-" + useId().replace(/:/g, "");
+  const activeStepIndex = Math.min(stepIndex, Math.max(0, diagram.steps.length - 1));
   const state = useMemo(
-    () => getDiagramTeachingStepState(diagram, stepIndex),
-    [diagram, stepIndex],
+    () => getDiagramTeachingStepState(diagram, activeStepIndex),
+    [diagram, activeStepIndex],
   );
   if (diagram.issues.length || !state) {
     return <section className={styles.unavailable} role="status">لا يمكن عرض هذا الرسم قبل استكمال التحقق من مصدره.</section>;
@@ -72,8 +74,8 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
     .map((id) => explanationMap.get(id))
     .filter((block): block is LessonExplanation => Boolean(block));
   const focused = new Set(state.focusedNodeIds);
-  const isFirst = stepIndex <= 0;
-  const isLast = stepIndex >= diagram.steps.length - 1;
+  const isFirst = activeStepIndex <= 0;
+  const isLast = activeStepIndex >= diagram.steps.length - 1;
 
   return (
     <section className={styles.root} dir="rtl" aria-label="درس الرسم من الكتاب">
@@ -83,20 +85,20 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
           <h2>{diagram.title}</h2>
           <p className={styles.source}>المصدر: صفحة {diagram.pageNumber}</p>
         </div>
-        <div className={styles.counter}>{stepIndex + 1} / {diagram.steps.length}</div>
+        <div className={styles.counter}>{activeStepIndex + 1} / {diagram.steps.length}</div>
       </header>
 
       <div className={styles.stage} aria-label="الرسم التعليمي">
         <svg viewBox="0 0 1 1" style={{ aspectRatio: String(diagram.pageAspectRatio) }} role="img" aria-label={diagram.title} preserveAspectRatio="none">
           <defs>
-            <marker id="diagram-arrow" markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
+            <marker id={markerId} markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
               <path d="M 0 0 L 0.025 0.0125 L 0 0.025 z" className={styles.arrowHead} />
             </marker>
           </defs>
           {sourcePageImageUrl ? (
             <image href={sourcePageImageUrl} x="0" y="0" width="1" height="1" preserveAspectRatio="none" />
           ) : <rect x="0" y="0" width="1" height="1" className={styles.canvas} />}
-          <g>{state.visibleMarks.map((mark) => renderMark(mark, focused))}</g>
+          <g>{state.visibleMarks.map((mark) => renderMark(mark, focused, markerId))}</g>
         </svg>
         {state.step.kind === "active-recall" && (
           <div className={styles.recallPrompt}>حاول تسمية الأجزاء وتحديد مواقعها قبل إظهار الإجابة.</div>
@@ -105,7 +107,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
 
       <div className={styles.stepHeader}>
         <span className={styles.stepType}>{stepTitles[state.step.kind]}</span>
-        <span className={styles.stepNumber}>الخطوة {stepIndex + 1}</span>
+        <span className={styles.stepNumber}>الخطوة {activeStepIndex + 1}</span>
       </div>
       <div className={styles.explanations}>
         {explanations.length ? explanations.map((block) => (
@@ -123,7 +125,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
           السابق
         </button>
         <button type="button" onClick={() => setStepIndex(0)} disabled={isFirst}>إعادة الدرس</button>
-        <button type="button" onClick={() => setStepIndex((value) => Math.min(diagram.steps.length - 1, value + 1))} disabled={isLast}>
+        <button type="button" onClick={() => setStepIndex((value) => Math.min(diagram.steps.length - 1, activeStepIndex + 1))} disabled={isLast}>
           التالي
         </button>
       </nav>
