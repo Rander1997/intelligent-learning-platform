@@ -120,3 +120,7 @@ Preserve immutable official-source evidence and exact quotations when source fid
 
 - Validate OCR audit chronology: every event timestamp must be at or after session creation and must not move backwards relative to the previous revision. Revision sequence remains canonical.
 - Use `buildPdfOcrReviewAuditTimeline` for the audit panel. Display rejected proposals as well as accepted changes with actor, timestamp, reason and affected regions.
+
+- The `/admin/ocr-review` page is a local-only review workbench, not a durable or authenticated approval service. State this boundary clearly and keep exported JSON as the user's portable audit artifact.
+- Never show OCR region overlays over a PDF until the reviewer confirms that the uploaded PDF is the exact source edition. Page number equality alone is not proof of source identity.
+- Preserve original OCR text for provenance; apply ASCII-digit normalization to reviewer-authored text and metadata while leaving the original source snapshot untouched.
