@@ -261,20 +261,21 @@ export class AssessmentAttemptOutbox {
     return state.entries[0];
   }
 
-  async markRetry(accountScope: string, attemptId: string, commandId: string, reason: string, leaseOwner?: string): Promise<void> {
+  async markRetry(accountScope: string, attemptId: string, commandId: string, reason: string, leaseOwner?: string): Promise<boolean> {
     const db = await this.open();
     const tx = db.transaction(STORE, "readwrite");
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
     const entry = await requestResult(store.index(KEY_INDEX).get([accountScope, attemptId, commandId])) as StoredEntry | undefined;
-    if (!entry) { await done; return; }
-    if (entry.status !== "pending" || (leaseOwner && entry.leaseOwner !== leaseOwner)) { await done; return; }
+    if (!entry) { await done; return false; }
+    if (entry.status !== "pending" || (leaseOwner && entry.leaseOwner !== leaseOwner)) { await done; return false; }
     entry.leaseOwner = null;
     entry.leaseExpiresAt = null;
     entry.retryCount += 1;
     entry.lastError = reason.slice(0, 500);
     store.put(entry);
     await done;
+    return true;
   }
 
   /** A server revision conflict blocks this command and every later command for the attempt. */
