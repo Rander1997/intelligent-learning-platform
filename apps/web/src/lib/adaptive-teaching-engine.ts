@@ -76,7 +76,10 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
       !["correct", "partially-correct", "incorrect", "needs-review"].includes(a.result) ||
       !["none", "hint", "guided"].includes(a.assistance) || !Array.isArray(a.sourceBlockIds) ||
       a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !allowed.has(id)) ||\n      !itemToExerciseBlock.has(a.itemId) || !a.sourceBlockIds.includes(itemToExerciseBlock.get(a.itemId)!) ||
-      (a.diagnosedError !== undefined && !["concept", "procedure", "vocabulary", "representation", "calculation", "reading", "unknown"].includes(a.diagnosedError))) ||
+      (a.diagnosedError !== undefined && !["concept", "procedure", "vocabulary", "representation", "calculation", "reading", "unknown"].includes(a.diagnosedError)) ||
+      (a.learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(a.learningMode)) ||
+      (a.responseTimeMs !== undefined && (!Number.isFinite(a.responseTimeMs) || a.responseTimeMs < 0)) ||
+      (a.selfConfidence !== undefined && (!Number.isFinite(a.selfConfidence) || a.selfConfidence < 0 || a.selfConfidence > 1))) ||
       new Set(attemptIds).size !== attemptIds.length)
     return invalidPlan(input.lessonId, "سجل المحاولات غير صالح أو يشير إلى محتوى خارج الدرس.");
   const minimum = input.minimumIndependentSuccesses ?? 2;
