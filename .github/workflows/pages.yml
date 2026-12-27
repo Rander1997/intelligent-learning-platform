@@ -3,6 +3,10 @@ name: Deploy Rander web app to GitHub Pages
 on:
   # Publishing is intentionally manual and must wait for full project completion.
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
 
 permissions:
   contents: read
