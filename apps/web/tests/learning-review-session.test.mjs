@@ -36,7 +36,7 @@ test("builds one review session across subjects without pulling future skills fo
     "english-vocabulary", "biology-cells",
   ]);
   assert.equal(plan.dueSkills, 2);
-  assert.equal(plan.futureCount, undefined);
+  assert.equal(plan.overdueSkills, 2);
   assert.equal(plan.nextFutureReviewAt, "2026-12-28T10:00:00.000Z");
   assert.equal(plan.subjectBreakdown.length, 2);
   assert.equal(plan.status, "complete");
