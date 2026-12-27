@@ -145,3 +145,38 @@ test("rejects duplicate item identities in an approved activity blueprint", () =
   );
   assert.equal(result.accepted, false);
 });
+
+test("builds the approved activity blueprint from reviewed lesson exercise metadata", () => {
+  const reviewed = {
+    ...lesson,
+    review: { required: false, reviewedBy: "teacher-1", reviewedAt: "2019-12-31T00:00:00.000Z" },
+    blocks: [
+      lesson.blocks[0],
+      { ...lesson.blocks[1], learningMode: "retrieval", evidenceBlockIds: ["explain-1"] },
+    ],
+  };
+  const built = bridge.buildApprovedAssessmentActivityBlueprint(reviewed);
+  assert.equal(built.ok, true);
+  assert.deepEqual(built.blueprint.items, [{
+    itemId: "exercise-1", sourceBlockId: "exercise-1", learningMode: "retrieval",
+  }]);
+  assert.equal(built.blueprint.approvedBy, "teacher-1");
+});
+
+test("refuses to create an approved activity blueprint from draft or unreviewed lessons", () => {
+  assert.equal(bridge.buildApprovedAssessmentActivityBlueprint({ ...lesson, status: "draft" }).ok, false);
+  assert.equal(bridge.buildApprovedAssessmentActivityBlueprint({
+    ...lesson, review: { required: false }, blocks: [
+      lesson.blocks[0], { ...lesson.blocks[1], learningMode: "practice", evidenceBlockIds: ["explain-1"] },
+    ],
+  }).ok, false);
+});
+
+test("rejects authored exercise evidence that references unknown or self blocks", () => {
+  const reviewed = {
+    ...lesson,
+    review: { required: false, reviewedBy: "teacher-1", reviewedAt: "2019-12-31T00:00:00.000Z" },
+    blocks: [lesson.blocks[0], { ...lesson.blocks[1], learningMode: "transfer", evidenceBlockIds: ["missing-block"] }],
+  };
+  assert.equal(bridge.buildApprovedAssessmentActivityBlueprint(reviewed).ok, false);
+});
