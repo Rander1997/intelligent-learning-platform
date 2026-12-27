@@ -1601,6 +1601,8 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Feedback assets are usable only when approved and pinned to the exact assessment item, lesson, source block and ordered source citations. Mismatched assets are excluded.
 - No feedback is exposed before submission. Ambiguous grading blocks automated disclosure pending teacher review. Answer keys can be disabled, released after a bounded attempt threshold, or gated on explicit teacher review.
 - Latest attempt wins with stable ID tie-breaking; cross-learner, future, duplicate and unregistered attempts fail closed.
-- Added 15 focused test declarations covering disclosure timing, hint progression, teacher review, source integrity and tamper detection.
+- Added 18 focused test declarations covering disclosure timing, hint progression, teacher review, source integrity and tamper detection.
 - Competitive synthesis is documented in FEEDBACK_DISCLOSURE_POLICY.md: Moodle's granular quiz-review controls and Khan Academy's distinction between practice feedback and mastery evidence inform Rander's separate disclosure dimensions.
 - This is a pure policy engine. It does not grade answers, authenticate users, persist attempts, render feedback, or resolve private asset IDs. Trusted server-side attempt validation, atomic hint-exposure events, teacher audit records and asset authorization remain required. Tests are authored but not executed.
+
+- Follow-up hardening: correctness feedback can now reference a source-approved asset for the exact outcome (correct, partially correct, or incorrect); partial correctness is preserved as its own state rather than collapsed into incorrect.
