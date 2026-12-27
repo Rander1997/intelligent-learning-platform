@@ -96,3 +96,11 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Store geometry changes as review events and preserve the original provider bbox.
 - Do not manufacture a bbox when the source crop cannot be verified. Keep it null.
 
+## Curriculum OCR provenance linkage
+
+- Every OCR citation in a curriculum lesson must pin `ocrReview.sessionId`, the exact final `revision`, and unique `regionIds` supporting the cited block.
+- Require an accepted `confirm-review` event as the final event in the OCR review ledger. Edits alone and rejected proposals do not complete review.
+- The curriculum pipeline must receive and validate the referenced sessions and block OCR citations if sessions are missing, stale, unconfirmed, page-mismatched or point to absent regions.
+- Generated questions must retain the exact source block extraction method and OCR review provenance. Block questions that alter or drop the reviewed source reference.
+- This is a provenance/human-review gate only; it does not prove semantic entailment or authorize publication.
+
