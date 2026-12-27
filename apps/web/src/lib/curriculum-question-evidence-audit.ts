@@ -113,7 +113,8 @@ export function auditCurriculumQuestionEvidence(
   const sourceRegistryValid = Array.isArray(sourceBlocks) && sourceBlocks.every((block) =>
     isRecord(block) && clean(block.id) && Array.isArray(block.citations) &&
     block.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) &&
-      (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section))));
+      (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section))) &&
+    new Set(block.citations.map((citation) => citationKey(citation as LearningCitation))).size === block.citations.length);
   if (Array.isArray(sourceBlocks)) {
     for (const rawBlock of sourceBlocks as unknown[]) {
       if (!isRecord(rawBlock) || !clean(rawBlock.id) || !Array.isArray(rawBlock.citations) ||
@@ -175,6 +176,10 @@ export function auditCurriculumQuestionEvidence(
     const sourceText = normalizedFragments.join(" ");
 
     const citations = Array.isArray(candidate.citations) ? candidate.citations : [];
+    if (citations.length && citations.some((citation) => !isRecord(citation)) === false &&
+        new Set(citations.map((citation) => citationKey(citation as LearningCitation))).size !== citations.length) {
+      add("invalid-citation-shape", "قائمة إحالات السؤال تحتوي مراجع مكررة؛ يجب أن تكون كل إحالة محددة مرة واحدة.");
+    }
     const primaryCitation = candidate.citation;
     const rawCitations = [primaryCitation, ...citations].filter((citation) => citation !== undefined && citation !== null);
     const allCitations = rawCitations.filter((citation): citation is LearningCitation =>
