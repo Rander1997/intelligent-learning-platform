@@ -241,11 +241,19 @@ export type AssessmentNavigationSession = {
   flaggedQuestionIds: string[];
 };
 
+function validateIdList(ids: unknown): ids is string[] {
+  if (!Array.isArray(ids) || ids.length > 1000 || Reflect.ownKeys(ids).length !== ids.length + 1) return false;
+  for (let index = 0; index < ids.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(ids, String(index));
+    if (!descriptor?.enumerable || !("value" in descriptor) ||
+        typeof descriptor.value !== "string" || descriptor.value.length > 200) return false;
+  }
+  return true;
+}
 function uniqueKnownIds(ids: Iterable<string>, known: Set<string>): string[] {
   const result = new Set<string>();
   for (const id of ids) {
-    if (typeof id !== "string" || !known.has(id)) continue;
-    result.add(id);
+    if (typeof id === "string" && known.has(id)) result.add(id);
   }
   return [...result];
 }
@@ -269,7 +277,10 @@ export function createAssessmentNavigationCheckpoint(input: {
   }
   validateQuestions(input.questions);
   const known = new Set(input.questions.map((question) => question.questionId));
-  if (!known.has(input.session.currentQuestionId)) throw new Error("السؤال الحالي غير موجود في المحاولة.");
+  if (!input.session || !known.has(input.session.currentQuestionId) ||
+      !validateIdList(input.session.visitedQuestionIds) || !validateIdList(input.session.flaggedQuestionIds)) {
+    throw new Error("بيانات جلسة التنقل لا تطابق المحاولة.");
+  }
   const visitedQuestionIds = uniqueKnownIds(input.session.visitedQuestionIds, known);
   const flaggedQuestionIds = uniqueKnownIds(input.session.flaggedQuestionIds, known);
   if (!visitedQuestionIds.includes(input.session.currentQuestionId)) {
@@ -296,12 +307,19 @@ export function restoreAssessmentNavigationCheckpoint(input: {
   questions: AssessmentNavigationQuestion[];
 }): AssessmentNavigationSession | null {
   if (!input || !input.checkpoint || typeof input.checkpoint !== "object" ||
+      Array.isArray(input.checkpoint) ||
+      (Object.getPrototypeOf(input.checkpoint) !== Object.prototype && Object.getPrototypeOf(input.checkpoint) !== null) ||
       !Number.isSafeInteger(input.runtimeRevision) || input.runtimeRevision < 0) return null;
   const checkpoint = input.checkpoint as Partial<AssessmentNavigationCheckpoint>;
+  for (const key of ["schemaVersion", "attemptId", "snapshotDigest", "runtimeRevision",
+    "currentQuestionId", "visitedQuestionIds", "flaggedQuestionIds", "updatedAt"]) {
+    const descriptor = Object.getOwnPropertyDescriptor(checkpoint, key);
+    if (!descriptor || !("value" in descriptor)) return null;
+  }
   if (checkpoint.schemaVersion !== "rander-assessment-navigation/1.0" ||
       checkpoint.attemptId !== input.attemptId ||
       checkpoint.snapshotDigest !== input.snapshotDigest ||
-      !Number.isSafeInteger(checkpoint.runtimeRevision) ||
+      !Number.isSafeInteger(checkpoint.runtimeRevision) || (checkpoint.runtimeRevision as number) < 0 ||
       (checkpoint.runtimeRevision as number) > input.runtimeRevision ||
       typeof checkpoint.updatedAt !== "string" ||
       !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(checkpoint.updatedAt)) return null;
@@ -311,9 +329,7 @@ export function restoreAssessmentNavigationCheckpoint(input: {
   } catch { return null; }
   const known = new Set(input.questions.map((question) => question.questionId));
   if (typeof checkpoint.currentQuestionId !== "string" || !known.has(checkpoint.currentQuestionId) ||
-      !Array.isArray(checkpoint.visitedQuestionIds) || !Array.isArray(checkpoint.flaggedQuestionIds) ||
-      !checkpoint.visitedQuestionIds.every((id) => typeof id === "string") ||
-      !checkpoint.flaggedQuestionIds.every((id) => typeof id === "string")) return null;
+      !validateIdList(checkpoint.visitedQuestionIds) || !validateIdList(checkpoint.flaggedQuestionIds)) return null;
   return {
     currentQuestionId: checkpoint.currentQuestionId,
     visitedQuestionIds: uniqueKnownIds(checkpoint.visitedQuestionIds, known),
