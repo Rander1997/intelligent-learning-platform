@@ -47,6 +47,7 @@ export type StudioIssue = {
     | "invalid-book-metadata"
     | "invalid-page-count"
     | "invalid-page-range"
+    | "partial-lesson-boundary"
     | "duplicate-page"
     | "missing-page-record"
     | "empty-page"
@@ -230,6 +231,10 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
       code: "unconfirmed-boundary", entryId: entry.id,
       message: `حدود «${entry.title}» مقترحة ولم يؤكدها المحرر.`,
     });
+    if (entry.kind === "lesson" && entry.endPage >= safeRange.startPage && entry.startPage <= safeRange.endPage &&
+        (entry.startPage < safeRange.startPage || entry.endPage > safeRange.endPage)) {
+      issues.push({ code: "partial-lesson-boundary", entryId: entry.id, message: `النطاق المحدد يقطع حدود الدرس «${entry.title}»؛ اختر نطاقاً يشمل الدرس كاملاً أو عدّل حدوده بعد مراجعة المصدر.` });
+    }
     if (entry.kind === "lesson" && entry.parentId &&
         !structure.some((candidate) => candidate.id === entry.parentId &&
           (candidate.kind === "unit" || candidate.kind === "chapter"))) {
@@ -279,7 +284,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
       }
     }
     if (!lesson.confirmed) blockers.push("lesson-boundary-unconfirmed");
-    if (input.rightsStatus === "restricted") blockers.push("rights-restricted");
+    if (input?.rightsStatus === "restricted") blockers.push("rights-restricted");
     if (lesson.parentId && !validEntries.some((entry) => entry.id === lesson.parentId &&
         (entry.kind === "unit" || entry.kind === "chapter"))) blockers.push("parent-unit-missing");
     if (!rightsApproved) warnings.push("rights-not-approved");
