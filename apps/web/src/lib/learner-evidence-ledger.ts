@@ -59,8 +59,10 @@ export function appendLearnerEvidenceEvent(
     return fail("future-event", "لا يمكن تسجيل حدث مؤرخ في المستقبل أو عند استخدام ساعة غير صالحة.", ledger);
   const seen = new Set<string>();
   for (const stored of ledger.events) {
-    if (!stored || !isText(stored.id) || seen.has(stored.id))
-      return fail("invalid-ledger", "يحتوي سجل الأدلة على معرّفات أحداث مفقودة أو مكررة.", ledger);
+    if (!stored || !isText(stored.id) || seen.has(stored.id) ||
+        !Array.isArray(stored.sourceBlockIds) || !stored.sourceBlockIds.every(isText) ||
+        (stored.misconceptionCodes !== undefined && (!Array.isArray(stored.misconceptionCodes) || !stored.misconceptionCodes.every(isText))))
+      return fail("invalid-ledger", "يحتوي سجل الأدلة على أحداث مشوهة أو معرّفات مفقودة أو مكررة.", ledger);
     seen.add(stored.id);
   }
   const existing = ledger.events.find(item => item.id === event.id);
