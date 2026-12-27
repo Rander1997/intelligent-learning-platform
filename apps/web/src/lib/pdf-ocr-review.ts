@@ -222,10 +222,17 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
         const removedRelationship = change.type === "remove-relationship"
           ? evidence.relationships.find((item) => item.id === change.relationshipId)
           : undefined;
+        const previousParentId = change.type === "set-parent"
+          ? evidence.regions.find((region) => region.id === change.regionId)?.parentRegionId ?? null
+          : null;
         evidence = applyChange(evidence, event);
         if (change.type === "replace-text" || change.type === "set-kind" ||
-            change.type === "set-parent" || change.type === "set-bbox") {
+            change.type === "set-bbox") {
           reviewedRegions.delete(change.regionId);
+        } else if (change.type === "set-parent") {
+          reviewedRegions.delete(change.regionId);
+          if (previousParentId) reviewedRegions.delete(previousParentId);
+          if (change.parentRegionId) reviewedRegions.delete(change.parentRegionId);
         } else if (change.type === "add-relationship") {
           reviewedRegions.delete(change.relationship.sourceRegionId);
           reviewedRegions.delete(change.relationship.targetRegionId);
