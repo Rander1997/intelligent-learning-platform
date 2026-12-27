@@ -81,3 +81,33 @@ test("does not mistake a passing metadata audit for semantic verification", () =
   assert.equal(report.semanticallyVerified, false);
   assert.equal(report.publishable, false);
 });
+
+
+test("rejects OCR confidence outside zero-to-one and unknown extraction methods", () => {
+  for (const confidence of [-0.01, 1.01, Number.NaN]) {
+    const report = audit.inspectCurriculumClaims(
+      [claim({ evidence: [evidence({ extractionMethod: "ocr", ocrConfidence: confidence })] })],
+      options,
+    );
+    assert.ok(report.issues.some(issue => issue.code === "unknown-ocr-confidence"));
+    assert.equal(report.readyForSemanticReview, false);
+  }
+  const invalidMethod = audit.inspectCurriculumClaims(
+    [claim({ evidence: [evidence({ extractionMethod: "third-party-import" })] })],
+    options,
+  );
+  assert.ok(invalidMethod.issues.some(issue => issue.code === "invalid-extraction-method"));
+});
+
+test("counts every malformed claim as blocked instead of collapsing them into one", () => {
+  const report = audit.inspectCurriculumClaims([null, {}, claim({ evidence: [] })], options);
+  assert.equal(report.claimCount, 3);
+  assert.equal(report.blockedClaimCount, 3);
+  assert.equal(report.supportedClaimCount, 0);
+});
+
+test("counts duplicate identifiers as separate blocked records", () => {
+  const report = audit.inspectCurriculumClaims([claim(), claim()], options);
+  assert.equal(report.blockedClaimCount, 2);
+  assert.equal(report.supportedClaimCount, 0);
+});
