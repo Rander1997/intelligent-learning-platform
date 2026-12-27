@@ -328,3 +328,30 @@ Regression coverage includes numeric zero and boolean false answers, empty value
 
 Source:
 - MoodleDocs 5.2, Using Quiz: https://docs.moodle.org/502/en/Using_Quiz
+
+
+## Resumable learner navigation and safer exit — 27 December 2026
+
+Current official product documentation confirms three useful interaction patterns:
+- Moodle 5.2 exposes question navigation, temporary flags, a summary of unanswered questions, a return-to-attempt path, and resumption of unfinished attempts. Its documentation also warns students when autosave detects a lost connection.
+- Canvas New Quizzes exposes a question navigator with answered/unanswered states and pinning questions for later review.
+- Canvas release notes dated 21 November 2026 describe an explicit Save progress & exit confirmation. The safer default is to remain in the attempt (Never mind) unless the student confirms leaving; a timed attempt's clock continues while the student is away.
+
+Rander implementation added in this iteration:
+- Navigation checkpoints carry the attempt ID, immutable snapshot digest, runtime revision, current question, visited IDs, flagged IDs, and timestamp.
+- Restore rejects checkpoints for another attempt or snapshot, malformed lists, accessor-backed fields, invalid timestamps, and revisions ahead of the trusted runtime revision.
+- Checkpoint payloads are explicitly local navigation state; they are not server receipts, do not override the authoritative attempt runtime, and must not be used to extend deadlines.
+- Pure session transitions support visit and toggle-flag actions; sequential mode prevents backward jumps while allowing the next question.
+- Answered-state calculation now handles structured answers recursively: empty strings/null/empty nested structures are unanswered, while zero and false are valid answers. Unknown question IDs and unsafe draft shapes are rejected.
+
+Product decisions for the upcoming UI integration:
+1. Display the question navigator as a persistent, keyboard-operable region with textual status labels in addition to visual marks; never rely on color alone.
+2. Use an explicit exit confirmation with the non-destructive stay action as default. Explain whether the timer continues before leaving.
+3. Distinguish local draft saved, queued for sync, sending, server committed, offline, and conflict. A local checkpoint must never be labelled as cloud-saved.
+4. On resume, reconcile the checkpoint against the pinned snapshot and latest trusted runtime revision before showing it; if stale, recover the authoritative answer state and retain only safe view-state fields.
+5. A review pin is a reminder, not an implicit submission lock. Unanswered questions must be clearly surfaced before final submit.
+
+Sources:
+- MoodleDocs 5.2, Using Quiz: https://docs.moodle.org/502/en/Using_quiz
+- Instructure, How do I take a quiz in New Quizzes?: https://community.instructure.com/en/instructure/kb/articles/661351-how-do-i-take-a-quiz-in-new-quizzes
+- Instructure Canvas Release Notes, 21 November 2026: https://community.instructure.com/en/instructure/kb/articles/665154-canvas-release-notes-2026-11-21
