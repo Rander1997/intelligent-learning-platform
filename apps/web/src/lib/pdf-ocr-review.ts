@@ -217,7 +217,6 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
       } else if (event.change?.type === "review-region") {
         evidence = applyChange(evidence, event);
         reviewedRegions.set(event.change.regionId, event.change.disposition);
-        acceptedChangeCount += 1;
       } else {
         const change = event.change;
         const removedRelationship = change.type === "remove-relationship"
