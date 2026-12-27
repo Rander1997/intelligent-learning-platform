@@ -187,3 +187,22 @@ test("rejects narration cues that are not linked to a lesson block", () => {
   assert.equal(applied.changed, false);
   assert.ok(applied.issues.some((item) => item.code === "invalid-narration-cue"));
 });
+
+test("estimates total playback duration after transition overlap", () => {
+  const value = { ...presentation(), scenes: [
+    scene({ durationMs: 4000 }),
+    scene({ id: "scene-2", title: "الثاني", durationMs: 5000, transitionIn: { type: "fade", durationMs: 700 } }),
+  ] };
+  assert.equal(authoring.getPresentationAuthoringSummary(value).durationMs, 8300);
+});
+
+test("duplicates a visual without pushing it beyond the canvas", () => {
+  const initial = presentation();
+  initial.scenes[0].visuals[0].bounds = { x: 0.8, y: 0.8, width: 0.2, height: 0.2 };
+  const applied = authoring.applyPresentationEdit(lesson, initial, {
+    type: "duplicate-visual", sceneId: "scene-1", visualId: "title", newVisualId: "title-copy",
+  });
+  assert.equal(applied.changed, true);
+  assert.equal(applied.presentation.scenes[0].visuals[1].bounds.x, 0.8);
+  assert.equal(applied.presentation.scenes[0].visuals[1].bounds.y, 0.8);
+});
