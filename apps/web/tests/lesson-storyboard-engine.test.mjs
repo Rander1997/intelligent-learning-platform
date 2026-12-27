@@ -92,3 +92,21 @@ test("uses a subject-neutral mapping for language, experiment, map, timeline, me
   ]);
   assert.equal(engine.isLessonStoryboardReady(plan), true);
 });
+
+test("rejects forged or internally inconsistent storyboard scene registries", () => {
+  const valid = engine.createLessonStoryboardPlan(lesson);
+  assert.equal(engine.isLessonStoryboardReady(valid), true);
+  const duplicateScene = { ...valid, scenes: [...valid.scenes, valid.scenes[1]] };
+  assert.equal(engine.isLessonStoryboardReady(duplicateScene), false);
+  const foreignBlock = { ...valid, scenes: valid.scenes.map((scene, index) =>
+    index === 1 ? { ...scene, id: "scene:invented", sourceBlockIds: ["invented"] } : scene) };
+  assert.equal(engine.isLessonStoryboardReady(foreignBlock), false);
+  const missingCitation = { ...valid, scenes: valid.scenes.map((scene, index) =>
+    index === 1 ? { ...scene, citationKeys: [] } : scene) };
+  assert.equal(engine.isLessonStoryboardReady(missingCitation), false);
+});
+
+test("fails closed for malformed storyboard objects instead of throwing", () => {
+  assert.equal(engine.isLessonStoryboardReady(null), false);
+  assert.equal(engine.isLessonStoryboardReady({ schemaVersion: "lesson-storyboard/1.0", lessonId: "x" }), false);
+});
