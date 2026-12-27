@@ -40,13 +40,20 @@ function fingerprint(value: string): string {
   }
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
-function makeEntry(input: SpeechLineInput, previous?: SpeechAssetEntry): SpeechAssetEntry {
+function identityKey(input: SpeechLineInput, textHash: string): string {
+  const identity = [input.contextKey, input.locale, input.voiceProfile, input.role, textHash].join("|");
+  return "speech-" + fingerprint(identity) + fingerprint(identity + "|secondary");
+}
+function contextIdentity(input: SpeechLineInput): string {
+  return [input.contextKey, input.locale, input.voiceProfile, input.role].join("|");
+}
+function makeEntry(input: SpeechLineInput, previous?: SpeechAssetEntry, previousContext?: SpeechAssetEntry): SpeechAssetEntry {
   const text = cleanText(input.text);
   const textHash = fingerprint(text);
-  const key = "speech-" + fingerprint([input.contextKey, input.locale, input.voiceProfile, textHash].join("|"));
+  const key = identityKey(input, textHash);
   return previous && previous.textHash === textHash
     ? { ...input, text, key, textHash, status: previous.status, audioAssetRef: previous.audioAssetRef, assetVersion: previous.assetVersion }
-    : { ...input, text, key, textHash, status: "pending", assetVersion: (previous?.assetVersion ?? 0) + 1 };
+    : { ...input, text, key, textHash, status: "pending", assetVersion: (previousContext?.assetVersion ?? previous?.assetVersion ?? 0) + 1 };
 }
 function push(lines: SpeechLineInput[], lesson: UniversalLesson, contextKey: string, text: unknown,
   role: SpeechLineRole, sourceBlockId?: string, locale = lesson.curriculum.language, voiceProfile = "default") {
@@ -121,7 +128,7 @@ export function collectLessonSpeechLines(
   }
   const unique = new Map<string, SpeechLineInput>();
   for (const line of lines) {
-    const key = [line.contextKey, line.locale, line.voiceProfile, cleanText(line.text)].join("|");
+    const key = [line.contextKey, line.locale, line.voiceProfile, line.role, cleanText(line.text)].join("|");
     if (!unique.has(key)) unique.set(key, line);
   }
   return [...unique.values()];
@@ -135,15 +142,12 @@ export function reconcileSpeechAssetManifest(
 ): SpeechAssetManifest {
   const previousEntries = previous?.entries ?? [];
   const previousByKey = new Map(previousEntries.map((entry) => [entry.key, entry]));
+  const previousByContext = new Map(previousEntries.map((entry) => [contextIdentity(entry), entry]));
   const nextEntries = lines.map((line) => {
-    const candidate = makeEntry(line, previousByKey.get("speech-" + fingerprint([
-      line.contextKey, line.locale, line.voiceProfile, fingerprint(cleanText(line.text)),
-    ].join("|"))));
-    const old = previousEntries.find((entry) => entry.contextKey === line.contextKey &&
-      entry.locale === line.locale && entry.voiceProfile === line.voiceProfile);
-    return old && old.textHash !== candidate.textHash
-      ? { ...candidate, assetVersion: old.assetVersion + 1 }
-      : candidate;
+    const textHash = fingerprint(cleanText(line.text));
+    const candidate = makeEntry(line, previousByKey.get(identityKey(line, textHash)),
+      previousByContext.get(contextIdentity(line)));
+    return candidate;
   });
   const activeKeys = new Set(nextEntries.map((entry) => entry.key));
   const staleEntries = previousEntries.filter((entry) => !activeKeys.has(entry.key))
