@@ -144,25 +144,26 @@ export function buildCurriculumLearningPath(
     progressByKey.set(card.key, card);
   }
 
-  const masteredKeys = new Set([...progressByKey.entries()]
-    .filter(([, card]) => card.progress?.status === "mastered")
-    .map(([key]) => key));
-
-  const items = safeNodes.map((node): CurriculumLearningPathItem => {
-    const candidate = progressByKey.get(node.skillKey);
-    const candidateStatus = candidate?.progress?.status;
-    const card = candidate &&
-      candidate.skillId === node.skillId &&
-      candidate.subjectId === node.subjectId &&
-      candidate.curriculumId === node.curriculumId &&
-      candidate.textbookEditionId === node.textbookEditionId &&
-      typeof candidateStatus === "string" &&
-      ["not-started", "practicing", "provisional", "mastered", "needs-review"].includes(candidateStatus) &&
-      Number.isInteger(candidate.progress.totalAttempts) &&
-      candidate.progress.totalAttempts >= 0 &&
+  const isValidProgressCard = (node: CurriculumLearningPathNode, candidate: SkillProgressCard | undefined): candidate is SkillProgressCard => {
+    if (!candidate || candidate.skillId !== node.skillId ||
+        candidate.subjectId !== node.subjectId || candidate.curriculumId !== node.curriculumId ||
+        candidate.textbookEditionId !== node.textbookEditionId) return false;
+    const progress = candidate.progress;
+    return Boolean(progress && typeof progress === "object" &&
+      ["not-started", "practicing", "provisional", "mastered", "needs-review"].includes(String(progress.status)) &&
+      Number.isSafeInteger(progress.totalAttempts) && progress.totalAttempts >= 0 &&
+      Number.isSafeInteger(progress.independentAttempts) && progress.independentAttempts >= 0 &&
+      Number.isSafeInteger(progress.independentCorrect) && progress.independentCorrect >= 0 &&
+      Number.isSafeInteger(progress.assistedCorrect) && progress.assistedCorrect >= 0 &&
+      Number.isSafeInteger(progress.incorrect) && progress.incorrect >= 0 &&
+      Number.isSafeInteger(progress.pendingReview) && progress.pendingReview >= 0 &&
       typeof candidate.reviewDue === "boolean" &&
-      Number.isFinite(Date.parse(candidate.nextReviewAt))
-      ? candidate : undefined;
+      typeof candidate.nextReviewAt === "string" && Number.isFinite(Date.parse(candidate.nextReviewAt)));
+  };
+  const validProgressByKey = new Map<string, SkillProgressCard>();
+  for (const node of safeNodes) {
+    const card = validProgressByKey.get(node.skillKey);
+    const progressStatus = card?.progress?.status ?? "not-started";
     const unmetPrerequisiteKeys = node.prerequisiteSkillKeys.filter((key) => !masteredKeys.has(key));
     const progressStatus = card?.progress?.status ?? "not-started";
     const isMastered = progressStatus === "mastered";
