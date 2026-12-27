@@ -213,7 +213,9 @@ export function inspectLessonPresentation(
   const blockIds = new Set(lesson.blocks.map((block) => block.id));
   const sceneIds = new Set<string>();
   let totalDuration = 0;
+  let sceneIndex = -1;
   for (const rawScene of presentation.scenes) {
+    sceneIndex += 1;
     if (!isRecord(rawScene) || !isText(rawScene.id) || !isText(rawScene.title) ||
         !inRange(rawScene.durationMs, 1, MAX_SCENE_DURATION_MS) ||
         !validTransition(rawScene.transitionIn) ||
@@ -228,8 +230,8 @@ export function inspectLessonPresentation(
     }
     sceneIds.add(rawScene.id);
     totalDuration += Number(rawScene.durationMs);
-    if (sceneIds.size > 1) {
-      const previousScene = (presentation.scenes as unknown[])[sceneIds.size - 2];
+    if (sceneIndex > 0) {
+      const previousScene = (presentation.scenes as unknown[])[sceneIndex - 1];
       if (isRecord(previousScene) && finite(previousScene.durationMs) &&
           rawScene.transitionIn.type !== "cut" && rawScene.transitionIn.durationMs > previousScene.durationMs) {
         issues.push({ code: "transition-exceeds-previous-scene", message: "مدة الانتقال أطول من المشهد السابق.", sceneId: rawScene.id });
@@ -310,7 +312,7 @@ export function compileLessonPresentation(
   scenes.forEach((scene, index) => {
     const incoming = index === 0 || scale === 0 ? 0 :
       scene.transitionIn.type === "cut" ? 0 : Math.round(scene.transitionIn.durationMs * scale);
-    if (incoming > cursor) {
+    if (index > 0 && incoming > scenes[index - 1].durationMs) {
       return;
     }
     const startMs = Math.max(0, cursor - incoming);
