@@ -212,3 +212,16 @@ test("preserves every explicitly accepted textbook answer variant without invent
   assert.match(item.evidenceExcerpt, /غالباً/);
   assert.equal(item.reviewState, "review-required");
 });
+
+
+test("rejects OCR confidence values outside the normalized zero-to-one range", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-invalid-ocr",
+    type: "vocabulary",
+    term: "always",
+    meaning: "دائماً",
+    citations: [{ ...citation, extractionMethod: "ocr", ocrConfidence: 1.4 }],
+  }]);
+  assert.equal(item.reviewState, "blocked");
+  assert.ok(item.issues.includes("low-ocr-confidence"));
+});
