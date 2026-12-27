@@ -15,7 +15,7 @@ const feedback = overrides => ({
   criteria:[{criterionId:"identify-fraction",expectedEvidence:"تحديد البسط والمقام",observedEvidence:"حدد الطالب كليهما",outcome:"met",sourceRefs:["block-1"],evidenceType:"concept"}],
   ...overrides
 });
-const context = {occurredAt:"2026-12-27T10:00:00.000Z",assistance:"none",mode:"retrieval",criterionSkillMap:{"identify-fraction":["fractions-basics"]}};
+const context = {occurredAt:"2020-01-01T10:00:00.000Z",assistance:"none",mode:"retrieval",criterionSkillMap:{"identify-fraction":["fractions-basics"]}};
 
 test("converts finalizable and traceable criterion evidence to skill attempts",()=>{
  const r=adapter.createLearnerEvidenceFromAssessment(feedback(),lesson,context);
