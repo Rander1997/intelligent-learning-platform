@@ -177,3 +177,17 @@ test("malformed lesson and question payloads fail closed without crashing the re
   assert.ok(report.issues.some((item) => item.code === "question-evidence-missing"));
   assert.ok(report.issues.some((item) => item.code === "question-blocked"));
 });
+
+
+test("malformed teacher approval payloads are rejected before property access", () => {
+  const cleanLesson = lesson();
+  const [question] = engine.generateCurriculumQuestionCandidates(cleanLesson.blocks);
+  assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], null), /بيانات قرار المعلم/);
+  assert.throws(() => review.approveLessonForPublication(cleanLesson, null, {
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [question.id],
+  }), /قائمة الأسئلة/);
+  assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], {
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z",
+    reviewedQuestionIds: [question.id], notes: "not-an-array",
+  }), /ملاحظات المعلم/);
+});
