@@ -1286,3 +1286,5 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Research refreshed against official 2026 Khan Academy Learning Queue/Learning Paths docs, Quizlet Practice Tests/spaced repetition docs and Anki FSRS workload docs.
 
 - Invalid prerequisite references are propagated to every downstream dependent lesson, so an incomplete graph cannot leave apparently valid but permanently blocked descendants.
+
+- Prerequisite graph cycle detection now uses iterative depth-first traversal (avoiding recursive call-stack growth), and invalid prerequisite propagation uses a linear-time dependent queue.
