@@ -17,7 +17,7 @@ const lesson = {
 const sources = [
   { sourceId: "student-pdf-2026", textbookId: "student-book", role: "student", edition: "2026",
     rightsStatus: "approved", pageNumbers: [12,13], contentFingerprint: "student-source-v1" },
-  { sourceId: "activity-pdf-2026", textbookId: "activity-book", role: "activity", edition: "2026",
+  { sourceId: "activity-pdf-2026", textbookId: "activity-book", linkedBookId: "student-book", role: "activity", edition: "2026",
     rightsStatus: "approved", pageNumbers: [18,19], contentFingerprint: "activity-source-v1",
     activityItems: [{ itemId: "exercise-7", title: "Cell parts practice", pageStart: 18, pageEnd: 19 }] },
 ];
@@ -25,7 +25,7 @@ function input(overrides = {}) {
   return {
     lesson, lessonVersion: 3, publishedAt: "2026-12-27T09:30:00.000Z", publishedBy: "owner",
     structurePath: ["Science", "Chapter 2", "Cell structure"], sources,
-    approvedActivityLinks: [{ id: "link-1", lessonId: lesson.id, activityBookId: "activity-book",
+    approvedActivityLinks: [{ id: "link-1", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book",
       sourceId: "activity-pdf-2026", itemId: "exercise-7", title: "Cell parts practice",
       pageStart: 18, pageEnd: 19, approvedBy: "owner", approvedAt: "2026-12-27T09:20:00.000Z" }],
     speechManifest: speechApi.reconcileSpeechAssetManifest(lesson.id, speechApi.collectLessonSpeechLines(lesson)),
