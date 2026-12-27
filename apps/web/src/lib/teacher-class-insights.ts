@@ -87,7 +87,7 @@ export function buildTeacherClassInsights(input: ClassInput): TeacherClassInsigh
   const duplicateLearnerIds = new Set<string>();
   let learnersExcluded = 0, excludedDuplicateLearners = 0;
   for (const report of input.learnerReports) {
-    if (!report || !isText(report.learnerId) || report.contentScope !== input.contentScope ||
+    if (!report || report.schemaVersion !== "learner-skill-intelligence/1.0" || !isText(report.learnerId) || report.contentScope !== input.contentScope ||
         !validDate(report.generatedAt) || Date.parse(report.generatedAt) > Date.parse(input.now) ||
         !Array.isArray(report.skills)) {
       learnersExcluded++;
@@ -116,8 +116,22 @@ export function buildTeacherClassInsights(input: ClassInput): TeacherClassInsigh
       if (!skill || !isText(skill.skillKey) || !isText(skill.skillId) ||
           !isText(skill.skillTitle) || !isText(skill.subjectId) ||
           !isText(skill.curriculumId) || !isText(skill.textbookEditionId) ||
-          !skill.evidence || !Array.isArray(skill.evidence.sourceBlockIds)) {
+          skill.skillKey !== JSON.stringify([input.contentScope, skill.subjectId, skill.curriculumId, skill.textbookEditionId, skill.skillId]) ||
+          !["not-started", "needs-teacher-review", "practice-needed", "emerging", "demonstrated"].includes(skill.status) ||
+          !skill.evidence || !Array.isArray(skill.evidence.sourceBlockIds) ||
+          skill.evidence.sourceBlockIds.some(id => !isText(id)) ||
+          new Set(skill.evidence.sourceBlockIds).size !== skill.evidence.sourceBlockIds.length ||
+          !["attempts", "independentAttempts", "independentCorrect", "independentIncorrect", "incorrectAttempts",
+            "assistedAttempts", "unresolvedReviews", "distinctQuestionIds"].every(key =>
+              Number.isInteger(skill.evidence[key as keyof typeof skill.evidence]) &&
+              (skill.evidence[key as keyof typeof skill.evidence] as number) >= 0)) {
         issues.push("تجاهل النظام مهارة ذات بيانات غير مكتملة في تقرير أحد الطلاب.");
+        continue;
+      }
+      const prior = grouped.get(skill.skillKey)?.[0]?.skill;
+      if (prior && (prior.skillTitle !== skill.skillTitle || prior.subjectId !== skill.subjectId ||
+          prior.curriculumId !== skill.curriculumId || prior.textbookEditionId !== skill.textbookEditionId)) {
+        issues.push("تعارضت هوية المهارة بين تقارير الطلاب؛ استُبعدت مساهمة التقرير المتعارضة.");
         continue;
       }
       if (seenSkillKeys.has(skill.skillKey)) {
