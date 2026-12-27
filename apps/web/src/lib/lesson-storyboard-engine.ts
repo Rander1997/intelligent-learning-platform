@@ -225,7 +225,7 @@ export function isLessonStoryboardReady(plan: LessonStoryboardPlan): boolean {
         !Array.isArray(rawScene.citationKeys) || rawScene.citationKeys.length === 0 ||
         !rawScene.citationKeys.every((key) => clean(key)) ||
         new Set(rawScene.citationKeys).size !== rawScene.citationKeys.length ||
-        !Object.hasOwn(DURATIONS, String(rawScene.kind)) ||
+        !Object.prototype.hasOwnProperty.call(DURATIONS, String(rawScene.kind)) ||
         !Number.isSafeInteger(rawScene.suggestedDurationMs) || rawScene.suggestedDurationMs <= 0 ||
         typeof rawScene.requiresLearnerAction !== "boolean" ||
         !["direct", "explain-then-show", "show-then-explain", "step-by-step", "practice-handoff"].includes(String(rawScene.transition))) {
