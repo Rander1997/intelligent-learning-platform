@@ -116,6 +116,7 @@ const MAX_VISUALS_PER_SCENE = 300;
 const MAX_ANIMATIONS_PER_VISUAL = 40;
 const MAX_SCENE_DURATION_MS = 10 * 60 * 1000;
 const MAX_PRESENTATION_DURATION_MS = 4 * 60 * 60 * 1000;
+const MAX_GEOMETRY_STEPS = 500;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -634,7 +635,7 @@ export function getGeometryStepAtTime(
       !Array.isArray(scene.visuals) || !Array.isArray(scene.narration)) return undefined;
   const visual = scene.visuals.find((item) => isRecord(item) && item.id === visualId && item.type === "geometry");
   if (!isRecord(visual) || !isRecord(visual.construction) ||
-      !inRange(visual.construction.stepCount, 1, MAX_SCENE_DURATION_MS) ||
+      !inRange(visual.construction.stepCount, 1, MAX_GEOMETRY_STEPS) ||
       !Array.isArray(visual.sourceBlockIds)) return undefined;
   let selected: { startMs: number; stepIndex: number } | undefined;
   for (const cue of scene.narration) {
