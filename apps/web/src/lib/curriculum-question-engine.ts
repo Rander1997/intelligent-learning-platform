@@ -1,4 +1,5 @@
 import type { LearningBlock, LearningCitation } from "./learning-content";
+import { toAsciiDigits } from "./numeral-policy";
 
 export type QuestionKind = "short-answer" | "numeric" | "choice" | "ordering" | "table-lookup" | "teacher-authored";
 export type QuestionReviewState = "review-required" | "blocked";
@@ -62,6 +63,7 @@ function sourceIssues(citation: LearningCitation | undefined, minimumOcrConfiden
   if (!validCitation(citation)) issues.push("missing-page-or-section");
   if (citation.extractionMethod === "ocr" &&
       (typeof citation.ocrConfidence !== "number" || !Number.isFinite(citation.ocrConfidence) ||
+       citation.ocrConfidence < 0 || citation.ocrConfidence > 1 ||
        citation.ocrConfidence < minimumOcrConfidence)) {
     issues.push("low-ocr-confidence");
   }
@@ -88,10 +90,13 @@ function candidate(
     id: stableId(block.id, generationRule, suffix),
     sourceBlockId: block.id,
     kind,
-    prompt,
-    ...(answerKey ? { answerKey } : {}),
-    ...(choices?.length ? { choices } : {}),
-    ...(explanation ? { explanation } : {}),
+    prompt: toAsciiDigits(prompt),
+    ...(answerKey ? { answerKey: Array.isArray(answerKey)
+      ? answerKey.map(toAsciiDigits)
+      : toAsciiDigits(answerKey) } : {}),
+    ...(choices?.length ? { choices: choices.map(toAsciiDigits) } : {}),
+    ...(explanation ? { explanation: toAsciiDigits(explanation) } : {}),
+    // Evidence remains verbatim; only learner-facing generated fields are normalized.
     evidenceExcerpt,
     citation,
     citations: [citation],
