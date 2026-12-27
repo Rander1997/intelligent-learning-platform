@@ -279,6 +279,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
       }
     }
     if (!lesson.confirmed) blockers.push("lesson-boundary-unconfirmed");
+    if (input.rightsStatus === "restricted") blockers.push("rights-restricted");
     if (lesson.parentId && !validEntries.some((entry) => entry.id === lesson.parentId &&
         (entry.kind === "unit" || entry.kind === "chapter"))) blockers.push("parent-unit-missing");
     if (!rightsApproved) warnings.push("rights-not-approved");
