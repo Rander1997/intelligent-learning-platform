@@ -89,6 +89,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
     .filter((block): block is LessonExplanation => Boolean(block));
   const focused = new Set(state.focusedNodeIds);
   const interactive = state.step.kind !== "active-recall";
+  const showSourceImage = Boolean(sourcePageImageUrl) && state.step.kind !== "reconstruction" && state.step.kind !== "active-recall";
   const selectedNode = interactive ? state.visibleMarks.find((mark) => mark.kind === "region" && mark.nodeId === selectedNodeId) : undefined;
   const selectedExplanations = selectedNode?.kind === "region"
     ? selectedNode.explanationBlockIds.map((id) => explanationMap.get(id)).filter((block): block is LessonExplanation => Boolean(block))
@@ -110,11 +111,11 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
       <div className={styles.stage} aria-label="الرسم التعليمي">
         <svg viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`} style={{ aspectRatio: String(diagram.pageAspectRatio * crop.width / crop.height) }} role="group" aria-label={diagram.title} preserveAspectRatio="none">
           <defs>
-            <marker id={markerId} markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
+            <marker id={markerId} markerUnits="userSpaceOnUse" markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
               <path d="M 0 0 L 0.025 0.0125 L 0 0.025 z" className={styles.arrowHead} />
             </marker>
           </defs>
-          {sourcePageImageUrl ? (
+          {showSourceImage && sourcePageImageUrl ? (
             <image href={sourcePageImageUrl} x="0" y="0" width="1" height="1" preserveAspectRatio="none" />
           ) : <rect x="0" y="0" width="1" height="1" className={styles.canvas} />}
           <g>{state.visibleMarks.map((mark) => renderMark(mark, focused, markerId, selectedNodeId, setSelectedNodeId, interactive))}</g>
