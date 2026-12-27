@@ -128,3 +128,28 @@ test("creates a deterministic plan for a geography map as well as a science diag
     engine.createDiagramTeachingPlan(map, ["block-1"]));
   assert.equal(engine.createDiagramTeachingPlan(map, ["block-1"])[1].focusNodeIds[0], "river");
 });
+
+
+test("blocks low-confidence node and relationship extraction", () => {
+  const lowNode = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus",
+    evidence: [evidence("nucleus")], confidence: 0.4 }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, lowNode)
+    .some((item) => item.code === "low-confidence-node"));
+  const lowRelation = diagram({ relations: [{ id: "weak", fromNodeId: "nucleus", toNodeId: "chromatin",
+    kind: "part-of", evidence: [evidence("contains chromatin")], confidence: 0.4 }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, lowRelation)
+    .some((item) => item.code === "low-confidence-relation"));
+});
+
+test("part-focus preserves the full figure context but emphasizes only the selected label", () => {
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
+  const state = engine.getDiagramTeachingStepState(compiled, 1);
+  assert.equal(state?.visibleMarks.filter((mark) => mark.kind === "region").length, 3);
+  assert.deepEqual(state?.visibleMarks.filter((mark) => mark.kind === "label").map((mark) => mark.nodeId), ["nucleus"]);
+  assert.equal(state?.visibleMarks.some((mark) => mark.kind === "connector"), true);
+});
+
+test("compiled diagram preserves source page aspect ratio", () => {
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
+  assert.ok(Math.abs(compiled.pageAspectRatio - (1000 / 1400)) < 1e-10);
+});
