@@ -36,6 +36,11 @@ test("misconception labels are aggregated, not generated", () => {
   const r=engine.assessLearnerSkill(evidence([attempt("a1",5,{outcome:"incorrect",misconceptionCodes:["sign-error","sign-error"]}),attempt("a2",2,{outcome:"partially-correct",misconceptionCodes:["sign-error"]})]),{now,approvedMisconceptionCodes:["sign-error"]});
   assert.deepEqual(r.misconceptionSignals,[{code:"sign-error",occurrences:3}]);
 });
+test("unapproved misconception codes are ignored and reported", () => {
+  const r=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",misconceptionCodes:["unreviewed-label"]})]),{now,approvedMisconceptionCodes:[]});
+  assert.deepEqual(r.misconceptionSignals,[]);
+  assert.ok(r.issues.some(issue=>issue.code==="unapproved-misconception-code"));
+});
 test("self-confidence mismatch is a warning and does not change correctness score", () => {
   const high=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",selfConfidence:.95})]),{now});
   const low=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",selfConfidence:.1})]),{now});
