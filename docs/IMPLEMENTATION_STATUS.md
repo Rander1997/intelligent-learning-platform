@@ -1839,3 +1839,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added read-only preflight queries and separate `VALIDATE CONSTRAINT` instructions to the server persistence contract.
 - Legacy digests must not be converted by hashing their old digest strings; recompute from original canonical payload under a versioned scheme or preserve them as explicitly versioned legacy records.
 - Migration remains unapplied. No database credentials or live database connection are configured in this repository workflow.
+
+
+## Assessment outbox lease-handoff hardening — 27 December 2026
+
+- The sync adapter now handles a lease being reclaimed by another tab while a request is in flight. A late acknowledgement or retry/conflict mutation no longer crashes the flush or overwrites the new owner's state; it returns busy and leaves the queue intact.
+- Added regression coverage for lease reclamation during a successful-but-late response and during a failed network request. Both cases assert that later commands are not sent and the new lease owner remains intact.
+- The transport still requires server idempotency because two tabs may have already sent the same command before one observes lease loss.
+- No authenticated HTTP transport or live server endpoint is connected. The component-level learning exercise continues to state local-only persistence honestly.
