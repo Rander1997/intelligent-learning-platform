@@ -164,3 +164,18 @@ test("assisted incorrect responses still request practice without counting as in
   assert.equal(skill.evidence.independentIncorrect, 0);
   assert.equal(skill.evidence.incorrectAttempts, 1);
 });
+
+test("a later independent correction supersedes an older incorrect answer for the same item", () => {
+  const ledger = ledgerWith([
+    event("attempt-wrong", 1, "q1", "incorrect"),
+    event("attempt-corrected", 2, "q1", "correct"),
+    event("attempt-q2", 3, "q2", "correct"),
+  ]);
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledger], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.status, "demonstrated");
+  assert.equal(skill.evidence.attempts, 3);
+  assert.equal(skill.evidence.distinctQuestionIds, 2);
+  assert.deepEqual(skill.evidence.latestItemEventIds, ["attempt-corrected", "attempt-q2"]);
+});
