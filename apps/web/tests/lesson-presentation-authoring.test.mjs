@@ -169,3 +169,21 @@ test("bounds undo history and drops the oldest snapshots", () => {
   history = authoring.undoPresentationEdit(history);
   assert.equal(history.present.scenes[0].title, "الثاني");
 });
+
+test("rejects a transition that consumes more time than the preceding scene", () => {
+  const initial = { ...presentation(), scenes: [scene({ durationMs: 300 }), scene({ id: "scene-2", title: "الثاني" })] };
+  const applied = authoring.applyPresentationEdit(lesson, initial, {
+    type: "set-transition", sceneId: "scene-2", transition: { type: "fade", durationMs: 900 },
+  });
+  assert.equal(applied.changed, false);
+  assert.ok(applied.issues.some((item) => item.code === "transition-exceeds-timeline"));
+});
+
+test("rejects narration cues that are not linked to a lesson block", () => {
+  const applied = authoring.applyPresentationEdit(lesson, presentation(), {
+    type: "upsert-narration-cue", sceneId: "scene-1",
+    cue: { id: "cue-bad", blockId: "outside-source", startMs: 0, endMs: 1000 },
+  });
+  assert.equal(applied.changed, false);
+  assert.ok(applied.issues.some((item) => item.code === "invalid-narration-cue"));
+});
