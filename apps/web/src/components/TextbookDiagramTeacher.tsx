@@ -23,6 +23,7 @@ const stepTitles: Record<string, string> = {
   relationship: "نفهم العلاقة",
   reconstruction: "نعيد بناء الرسم",
   "active-recall": "اختبر ذاكرتك",
+  "answer-review": "راجع الإجابة",
 };
 
 function renderMark(mark: CompiledDiagramMark, focused: Set<string>, markerId: string,
@@ -88,7 +89,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
     .filter((block): block is LessonExplanation => Boolean(block));
   const focused = new Set(state.focusedNodeIds);
   const interactive = state.step.kind !== "active-recall";
-  const selectedNode = interactive ? diagram.marks.find((mark) => mark.kind === "region" && mark.nodeId === selectedNodeId) : undefined;
+  const selectedNode = interactive ? state.visibleMarks.find((mark) => mark.kind === "region" && mark.nodeId === selectedNodeId) : undefined;
   const selectedExplanations = selectedNode?.kind === "region"
     ? selectedNode.explanationBlockIds.map((id) => explanationMap.get(id)).filter((block): block is LessonExplanation => Boolean(block))
     : [];
@@ -107,7 +108,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
       </header>
 
       <div className={styles.stage} aria-label="الرسم التعليمي">
-        <svg viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`} style={{ aspectRatio: String(diagram.pageAspectRatio * crop.width / crop.height) }} role="img" aria-label={diagram.title} preserveAspectRatio="none">
+        <svg viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`} style={{ aspectRatio: String(diagram.pageAspectRatio * crop.width / crop.height) }} role="group" aria-label={diagram.title} preserveAspectRatio="none">
           <defs>
             <marker id={markerId} markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
               <path d="M 0 0 L 0.025 0.0125 L 0 0.025 z" className={styles.arrowHead} />
@@ -137,7 +138,9 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
         <span className={styles.stepNumber}>الخطوة {activeStepIndex + 1}</span>
       </div>
       <div className={styles.explanations}>
-        {explanations.length ? explanations.map((block) => (
+        {state.step.kind === "active-recall" ? (
+          <p className={styles.missingExplanation}>حاول إعادة تسمية الأجزاء ورسم العلاقات من الذاكرة، ثم انتقل لمراجعة الإجابة.</p>
+        ) : explanations.length ? explanations.map((block) => (
           <article key={block.id} className={styles.explanation}>
             {block.title && <h3>{block.title}</h3>}
             {block.body && <p>{block.body}</p>}
