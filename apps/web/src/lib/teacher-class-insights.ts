@@ -84,6 +84,7 @@ export function buildTeacherClassInsights(input: ClassInput): TeacherClassInsigh
 
   const issues: string[] = [];
   const learners = new Map<string, LearnerSkillIntelligence>();
+  const duplicateLearnerIds = new Set<string>();
   let learnersExcluded = 0, excludedDuplicateLearners = 0;
   for (const report of input.learnerReports) {
     if (!report || !isText(report.learnerId) || report.contentScope !== input.contentScope ||
@@ -93,8 +94,13 @@ export function buildTeacherClassInsights(input: ClassInput): TeacherClassInsigh
       issues.push("استُبعد تقرير طالب غير صالح أو من نطاق محتوى مختلف.");
       continue;
     }
+    if (duplicateLearnerIds.has(report.learnerId)) {
+      learnersExcluded++;
+      continue;
+    }
     if (learners.has(report.learnerId)) {
       learners.delete(report.learnerId);
+      duplicateLearnerIds.add(report.learnerId);
       learnersExcluded++;
       excludedDuplicateLearners++;
       issues.push("استُبعدت تقارير الطالب ذات الهوية المكررة منعاً لاحتساب بيانات متعارضة.");
