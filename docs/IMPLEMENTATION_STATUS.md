@@ -1580,3 +1580,16 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `curriculum-release-package.ts` as a future Studio-to-runtime contract. It requires a published lesson, reviewer metadata, exact source/page/edition/book-role evidence, approved source rights, human-approved activity links, and a matching speech manifest. It emits a read-only package with on-demand synthesis disabled. It does not persist or publish to a server.
 - Added tests for nested curriculum projection, legacy compatibility, speech extraction and invalidation, release evidence, rights, activity links and runtime audio policy. These tests are authored but have not been executed.
 - Research comparison: Khan Academy provides a clear course → unit → lesson → practice sequence and mastery feedback; Diffit supports source/document alignment and chapter-linked resources; Moodle offers teacher-controlled sequencing and branching. Rander's differentiator is preserving each publisher's actual hierarchy and tying practice back to exact source pages, with human approval before publication.
+
+
+## Lesson-to-Activity Book pathway and release integrity (27 December 2026)
+
+- Added `apps/web/src/lib/lesson-activity-pathway.ts`. It projects only explicitly approved activity links from a validated published lesson release, preserves Activity Book source ID, edition and page range, orders items by source page, resumes started/completed state, and recommends the next unfinished item.
+- Empty approved activity list is represented as `no-approved-activities`; the pathway never invents replacement questions.
+- Progress projection rejects malformed or duplicate progress rows, ignores rows belonging to other release IDs, and does not infer completion from opening an activity. The reducer prevents timestamp regression and only increments attempt count on a start event.
+- Hardened `validateCurriculumReleasePackage`: it now rechecks lesson quality gates, source rights, exact page/edition/book-role citations, exact activity item inventory, page coverage, owner approval, speech manifest shape, runtime policy, bounded collection sizes, and the deterministic package fingerprint/release ID.
+- Cross-book links now pin the exact Student Book ID and exact approved Student Book source revision ID. The Activity Book / Workbook source must declare `linkedBookId` to that Student Book. This prevents similarly named or wrong-edition source records from being silently mixed.
+- Added tests for source-ordered pathway projection, no-invention empty state, next unfinished item, progress state, duplicate/malformed progress, release tampering, exact book pairing and source revision, source/page inventory and audio integrity.
+- Added `docs/LESSON_ACTIVITY_PATHWAY.md` and expanded competitor research for Khan Academy, IXL, Moodle and Quizlet practice/feedback workflows.
+- Important boundary: this is a deterministic engine and release contract only. There is still no learner lesson route consuming these packages, no answer submission UI, and no durable learner progress integration. Browser local storage is not a substitute for authenticated server-side progress.
+- Tests are authored but have not been executed. No GitHub Actions, deployment or merge was performed.
