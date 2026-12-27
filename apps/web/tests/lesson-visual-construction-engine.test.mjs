@@ -134,3 +134,33 @@ test("rejects a segment that references non-point construction objects", () => {
   assert.ok(engine.inspectGeometryConstruction("lesson-1", evidence, invalid)
     .some((issue) => issue.code === "invalid-point-dependency"));
 });
+
+test("fails closed when geometry snapshot inputs are malformed or tampered", () => {
+  assert.deepEqual(engine.getGeometryConstructionState(null, 0), []);
+  assert.deepEqual(engine.getGeometryConstructionState({ issues: [], stepCount: 3, primitives: [] }, 0), []);
+  const valid = engine.compileGeometryConstruction("lesson-1", evidence, doc([
+    point("A", 0.2, 0.2),
+    point("B", 0.8, 0.8, 1),
+    { id: "AB", type: "segment", from: "A", to: "B", sourceBlockIds: evidence, visibleFromStep: 2 },
+  ]));
+  const tampered = structuredClone(valid);
+  tampered.primitives[0].x = 9;
+  assert.deepEqual(engine.getGeometryConstructionState(tampered, 0), []);
+  const duplicate = structuredClone(valid);
+  duplicate.primitives[1].id = duplicate.primitives[0].id;
+  assert.deepEqual(engine.getGeometryConstructionState(duplicate, 0), []);
+});
+
+test("reduced motion only activates for an explicit boolean true", () => {
+  const valid = engine.compileGeometryConstruction("lesson-1", evidence, doc([
+    { ...point("A", 0.2, 0.2), emphasis: "ghost" },
+  ]));
+  assert.equal(engine.getGeometryConstructionState(valid, 0, "true")[0].emphasis, "ghost");
+  assert.equal(engine.getGeometryConstructionState(valid, 0, true)[0].emphasis, "none");
+});
+
+test("rejects malformed source registries before geometry inspection", () => {
+  assert.ok(engine.inspectGeometryConstruction("lesson-1", null, doc([point("A", 0.2, 0.2)]))
+    .some((issue) => issue.code === "invalid-lesson-evidence"));
+});
+
