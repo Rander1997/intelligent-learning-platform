@@ -1,5 +1,5 @@
--- Enforce the same pinned snapshot in both aggregate representations and
--- require fixed-width SHA-256 digests for durable command/audit identity.
+-- Enforce parity between the pinned assessment snapshot and the runtime copy.
+-- New and updated rows are checked immediately; legacy rows are validated separately.
 -- PostgreSQL 15+. Apply after 0002_assessment_attempt_immutability.sql.
 BEGIN;
 
@@ -9,27 +9,10 @@ ALTER TABLE rander.assessment_attempts
 
 ALTER TABLE rander.assessment_attempt_command_receipts
   ADD CONSTRAINT assessment_attempt_receipt_sha256_digest
-  CHECK (request_digest ~ '^[0-9a-f]{64}
+  CHECK (request_digest ~ '^[0-9a-f]{64}$') NOT VALID;
 
 ALTER TABLE rander.assessment_attempt_events
   ADD CONSTRAINT assessment_attempt_event_sha256_digest
-  CHECK (event_digest ~ '^[0-9a-f]{64}
-
-COMMIT;
-) NOT VALID;
-
-ALTER TABLE rander.assessment_attempt_events
-  ADD CONSTRAINT assessment_attempt_event_sha256_digest
-  CHECK (event_digest ~ '^[0-9a-f]{64}$');
-
-COMMIT;
-) NOT VALID;
-
-COMMIT;
-) NOT VALID;
-
-ALTER TABLE rander.assessment_attempt_events
-  ADD CONSTRAINT assessment_attempt_event_sha256_digest
-  CHECK (event_digest ~ '^[0-9a-f]{64}$');
+  CHECK (event_digest ~ '^[0-9a-f]{64}$') NOT VALID;
 
 COMMIT;
