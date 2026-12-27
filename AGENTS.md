@@ -64,3 +64,11 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Keep Mathpix image-fallback references from its documented text_display image reference. Do not fabricate crop URLs or convert ordinary text_display into OCR text.
 - Mathpix parent_id is hierarchy, not proof of caption-of or footnote-of semantics. Do not infer semantic relation edges from type names or proximity; leave them empty unless the provider explicitly supplies a typed relation.
 - Pass malformed/oversized source evidence to the neutral validator for explicit rejection; preserve warnings and unknown confidence rather than substituting values.
+
+## Mathpix native page confidence and image references
+
+- The documented PDF lines.json page identity field is image_id (not image-id). Preserve it exactly as the source page reference.
+- Preserve page_confidence.text_confidence, page_confidence.layout_confidence and page_confidence.confidence independently and as nullable values; never derive one from another.
+- For image_fallback/failed regions, preserve the source crop reference found in Mathpix text_display, including documented LaTeX includegraphics references. Do not fabricate URLs or crop references.
+- Fixture tests must use the provider's documented native field names and representative output forms, not adapter-invented aliases.
+
