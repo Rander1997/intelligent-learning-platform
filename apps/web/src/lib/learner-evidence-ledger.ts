@@ -39,8 +39,8 @@ export function appendLearnerEvidenceEvent(
   }
   const ledger = rawLedger as LearnerEvidenceLedger;
   const maxEvents = options.maxEvents ?? 10000;
-  if (!Number.isInteger(maxEvents) || maxEvents < 1 || ledger.events.length >= maxEvents)
-    return fail("ledger-limit", "وصل سجل الأدلة إلى الحد المسموح؛ يجب ترحيل الأحداث أو تقسيمها.", ledger);
+  if (!Number.isInteger(maxEvents) || maxEvents < 1)
+    return fail("ledger-limit", "حد سجل الأدلة غير صالح.", ledger);
   if (!rawEvent || typeof rawEvent !== "object") return fail("invalid-event", "حدث التعلم غير صالح.", ledger);
   const event = rawEvent as LearnerSkillAttempt;
   const valid = isText(event.id) && isText(event.skillId) && isText(event.lessonId) &&
@@ -57,11 +57,19 @@ export function appendLearnerEvidenceEvent(
   const now = options.now === undefined ? Date.now() : typeof options.now === "number" ? options.now : Date.parse(options.now);
   if (!Number.isFinite(now) || Date.parse(event.occurredAt) > now)
     return fail("future-event", "لا يمكن تسجيل حدث مؤرخ في المستقبل أو عند استخدام ساعة غير صالحة.", ledger);
+  const seen = new Set<string>();
+  for (const stored of ledger.events) {
+    if (!stored || !isText(stored.id) || seen.has(stored.id))
+      return fail("invalid-ledger", "يحتوي سجل الأدلة على معرّفات أحداث مفقودة أو مكررة.", ledger);
+    seen.add(stored.id);
+  }
   const existing = ledger.events.find(item => item.id === event.id);
   if (existing) {
     if (sameAttempt(existing, event)) return { accepted: true, duplicate: true, ledger };
     return fail("event-identity-conflict", "استُخدم معرّف الحدث نفسه مع بيانات مختلفة؛ رُفض التعديل لمنع استبدال سجل الطالب.", ledger);
   }
+  if (ledger.events.length >= maxEvents)
+    return fail("ledger-limit", "وصل سجل الأدلة إلى الحد المسموح؛ يجب ترحيل الأحداث أو تقسيمها.", ledger);
   const events = [...ledger.events, { ...event, sourceBlockIds: [...event.sourceBlockIds],
     ...(event.misconceptionCodes ? { misconceptionCodes: [...event.misconceptionCodes] } : {}) }]
     .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt) || a.id.localeCompare(b.id));
