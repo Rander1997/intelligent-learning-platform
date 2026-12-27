@@ -36,6 +36,7 @@ export type PdfOcrProviderPageEvidence = {
   schemaVersion: "rander-pdf-ocr-provider-evidence/1.0";
   provider: string;
   pageNumber: number;
+  sourcePageRef: string | null;
   status: "review-required";
   regions: PdfOcrRegionEvidence[];
   relationships: PdfOcrExplicitRelationship[];
@@ -197,7 +198,8 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
 
   return {
     schemaVersion: "rander-pdf-ocr-provider-evidence/1.0",
-    provider, pageNumber: pageNumber as number, status: "review-required",
+    provider, pageNumber: pageNumber as number,
+    sourcePageRef: boundedString(page.sourcePageRef, 2048), status: "review-required",
     regions, relationships, rejectedRegionCount, rejectedRelationshipCount,
     warnings: [...new Set(warnings)],
   };
