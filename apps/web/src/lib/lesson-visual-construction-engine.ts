@@ -192,8 +192,7 @@ export function inspectGeometryConstruction(
       if ([v, a, b].every((entry) => entry?.type === "point")) {
         const p = v!.at as GeometryPoint, p1 = a!.at as GeometryPoint, p2 = b!.at as GeometryPoint;
         if (distance(p, p1) < 1e-8 || distance(p, p2) < 1e-8 ||
-            Math.abs((p1.x-p.x)*(p2.y-p.y) - (p1.y-p.y)*(p2.x-p.x)) < 1e-8 &&
-            (p1.x-p.x)*(p2.x-p.x) + (p1.y-p.y)*(p2.y-p.y) > 0) {
+            Math.abs((p1.x-p.x)*(p2.y-p.y) - (p1.y-p.y)*(p2.x-p.x)) < 1e-8) {
           issues.push({ code: "degenerate-angle", message: "الزاوية تحتاج إلى ضلعين غير منعدمين وغير متطابقين في الاتجاه.", elementId: raw.id });
         }
       }
