@@ -79,3 +79,24 @@ The following primary product pages were rechecked for this refresh:
 ### Validation still required
 
 The model's thresholds and review intervals are engineering defaults, not proven optimal values. Rander must run longitudinal studies with Iraqi students across subjects, grades and question types; compare delayed retention and transfer against a baseline; inspect fairness across device/network conditions; and allow teachers to correct mistaken skill mappings. No predictive-accuracy claim should be made before this validation.
+
+
+## Learner dashboard and mastery measurement — 27 December 2026
+
+### Current product evidence
+
+- Khan Academy's 2026 student dashboard documents a dedicated mastery card, a learning queue ordered by due work, weekly and unit missions, and history views. This validates that learners need both a high-level mastery snapshot and a clear next action, not just a list of lessons: https://support.khanacademy.org/hc/en-us/articles/46935588089997-How-do-I-use-the-student-dashboard
+- Khan Academy's current mastery guidance states that skill levels can move up or down as students complete exercises, quizzes, unit tests and course challenges. Its course mastery percentage counts skills at Proficient or Mastered against all skills in the course: https://support.khanacademy.org/hc/en-us/articles/115002552631-What-are-Course-and-Unit-Mastery and https://support.khanacademy.org/hc/en-us/articles/48411237993357-How-is-my-mastery-percentage-calculated
+- Khan Academy's Readiness Check is designed to identify prerequisite gaps before new material and can be paused without affecting mastery. This is a useful distinction between diagnostic assessment and graded mastery evidence: https://support.khanacademy.org/hc/en-us/articles/47686822980365-What-is-the-Readiness-Check
+- Duolingo's research group publishes a spaced-repetition dataset with 13 million learner-word pairs, while the 2026 HLR paper revisits explainable personalized scheduling. These results support learning from longitudinal practice data, but the language-learning parameters must not be copied uncritically into science, mathematics or humanities: https://research.duolingo.com/ and https://proceedings.mlr.press/v339/ilidio26a.html
+
+### Rander product decisions and safeguards
+
+1. Show course mastery against the full curriculum skill inventory; do not inflate the percentage by dividing only by skills the learner attempted.
+2. Keep unattempted, assessed, due-for-review and unverified/ambiguous skills visibly distinct.
+3. Never resolve duplicate assessment snapshots by silently taking the first record. Mark the skill unverified until the application supplies an authoritative latest snapshot.
+4. Keep a readiness/diagnostic check separate from graded evidence until its blueprint, scoring and teacher policy explicitly allow mastery updates.
+5. Expose the learning queue's reason and exact curriculum source blocks. A recommended action must never become an excuse to generate out-of-book exercises.
+6. Treat dashboards as a decision aid, not a gamified score. Avoid streak pressure and never equate time-on-task with learning.
+
+Rander's new progress summary implements the full-curriculum denominator and ambiguity safeguards as a pure projection. It is not yet connected to a student dashboard, persistent event store or authenticated learner identity.
