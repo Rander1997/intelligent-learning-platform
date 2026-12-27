@@ -183,6 +183,7 @@ export function detectPdfOcrTableCandidates(
     }
   }
 
+  cells.sort((a, b) => a.rowIndex - b.rowIndex || a.columnIndex - b.columnIndex);
   const usedRows = new Set(cells.map((cell) => cell.rowIndex));
   const usedColumns = new Set(cells.map((cell) => cell.columnIndex));
   if (usedRows.size < 2 || usedColumns.size < 2) return [];
