@@ -212,6 +212,7 @@ export function buildLearnerSkillIntelligence(input: {
         independentCorrect, independentIncorrect, incorrectAttempts, assistedAttempts, unresolvedReviews,
         distinctQuestionIds, sourceBlockIds: [...new Set(attempts.flatMap((attempt) => attempt.sourceBlockIds))].sort(),
         attemptEventIds: attempts.map((attempt) => attempt.eventId),
+        latestItemEventIds: currentAttempts.map((attempt) => attempt.eventId).sort(),
       },
       latestAttemptAt: attempts.length ? attempts[attempts.length - 1].occurredAt : null,
       nextAction,
