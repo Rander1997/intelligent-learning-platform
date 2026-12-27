@@ -127,3 +127,19 @@ test("rejects imported release packages with unapproved audio references", () =>
   tampered.speechManifest.entries[0].audioAssetRef = "";
   assert.equal(releaseApi.validateCurriculumReleasePackage(tampered), false);
 });
+
+test("rejects an Activity Book whose declared linkedBookId points to another Student Book", () => {
+  const mismatched = sources.map((source) => source.role === "activity"
+    ? { ...source, linkedBookId: "unrelated-student-book" } : source);
+  const result = releaseApi.buildCurriculumReleasePackage(input({ sources: mismatched }));
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.some((issue) => issue.code === "activity-source-mismatch"));
+});
+test("rejects duplicate source pages and duplicate extracted activity item IDs", () => {
+  const duplicatePages = sources.map((source) => source.role === "student"
+    ? { ...source, pageNumbers: [12, 12] } : source);
+  assert.equal(releaseApi.buildCurriculumReleasePackage(input({ sources: duplicatePages })).ok, false);
+  const duplicateItems = sources.map((source) => source.role === "activity"
+    ? { ...source, activityItems: [...source.activityItems, source.activityItems[0]] } : source);
+  assert.equal(releaseApi.buildCurriculumReleasePackage(input({ sources: duplicateItems })).ok, false);
+});
