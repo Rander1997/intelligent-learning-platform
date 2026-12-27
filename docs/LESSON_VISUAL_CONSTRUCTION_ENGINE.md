@@ -27,9 +27,22 @@ File: `apps/web/src/lib/lesson-visual-construction-engine.ts`
 - A deterministic step snapshot reveals each construction only at its authored step.
 - Reduced-motion mode preserves geometry while removing ghost emphasis.
 
+## Presentation-player integration
+
+The `geometry` presentation visual delegates validation to this compiler. The player renders points, paths, circles, angle arcs, labels and authored measurements through controlled SVG elements; it never injects arbitrary SVG markup. A scene's semantic `progress` track drives the construction reveal step, so the diagram can build progressively in sync with the presentation timeline. Source-block references are checked before the presentation can compile.
+
+## User-feedback signals translated into safeguards
+
+Public reviews and community discussions are anecdotal rather than a representative usability study, but recurring themes are useful design warnings:
+
+- Some GeoGebra users describe a powerful feature set paired with a clunky or unintuitive interface and a learning curve; other reports mention lag, loading delays or device-specific failures. Sources: [G2 GeoGebra reviews](https://www.g2.com/products/geogebra/reviews?qs=pros-and-cons), [Reddit discussion](https://www.reddit.com/r/math/comments/1738b50), [research report on student technical issues](https://link.springer.com/article/10.1007/s40751-024-00141-0).
+- A 2026 teacher discussion contrasts GeoGebra's broader measurement/construction tools with Desmos Geometry's simpler navigation and more limited tool set. This suggests a design tension, not a universal verdict: [r/matheducation comparison](https://www.reddit.com/r/matheducation/comments/1ud0n97).
+- Rander's response is to keep the student-facing player focused on the current teaching objective, use authored construction order instead of exposing a dense general-purpose toolbar, bound scene complexity, and keep the geometry payload declarative. The player can reveal a construction gradually without asking the student to learn a full authoring environment first.
+- The current engine does not yet benchmark frame rate or enforce a renderer-level per-frame budget. The bounded number of constructions is a first safety measure, not proof of performance on every device.
+
 ## Explicit non-goals / remaining work
 
-This module is a domain compiler, not yet a visible renderer. It does not provide drag editing, snapping, dynamic mathematical constraints, 3D, simulation, audio, asset storage, persistence, teacher approval, or server-side authorization. The next integration step is a safe SVG renderer in the lesson player, followed by a teacher authoring UI and a source-evidence preview. Do not claim those capabilities until implemented and verified.
+The player currently renders a compiled snapshot and can reveal authored steps through scene progress; it is not yet a geometry authoring workspace. It does not provide drag editing, snapping, dynamic mathematical constraints, interactive measurements, 3D, scientific simulation, audio, asset storage, persistence, teacher approval, or server-side authorization. A teacher authoring UI and a richer source-evidence inspector remain follow-on work.
 
 ## Verification
 
