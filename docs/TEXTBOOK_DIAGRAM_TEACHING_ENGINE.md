@@ -18,6 +18,9 @@ This is not a generic slide editor and not a replacement library of external sci
 | PhET | Learner-controlled scientific variables, prediction, experimentation and whole-class demonstrations | A simulation answers a different learning need from memorizing a static textbook diagram. Rander should use simulation only when a textbook concept calls for it, and retain a source-faithful static diagram mode. |
 | Esri MapMaker | Curated interactive maps, guided geography/history/science lessons, 2D/3D atlas and device-friendly access | A world atlas is not the map printed in a particular schoolbook. Rander must reconstruct the exact source map and preserve its boundaries, symbols and labels. |
 | Google Document AI layout parser | Figure/table/layout recognition and preservation of document context rather than flattening a page into plain OCR | Layout detection identifies a figure region but does not by itself teach the figure, verify scientific relationships or test recall. Rander adds semantic checks and pedagogical sequencing after region detection. |
+| Technical diagram understanding research (2026 survey) | Treat diagrams as structured graphs of labels, shapes, arrows, groups and hierarchy; evaluate nodes and edges separately | The survey reports persistent hallucinated content and failures around arrows, grouping and hierarchy, with no consistently high-performing method across all flowchart cases. Rander therefore uses independent evidence and verifier gates for every node, relation and lesson mapping. |
+| Human anatomy platform evaluation (mixed-methods study) | Compare navigation, visualization, customization and capture/markup as separate learner needs | Student feedback differed across products: some were valued for navigation/customization, others for capture/markup; reports also included unnecessary features or weak usability. Rander keeps one focused textbook-diagram workflow rather than importing a large generic feature surface. |
+| GIS education implementation review | Use curated maps and guided learning workflows | A systematic review found recurring adoption barriers including limited language support, technical support and continuity of development, plus narrow tool scope. Rander's map lessons are embedded in Arabic curriculum context and share one cross-subject engine. |
 
 ### Research references
 
@@ -31,6 +34,9 @@ This is not a generic slide editor and not a replacement library of external sci
 - PhET whole-class inquiry and interactive lecture demonstrations: https://phet.colorado.edu/ps/teaching-resources/teaching-with-phet/whole-class
 - Esri National Geographic MapMaker: https://www.esri.com/en-us/industries/k-12-education/mapmaker
 - Google Document AI layout parser: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk
+- Technical diagram understanding survey (2026): https://www.mdpi.com/2078-2489/17/2/165
+- Human digital anatomy platform evaluation: https://pmc.ncbi.nlm.nih.gov/articles/PMC11102696/
+- GIS implementation limits in education (systematic review): https://www.mdpi.com/2220-9964/11/12/592
 
 The practical differentiation is not "more animations". It is **automatic reconstruction of the exact textbook figure + verified explanation + guided redraw + active recall**, with no unsupported additions.
 
