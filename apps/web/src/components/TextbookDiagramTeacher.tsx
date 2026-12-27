@@ -14,6 +14,7 @@ type Props = {
   lessonBlocks: LessonExplanation[];
   /** URL must come from the trusted official-textbook asset resolver. */
   sourcePageImageUrl?: string;
+  diagramRegion?: { x: number; y: number; width: number; height: number };
 };
 
 const stepTitles: Record<string, string> = {
@@ -58,10 +59,11 @@ function renderMark(mark: CompiledDiagramMark, focused: Set<string>, markerId: s
 }
 
 /** A safe, source-grounded student-facing diagram teaching player. */
-export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePageImageUrl }: Props) {
+export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePageImageUrl, diagramRegion }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const markerId = "diagram-arrow-" + useId().replace(/:/g, "");
   const activeStepIndex = Math.min(stepIndex, Math.max(0, diagram.steps.length - 1));
+  const crop = diagramRegion ?? { x: 0, y: 0, width: 1, height: 1 };
   const state = useMemo(
     () => getDiagramTeachingStepState(diagram, activeStepIndex),
     [diagram, activeStepIndex],
@@ -89,7 +91,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
       </header>
 
       <div className={styles.stage} aria-label="الرسم التعليمي">
-        <svg viewBox="0 0 1 1" style={{ aspectRatio: String(diagram.pageAspectRatio) }} role="img" aria-label={diagram.title} preserveAspectRatio="none">
+        <svg viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`} style={{ aspectRatio: String(diagram.pageAspectRatio * crop.width / crop.height) }} role="img" aria-label={diagram.title} preserveAspectRatio="none">
           <defs>
             <marker id={markerId} markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
               <path d="M 0 0 L 0.025 0.0125 L 0 0.025 z" className={styles.arrowHead} />
