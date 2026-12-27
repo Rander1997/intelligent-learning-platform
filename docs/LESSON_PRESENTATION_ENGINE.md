@@ -278,7 +278,7 @@ The provisional table detector no longer averages word scores within a cell. It 
 
 ### Formula detection catches short expressions
 
-The formula-review detector now recognizes short algebraic expressions such as `a + b` and `x - 2`, even when no equals sign appears. This closes a regex escaping defect that caused the word-boundary and whitespace patterns to look for literal backslash sequences. Formula-like content still requires symbol-level verification against the original page image regardless of a high general OCR score.
+The formula-review detector now recognizes short algebraic expressions such as `a + b`, `x - 2`, `1 + 2` and Arabic-variable expressions such as `ع + ف`, even when no equals sign appears. This closes a regex escaping defect that caused the word-boundary and whitespace patterns to look for literal backslash sequences. Formula-like content still requires symbol-level verification against the original page image regardless of a high general OCR score.
 
 ### Resource bounds are explicit
 
