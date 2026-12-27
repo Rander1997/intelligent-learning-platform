@@ -16,13 +16,14 @@ const resolvedPage = {
   authorized: true, sourceKind: "official-curriculum", sourceId: input.sourceId,
   pageNumber: input.pageNumber, pageWidth: 1000, pageHeight: 1400,
   pageImageAssetId: "asset:book12", ocrWords: words,
+  lessonBlocks: [{ id: "block-1", title: "Nucleus", body: "The nucleus contains chromatin." }],
 };
 const resolver = (page = resolvedPage) => ({ async resolveOfficialPage() { return page; } });
 const verifier = (result = { approvedNodeIds: ["nucleus", "chromatin"], approvedRelationIds: ["contains"], rejectedIds: [], uncertainIds: [] }) => ({
   verifierId: "independent-semantic-check", async verify(request) {
     assert.equal(request.sourceId, input.sourceId);
     assert.equal(request.pageNumber, input.pageNumber);
-    return result;
+    return { ...result, approvedExplanationMappings: [...request.nodes.flatMap((node) => node.explanationBlockIds.map((id) => `node:${node.id}:${id}`)), ...request.relations.flatMap((relation) => relation.explanationBlockIds.map((id) => `relation:${relation.id}:${id}`))] };
   },
 });
 const proposal = {
@@ -172,4 +173,56 @@ test("rejects visual relationship evidence outside the detected diagram region",
   const result = await pipeline.extractOfficialTextbookDiagram(input, provider(visual), resolver(), verifier());
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "relation-evidence-mismatch"));
+});
+
+
+test("passes actual authorized lesson text to vision and semantic verification", async () => {
+  let visionBlocks = [];
+  let verifierBlocks = [];
+  const vision = {
+    providerId: "lesson-aware-vision",
+    async analyzePage(request) { visionBlocks = request.lessonBlocks; return proposal; },
+  };
+  const semantic = {
+    verifierId: "lesson-aware-verifier",
+    async verify(request) {
+      verifierBlocks = request.lessonBlocks;
+      return {
+        approvedNodeIds: ["nucleus", "chromatin"], approvedRelationIds: ["contains"],
+        rejectedIds: [], uncertainIds: [],
+        approvedExplanationMappings: [
+          "node:nucleus:block-1", "node:chromatin:block-1", "relation:contains:block-1",
+        ],
+      };
+    },
+  };
+  const result = await pipeline.extractOfficialTextbookDiagram(input, vision, resolver(), semantic);
+  assert.equal(result.status, "ready-for-teaching");
+  assert.equal(visionBlocks[0].body, "The nucleus contains chromatin.");
+  assert.deepEqual(verifierBlocks, visionBlocks);
+});
+
+test("rejects a diagram when the verifier does not approve every part-to-explanation mapping", async () => {
+  const semantic = {
+    verifierId: "incomplete-mapping-verifier",
+    async verify() {
+      return {
+        approvedNodeIds: ["nucleus", "chromatin"], approvedRelationIds: ["contains"],
+        rejectedIds: [], uncertainIds: [],
+        approvedExplanationMappings: ["node:nucleus:block-1"],
+      };
+    },
+  };
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver(), semantic);
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "semantic-verification-incomplete"));
+});
+
+test("rejects mismatched or missing trusted lesson blocks before calling the vision provider", async () => {
+  let called = false;
+  const vision = { providerId: "test", async analyzePage() { called = true; return proposal; } };
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, vision, resolver({
+    ...resolvedPage, lessonBlocks: [{ id: "foreign-block", body: "Unrelated content." }],
+  }), verifier()));
+  assert.equal(called, false);
 });
