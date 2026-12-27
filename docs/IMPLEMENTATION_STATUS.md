@@ -1469,3 +1469,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - The output explicitly marks prerequisite gaps as non-causal risk signals and retains lesson/source block IDs for every path step.
 - Added 15 test declarations in `apps/web/tests/skill-gap-diagnosis-engine.test.mjs` and competitor study/production gates in `docs/SKILL_GAP_DIAGNOSIS_ENGINE.md`.
 - Pure domain engine only: no authenticated curriculum graph registry, database, teacher authoring workflow, remediation scheduler or student UI is connected. Tests, typecheck, lint and build have not been executed.
+
+
+## Adaptive remediation plan engine — 27 December 2026
+
+- Added a deterministic planner that converts curriculum-grounded skill-gap recommendations into prerequisite-first remedial sequences.
+- Selects only approved/published explanation, worked-example, diagram, vocabulary and exercise assets registered to the exact skill, lesson and source block.
+- Validates content scope, subject, curriculum and textbook edition; rejects foreign lineage, duplicate IDs and unapproved registry records.
+- Adds registered independent-check item IDs after each skill; baseline cases receive a check without unnecessary reteaching, and teacher-review cases halt automated treatment.
+- Missing assets or checks produce an explicitly partial plan rather than generated substitutes. A safety function rechecks selected provenance.
+- Added 11 test declarations. Tests, typecheck, lint and build have not been executed. No GitHub Actions or deployment was run.
+- This remains a pure planner; trusted server-side registry, authorization, persistence, safe assessment runtime integration and learner UI are not connected.
