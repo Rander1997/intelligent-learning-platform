@@ -1,0 +1,153 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const review = await loadTypeScriptModule(new URL("../src/lib/pdf-ocr-review.ts", import.meta.url));
+
+const evidence = {
+  provider: "fixture-ocr",
+  pageNumber: 2,
+  regions: [
+    { id: "heading", kind: "heading", text: "Unit l", confidence: { text: 0.7, layout: 0.9, combined: 0.7 } },
+    { id: "figure", kind: "figure", text: null },
+    { id: "caption", kind: "caption", text: "Fig 1", parentRegionId: "figure" },
+  ],
+  relationships: [],
+};
+const event = (overrides = {}) => ({
+  eventId: "event-1",
+  actorId: "teacher-1",
+  occurredAt: "2026-12-27T10:00:00.000Z",
+  reason: "Compared with the source page.",
+  decision: "accepted",
+  change: { type: "replace-text", regionId: "heading", value: "Unit 1" },
+  ...overrides,
+});
+const session = () => review.createPdfOcrReviewSession(evidence, "review-1", "2026-12-27T09:00:00.000Z");
+
+test("retains the original OCR snapshot while projecting an accepted text correction", () => {
+  const original = session();
+  const updated = review.appendPdfOcrReviewDecision(original, event());
+  const projection = review.projectPdfOcrReviewSession(updated);
+  assert.equal(updated.original.regions[0].text, "Unit l");
+  assert.equal(projection.evidence.regions[0].text, "Unit 1");
+  assert.equal(projection.acceptedCount, 1);
+  assert.equal(projection.revision, 1);
+  assert.equal(projection.evidence.regions[0].confidence.text, 0.7);
+});
+
+test("rejected suggestions remain in the audit log but do not change evidence", () => {
+  const updated = review.appendPdfOcrReviewDecision(session(), event({ decision: "rejected" }));
+  const projection = review.projectPdfOcrReviewSession(updated);
+  assert.equal(projection.evidence.regions[0].text, "Unit l");
+  assert.equal(projection.rejectedCount, 1);
+  assert.equal(projection.status, "reviewed-no-change");
+});
+
+test("supports reviewed region type and parent corrections without changing original provenance", () => {
+  let updated = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "set-kind", regionId: "heading", value: "section-heading" },
+  }));
+  updated = review.appendPdfOcrReviewDecision(updated, event({
+    eventId: "event-2",
+    change: { type: "set-parent", regionId: "caption", parentRegionId: "heading" },
+  }));
+  const projection = review.projectPdfOcrReviewSession(updated);
+  assert.equal(projection.evidence.regions[0].kind, "section-heading");
+  assert.equal(projection.evidence.regions[2].parentRegionId, "heading");
+  assert.equal(updated.original.regions[0].kind, "heading");
+  assert.equal(updated.original.regions[2].parentRegionId, "figure");
+});
+
+test("allows teacher-reviewed semantic edges and marks their provenance distinctly", () => {
+  const updated = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "add-relationship", relationship: {
+      id: "teacher-caption-link", kind: "caption-of",
+      sourceRegionId: "caption", targetRegionId: "figure",
+    } },
+  }));
+  const relation = review.projectPdfOcrReviewSession(updated).evidence.relationships[0];
+  assert.equal(relation.evidence, "teacher-reviewed");
+  assert.equal(relation.kind, "caption-of");
+});
+
+test("removes a relationship through an auditable accepted event", () => {
+  const withLink = {
+    ...session(),
+    original: {
+      ...session().original,
+      relationships: [{
+        id: "provider-link", kind: "caption-of",
+        sourceRegionId: "caption", targetRegionId: "figure",
+        evidence: "provider-explicit", pageNumber: 2,
+      }],
+    },
+  };
+  const updated = review.appendPdfOcrReviewDecision(withLink, event({
+    change: { type: "remove-relationship", relationshipId: "provider-link" },
+  }));
+  assert.equal(review.projectPdfOcrReviewSession(updated).evidence.relationships.length, 0);
+  assert.equal(withLink.original.relationships.length, 1);
+});
+
+test("rejects cross-page or missing parent targets", () => {
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "set-parent", regionId: "caption", parentRegionId: "missing" },
+  })), /same page/);
+});
+
+test("rejects parent cycles", () => {
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "set-parent", regionId: "figure", parentRegionId: "caption" },
+  })), /cycle/);
+});
+
+test("rejects malformed relationships and duplicate relationship IDs", () => {
+  const first = review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "add-relationship", relationship: {
+      id: "r1", kind: "caption-of", sourceRegionId: "caption", targetRegionId: "figure",
+    } },
+  }));
+  assert.throws(() => review.appendPdfOcrReviewDecision(first, event({
+    eventId: "event-2",
+    change: { type: "add-relationship", relationship: {
+      id: "r1", kind: "caption-of", sourceRegionId: "caption", targetRegionId: "figure",
+    } },
+  })), /invalid type/);
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "add-relationship", relationship: {
+      id: "r2", kind: "caption-of", sourceRegionId: "caption", targetRegionId: "absent",
+    } },
+  })), /invalid type/);
+});
+
+test("rejects duplicate event IDs, skipped revisions and malformed audit metadata", () => {
+  const first = review.appendPdfOcrReviewDecision(session(), event());
+  assert.throws(() => review.appendPdfOcrReviewDecision(first, event()), /unique IDs/);
+  assert.throws(() => review.projectPdfOcrReviewSession({
+    ...first, events: [{ ...first.events[0], revision: 3 }],
+  }), /contiguous/);
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({ actorId: "" })), /unique IDs/);
+});
+
+test("bounds corrected text and rejects unsupported changes", () => {
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "replace-text", regionId: "heading", value: "x".repeat(100001) },
+  })), /supported limit/);
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "inject-html", regionId: "heading", value: "<script/>" },
+  })), /Unsupported/);
+});
+
+test("keeps original evidence immutable across successive accepted and rejected decisions", () => {
+  const base = session();
+  const accepted = review.appendPdfOcrReviewDecision(base, event());
+  const rejected = review.appendPdfOcrReviewDecision(accepted, event({
+    eventId: "event-2", decision: "rejected",
+    change: { type: "replace-text", regionId: "heading", value: "Unit 2" },
+  }));
+  assert.equal(base.events.length, 0);
+  assert.equal(accepted.events.length, 1);
+  assert.equal(rejected.events.length, 2);
+  assert.equal(review.projectPdfOcrReviewSession(rejected).evidence.regions[0].text, "Unit 1");
+});
