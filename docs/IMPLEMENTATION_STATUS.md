@@ -1518,5 +1518,5 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Produces a lesson-by-lesson readiness queue with exact page ranges, blockers/warnings and stable generation keys so unchanged lessons can later be resumed independently.
 - Rights-pending books remain review-only; restricted rights block lesson drafting. Publication is never marked ready by this planner.
 - Audio is explicitly deferred and is not required for lesson content or presentation readiness. A separate Audio Factory can be added when narration production begins.
-- Added 12 focused test declarations. They are authored but have not been executed. No GitHub Actions, deployment or cloud upload was run.
+- Added 14 focused test declarations covering whole-book/range planning, missing and low-confidence pages, editorial boundaries, rights, duplicate records and stable generation keys. They are authored but have not been executed. No GitHub Actions, deployment or cloud upload was run.
 - This is a pure domain planner only. The current `/admin/ingest` remains browser-local; authenticated PDF upload, private object storage, malware scanning, persistent jobs, AI book understanding, lesson generation, visual asset production and editorial UI remain future implementation work.
