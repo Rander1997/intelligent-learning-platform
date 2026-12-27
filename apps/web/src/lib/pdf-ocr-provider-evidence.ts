@@ -157,6 +157,7 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
   }
 
   const relationships: PdfOcrExplicitRelationship[] = [];
+  const relationshipIds = new Set<string>();
   let rejectedRelationshipCount = 0;
   rawRelationships.forEach((raw, index) => {
     const item = record(raw);
@@ -164,13 +165,14 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
     const kind = item?.kind;
     const sourceRegionId = boundedString(item?.sourceRegionId, 128);
     const targetRegionId = boundedString(item?.targetRegionId, 128);
-    if (!item || !RELATION_KINDS.has(kind as PdfOcrRelationshipKind) ||
+    if (!item || !id || relationshipIds.has(id) || !RELATION_KINDS.has(kind as PdfOcrRelationshipKind) ||
         !sourceRegionId || !targetRegionId || sourceRegionId === targetRegionId ||
         !validIds.has(sourceRegionId) || !validIds.has(targetRegionId)) {
       rejectedRelationshipCount += 1;
       warnings.push("An OCR relationship was rejected because its type or same-page endpoints were invalid.");
       return;
     }
+    relationshipIds.add(id);
     relationships.push({
       id, kind: kind as PdfOcrRelationshipKind, sourceRegionId, targetRegionId,
       evidence: "provider-explicit", pageNumber: pageNumber as number,
