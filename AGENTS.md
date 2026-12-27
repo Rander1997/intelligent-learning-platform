@@ -78,3 +78,11 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Geometry corrections are append-only review events. Preserve the original provider bbox and never alter confidence scores as a substitute for correcting geometry.
 - A null corrected bbox explicitly means the reviewer could not verify a usable region box; it must not be replaced with a guessed rectangle.
 
+## OCR review provenance must reach curriculum and assessment
+
+- OCR-derived LearningCitation entries must carry an `ocrReview` reference containing the exact review session ID, final revision and one or more unique supporting region IDs.
+- A review session is not complete merely because it contains accepted or rejected edits. Require an explicit accepted `confirm-review` event as the final event; any later mutation invalidates that completion.
+- Curriculum pipeline input must include the referenced review sessions. Fail closed for missing sessions, unconfirmed sessions, stale revisions, page mismatches, missing/duplicate regions or duplicate review session IDs.
+- Generated assessment questions must inherit the exact extraction method and OCR review session/revision/region references from their source block citations. Do not allow a question to swap, weaken or omit source provenance.
+- Review confirmation is a human review checkpoint, not semantic entailment or publication approval. The final official-curriculum owner approval gate remains separate.
+
