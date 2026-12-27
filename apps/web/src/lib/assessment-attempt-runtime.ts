@@ -223,10 +223,10 @@ export type LearnerAttemptView = {
     question: Record<string, unknown> }>;
 };
 const learnerHiddenQuestionKeys = new Set([
-  "scoring", "feedback", "generalfeedback", "specificfeedback", "answerkey",
+  "scoring", "feedback", "generalfeedback", "specificfeedback", "answer", "answerkey",
   "correctanswer", "correctanswers", "correctchoiceid", "correctoptionid",
   "acceptedanswers", "modelanswer", "solution", "solutions", "rubric",
-  "grading", "gradingmetadata", "responseprocessing", "points", "marks",
+  "grading", "gradingmetadata", "responseprocessing", "points", "marks", "score", "weight", "iscorrect", "correctness", "correctresponse",
   "hints", "hintassets", "explanation", "answerexplanation", "workedsolution",
 ]);
 
@@ -235,7 +235,7 @@ function learnerSafeQuestionValue(value: unknown): unknown {
   if (!record(value)) return value;
   const output: Record<string, unknown> = {};
   for (const [key, nested] of Object.entries(value)) {
-    const normalizedKey = key.replace(/[-_\\s]/g, "").toLocaleLowerCase();
+    const normalizedKey = key.replace(/[-_\s]/g, "").toLocaleLowerCase();
     if (learnerHiddenQuestionKeys.has(normalizedKey) ||
         /^(?:correct|accepted|model)(?:choice|option|response|answer)/.test(normalizedKey) ||
         /^(?:grading|scoring|answerkey|responseprocessing)/.test(normalizedKey)) continue;
