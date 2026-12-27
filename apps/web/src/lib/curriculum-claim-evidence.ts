@@ -90,11 +90,17 @@ export function inspectCurriculumClaims(
   options: CurriculumClaimAuditOptions,
 ): CurriculumClaimAuditReport {
   const issues: CurriculumClaimIssue[] = [];
-  const allowed = new Set(options.allowedSourceIds.filter(isText).map(id => id.trim()));
-  const minimumOcr = Number.isFinite(options.minimumOcrConfidence)
-    ? Math.min(1, Math.max(0, Number(options.minimumOcrConfidence)))
+  const safeOptions = isRecord(options)
+    ? options as unknown as CurriculumClaimAuditOptions
+    : { allowedSourceIds: [] };
+  const allowedSourceIds = Array.isArray(safeOptions.allowedSourceIds)
+    ? safeOptions.allowedSourceIds
+    : [];
+  const allowed = new Set(allowedSourceIds.filter(isText).map(id => id.trim()));
+  const minimumOcr = Number.isFinite(safeOptions.minimumOcrConfidence)
+    ? Math.min(1, Math.max(0, Number(safeOptions.minimumOcrConfidence)))
     : 0.85;
-  const requireSpan = options.requireEvidenceSpan !== false;
+  const requireSpan = safeOptions.requireEvidenceSpan !== false;
   const seen = new Set<string>();
   let invalidClaimCount = 0;
   let duplicateClaimCount = 0;
@@ -135,7 +141,7 @@ export function inspectCurriculumClaims(
       if (!allowed.has(sourceId)) {
         issues.push({ code: "unknown-source", claimId: id, blockId: raw.blockId as string, sourceId, message: "الدليل صادر عن كتاب غير مصرح به ضمن مصادر الدرس المحدد." });
       }
-      if (item.bookRole === "reference" && options.allowReferenceEvidence !== true) {
+      if (item.bookRole === "reference" && safeOptions.allowReferenceEvidence !== true) {
         issues.push({ code: "reference-source-not-permitted", claimId: id, blockId: raw.blockId as string, sourceId, message: "المراجع الخارجية غير مسموح بها كدليل لمحتوى المنهج الرسمي." });
       }
       if ((item.bookRole === "activity" || item.bookRole === "workbook") &&
