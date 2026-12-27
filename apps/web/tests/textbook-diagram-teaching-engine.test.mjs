@@ -29,11 +29,11 @@ const diagram = (overrides = {}) => ({
 test("compiles overview, isolated parts, relationships, reconstruction and recall", () => {
   const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
   assert.deepEqual(compiled.issues, []);
-  assert.equal(compiled.steps.length, 6);
+  assert.equal(compiled.steps.length, 7);
   assert.equal(compiled.steps[0].kind, "overview");
   assert.equal(compiled.steps[1].kind, "part-focus");
-  assert.equal(compiled.steps[4].kind, "reconstruction");
-  assert.equal(compiled.steps[5].kind, "active-recall");
+  assert.equal(compiled.steps[5].kind, "reconstruction");
+  assert.equal(compiled.steps[6].kind, "active-recall");
   assert.equal(compiled.marks.filter((mark) => mark.kind === "label").length, 3);
   assert.equal(compiled.marks.filter((mark) => mark.kind === "connector").length, 1);
 });
@@ -47,7 +47,7 @@ test("rejects labels not literally supported by page evidence", () => {
 test("rejects evidence from another page and quotations missing from extracted page text", () => {
   const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus", evidence: [
     { ...evidence("nucleus"), pageNumber: 99 },
-  ] }] });
+  ], confidence: 0.98 }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
     .some((item) => item.code === "evidence-page-mismatch"));
   const missing = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus", evidence: [evidence("not on page")], confidence: 0.98 }] });
@@ -57,7 +57,7 @@ test("rejects evidence from another page and quotations missing from extracted p
 
 test("rejects invalid page coordinates, regions and page dimensions", () => {
   const invalid = diagram({ nodes: [{ id: "x", kind: "part", label: "nucleus",
-    evidence: [evidence("nucleus", { x: 0.9, y: 0.9, width: 0.5, height: 0.5 })] }] });
+    evidence: [evidence("nucleus", { x: 0.9, y: 0.9, width: 0.5, height: 0.5 })], confidence: 0.98 }] });
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
     .some((item) => item.code === "invalid-diagram-node"));
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], { ...page, width: 0 }, diagram())
