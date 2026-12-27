@@ -48,7 +48,7 @@ test("ink translation preserves pressure and moves all samples", () => {
 test("recognized shape translation also moves its retained source ink", () => {
   const moved = selection.translateNoteElement(shape, { x: 50, y: 25 });
   assert.equal(moved.x, 0.45);
-  assert.equal(moved.y, 0.425);
+  assert.ok(Math.abs(moved.y - 0.425) < 1e-9);
   assert.deepEqual(moved.sourceStroke.points, [{ x: 450, y: 425 }, { x: 650, y: 575 }]);
   assert.deepEqual(shape.sourceStroke.points[0], { x: 400, y: 400 });
 });
@@ -60,8 +60,8 @@ test("duplicate selection creates independent IDs and offsets a group", () => {
   assert.equal(copies[0].id, "copy-1");
   assert.equal(copies[1].id, "copy-2");
   assert.equal(copies[1].sourceStroke.id, "copy-3");
-  assert.equal(copies[0].x, 0.124);
-  assert.equal(copies[1].x, 0.424);
+  assert.ok(Math.abs(copies[0].x - 0.124) < 1e-9);
+  assert.ok(Math.abs(copies[1].x - 0.424) < 1e-9);
 });
 
 test("document budget check rejects invalid and over-limit duplication", () => {
@@ -89,7 +89,7 @@ test("group duplication clamps one shared offset and preserves spacing at page e
   const copies = selection.duplicateNoteElements(elements, ["left", "right"], () => "edge-" + (++next), 24);
   assert.equal(copies[0].x, 0.8);
   assert.equal(copies[1].x, 0.9);
-  assert.equal(copies[1].x - copies[0].x, 0.1);
+  assert.ok(Math.abs((copies[1].x - copies[0].x) - 0.1) < 1e-9);
 });
 
 test("group resize scales text, ink, shapes and retained source ink from one shared anchor", () => {
@@ -100,7 +100,7 @@ test("group resize scales text, ink, shapes and retained source ink from one sha
   assert.equal(result.scaleX, 1.5);
   assert.equal(result.scaleY, 1.5);
   const resizedText = result.elements.find((item) => item.id === "t");
-  assert.equal(resizedText.width, 0.3);
+  assert.ok(Math.abs(resizedText.width - 0.3) < 1e-9);
   assert.equal(resizedText.height, 0.15);
   assert.equal(resizedText.fontSize, 27);
   const resizedInk = result.elements.find((item) => item.id === "i");
