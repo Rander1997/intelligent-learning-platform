@@ -242,3 +242,22 @@ test("accepted-text case sensitivity must be an explicit boolean", () => {
   assert.equal(bank.validateQuestionBankItem(value), true);
   assert.equal(bank.validateQuestionBankItem({ ...value, scoring: { ...value.scoring, caseSensitive: "yes" } }), false);
 });
+
+
+test("rejects duplicate skill, objective and source references in a bank item",()=>{
+ const base=question();
+ assert.equal(bank.validateQuestionBankItem({...base,skillIds:["skill-a","skill-a"]}),false);
+ assert.equal(bank.validateQuestionBankItem({...base,learningObjectiveIds:["objective-verb-agreement","objective-verb-agreement"]}),false);
+ assert.equal(bank.validateQuestionBankItem({...base,sourceRefs:["book#14","book#14"]}),false);
+});
+
+test("rejects semantically duplicate accepted answers, tags and numeric scoring values",()=>{
+ const text=question({interaction:"short-text",choices:undefined,
+  scoring:{mode:"accepted-text",acceptedAnswers:["الإجابة الصحيحة","  الإجابة   الصحيحة "]}});
+ assert.equal(bank.validateQuestionBankItem(text),false);
+ const duplicateTags=question({tags:["grammar"," Grammar "]});
+ assert.equal(bank.validateQuestionBankItem(duplicateTags),false);
+ const numeric=question({interaction:"numeric",choices:undefined,
+  scoring:{mode:"numeric",acceptedValues:[2,2]}});
+ assert.equal(bank.validateQuestionBankItem(numeric),false);
+});
