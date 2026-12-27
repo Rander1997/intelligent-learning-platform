@@ -1,4 +1,5 @@
 import type { LearningBlock, LearningCitation, UniversalLesson } from "./learning-content";
+import { validateUniversalLesson } from "./lesson-validation.js";
 import {
   inspectCurriculumQuestionCandidate,
   type CurriculumQuestionCandidate,
@@ -25,7 +26,8 @@ export type LessonReviewIssueCode =
   | "reviewer-identity-missing"
   | "review-timestamp-invalid"
   | "approval-evidence-incomplete"
-  | "publication-not-approved";
+  | "publication-not-approved"
+  | "lesson-structure-invalid";
 
 export type LessonReviewIssue = {
   code: LessonReviewIssueCode;
@@ -88,6 +90,25 @@ export function createLessonReviewReport(
     severity: "blocking" | "warning" = "blocking",
   ) => issues.push({ code, severity, message, ...(blockId ? { blockId } : {}), ...(questionId ? { questionId } : {}) });
 
+  if (!validateUniversalLesson(lesson)) {
+    add("lesson-structure-invalid", "بنية الدرس غير صالحة؛ أوقفنا المراجعة قبل قراءة الحقول الداخلية.");
+    return {
+      lessonId: lesson && typeof lesson.id === "string" ? lesson.id : "",
+      generatedAt,
+      readyForApproval: false,
+      readyForPublication: false,
+      blockCount: Array.isArray(lesson?.blocks) ? lesson.blocks.length : 0,
+      citedBlockCount: 0,
+      questionCount: Array.isArray(questions) ? questions.length : 0,
+      blockedQuestionCount: Array.isArray(questions) ? questions.length : 0,
+      issues,
+    };
+  }
+  if (!Array.isArray(questions)) {
+    add("question-evidence-missing", "قائمة الأسئلة غير صالحة؛ يجب توفير مصفوفة أسئلة.");
+    questions = [];
+  }
+
   if (!clean(lesson.id)) add("lesson-id-missing", "معرّف الدرس غير موجود.");
   if (!clean(lesson.title)) add("lesson-title-missing", "عنوان الدرس غير موجود.");
   if (!clean(lesson.curriculum.subjectId) || !clean(lesson.curriculum.subjectTitle)) {
@@ -122,8 +143,20 @@ export function createLessonReviewReport(
 
   const questionIds = new Set<string>();
   let blockedQuestionCount = 0;
-  for (const question of questions) {
-    const sourceBlock = blocksById.get(question.sourceBlockId);
+  for (const rawQuestion of questions as unknown[]) {
+    if (!rawQuestion || typeof rawQuestion !== "object" || Array.isArray(rawQuestion)) {
+      blockedQuestionCount += 1;
+      add("question-evidence-missing", "توجد قيمة سؤال ليست كائناً صالحاً.");
+      continue;
+    }
+    const question = rawQuestion as Partial<CurriculumQuestionCandidate>;
+    if (!clean(question.id) || !clean(question.sourceBlockId)) {
+      blockedQuestionCount += 1;
+      add("question-evidence-missing", "السؤال يفتقر إلى معرّف أو كتلة مصدر صالحة.");
+      continue;
+    }
+    const safeQuestion = question as CurriculumQuestionCandidate;
+    const sourceBlock = blocksById.get(safeQuestion.sourceBlockId);
     if (!sourceBlock) {
       add("question-not-in-lesson", "السؤال يشير إلى كتلة غير موجودة في هذا الدرس.", undefined, question.id);
     } else {
@@ -141,14 +174,14 @@ export function createLessonReviewReport(
         add("question-source-mismatch", "مرجع السؤال لا يطابق مرجع الكتلة التعليمية التي استُخرج منها.", question.sourceBlockId, question.id);
       }
     }
-    if (questionIds.has(question.id)) {
+    if (questionIds.has(safeQuestion.id)) {
       add("question-evidence-missing", "معرّف السؤال مكرر.", undefined, question.id);
     }
-    questionIds.add(question.id);
-    const qualityIssues: QuestionQualityIssue[] = inspectCurriculumQuestionCandidate(question);
-    if (question.reviewState === "blocked" || qualityIssues.length > 0) {
+    questionIds.add(safeQuestion.id);
+    const qualityIssues: QuestionQualityIssue[] = inspectCurriculumQuestionCandidate(safeQuestion);
+    if (safeQuestion.reviewState === "blocked" || qualityIssues.length > 0) {
       blockedQuestionCount += 1;
-      add("question-blocked", `السؤال غير صالح للمراجعة النهائية: ${qualityIssues.join(", ") || question.issues.join(", ")}.`, question.sourceBlockId, question.id);
+      add("question-blocked", `السؤال غير صالح للمراجعة النهائية: ${qualityIssues.join(", ") || (Array.isArray(safeQuestion.issues) ? safeQuestion.issues.join(", ") : "بيانات الجودة غير مكتملة")}.`, question.sourceBlockId, question.id);
     } else {
       add("question-review-required", "السؤال يحتاج إلى اعتماد بشري قبل النشر.", question.sourceBlockId, question.id, "warning");
     }
@@ -176,6 +209,7 @@ export function submitLessonForReview(
   lesson: UniversalLesson,
   questions: CurriculumQuestionCandidate[] = [],
 ): UniversalLesson {
+  if (!validateUniversalLesson(lesson)) throw new Error("بنية الدرس غير صالحة للإرسال للمراجعة.");
   if (lesson.status !== "draft") {
     throw new Error("لا يمكن إرسال الدرس للمراجعة إلا من حالة المسودة.");
   }
@@ -207,6 +241,7 @@ export function approveLessonForPublication(
   questions: CurriculumQuestionCandidate[],
   decision: LessonReviewDecision,
 ): UniversalLesson {
+  if (!validateUniversalLesson(lesson)) throw new Error("بنية الدرس غير صالحة للاعتماد.");
   if (lesson.status !== "needs-review") {
     throw new Error("لا يمكن اعتماد الدرس إلا بعد إرساله إلى المراجعة.");
   }
@@ -243,6 +278,7 @@ export function approveLessonForPublication(
 
 /** Publication is a separate explicit transition after human approval. */
 export function publishApprovedLesson(lesson: UniversalLesson): UniversalLesson {
+  if (!validateUniversalLesson(lesson)) throw new Error("بنية الدرس غير صالحة للنشر.");
   if (lesson.status !== "approved" || lesson.review.required || !clean(lesson.review.reviewedBy) ||
       !Number.isFinite(Date.parse(lesson.review.reviewedAt ?? ""))) {
     throw new Error("لا يمكن نشر الدرس قبل اعتماد المعلم وتوثيق المراجعة.");
