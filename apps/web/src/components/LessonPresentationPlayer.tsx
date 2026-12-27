@@ -6,6 +6,7 @@ import {
   compileLessonPresentation,
   getActiveNarrationCues,
   getSemanticMathAccessibleDescription,
+  getSemanticMathSpeechSegments,
   getPresentationPlaybackState,
   type CompiledLessonPresentation,
   type CompiledPresentationScene,
@@ -28,31 +29,66 @@ type Props = {
   allowDraftPreview?: boolean;
 };
 
-function renderSemanticMathNode(node: SemanticMathNode): ReactNode {
+function renderSemanticMathNode(node: SemanticMathNode, path = "root", selectedPath?: string): ReactNode {
+  const attributes = {
+    "data-rander-math-path": path,
+    "data-rander-math-selected": selectedPath === path ? "true" : undefined,
+  };
+  const child = (value: SemanticMathNode, suffix: string) =>
+    renderSemanticMathNode(value, path + "." + suffix, selectedPath);
   switch (node.type) {
-    case "identifier": return createElement("mi", null, node.text);
-    case "number": return createElement("mn", null, node.text);
-    case "operator": return createElement("mo", null, node.text);
-    case "row": return createElement("mrow", null, ...node.children.map((child, index) =>
-      createElement("mrow", { key: index }, renderSemanticMathNode(child))));
-    case "fraction": return createElement("mfrac", null,
-      renderSemanticMathNode(node.numerator), renderSemanticMathNode(node.denominator));
-    case "superscript": return createElement("msup", null,
-      renderSemanticMathNode(node.base), renderSemanticMathNode(node.script));
-    case "subscript": return createElement("msub", null,
-      renderSemanticMathNode(node.base), renderSemanticMathNode(node.script));
-    case "square-root": return createElement("msqrt", null, renderSemanticMathNode(node.radicand));
-    case "root": return createElement("mroot", null,
-      renderSemanticMathNode(node.radicand), renderSemanticMathNode(node.index));
-    case "fenced": return createElement("mrow", null,
+    case "identifier": return createElement("mi", attributes, node.text);
+    case "number": return createElement("mn", attributes, node.text);
+    case "operator": return createElement("mo", attributes, node.text);
+    case "row": return createElement("mrow", attributes, ...node.children.map((part, index) =>
+      createElement("mrow", { key: index }, child(part, String(index)))));
+    case "fraction": return createElement("mfrac", attributes,
+      child(node.numerator, "numerator"), child(node.denominator, "denominator"));
+    case "superscript": return createElement("msup", attributes,
+      child(node.base, "base"), child(node.script, "script"));
+    case "subscript": return createElement("msub", attributes,
+      child(node.base, "base"), child(node.script, "script"));
+    case "square-root": return createElement("msqrt", attributes, child(node.radicand, "radicand"));
+    case "root": return createElement("mroot", attributes,
+      child(node.radicand, "radicand"), child(node.index, "index"));
+    case "fenced": return createElement("mrow", attributes,
       createElement("mo", null, node.open),
-      createElement("mrow", null, ...node.children.map((child, index) =>
-        createElement("mrow", { key: index }, renderSemanticMathNode(child)))),
+      createElement("mrow", null, ...node.children.map((part, index) =>
+        createElement("mrow", { key: index }, child(part, String(index))))),
       createElement("mo", null, node.close));
   }
 }
 
+function SemanticMathExplorer({ semantic, language }: { semantic: SemanticMathNode; language: string }) {
+  const isArabic = language.toLowerCase().startsWith("ar");
+  const segments = getSemanticMathSpeechSegments(semantic, isArabic ? "ar" : "en");
+  const [selectedPath, setSelectedPath] = useState("root");
+  if (!segments.length) return null;
+  return (
+    <details className={styles.mathExplorer}>
+      <summary>{isArabic ? "استكشاف أجزاء المعادلة" : "Explore expression parts"}</summary>
+      <div className={styles.mathExplorerItems} role="group"
+        aria-label={isArabic ? "أجزاء المعادلة" : "Expression parts"}>
+        {segments.map((segment) => (
+          <button key={segment.path} type="button"
+            aria-pressed={selectedPath === segment.path}
+            onClick={() => setSelectedPath(segment.path)}>
+            {segment.spokenText}
+          </button>
+        ))}
+      </div>
+      <div className={styles.mathExplorerReading} aria-live="polite">
+        {segments.find((segment) => segment.path === selectedPath)?.spokenText}
+      </div>
+      <div className={styles.mathExplorerPreview}>
+        {renderSemanticMathNode(semantic, "root", selectedPath)}
+      </div>
+    </details>
+  );
+}
+
 function renderFormula(visual: Extract<PresentationVisual, { type: "formula" }>, language: string) {
+  const isArabic = language.toLowerCase().startsWith("ar");
   return (
     <div className={styles.formulaVisual} dir="auto">
       {visual.semantic
@@ -61,10 +97,11 @@ function renderFormula(visual: Extract<PresentationVisual, { type: "formula" }>,
             display: "block",
             dir: "ltr",
             role: "math",
-            "aria-label": [visual.description, getSemanticMathAccessibleDescription(visual.semantic, language.toLowerCase().startsWith("ar") ? "ar" : "en")].filter(Boolean).join(". "),
+            "aria-label": [visual.description, getSemanticMathAccessibleDescription(visual.semantic, isArabic ? "ar" : "en")].filter(Boolean).join(". "),
           }, renderSemanticMathNode(visual.semantic))
         : <span>{visual.expression}</span>}
       <small>{visual.description}</small>
+      {visual.semantic && <SemanticMathExplorer semantic={visual.semantic} language={language} />}
     </div>
   );
 }
