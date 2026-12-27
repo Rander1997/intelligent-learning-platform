@@ -1,5 +1,5 @@
 import type { LearningBlock, LearningCitation } from "./learning-content";
-import type { CurriculumQuestionCandidate } from "./curriculum-question-engine";
+import { generateCurriculumQuestionCandidates, type CurriculumQuestionCandidate, type QuestionEngineOptions } from "./curriculum-question-engine";
 
 /**
  * A deterministic second-line audit for generated question candidates.
@@ -210,5 +210,31 @@ export function auditCurriculumQuestionEvidence(
     blocked: items.length - readyForTeacherReview,
     items,
     publishable: false,
+  };
+}
+
+
+/**
+ * Safe orchestration entry point: generated questions are split into candidates
+ * that may enter teacher review and candidates that must remain blocked.
+ * This is still not a publication or student-delivery operation.
+ */
+export function generateAuditedCurriculumQuestionCandidates(
+  sourceBlocks: LearningBlock[],
+  options: QuestionEngineOptions & QuestionEvidenceAuditOptions = {},
+): {
+  candidates: CurriculumQuestionCandidate[];
+  blockedCandidates: CurriculumQuestionCandidate[];
+  audit: QuestionEvidenceAuditReport;
+} {
+  const generated = generateCurriculumQuestionCandidates(sourceBlocks, options);
+  const audit = auditCurriculumQuestionEvidence(generated, sourceBlocks, options);
+  const readyIds = new Set(audit.items
+    .filter((item) => item.status === "ready-for-teacher-review")
+    .map((item) => item.candidateId));
+  return {
+    candidates: generated.filter((item) => readyIds.has(item.id)),
+    blockedCandidates: generated.filter((item) => !readyIds.has(item.id)),
+    audit,
   };
 }
