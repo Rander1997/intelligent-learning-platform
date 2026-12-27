@@ -6,7 +6,7 @@ const sourceBlocks=[
  {id:"explain",kind:"explanation",citationKeys:["book:p12"]},
  {id:"diagram",kind:"diagram",citationKeys:["book:p13"]},
  {id:"example",kind:"worked-example",citationKeys:["book:p14"]},
- {id:"exercise",kind:"exercise",citationKeys:["book:p15"]},
+ {id:"exercise",kind:"exercise",citationKeys:["book:p15"],assessmentItemIds:["q1","q2"]},
 ];
 const base={lessonId:"lesson-1",lessonStatus:"approved",officialCurriculum:true,sourceBlocks,attempts:[]};
 const attempt=(overrides={})=>({id:"a1",itemId:"q1",occurredAt:"2026-12-27T08:00:00Z",result:"correct",assistance:"none",sourceBlockIds:["exercise"],...overrides});
@@ -23,6 +23,20 @@ test("assisted and incorrect attempts do not count as independent successes",()=
 test("repeating the same item does not create multiple mastery evidence points",()=>{
  const repeated=attempt({id:"a2",occurredAt:"2026-12-27T08:05:00Z"});
  const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),repeated]});
+ assert.equal(p.independentSuccessCount,1);
+ assert.notEqual(p.action,"mastered");
+});
+
+test("rejects an attempt for an assessment item not authored in this lesson",()=>{
+ const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({itemId:"external-question"})]});
+ assert.equal(p.action,"teacher-review");
+});
+test("a later failure supersedes an earlier success on the same item",()=>{
+ const p=engine.createAdaptiveTeachingPlan({...base,attempts:[
+  attempt(),
+  attempt({id:"a2",occurredAt:"2026-12-27T08:05:00Z",result:"incorrect"}),
+  attempt({id:"a3",itemId:"q2",occurredAt:"2026-12-27T08:06:00Z"})
+ ]});
  assert.equal(p.independentSuccessCount,1);
  assert.notEqual(p.action,"mastered");
 });
