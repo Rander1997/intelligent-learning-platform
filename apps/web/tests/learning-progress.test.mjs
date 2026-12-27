@@ -65,6 +65,15 @@ test("legacy local attempts remain valid but cannot be relabelled as retrieval o
   assert.equal(skill.longTermMastery,null);
   assert.equal(skill.longTermMasteryStatus,"missing-learning-mode");
 });
+test("missing exact lesson source blocks keep long-term mastery unavailable", () => {
+  const records = [
+    attempt("a1","cell-structure","2026-12-20T10:00:00.000Z",{exerciseId:"q1",learningMode:"retrieval"}),
+    attempt("a2","cell-structure","2026-12-21T10:00:00.000Z",{exerciseId:"q2",learningMode:"transfer"}),
+  ];
+  const skill = progressModule.buildLearningProgressOverview(records,"2026-12-27T12:00:00.000Z").skills[0];
+  assert.equal(skill.longTermMastery,null);
+  assert.equal(skill.longTermMasteryStatus,"missing-source-evidence");
+});
 test("overview does not award mastery for a single correct answer", () => {
   const result = progressModule.buildLearningProgressOverview([
     attempt("a1", "fractions-addition", "2026-12-20T10:00:00.000Z"),
@@ -110,6 +119,8 @@ test("unsupported and unassessed answers remain in review and never imply master
   ], "2026-12-26T10:00:00.000Z");
   assert.equal(result.skillsNeedingReview, 1);
   assert.equal(result.masteredSkills, 0);
+  assert.equal(result.skills[0].longTermMastery, null);
+  assert.equal(result.skills[0].longTermMasteryStatus, "pending-review");
 });
 test("unmapped skill placeholders are not displayed as real mastered skills", () => {
   const result = progressModule.buildLearningProgressOverview([
