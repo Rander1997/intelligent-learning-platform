@@ -244,6 +244,14 @@ export function approveLessonForPublication(
   decision: LessonReviewDecision,
 ): UniversalLesson {
   if (!validateUniversalLesson(lesson)) throw new Error("بنية الدرس غير صالحة للاعتماد.");
+  if (!Array.isArray(questions)) throw new Error("قائمة الأسئلة غير صالحة للاعتماد.");
+  if (!decision || typeof decision !== "object" || Array.isArray(decision)) {
+    throw new Error("بيانات قرار المعلم غير صالحة.");
+  }
+  if (decision.notes !== undefined && (!Array.isArray(decision.notes) ||
+      !decision.notes.every((note) => typeof note === "string" && note.trim()))) {
+    throw new Error("ملاحظات المعلم يجب أن تكون قائمة نصوص غير فارغة.");
+  }
   if (lesson.status !== "needs-review") {
     throw new Error("لا يمكن اعتماد الدرس إلا بعد إرساله إلى المراجعة.");
   }
