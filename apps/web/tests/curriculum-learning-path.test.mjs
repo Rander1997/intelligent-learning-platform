@@ -134,3 +134,17 @@ test("propagates a missing prerequisite block to every dependent lesson", () => 
   assert.equal(plan.invalidNodeCount, 3);
   assert.equal(plan.status, "blocked");
 });
+
+
+test("validates long prerequisite chains without recursive stack growth", () => {
+  const nodes = [];
+  for (let index = 0; index < 5000; index++) {
+    const skillId = "long-" + index;
+    const prerequisite = index === 0 ? [] : ["key-long-" + (index - 1)];
+    nodes.push(node(skillId, index, prerequisite));
+  }
+  const plan = api.buildCurriculumLearningPath(nodes, []);
+  assert.equal(plan.items.length, 5000);
+  assert.equal(plan.invalidNodeCount, 0);
+  assert.equal(plan.nextLesson.skillId, "long-0");
+});
