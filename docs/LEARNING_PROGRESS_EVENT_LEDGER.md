@@ -11,7 +11,7 @@ This is a pure domain reducer, not a database, audit service or authentication s
 - Events have stable IDs, contiguous sequence numbers, learner/lesson/scope identity, actor role and both occurrence and recording timestamps.
 - Retries with the same event ID and identical content are idempotent. Reusing an ID with different content is rejected.
 - Events outside the ledger's learner, lesson or content scope are rejected.
-- Future timestamps, invalid chronology, duplicate source IDs and sequence gaps are rejected.
+- Future timestamps, invalid chronology, duplicate source IDs, sequence gaps and backwards server-recording clocks are rejected.
 - Learners cannot forge teacher diagnoses or unresolved grading decisions. Teacher-review events require a teacher actor, must target an earlier assessment event in the same ledger, and must include the teacher's explicit resolved outcome. A generic 'resolved' flag never fabricates a score.
 - Review decisions append new events; they do not rewrite or delete original assessment evidence.
 - Only assessment-attempt events are projected into adaptive evidence. Navigation, hint and completion events remain available for analytics without inflating mastery.
@@ -32,3 +32,8 @@ The differentiator is not more tracking for its own sake: each learning decision
 - Event payloads intentionally omit raw answer text and personal data. Store richer responses separately under an explicit privacy/retention policy if required.
 - The ledger currently models one lesson at a time; cross-lesson and course mastery should be derived by a separate aggregate projection.
 - No database, API route, browser persistence, analytics dashboard or student UI is wired by this change.
+
+
+## Focused regression coverage
+
+The companion Node test file contains 18 declarations covering event validation, idempotency, conflicting IDs, scope isolation, teacher review, safe projection, malformed snapshots and timestamp/sequence integrity. These tests are authored but have not been executed in this environment.
