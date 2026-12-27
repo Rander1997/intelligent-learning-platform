@@ -166,6 +166,27 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
       },
     });
   };
+  const addSlideIn = () => {
+    if (!selectedScene || !selectedVisual) return;
+    execute({
+      type: "upsert-animation", sceneId: selectedScene.id, visualId: selectedVisual.id,
+      animation: {
+        id: nextId("slide"), property: "y",
+        from: Math.min(1.8, selectedVisual.bounds.y + 0.12), to: selectedVisual.bounds.y,
+        startMs: 0, durationMs: Math.min(700, selectedScene.durationMs), easing: "ease-out",
+      },
+    });
+  };
+  const addScaleIn = () => {
+    if (!selectedScene || !selectedVisual) return;
+    execute({
+      type: "upsert-animation", sceneId: selectedScene.id, visualId: selectedVisual.id,
+      animation: {
+        id: nextId("scale"), property: "scale", from: 0.85, to: 1,
+        startMs: 0, durationMs: Math.min(700, selectedScene.durationMs), easing: "ease-out",
+      },
+    });
+  };
   const addNarrationCue = () => {
     if (!selectedScene || !sourceBlock) return;
     execute({
@@ -343,7 +364,9 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
                 onChange={(event) => execute({ type: "set-visual-layer", sceneId: selectedScene.id, visualId: selectedVisual.id, layer: Number(event.target.value) })} />
             </label>
             <div className={styles.inlineActions}>
-              <button type="button" onClick={addFade}>إضافة ظهور تدريجي</button>
+              <button type="button" onClick={addFade}>تلاشي</button>
+              <button type="button" onClick={addSlideIn}>دخول من الأسفل</button>
+              <button type="button" onClick={addScaleIn}>تكبير تدريجي</button>
               <button type="button" onClick={() => {
                 const id = nextId("visual");
                 execute({ type: "duplicate-visual", sceneId: selectedScene.id, visualId: selectedVisual.id, newVisualId: id });
