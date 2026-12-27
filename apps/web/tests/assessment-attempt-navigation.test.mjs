@@ -52,13 +52,14 @@ test("sequential navigation allows only the current and immediate next question"
   assert.equal(navigation.canNavigateAssessmentQuestion({ method: "free", currentIndex: 1, targetIndex: 3, total: 4 }), true);
 });
 
-test("final review blocks submission while answers are missing or questions are flagged", () => {
+test("final review warns about unanswered and flagged questions without treating a review flag as a hard lock", () => {
   const summary = navigation.deriveAssessmentNavigation({
     questions, answers: { q1: "A", q2: "B", q3: "C", q4: "D" },
     flaggedQuestionIds: ["q2"], currentQuestionId: "q4",
   });
   const review = navigation.buildAssessmentFinalReview(summary);
-  assert.equal(review.readyToSubmit, false);
+  assert.equal(review.readyToSubmit, true);
+  assert.equal(review.hasReviewFlags, true);
   assert.deepEqual(review.flaggedQuestionIds, ["q2"]);
   assert.match(review.message, /سؤالاً للمراجعة/);
 });
@@ -94,4 +95,29 @@ test("ignores flags and visits that do not belong to the immutable snapshot", ()
   });
   assert.equal(summary.flagged, 0);
   assert.equal(summary.visited, 1);
+});
+
+
+test("unanswered questions keep the final review incomplete even when other answers are valid", () => {
+  const summary = navigation.deriveAssessmentNavigation({
+    questions, answers: { q1: "A", q2: "B", q4: "D" }, currentQuestionId: "q4",
+  });
+  const review = navigation.buildAssessmentFinalReview(summary);
+  assert.equal(review.readyToSubmit, false);
+  assert.equal(review.hasReviewFlags, false);
+  assert.deepEqual(review.unansweredQuestionIds, ["q3"]);
+});
+
+test("rejects accessor-backed answer maps and accessor-backed question identity", () => {
+  const answers = {};
+  Object.defineProperty(answers, "q1", { enumerable: true, get() { throw new Error("must not run"); } });
+  assert.throws(() => navigation.deriveAssessmentNavigation({
+    questions, answers, currentQuestionId: "q1",
+  }));
+  const unsafeQuestion = {};
+  Object.defineProperty(unsafeQuestion, "questionId", { enumerable: true, get() { throw new Error("must not run"); } });
+  Object.defineProperty(unsafeQuestion, "order", { enumerable: true, value: 1 });
+  assert.throws(() => navigation.deriveAssessmentNavigation({
+    questions: [unsafeQuestion], answers: {}, currentQuestionId: "q1",
+  }));
 });
