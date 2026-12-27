@@ -143,7 +143,7 @@ The presentation validator now treats narration as a single timed teaching track
 
 OECD's 2026 review describes multimodal tutoring as most useful when spoken and visual information are coordinated and not overwhelming. Rander therefore validates narration timing and exposes a deterministic synchronization API rather than assuming that the presence of a visual and a transcript means they are synchronized: https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
 
-W3C's MathML 4.0 Working Draft explains the value of preserving mathematical structure and semantics for machine readability and assistive technology. The current formula visual still uses a text expression and description; semantic MathML rendering remains a separate implementation requirement and is not claimed as delivered here: https://www.w3.org/TR/2026/WD-mathml4-20261026/
+W3C's MathML 4.0 Working Draft explains the value of preserving mathematical structure and semantics for machine readability and assistive technology. The formula renderer now supports a bounded semantic MathML tree as well as the legacy text-expression fallback. The authoring workflow still needs a dedicated structured math editor and subject-specific semantic authoring guidance: https://www.w3.org/TR/2026/WD-mathml4-20261026/
 
 Khan Academy's December 22, 2026 assessment article reinforces that new interaction styles still need validity, reliability and fairness evidence. The same principle applies to lesson presentation: synchronization checks establish timing integrity, not instructional effectiveness or accessibility conformance: https://blog.khanacademy.org/innovating-without-cutting-corners-when-new-kinds-of-assessment-still-have-to-meet-the-standard/
 
@@ -152,3 +152,21 @@ Khan Academy's December 22, 2026 assessment article reinforces that new interact
 Added cases for overlapping cues, presentation-wide cue ID collisions, narration order reversing lesson-block order, synchronized cue progress at a global playback time, and fail-closed handling of invalid timestamps/compiled plans.
 
 These are structural timing checks. They do not verify audio waveform alignment, speech-to-text accuracy, pronunciation timing, cognitive load, or whether the spoken explanation is semantically entailed by the cited textbook. Those require an audio pipeline and human review.
+## Semantic mathematics and MathML rendering — December 27, 2026
+
+The presentation contract now supports an optional `semantic` tree on formula visuals. The tree is data, not raw MathML markup or executable HTML:
+
+- Atomic nodes: identifiers, numbers and operators.
+- Composition nodes: rows, fractions, superscripts, subscripts, square roots, indexed roots and fenced groups.
+- The engine validates node types and required children, limits text size, limits nesting depth to 12, and caps the total tree at 250 nodes. Cyclic objects and arbitrary markup nodes are rejected.
+- The React player maps validated nodes to native MathML elements (`math`, `mi`, `mn`, `mo`, `mrow`, `mfrac`, `msup`, `msub`, `msqrt`, `mroot`). Text is passed as React text children; raw markup is never injected.
+- The formula description remains visible and is also exposed as the MathML accessible label. The expression string remains a compatibility fallback for older content and for formulas that do not yet have a semantic tree.
+- The MathML display is isolated left-to-right inside the surrounding RTL lesson, and its typography scales responsively.
+
+### Important limits
+
+This is a semantic rendering contract, not yet a full symbolic algebra system. It does not parse arbitrary textbook LaTeX, prove equivalence, simplify expressions, infer variable meaning, or generate a semantic tree automatically from OCR. The teacher-facing editor still needs a structured authoring interface, and cross-browser/screen-reader behavior requires manual accessibility testing. Existing legacy expressions remain visible as text until their semantic trees are authored or safely generated and reviewed.
+
+### Research basis
+
+W3C MathML 4.0 defines a structured representation for mathematical notation and its presentation/accessibility semantics: https://www.w3.org/TR/2026/WD-mathml4-20261026/. Rander uses a restricted data AST rather than accepting arbitrary MathML strings so that imported curriculum content cannot inject markup and the engine can enforce complexity limits before rendering.
