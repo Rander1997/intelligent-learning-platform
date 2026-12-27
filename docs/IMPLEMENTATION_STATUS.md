@@ -1439,7 +1439,7 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Enforces stable event IDs, idempotent identical retries, conflict rejection, contiguous sequence numbers, learner/lesson/content-scope isolation, timestamp chronology and teacher-only review/diagnosis semantics.
 - Teacher resolution requires an explicit result (`correct`, `partially-correct` or `incorrect`); a generic resolved flag never invents a score. Review events append to the log and preserve the original assessment event.
 - Projects assessment events into the existing adaptive evidence contract while excluding navigation/hint/completion events from mastery calculations.
-- Added 14 focused test declarations. They are authored but not executed.
+- Added 16 focused test declarations. They are authored but not executed.
 - Also fixed adaptive runtime routing so a mastered learner with no currently due items remains in the mastered state, and due spaced retrieval is distinguished from new/recovery practice.
 - Made same-timestamp assessment ordering deterministic using stable event IDs; added regression declarations.
 - Competitive synthesis: ADL xAPI's actor/verb/object/result/timestamp model, Moodle granular activity logs, Khan Academy's skill mastery/history, and Anki FSRS's explicit retention/workload trade-off. Rander's key distinction is evidence lineage and keeping passive activity separate from demonstrated mastery.
