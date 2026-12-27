@@ -61,7 +61,7 @@ export function adaptMathpixPdfLinesPage(rawPage: unknown): PdfOcrProviderPageEv
   const pageWidth = rawPage.page_width;
   const pageHeight = rawPage.page_height;
   const warnings: string[] = [];
-  const regions = rawPage.lines.map((rawLine, index) => {
+  const regions = rawPage.lines.map((rawLine) => {
     if (!isRecord(rawLine)) {
       warnings.push("A malformed Mathpix line was passed to the neutral validator and will be rejected.");
       return rawLine;
