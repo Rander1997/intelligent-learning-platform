@@ -36,10 +36,12 @@ File: apps/web/src/lib/textbook-diagram-teaching-engine.ts
 4. Typed relationships: part-of, located-at, connects-to, flows-to, sequence and compares.
 5. Every node and relation requires page-local evidence: source ID, page number, literal quotation and normalized region.
 6. Node labels must appear literally in their evidence quotation. Quotations must exist in extracted page text. Cross-page evidence and unsupported labels fail closed.
+7. Each extracted node and relationship carries a confidence score; values below 0.75 block teaching rather than being silently presented as facts.
 7. Optional normalized polygons and trusted crop asset identifiers; no arbitrary URLs, SVG, HTML or executable payloads.
 8. Deterministic teaching sequence: overview, isolate each part, explain each evidenced relation, reconstruct the full diagram, then active recall with labels hidden.
 9. Explanation links resolve to existing lesson block IDs; the engine does not author scientific facts or import questions from outside the selected curriculum.
-10. Compiler produces typed visual marks and a step snapshot. Reduced-motion mode does not remove essential learning information.
+10. Compiler produces typed visual marks, page-relative anchors, source-page aspect ratio and a step snapshot. Part focus preserves the full figure context while emphasizing the selected part; active recall hides labels but retains the target structures.
+11. Added a student-facing React player at apps/web/src/components/TextbookDiagramTeacher.tsx with step navigation, lesson-block explanations, source-page attribution and optional trusted source-page image overlay. It is a reusable component and is not yet mounted on a student lesson route.
 
 ## Important boundaries
 
@@ -58,6 +60,6 @@ The first slice fails closed on absent or ambiguous page evidence. It does not s
 
 ## Verification
 
-Added apps/web/tests/textbook-diagram-teaching-engine.test.mjs with focused declarations for page provenance, literal label grounding, relationship integrity, teaching-plan constraints, progressive stages, recall masking, deterministic output, limits and malformed inputs.
+Added apps/web/tests/textbook-diagram-teaching-engine.test.mjs with 15 declarations for page provenance, literal label grounding, confidence thresholds, relationship integrity, teaching-plan constraints, contextual part focus, progressive stages, recall masking, aspect ratio, deterministic output, limits and malformed inputs.
 
 Tests, typecheck, lint and build are not claimed as run. GitHub Actions were not invoked.
