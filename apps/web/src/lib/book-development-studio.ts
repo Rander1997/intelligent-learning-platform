@@ -17,7 +17,7 @@ export type StudioPageRecord = {
 
 export type StudioStructureEntry = {
   id: string;
-  kind: "unit" | "chapter" | "lesson" | "section";
+  kind: "part" | "unit" | "chapter" | "topic" | "lesson" | "section";
   title: string;
   startPage: number;
   endPage: number;
@@ -223,7 +223,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
   const validEntries: StudioStructureEntry[] = [];
   for (const entry of structure) {
     const valid = clean(entry?.id) && clean(entry?.title) &&
-      ["unit", "chapter", "lesson", "section"].includes(entry?.kind) &&
+      ["part", "unit", "chapter", "topic", "lesson", "section"].includes(entry?.kind) &&
       isInt(entry?.startPage) && isInt(entry?.endPage) &&
       entry.startPage <= entry.endPage && entry.endPage <= pageCount &&
       Number.isSafeInteger(entry?.order) && entry.order >= 0;
@@ -246,7 +246,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
     }
     if (entry.kind === "lesson" && entry.parentId &&
         !structure.some((candidate) => candidate.id === entry.parentId &&
-          (candidate.kind === "unit" || candidate.kind === "chapter"))) {
+          (["part", "unit", "chapter", "topic"].includes(candidate.kind)))) {
       issues.push({ code: "missing-unit-parent", entryId: entry.id, message: `الدرس «${entry.title}» مرتبط بوحدة أو فصل غير موجود.` });
     }
     validEntries.push(entry);
