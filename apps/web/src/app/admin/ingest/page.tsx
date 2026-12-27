@@ -269,13 +269,16 @@ export default function TextbookIngestionPage() {
         <div className="ingest-card">
           <div className="ingest-card-title"><div><strong>المخطط البنيوي المقترح</strong><small>تحليل هرمي تجريبي مع دليل الصفحة والسطر · غير معتمد</small></div><span>03</span></div>
           <div className="ingest-stats">
+            <article><strong>{structureProposal.summary.parts}</strong><span>جزء</span></article>
             <article><strong>{structureProposal.summary.units}</strong><span>وحدة</span></article>
+            <article><strong>{structureProposal.summary.chapters}</strong><span>فصل</span></article>
+            <article><strong>{structureProposal.summary.topics}</strong><span>موضوع</span></article>
             <article><strong>{structureProposal.summary.lessons}</strong><span>درس مرشح</span></article>
             <article><strong>{structureProposal.summary.requiringReview}</strong><span>عنصر يحتاج مراجعة</span></article>
           </div>
           {structureProposal.candidates.length ? <ul className="ingest-heading-list">{structureProposal.candidates.map((candidate) => <li key={candidate.id}>
             <span>ص. {candidate.startPage}–{candidate.endPage}</span>
-            <div className="ingest-heading-edit"><strong>{candidate.kind === "unit" ? "وحدة" : candidate.kind === "chapter" ? "فصل" : candidate.kind === "lesson" ? "درس" : candidate.kind === "section" ? "قسم" : candidate.kind === "exercise" ? "تمرين" : "مراجعة"} · {candidate.title}</strong>
+            <div className="ingest-heading-edit"><strong>{candidate.kind === "part" ? "جزء" : candidate.kind === "unit" ? "وحدة" : candidate.kind === "chapter" ? "فصل" : candidate.kind === "topic" ? "موضوع" : candidate.kind === "lesson" ? "درس" : candidate.kind === "section" ? "قسم" : candidate.kind === "exercise" ? "تمرين" : "مراجعة"} · {candidate.title}</strong>
               <small>السطر {candidate.evidence.lineNumber} · ثقة {Math.round(candidate.confidence * 100)}% · {candidate.confidenceBand === "high" ? "مرتفعة نسبياً" : candidate.confidenceBand === "medium" ? "متوسطة" : "منخفضة"} · {candidate.evidence.extractionMethod === "ocr" ? "OCR" : candidate.evidence.extractionMethod === "native" ? "نص PDF" : candidate.evidence.extractionMethod === "manual" ? "نص مصحح" : "مصدر غير محدد"}</small>
               <small>الدليل الأصلي: {candidate.evidence.exactText}</small>
               {candidate.reviewReasons.length > 0 && <small>تنبيهات: {candidate.reviewReasons.join("، ")}</small>}
