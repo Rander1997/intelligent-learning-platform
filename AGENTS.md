@@ -106,3 +106,5 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - The `/admin/ocr-review` workbench is a local-first teacher review surface. It accepts normalized provider page evidence or an exported review session, optionally renders the matching source PDF page with region overlays, and stores the active session only in browser localStorage. Always make this local-only boundary explicit; do not imply server persistence, authenticated teacher identity or publication approval.
 - OCR region overlays must stay hidden until the reviewer explicitly confirms that the selected PDF is the matching book/edition source. Never silently align a page number from an unrelated PDF.
 - Keep original OCR text visible and unchanged as provenance. Normalize edited display/input metadata to ASCII digits; preserve original source text as captured.
+
+- Textbook ingestion exports the selected page as provider-neutral OCR evidence for `/admin/ocr-review`. Preserve Tesseract line-level normalized boxes when valid; keep missing line confidence, layout confidence and combined confidence null. Never copy page confidence into every line or invent line geometry.
