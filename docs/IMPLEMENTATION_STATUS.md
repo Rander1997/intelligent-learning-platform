@@ -1180,3 +1180,20 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `docs/NETWORK_AWARE_UX.md` with competitive review signals, current limitations, and acceptance criteria for future upload/sync workflows.
 - No upload retry engine, backend health probe, cloud synchronization, or new persistence behavior was added.
 - No tests, typecheck, lint, or build were run.
+
+
+## Curriculum question quality engine — December 27, 2026
+
+- Added `apps/web/src/lib/curriculum-question-engine.ts`, a deterministic question-draft generator for typed, cited learning blocks.
+- Supported source structures: vocabulary definitions, formulas, worked examples with explicit answers, table-cell lookups, timeline ordering, existing textbook exercises, and source-analysis prompts.
+- Every candidate retains its originating block, exact evidence excerpt, and textbook citation. A source page or section is required; low-confidence OCR is blocked by default (80% threshold).
+- The engine does not invent distractors, answers, examples, or content from unstructured explanations/visual-only blocks. Missing answer evidence, duplicate prompts, malformed table rows, and oversized content are flagged.
+- Even passing candidates remain in `review-required`; the module does not publish or automatically certify questions.
+- Added `apps/web/tests/curriculum-question-engine.test.mjs` covering provenance, OCR quality, supported/unsupported block types, table/timeline evidence, missing answer keys, duplicate prompts, inspection, and resource limits.
+- Added `docs/CURRICULUM_QUESTION_QUALITY_ENGINE.md`.
+- Integration boundary: this is a standalone generation/quality module. It is not yet connected to the lesson editor, official curriculum admin workflow, AI provider, database, or publication queue.
+- Verification: tests, TypeScript, lint, and production build have not been executed in a local runtime. Do not describe this slice as build-verified.
+
+
+- Follow-up review hardening: repeated question drafts from the same source block now merge all page/section citations instead of creating duplicate prompts; duplicate prompts across different blocks are blocked. The editorial inspector independently rechecks source/page provenance, OCR confidence and choice-answer membership. Choice sets with missing/duplicate options or a key absent from the listed choices are blocked.
+- Additional regression cases cover missing citations, invalid choice keys, multi-page provenance merging, and independent OCR/answer-option revalidation. These tests remain authored but unexecuted.
