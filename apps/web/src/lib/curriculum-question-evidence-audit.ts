@@ -21,7 +21,9 @@ export type QuestionEvidenceIssueCode =
   | "choice-not-in-source"
   | "candidate-already-blocked"
   | "invalid-question-shape"
-  | "invalid-choice-set";
+  | "invalid-choice-set"
+  | "invalid-source-block-registry"
+  | "invalid-candidate-batch";
 
 export type QuestionEvidenceIssue = {
   code: QuestionEvidenceIssueCode;
@@ -107,10 +109,25 @@ export function auditCurriculumQuestionEvidence(
   const minimumOcrConfidence = Math.min(1, Math.max(0,
     Number.isFinite(options.minimumOcrConfidence) ? Number(options.minimumOcrConfidence) : 0.8));
   const blockGroups = new Map<string, LearningBlock[]>();
-  for (const block of sourceBlocks) {
-    const group = blockGroups.get(block.id) ?? [];
-    group.push(block);
-    blockGroups.set(block.id, group);
+  const sourceRegistryValid = Array.isArray(sourceBlocks) && sourceBlocks.every((block) =>
+    isRecord(block) && clean(block.id) && Array.isArray(block.citations));
+  if (Array.isArray(sourceBlocks)) {
+    for (const rawBlock of sourceBlocks as unknown[]) {
+      if (!isRecord(rawBlock) || !clean(rawBlock.id) || !Array.isArray(rawBlock.citations)) continue;
+      const block = rawBlock as unknown as LearningBlock;
+      const group = blockGroups.get(block.id) ?? [];
+      group.push(block);
+      blockGroups.set(block.id, group);
+    }
+  }
+  if (!Array.isArray(candidates)) {
+    const issue: QuestionEvidenceIssue = {
+      code: "invalid-candidate-batch", candidateId: "*",
+      detail: "دفعة الأسئلة ليست مصفوفة صالحة؛ تم إيقاف التدقيق.",
+    };
+    return { schemaVersion: "question-evidence-audit/1.0", total: 1, readyForTeacherReview: 0,
+      blocked: 1, items: [{ candidateId: "*", sourceBlockId: "", status: "blocked", issues: [issue] }],
+      publishable: false };
   }
   const candidateIds = new Set<string>();
   const prompts = new Set<string>();
@@ -124,6 +141,9 @@ export function auditCurriculumQuestionEvidence(
     const add = (code: QuestionEvidenceIssueCode, detail: string) =>
       issues.push({ code, candidateId, ...(sourceBlockId ? { sourceBlockId } : {}), detail });
 
+    if (!sourceRegistryValid) {
+      add("invalid-source-block-registry", "سجل كتل المصدر غير صالح أو غير مكتمل؛ لا يمكن اعتماد أي سؤال في هذه الدفعة.");
+    }
     if (candidateId === "*" || !sourceBlockId || !clean(candidate.prompt) ||
         !clean(candidate.kind) || !Array.isArray(candidate.issues)) {
       add("invalid-question-shape", "يجب أن يحتوي السؤال على معرّف ونوع ونص ومصدر وقائمة مشكلات صالحة.");
