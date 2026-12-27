@@ -11,6 +11,11 @@ import {
   type LearningNextStep,
 } from "./learning-next-steps";
 import {
+  buildCurriculumLearningPath,
+  type CurriculumLearningPathNode,
+  type CurriculumLearningPathPlan,
+} from "./curriculum-learning-path";
+import {
   buildLearningReviewSession,
   type LearningReviewSessionPlan,
 } from "./learning-review-session";
@@ -23,6 +28,7 @@ export type LearnerStudyPlanOptions = {
   maxReviewSkills?: number;
   maxNextSteps?: number;
   includeFutureSteps?: boolean;
+  curriculumPath?: CurriculumLearningPathNode[];
 };
 
 export type LearnerStudyPlan = {
@@ -40,6 +46,7 @@ export type LearnerStudyPlan = {
   progress: LearningProgressOverview;
   nextSteps: LearningNextStep[];
   reviewSession: LearningReviewSessionPlan;
+  learningPath: CurriculumLearningPathPlan | null;
 };
 
 /**
@@ -87,6 +94,9 @@ export function buildLearnerStudyPlan(
     timeBudgetMinutes: options.timeBudgetMinutes,
     maxSkills: options.maxReviewSkills,
   });
+  const learningPath = options.curriculumPath === undefined
+    ? null
+    : buildCurriculumLearningPath(options.curriculumPath, progress.skills);
 
   return {
     learnerId: options.learnerId,
@@ -103,5 +113,6 @@ export function buildLearnerStudyPlan(
     progress,
     nextSteps,
     reviewSession,
+    learningPath,
   };
 }
