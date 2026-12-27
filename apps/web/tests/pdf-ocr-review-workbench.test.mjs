@@ -142,6 +142,7 @@ test("reports geometry, fallback, unknown-confidence and priority triage counts"
   const model = workbench.buildPdfOcrReviewWorkbenchModel(makeSession());
   assert.equal(model.missingGeometryCount, 1);
   assert.equal(model.fallbackCount, 1);
+  assert.equal(model.failedCount, 0);
   assert.equal(model.unknownConfidenceCount, 1);
   assert.deepEqual(model.priorityCounts, { critical: 1, high: 1, medium: 0, standard: 1 });
 });
