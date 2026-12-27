@@ -105,3 +105,13 @@ ALTER TABLE rander.assessment_attempt_events VALIDATE CONSTRAINT assessment_atte
 ```
 
 Do not rewrite legacy digests by hashing the old digest string. Recompute from the original canonical command/event payload using a documented digest version, or retain the record as explicitly versioned legacy evidence.
+
+
+## Cross-tab lease expiry while a request is in flight
+
+A browser lease is a best-effort coordination hint, not a distributed lock. A request can outlive its lease; another tab may reclaim the same command while the first request is still awaiting a response. The transport must therefore:
+
+- Keep the same command ID and canonical payload across retries; server idempotency is mandatory.
+- Treat a receipt as evidence that the server committed the command, but remove the local queue entry only if the current tab still owns the lease or another tab has already removed the entry.
+- If lease ownership changed before a local retry/conflict/ack mutation, return a busy result, preserve the queue entry, and stop dispatching later commands. Do not turn a lease race into a destructive retry or a false local success.
+- Never infer that a command is acknowledged merely because a request was sent; validate receipt identity and exact next revision first.
