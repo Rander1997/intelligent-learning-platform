@@ -29,7 +29,7 @@ const diagram = (overrides = {}) => ({
 test("compiles overview, isolated parts, relationships, reconstruction and recall", () => {
   const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
   assert.deepEqual(compiled.issues, []);
-  assert.equal(compiled.steps.length, 7);
+  assert.equal(compiled.steps.length, 9);
   assert.equal(compiled.steps[0].kind, "overview");
   assert.equal(compiled.steps[1].kind, "part-focus");
   assert.equal(compiled.steps[5].kind, "reconstruction");
@@ -152,4 +152,17 @@ test("part-focus preserves the full figure context but emphasizes only the selec
 test("compiled diagram preserves source page aspect ratio", () => {
   const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
   assert.ok(Math.abs(compiled.pageAspectRatio - (1000 / 1400)) < 1e-10);
+});
+
+
+test("reconstruction reveals the textbook figure progressively in a stable drawing order", () => {
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
+  const firstRebuild = compiled.steps.findIndex((step) => step.kind === "reconstruction");
+  const first = engine.getDiagramTeachingStepState(compiled, firstRebuild);
+  const last = engine.getDiagramTeachingStepState(compiled, firstRebuild + 2);
+  assert.equal(first?.visibleMarks.filter((mark) => mark.kind === "region").length, 1);
+  assert.equal(first?.visibleMarks.filter((mark) => mark.kind === "label").length, 1);
+  assert.equal(first?.visibleMarks.filter((mark) => mark.kind === "connector").length, 0);
+  assert.equal(last?.visibleMarks.filter((mark) => mark.kind === "region").length, 3);
+  assert.equal(last?.visibleMarks.filter((mark) => mark.kind === "connector").length, 1);
 });
