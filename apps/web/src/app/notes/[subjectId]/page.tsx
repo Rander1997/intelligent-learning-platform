@@ -157,8 +157,11 @@ export default function NotebookEditorPage() {
     if (!document || !ready) return;
     setSaveState("saving");
     if (saveTimer.current) clearTimeout(saveTimer.current);
+    const snapshot = document;
     saveTimer.current = setTimeout(async () => {
-      const result = await saveDocument(document);
+      const result = await saveDocument(snapshot);
+      // A previous queued save must not overwrite the status of a newer edit.
+      if (latestDocument.current !== snapshot) return;
       setSaveState(result === "indexeddb" ? "saved" : result === "localstorage" ? "local" : "memory");
     }, 550);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
