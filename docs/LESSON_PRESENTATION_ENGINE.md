@@ -391,7 +391,7 @@ This correction is important because page confidence summarizes page-wide struct
 
 The immutable review ledger now supports a `set-bbox` event in addition to text, kind and hierarchy corrections. The reviewer can correct a region rectangle using normalized page coordinates or explicitly clear an unverified rectangle. All coordinates must have positive dimensions and remain fully inside the page. The original provider geometry is retained in the immutable snapshot, and confidence values cannot be edited as a shortcut for fixing a bad crop.
 
-The review regression suite now contains 13 declared cases, including valid geometry correction, source-box preservation and rejection of out-of-page rectangles. Tests are authored, not executed.
+The review regression suite now contains 20 declared cases, including valid geometry correction, source-box preservation and rejection of out-of-page rectangles. Tests are authored, not executed.
 
 ## OCR review provenance linked into curriculum generation — December 27, 2026
 
@@ -437,7 +437,7 @@ The review ledger now has a second, stricter completion layer: confirming the pa
 - A region marked `excluded` cannot be used in a curriculum citation. The curriculum gate returns `review-region-excluded` and blocks the citation.
 - Region dispositions are separate from content corrections: checking a region without changing it does not make the page appear as though OCR text was corrected.
 
-Regression coverage now includes 19 OCR review ledger test declarations and 9 curriculum OCR gate declarations. The curriculum pipeline integration remains at 20 declarations. These are authored declarations; tests have not been executed.
+Regression coverage now includes 20 OCR review ledger test declarations and 9 curriculum OCR gate declarations. The curriculum pipeline integration remains at 20 declarations. These are authored declarations; tests have not been executed.
 
 ### Competitor-informed design note
 
