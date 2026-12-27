@@ -123,7 +123,10 @@ export function collectLessonSpeechLines(
     for (const line of collected) lines.push({ ...line, locale, voiceProfile: voice });
   });
   for (const line of options.interactionLines ?? []) {
-    if (!line.contextKey.trim() || !line.locale.trim() || !line.voiceProfile.trim()) continue;
+    if (!line || typeof line.contextKey !== "string" || !line.contextKey.trim() ||
+        typeof line.locale !== "string" || !line.locale.trim() ||
+        typeof line.voiceProfile !== "string" || !line.voiceProfile.trim() ||
+        !["lesson-content", "instruction", "correct-feedback", "incorrect-feedback", "hint", "retry", "completion"].includes(line.role)) continue;
     push(lines, lesson, line.contextKey, line.text, line.role, line.sourceBlockId, line.locale, line.voiceProfile);
   }
   const unique = new Map<string, SpeechLineInput>();
