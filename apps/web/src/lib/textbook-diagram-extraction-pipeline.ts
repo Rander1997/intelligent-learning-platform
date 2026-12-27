@@ -331,13 +331,16 @@ export async function extractOfficialTextbookDiagram(
   const expectedRelations = document.relations.map((relation) => relation.id);
   const expectedMappings = [...document.nodes.flatMap((node) => node.explanationBlockIds.map((blockId) => `node:${node.id}:${blockId}`)),
     ...document.relations.flatMap((relation) => relation.explanationBlockIds.map((blockId) => `relation:${relation.id}:${blockId}`))];
-  const approvedMappings = Array.isArray(verification.approvedExplanationMappings)
-    ? verification.approvedExplanationMappings.filter(isText) : [];
-  const allMappingsVerified = expectedMappings.every((mapping) => approvedMappings.includes(mapping)) &&
+  const rawMappings = Array.isArray(verification.approvedExplanationMappings) ? verification.approvedExplanationMappings : [];
+  const approvedMappings = rawMappings.filter(isText);
+  const allMappingsVerified = rawMappings.every(isText) && expectedMappings.every((mapping) => approvedMappings.includes(mapping)) &&
     new Set(approvedMappings).size === expectedMappings.length && approvedMappings.length === expectedMappings.length;
   const allVerified = expectedNodes.every((id) => approvedNodes.has(id)) &&
     expectedRelations.every((id) => approvedRelations.has(id)) &&
     verification.rejectedIds.length === 0 && verification.uncertainIds.length === 0 && allMappingsVerified &&
+    verification.approvedNodeIds.every(isText) && verification.approvedRelationIds.every(isText) &&
+    new Set(verification.approvedNodeIds).size === expectedNodes.length &&
+    new Set(verification.approvedRelationIds).size === expectedRelations.length &&
     approvedNodes.size === expectedNodes.length && approvedRelations.size === expectedRelations.length;
   if (!allVerified) {
     warnings.push("لم يجتز جزء أو علاقة التحقق الدلالي المستقل؛ لم يُنشر الرسم كدرس جاهز.");
