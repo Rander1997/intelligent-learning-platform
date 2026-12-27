@@ -123,12 +123,25 @@ export function applyPresentationEdit(
         return fail(current, "duplicate-scene-id", "معرّف النسخة الجديدة غير صالح أو مستخدم.");
       }
       const source = current.scenes[index];
+      const visualIdMap = new Map(source.visuals.map((visual, visualIndex) => [
+        visual.id,
+        (visual.id.slice(0, 150) + "-" + command.newSceneId.slice(0, 35) + "-" + visualIndex).slice(0, 200),
+      ]));
       const clone: LessonPresentationScene = {
         ...source,
         id: command.newSceneId,
         title: command.title?.trim() || source.title + " — نسخة",
-        visuals: source.visuals.map((visual) => ({ ...visual, id: visual.id + "-" + command.newSceneId })),
-        narration: source.narration?.map((cue) => ({ ...cue, id: cue.id + "-" + command.newSceneId })),
+        visuals: source.visuals.map((visual) => ({
+          ...visual,
+          id: visualIdMap.get(visual.id)!,
+          ...(visual.type === "connector" ? {
+            fromElementId: visualIdMap.get(visual.fromElementId) ?? visual.fromElementId,
+            toElementId: visualIdMap.get(visual.toElementId) ?? visual.toElementId,
+          } : {}),
+        } as PresentationVisual)),
+        narration: source.narration?.map((cue, cueIndex) => ({
+          ...cue, id: (cue.id.slice(0, 150) + "-" + command.newSceneId.slice(0, 35) + "-" + cueIndex).slice(0, 200),
+        })),
       };
       next = { ...current, scenes: [...current.scenes.slice(0, index + 1), clone, ...current.scenes.slice(index + 1)] };
       break;
