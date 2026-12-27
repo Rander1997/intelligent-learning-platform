@@ -1,6 +1,6 @@
 # Educational Geometry Construction Engine
 
-**Status:** deterministic, source-linked domain engine and test definitions added. The renderer/editor and lesson-player integration remain separate implementation stages.
+**Status:** deterministic, source-linked construction compiler, controlled SVG rendering in the lesson player, and test definitions added. Teacher authoring/editor and persistence remain separate implementation stages.
 
 ## Why this layer exists
 
@@ -33,4 +33,4 @@ This module is a domain compiler, not yet a visible renderer. It does not provid
 
 ## Verification
 
-`apps/web/tests/lesson-visual-construction-engine.test.mjs` adds focused test definitions for source provenance, bounds, dependency ordering, degenerate geometry, derived orthogonal lines, reveal steps and reduced motion. They have not been executed in this environment. GitHub Actions were not invoked.
+`apps/web/tests/lesson-visual-construction-engine.test.mjs` adds focused test definitions for source provenance, bounds, dependency ordering, degenerate geometry, derived orthogonal lines, invalid point dependencies, reveal steps and reduced motion. Presentation tests also cover geometry visual validation and source-evidence rejection. They have not been executed in this environment. GitHub Actions were not invoked.
