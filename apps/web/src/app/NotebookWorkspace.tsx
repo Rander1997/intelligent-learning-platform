@@ -175,7 +175,9 @@ export default function HomePage() {
       setBackupRaw(getLocalWorkspaceBackup());
       setLearnerId(saved.learnerId);
       const params = new URLSearchParams(window.location.search);
-      const requested = params.get("notebook");\n      const requestedFolderId = params.get("folderId");\n      const targetFolderId = requestedFolderId && saved.folders.some((folder) => folder.id === requestedFolderId) ? requestedFolderId : null;
+      const requested = params.get("notebook");
+      const requestedFolderId = params.get("folderId");
+      const targetFolderId = requestedFolderId && saved.folders.some((folder) => folder.id === requestedFolderId) ? requestedFolderId : null;
       const requestedTemplate = params.get("new");
       const template = ["blank", "ruled", "english", "grid", "lesson"].includes(requestedTemplate ?? "") ? requestedTemplate as NonNullable<Notebook["template"]> : null;
       const requestedSubject = params.get("subject") || (template === "english" ? "English" : template === "grid" ? "Science" : "Personal notes");
