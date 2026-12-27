@@ -363,18 +363,25 @@ export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readonly");
     const request = transaction.objectStore(STORE_NAME).getAll();
+    let documents: StoredPdf[] = [];
+    let failure: Error | null = null;
     request.onsuccess = () => {
-      const documents = request.result as StoredPdf[];
-      if (documents.some((document) => !isValidPdfDocument(document))) {
-        reject(new Error("تحتوي مكتبة PDF على سجل ملف تالف؛ لم يتم عرضه كملف سليم أو تجاهله بصمت."));
+      const values = request.result as StoredPdf[];
+      if (values.some((document) => !isValidPdfDocument(document))) {
+        failure = new Error("تحتوي مكتبة PDF على سجل ملف تالف؛ لم يتم عرضه كملف سليم أو تجاهله بصمت.");
         return;
       }
-      resolve(documents.map(({ id, name, size, pageCount, updatedAt, linkedNotebookId }) => ({ id, name, size, pageCount, updatedAt, linkedNotebookId })));
+      documents = values;
     };
-    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة مكتبة ملفات PDF."));
-    transaction.oncomplete = () => db.close();
-    transaction.onerror = () => { db.close(); reject(transaction.error); };
-    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("أُلغيت قراءة مكتبة ملفات PDF.")); };
+    request.onerror = () => { failure = request.error ?? new Error("تعذرت قراءة مكتبة ملفات PDF."); };
+    transaction.oncomplete = () => {
+      db.close();
+      if (failure) reject(failure);
+      else resolve(documents.map(({ id, name, size, pageCount, updatedAt, linkedNotebookId }) =>
+        ({ id, name, size, pageCount, updatedAt, linkedNotebookId })));
+    };
+    transaction.onerror = () => { db.close(); reject(failure ?? transaction.error ?? new Error("حدث خطأ أثناء قراءة مكتبة ملفات PDF.")); };
+    transaction.onabort = () => { db.close(); reject(failure ?? transaction.error ?? new Error("أُلغيت قراءة مكتبة ملفات PDF.")); };
   });
 }
 export async function saveLocalPdf(document: StoredPdf): Promise<void> {
@@ -440,15 +447,17 @@ export async function readLocalPdf(id: string): Promise<StoredPdf | null> {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readonly");
     const request = transaction.objectStore(STORE_NAME).get(id);
+    let result: StoredPdf | null = null;
+    let failure: Error | null = null;
     request.onsuccess = () => {
-      const result = (request.result as StoredPdf | undefined) ?? null;
-      if (result && !isValidPdfDocument(result)) { reject(new Error("بيانات ملف PDF المحفوظ غير مكتملة أو تالفة. لم يتم تعديل الملف.")); return; }
-      resolve(result);
+      const value = (request.result as StoredPdf | undefined) ?? null;
+      if (value && !isValidPdfDocument(value)) failure = new Error("بيانات ملف PDF المحفوظ غير مكتملة أو تالفة. لم يتم تعديل الملف.");
+      else result = value;
     };
-    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة ملف PDF."));
-    transaction.oncomplete = () => db.close();
-    transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("حدث خطأ أثناء قراءة ملف PDF.")); };
-    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("أُلغيت قراءة ملف PDF.")); };
+    request.onerror = () => { failure = request.error ?? new Error("تعذرت قراءة ملف PDF."); };
+    transaction.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
+    transaction.onerror = () => { db.close(); reject(failure ?? transaction.error ?? new Error("حدث خطأ أثناء قراءة ملف PDF.")); };
+    transaction.onabort = () => { db.close(); reject(failure ?? transaction.error ?? new Error("أُلغيت قراءة ملف PDF.")); };
   });
 }
 export async function deleteLocalPdf(id: string): Promise<void> {
@@ -630,25 +639,32 @@ export async function readPdfOcrPage(documentId: string, pageNumber: number, sou
     const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
     const request = tx.objectStore(OCR_PAGE_STORE).get(documentId + ":" + pageNumber);
     let result: PdfOcrPageRecord | null = null;
+    let failure: Error | null = null;
     request.onsuccess = () => {
       const value = request.result as unknown;
       if (value !== undefined) {
-        if (!isValidPdfOcrPageRecord(value)) { reject(new Error("سجل OCR لهذه الصفحة تالف؛ لم يتم استخدامه.")); return; }
-        const record = value as PdfOcrPageRecord;
-        if (record.sourceSize === sourceSize && record.sourcePageCount === sourcePageCount) result = record;
+        if (!isValidPdfOcrPageRecord(value)) failure = new Error("سجل OCR لهذه الصفحة تالف؛ لم يتم استخدامه.");
+        else {
+          const record = value as PdfOcrPageRecord;
+          if (record.sourceSize === sourceSize && record.sourcePageCount === sourcePageCount) result = record;
+        }
       }
     };
     documentRequest.onsuccess = () => {
       const document = documentRequest.result as StoredPdf | undefined;
-      if (!document || !isValidPdfDocument(document) || document.size !== sourceSize || document.pageCount !== sourcePageCount) {
-        reject(new Error("مصدر الصفحة لا يطابق الكتاب المحفوظ؛ أُوقف تحميل OCR."));
+      if (!document || !isValidPdfDocument(document)) {
+        failure = new Error("الكتاب غير موجود أو بياناته تالفة؛ أُوقف تحميل OCR.");
+      } else if (document.size !== sourceSize || document.pageCount !== sourcePageCount) {
+        // A caller holding an old revision must not receive stale OCR. A
+        // mismatch is a cache miss, not a corrupt-document exception.
+        result = null;
       }
     };
-    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة نص OCR المحفوظ."));
-    documentRequest.onerror = () => reject(documentRequest.error ?? new Error("تعذر التحقق من مصدر الكتاب."));
-    tx.oncomplete = () => { db.close(); resolve(result); };
-    tx.onerror = () => { db.close(); reject(tx.error ?? new Error("حدث خطأ أثناء قراءة OCR.")); };
-    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("أُلغيت قراءة OCR.")); };
+    request.onerror = () => { failure = request.error ?? new Error("تعذرت قراءة نص OCR المحفوظ."); };
+    documentRequest.onerror = () => { failure = documentRequest.error ?? new Error("تعذر التحقق من مصدر الكتاب."); };
+    tx.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
+    tx.onerror = () => { db.close(); reject(failure ?? tx.error ?? new Error("حدث خطأ أثناء قراءة OCR.")); };
+    tx.onabort = () => { db.close(); reject(failure ?? tx.error ?? new Error("أُلغيت قراءة OCR.")); };
   });
 }
 export async function listPdfOcrPages(documentId: string): Promise<PdfOcrPageRecord[]> {
@@ -839,21 +855,19 @@ export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(INK_STORE, "readonly");
     const request = transaction.objectStore(INK_STORE).get(id);
+    let result: PdfInkStroke[] = [];
+    let failure: Error | null = null;
     request.onsuccess = () => {
       const record = request.result as PdfPageInk | undefined;
-      if (!record) { resolve([]); return; }
-      if (!isValidPdfPageRecord(record)) { reject(new Error("بيانات الحبر أو التعليقات المحفوظة لهذه الصفحة غير مكتملة. احتفظ بالملف الأصلي قبل أي محاولة إصلاح.")); return; }
-      resolve(record.strokes);
+      if (!record) return;
+      if (!isValidPdfPageRecord(record)) failure = new Error("بيانات الحبر أو التعليقات المحفوظة لهذه الصفحة غير مكتملة. احتفظ بالملف الأصلي قبل أي محاولة إصلاح.");
+      else result = record.strokes;
     };
-    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة حبر الصفحة."));
-    transaction.oncomplete = () => db.close();
-    transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("حدث خطأ أثناء قراءة حبر الصفحة.")); };
-    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("أُلغيت قراءة حبر الصفحة.")); };
+    request.onerror = () => { failure = request.error ?? new Error("تعذرت قراءة حبر الصفحة."); };
+    transaction.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
+    transaction.onerror = () => { db.close(); reject(failure ?? transaction.error ?? new Error("حدث خطأ أثناء قراءة حبر الصفحة.")); };
+    transaction.onabort = () => { db.close(); reject(failure ?? transaction.error ?? new Error("أُلغيت قراءة حبر الصفحة.")); };
   });
-}
-export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promise<void> {
-  if (!id || id.length > 300 || !Array.isArray(strokes) || strokes.length > 100000 || !strokes.every(isValidPdfInkStroke)) throw new Error("بيانات الكتابة على الصفحة غير صالحة؛ لم تُحفظ التعديلات.");
-  return commitPdfPageRecord(id, (existing) => ({ ...existing, strokes }));
 }
 export async function deletePdfInkForDocument(documentId: string): Promise<void> {
   const db = await openInkDatabase();
@@ -887,16 +901,18 @@ export async function readPdfPageAnnotations(id: string): Promise<PdfPageAnnotat
   return new Promise((resolve, reject) => {
     const tx = db.transaction(INK_STORE, "readonly");
     const request = tx.objectStore(INK_STORE).get(id);
+    let result: PdfPageAnnotation[] = [];
+    let failure: Error | null = null;
     request.onsuccess = () => {
       const record = request.result as PdfPageInk | undefined;
-      if (!record) { resolve([]); return; }
-      if (!isValidPdfPageRecord(record)) { reject(new Error("بيانات الحبر أو التعليقات المحفوظة لهذه الصفحة غير مكتملة. لم يتم تجاهلها أو استبدالها.")); return; }
-      resolve(record.annotations ?? []);
+      if (!record) return;
+      if (!isValidPdfPageRecord(record)) failure = new Error("بيانات الحبر أو التعليقات المحفوظة لهذه الصفحة غير مكتملة. لم يتم تجاهلها أو استبدالها.");
+      else result = record.annotations ?? [];
     };
-    request.onerror = () => reject(request.error ?? new Error("تعذرت قراءة تعليقات الصفحة."));
-    tx.oncomplete = () => db.close();
-    tx.onerror = () => { db.close(); reject(tx.error ?? new Error("حدث خطأ أثناء قراءة تعليقات الصفحة.")); };
-    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("أُلغيت قراءة تعليقات الصفحة.")); };
+    request.onerror = () => { failure = request.error ?? new Error("تعذرت قراءة تعليقات الصفحة."); };
+    tx.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
+    tx.onerror = () => { db.close(); reject(failure ?? tx.error ?? new Error("حدث خطأ أثناء قراءة تعليقات الصفحة.")); };
+    tx.onabort = () => { db.close(); reject(failure ?? tx.error ?? new Error("أُلغيت قراءة تعليقات الصفحة.")); };
   });
 }
 export async function savePdfPageAnnotations(id: string, annotations: PdfPageAnnotation[]): Promise<void> {
