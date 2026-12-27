@@ -1,15 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { Buffer } from "node:buffer";
-import ts from "typescript";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const source = await readFile(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url), "utf8");
-const output = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const url = "data:text/javascript;base64," + Buffer.from(output).toString("base64");
-const engine = await import(url);
+const engine = await loadTypeScriptModule(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url));
 
 const citation = {
   sourceId: "iraq-english-student-2026",
@@ -196,4 +189,33 @@ test("candidate count and text length limits are enforced", () => {
     id: "v3", type: "vocabulary", term: "word", meaning: "meaning ".repeat(30), citations: [citation],
   }], { maximumTextLength: 100 });
   assert.ok(large.issues.includes("oversized-content"));
+});
+
+
+test("normalizes generated question fields to ASCII while preserving source evidence verbatim", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "arabic-numerals",
+    type: "worked-example",
+    prompt: "إذا كان ٢س = ١٠، أوجد س",
+    steps: ["س = ١٠ ÷ ٢"],
+    answer: "س = ٥",
+    citations: [citation],
+  }]);
+  assert.equal(item.prompt, "إذا كان 2س = 10، أوجد س");
+  assert.equal(item.answerKey, "س = 5");
+  assert.equal(item.evidenceExcerpt, "إذا كان ٢س = ١٠، أوجد س\nس = ١٠ ÷ ٢\nس = ٥");
+});
+
+test("blocks OCR confidence outside the normalized zero-to-one range", () => {
+  for (const confidence of [-0.1, 1.01, Number.NaN]) {
+    const [item] = engine.generateCurriculumQuestionCandidates([{
+      id: "invalid-ocr-" + String(confidence),
+      type: "vocabulary",
+      term: "always",
+      meaning: "دائماً",
+      citations: [{ ...citation, extractionMethod: "ocr", ocrConfidence: confidence }],
+    }]);
+    assert.equal(item.reviewState, "blocked");
+    assert.ok(item.issues.includes("low-ocr-confidence"));
+  }
 });
