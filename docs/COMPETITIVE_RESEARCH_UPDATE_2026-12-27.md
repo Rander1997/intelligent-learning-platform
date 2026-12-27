@@ -35,3 +35,24 @@
 ## Research boundary
 
 This snapshot verifies product capabilities and selected complaint signals from the cited sources. It does not establish a complete comparative usability study, prove causal learning gains, or justify copying proprietary interfaces or content. The next research cycle should include structured hands-on task testing with Iraqi students and teachers, low-bandwidth device tests, and a transparent complaint taxonomy.
+
+
+## Verified refresh — 27 December 2026
+
+The following primary product pages were rechecked for this refresh:
+
+- **PhET offline delivery:** official guidance confirms desktop apps for Windows/macOS and mobile apps for Android/iOS support offline HTML5 simulations. This makes offline-first lesson assets a realistic product expectation, not merely a future enhancement. Source: https://phet.colorado.edu/en/offline-access
+- **PhET accessibility:** new simulations are built with alternative input, enhanced touch, interactive highlights, pan/zoom, basic sounds, core descriptions and in-simulation language selection. The project explicitly says coverage is not yet universal across the full catalogue. Rander should define an accessibility checklist for every new visual, rather than assume one accessible renderer makes every lesson accessible. Sources: https://phet-data1.colorado.edu/si/inclusive-design/accessibility-statement and https://phet.colorado.edu/be/inclusive-design/features
+- **Amplify Desmos:** its official resources describe live teacher views of student thinking, pacing/pausing/sync controls and responsive feedback that explains mathematical meaning instead of merely marking answers right or wrong. Rander's opportunity is to extend this insight to every supported subject, with each feedback item attached to a textbook evidence block and misconception category. Source: https://service.amplify.com/article/9269315-amplify-desmos-math-program-resources
+- **Khan Academy mastery:** its 2026 help documentation describes skill states from not-started through mastered, with levels able to move up or down as new evidence arrives; teacher tools include class snapshots and recommended assignments. Rander should preserve the useful skill-level view but disclose the evidence behind a recommendation and avoid treating a single quiz as permanent mastery. Sources: https://support.khanacademy.org/hc/en-us/articles/115002552631-What-are-Course-and-Unit-Mastery and https://support.khanacademy.org/hc/en-us/articles/14799047733645-What-teacher-tools-are-available-on-Khanmigo
+- **Duolingo user feedback:** a December 2026 WIRED report documents complaints from a sample of long-time users about interruptions, game layers, subscription prompts and perceived gaps between app practice and conversational ability. This is qualitative reporting, not representative survey evidence. Rander should keep motivation optional and measure independent transfer, not streaks alone. Source: https://www.wired.com/story/duolingo-went-ai-first-some-power-users-are-rage-quitting/
+
+### Additional Rander product requirements
+
+1. Every interactive visual must provide a keyboard/touch route, meaningful accessible description, and a reduced-motion or static equivalent.
+2. Downloaded lesson text and core diagrams should remain usable offline; network-dependent media must degrade gracefully.
+3. Feedback should identify the likely misconception, cite the exact lesson block, and offer a relevant next action rather than only a correctness label.
+4. Skill mastery should be revisable and evidence-based, with an explanation of what response history changed the learner's state.
+5. Engagement systems must never obstruct lesson progression; streaks and rewards remain optional and secondary to learning transfer.
+6. Live classroom insights should surface patterns across a class while preserving individual privacy and allowing the teacher to inspect the student's actual response.
+
