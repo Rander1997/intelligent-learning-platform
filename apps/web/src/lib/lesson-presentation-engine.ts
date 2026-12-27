@@ -56,6 +56,8 @@ export type PresentationNarrationCue = {
   startMs: number;
   endMs: number;
   text?: string;
+  /** Reveal a source-linked geometry construction step when this narration cue begins. */
+  geometryStep?: { visualId: string; stepIndex: number };
 };
 export type LessonPresentationScene = {
   id: string;
@@ -378,6 +380,18 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
   }
 }
 
+function validGeometryStepCue(value: Record<string, unknown>, visuals: unknown[]): boolean {
+  if (value.geometryStep === undefined) return true;
+  if (!isRecord(value.geometryStep) || !boundedText(value.geometryStep.visualId, 200) ||
+      !Number.isInteger(value.geometryStep.stepIndex) || !finite(value.geometryStep.stepIndex)) return false;
+  const visual = visuals.find((item) => isRecord(item) &&
+    item.id === value.geometryStep!.visualId && item.type === "geometry");
+  if (!isRecord(visual) || !isRecord(visual.construction) ||
+      !inRange(value.geometryStep.stepIndex, 0, Number(visual.construction.stepCount) - 1) ||
+      !Array.isArray(visual.sourceBlockIds) || !visual.sourceBlockIds.includes(value.blockId)) return false;
+  return true;
+}
+
 export function inspectLessonPresentation(
   lesson: UniversalLesson,
   presentation: unknown,
@@ -463,7 +477,8 @@ export function inspectLessonPresentation(
       if (!isRecord(rawCue) || !boundedText(rawCue.id, 200) || !boundedText(rawCue.blockId, 200) ||
           !blockIds.has(rawCue.blockId) || !inRange(rawCue.startMs, 0, Number(rawScene.durationMs)) ||
           !inRange(rawCue.endMs, 0, Number(rawScene.durationMs)) || rawCue.endMs <= rawCue.startMs ||
-          (rawCue.text !== undefined && !boundedText(rawCue.text, 10000))) {
+          (rawCue.text !== undefined && !boundedText(rawCue.text, 10000)) ||
+          !validGeometryStepCue(rawCue, rawScene.visuals)) {
         issues.push({ code: "invalid-narration-cue", message: "توجد إشارة شرح صوتي غير صالحة أو غير مرتبطة بكتلة درس.",
           sceneId: rawScene.id });
       } else if (narrationIds.has(rawCue.id) || narrationIdsGlobal.has(rawCue.id)) {
