@@ -527,6 +527,9 @@ test("binds geometry construction steps to source-matched narration cues",()=>{
  assert.equal(engine.getGeometryStepAtTime(value,"diagram",1800),1);
  assert.equal(engine.getGeometryStepAtTime(value,"diagram",4000),2);
  assert.equal(engine.getGeometryStepAtTime(value,"other",1800),undefined);
+ assert.equal(engine.getGeometryStepAtTime(value,"diagram",4001),undefined);
+ const forged={...value,narration:[{...cues[0],geometryStep:{visualId:"diagram",stepIndex:99}}]};
+ assert.equal(engine.getGeometryStepAtTime(forged,"diagram",1000),undefined);
 });
 
 test("rejects geometry narration cues with missing visuals, foreign evidence or out-of-range steps",()=>{
