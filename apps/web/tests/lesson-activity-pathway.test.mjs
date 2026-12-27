@@ -32,7 +32,7 @@ function makeRelease(overrides = {}) {
       { id: "activity-2", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book", sourceId: "activity-source",
         itemId: "exercise-2", title: "Compare cell parts", pageStart: 24, pageEnd: 25,
         approvedBy: "owner", approvedAt: "2026-12-27T09:20:00.000Z" },
-      { id: "activity-1", lessonId: lesson.id, activityBookId: "activity-book", sourceId: "activity-source",
+      { id: "activity-1", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book", sourceId: "activity-source",
         itemId: "exercise-1", title: "Label the cell", pageStart: 22, pageEnd: 22,
         approvedBy: "owner", approvedAt: "2026-12-27T09:20:00.000Z" },
     ],
@@ -112,4 +112,11 @@ test("marks a pathway complete only when every approved activity has a completio
   assert.equal(result.ok, true);
   assert.equal(result.pathway.status, "all-completed");
   assert.equal(result.pathway.recommendedNextItemId, undefined);
+});
+
+test("rejects an Activity Book linked to a different Student Book", () => {
+  const release = makeRelease();
+  const tampered = structuredClone(release);
+  tampered.approvedActivityLinks[0].studentBookId = "another-student-book";
+  assert.equal(pathwayApi.buildLessonActivityPathway(tampered).ok, false);
 });
