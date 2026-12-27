@@ -6,7 +6,7 @@
 <path d="M58 66H39m0 0 11-11M39 66l11 11"/>
 <path d="M111 57a21 21 0 1 0 5 31M111 57v14H97"/>
 <path d="M145 57a21 21 0 1 1-5 31M145 57v14h14"/>
-</g><g fill="#cbd8ed" font-family="Arial,sans-serif" font-size="15" text-anchor="middle"><text x="58" y="119">رجوع</text><text x="111" y="119">تراجع</text><text x="145" y="139">إعادة</text></g>
+</g>
 <rect x="196" y="29" width="1028" height="132" rx="18" fill="#111c2f" stroke="#64748b" stroke-width="2"/>
 <g fill="none" stroke="#dce8fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
 <path d="M237 58l-18 27 8 7 21-25zM230 91l-7 8"/>
@@ -25,7 +25,5 @@
 <path d="M1075 58h38l-5 10 5 10h-38l5-10zM1086 59l-7 18M1100 59l-7 18"/>
 <circle cx="1172" cy="74" r="12"/><path d="M1172 47v9m0 36v9m-27-27h9m36 0h-9"/>
 </g>
-<g fill="#cbd8ed" font-family="Arial,sans-serif" font-size="12" text-anchor="middle">
-<text x="237" y="126">قلم جاف</text><text x="302" y="126">قلم حبر</text><text x="366" y="126">رصاص</text><text x="430" y="126">فرشاة</text><text x="493" y="126">تظليل</text><text x="554" y="126">متقطع</text><text x="615" y="126">ممحاة</text><text x="679" y="126">خط</text><text x="732" y="126">سهم</text><text x="799" y="126">مستطيل</text><text x="867" y="126">بيضاوي</text><text x="942" y="126">نص</text><text x="1015" y="126">تحديد ونقل</text><text x="1094" y="126">شريط إخفاء</text><text x="1172" y="126">ليزر</text>
-</g><path d="M217 151h990" stroke="#53657e" stroke-width="2" stroke-dasharray="5 8"/><path d="M1195 145l13 6-13 6" fill="none" stroke="#8fa3bf" stroke-width="2"/>
+<path d="M217 151h990" stroke="#53657e" stroke-width="2" stroke-dasharray="5 8"/><path d="M1195 145l13 6-13 6" fill="none" stroke="#8fa3bf" stroke-width="2"/>
 </svg>
