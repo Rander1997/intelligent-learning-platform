@@ -166,6 +166,10 @@ export function appendLearningProgressEvent(
   if (event.sequence !== expectedSequence) {
     return { status: "rejected", ledger: safeLedger, issues: ["تسلسل الأحداث غير متصل؛ يجب إعادة التحميل قبل الإضافة."] };
   }
+  const previousEvent = safeLedger.events[safeLedger.events.length - 1];
+  if (previousEvent && Date.parse(event.recordedAt) < Date.parse(previousEvent.recordedAt)) {
+    return { status: "rejected", ledger: safeLedger, issues: ["وقت تسجيل الحدث يسبق آخر حدث محفوظ؛ يجب استخدام ساعة الخادم." ] };
+  }
   if (safeLedger.events.some((candidate) => candidate.sequence === event.sequence)) {
     return { status: "rejected", ledger: safeLedger, issues: ["رقم تسلسل الحدث مستخدم مسبقاً."] };
   }
@@ -189,8 +193,8 @@ export function projectLearningProgressToAdaptiveAttempts(
   ledger: LearningProgressLedger,
   scope: LearningProgressLedgerInput,
 ): LearningProgressProjection {
-  if (!ledger || ledger.schemaVersion !== "learning-progress-ledger/1.0" ||
-      ledger.learnerId !== scope?.learnerId || ledger.lessonId !== scope?.lessonId ||
+  if (!scope || !isDate(scope.now) || !ledger || ledger.schemaVersion !== "learning-progress-ledger/1.0" ||
+      ledger.learnerId !== scope.learnerId || ledger.lessonId !== scope.lessonId ||
       ledger.contentScope !== scope?.contentScope || !Array.isArray(ledger.events) ||
       !isLearningProgressLedgerSafe(ledger, scope.now)) {
     return { attempts: [], ignoredEventCount: 0, issues: ["سجل التقدم لا يطابق نطاق الطالب والدرس المطلوب."] };
@@ -240,7 +244,9 @@ export function isLearningProgressLedgerSafe(
   const ids = new Set<string>();
   for (let index = 0; index < ledger.events.length; index++) {
     const event = ledger.events[index];
-    if (ids.has(event.eventId) || event.sequence !== index + 1 || validEvent(event, ledger, now).length) return false;
+    if (!event || typeof event !== "object" || ids.has(event.eventId) ||
+        event.sequence !== index + 1 || validEvent(event, ledger, now).length) return false;
+    if (index > 0 && Date.parse(event.recordedAt) < Date.parse(ledger.events[index - 1].recordedAt)) return false;
     ids.add(event.eventId);
     if (event.eventType === "teacher-review-recorded" &&
         !ledger.events.slice(0, index).some((candidate) => candidate.eventId === event.payload.targetEventId &&
