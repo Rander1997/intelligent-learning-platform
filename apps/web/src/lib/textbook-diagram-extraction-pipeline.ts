@@ -273,7 +273,7 @@ export async function extractOfficialTextbookDiagram(
       !assetIdIsOpaque(resolved.pageImageAssetId) || !Array.isArray(resolved.ocrWords) ||
       !Array.isArray(resolved.lessonBlocks) || resolved.lessonBlocks.length !== input.lessonBlockIds.length ||
       resolved.lessonBlocks.some((block, index) => !isRecord(block) || block.id !== input.lessonBlockIds[index] ||
-        (block.title !== undefined && !isText(block.title)) || !isText(block.body) || block.body.length > 12000) ||
+        (block.title !== undefined && !isText(block.title)) || typeof block.body !== "string" || !block.body.trim() || block.body.length > 12000) ||
       new Set(resolved.lessonBlocks.map((block) => isRecord(block) ? block.id : "")).size !== input.lessonBlockIds.length) {
     throw new Error("لا يمكن تحليل صفحة لا تنتمي إلى مصدر رسمي مصرح به لهذا الدرس.");
   }
