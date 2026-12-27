@@ -168,3 +168,15 @@ test("supports multiple targets without blending their lesson source references"
   assert.deepEqual(result.recommendations[0].recommendedPath.at(-1).lessonIds, ["lesson-r"]);
   assert.deepEqual(result.recommendations[1].recommendedPath.at(-1).lessonIds, ["lesson-m"]);
 });
+
+test("a prerequisite of an optional supporting skill stays optional for the target", () => {
+  const optionalChain = { ...graph, edges: [
+    { prerequisiteSkillId: "fractions", targetSkillId: "motion", relationship: "required", status: "approved", authoredBy: "owner" },
+    { prerequisiteSkillId: "motion", targetSkillId: "proportionality", relationship: "supporting", status: "approved", authoredBy: "owner" },
+  ] };
+  const result = api.analyzeLearnerSkillGaps({ learner: learner({ proportionality: "practice-needed" }),
+    graph: optionalChain, targetSkillIds: ["proportionality"] });
+  assert.equal(result.recommendations[0].reason, "target-skill-needs-practice");
+  assert.deepEqual(result.recommendations[0].recommendedPath.map((step) => step.role),
+    ["supporting-prerequisite", "supporting-prerequisite", "target"]);
+});
