@@ -88,3 +88,32 @@ These tests are **written but not executed** in the current environment. Typeche
 ## Source-preserving storyboard planning
 
 The presentation timeline describes how authored visuals move over time; a separate pedagogical storyboard now describes why each teaching scene exists and which original lesson block it presents. The storyboard planner maps each supported block family to a scene role, transition intent, learner-action flag and initial pacing suggestion. It keeps exact block IDs and source/page citation keys and does not synthesize any teaching text or assessment material. This separation prevents the animation timeline from becoming the source of pedagogical truth. See [Lesson storyboard planner](LESSON_STORYBOARD_ENGINE.md).
+
+## Student-player interaction refinement — 27 December 2026
+
+The reusable React player now exposes learner-controlled pacing and motion preferences in addition to play/pause, scene navigation, seeking, and progress:
+
+- Playback rate can be changed to 0.75×, 1×, 1.25× or 1.5× without changing authored scene timing or lesson content.
+- A visible motion control lets the learner switch between full motion and reduced motion. The operating-system preference remains the default until the learner explicitly overrides it for the current player instance.
+- The player continues to observe the platform's `prefers-reduced-motion` setting and the compiler preserves the scene sequence and information when motion is reduced.
+- Scene position is now explicit (current scene / total scenes), so the learner can understand where they are in a multi-scene explanation.
+- A restart control is available alongside previous/next scene and ±10-second seeking.
+
+This is a focused player usability improvement, not a replacement for the still-needed student lesson route, published lesson delivery service, or server-side lesson authorization. The component remains reusable and is currently mounted in the teacher's draft preview.
+
+### Design research update
+
+- Duolingo documents a learner/device-level way to disable lesson animations. Rander therefore exposes a clear in-player motion control rather than assuming every learner wants the same motion setting: https://duolingotest.zendesk.com/hc/en-us/articles/360058189572-How-do-I-enable-disable-animations
+- Khan Academy's accessibility settings explicitly include reduced motion and visually-independent alternatives. Rander should retain readable content and the same learning sequence when motion is reduced: https://support.khanacademy.org/hc/en-us/articles/360015623271-Khan-Academy-s-accessibility-settings
+- Brilliant describes interactive, step-by-step tutoring with visual sketching and adaptive progression. Rander adopts the principle of making explanation visual and learner-paced, while keeping its own lesson evidence and textbook citation rules: https://play.google.com/store/apps/details?id=org.brilliant.android
+- Duolingo's design team describes animation as a way to direct attention, not merely decorate screens. Rander should animate only meaningful teaching events (reveal, transformation, comparison, timeline progression), not every UI element: https://blog.duolingo.com/shape-language-duolingos-art-style/
+
+### Design rules for subsequent work
+
+1. Every animation must explain a change, reveal a relationship, guide attention, or confirm an action. Decorative movement is not a learning objective.
+2. Never hide essential text or evidence behind motion. Reduced-motion mode must show the same information and keep every control usable.
+3. Keep playback learner-controlled: pause, restart, previous/next scene, seek, speed and motion preference.
+4. Use a consistent motion grammar: short entrance for new content, directional transition only when conceptual continuity supports it, progressive reveal for ordered steps, and restrained feedback for learner actions.
+5. Avoid simultaneous competing motion. Prioritize the current instructional object; pause or simplify background movement while a question is being answered.
+6. Preserve stable layout and typography for Arabic RTL and mixed Arabic/English/math content. Responsive text reflow and collision-aware layout remain a separate implementation gate.
+7. Treat performance on lower-powered tablets and phones as a first-class constraint; prefer CSS/SVG primitives and bounded scene complexity over unnecessary video or heavyweight animation runtimes.
