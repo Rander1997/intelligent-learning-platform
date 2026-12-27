@@ -217,3 +217,21 @@ General page-level OCR confidence is not a reliable proxy for mathematical symbo
 - This is a review gate only. It does not yet provide a dedicated equation OCR model, semantic MathML reconstruction, or symbol bounding boxes.
 
 Regression cases cover English and Arabic mathematical notation, high overall page confidence with equation review still required, and ordinary prose that should not be flagged.
+
+## 24. Region-complete teacher review workbench and audit impact
+
+Comparative evidence reviewed:
+- Mathpix documents independent text/layout/combined confidence and warns that confidence estimates can miss omitted content, repeated text and incorrect reading order. Confidence is therefore a triage signal, not a probability of error-free extraction: https://docs.mathpix.com/reference/post-v3-pdf and https://docs.mathpix.com/reference/post-v3-text
+- Articulate's Storyline accessibility guidance recommends predictable layouts, clear feedback, keyboard navigation, visible focus, descriptive labels, and not relying on color alone: https://www.articulatesupport.com/article/Storyline-360-How-to-Design-an-Accessible-Course
+- Adobe's OCR workflow guidance emphasizes comparing recognition output with the original scanned page: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html
+
+Rander implementation:
+- Added search by region ID/type/text/fallback reason, status filtering, and a choice between confidence-priority order and original source order.
+- Added explicit quality counts for critical/high-priority regions, missing geometry, unknown confidence, image fallback and hard OCR failure.
+- Provider warnings and rejected source region/relationship counts are now surfaced in the workbench instead of remaining only in the model.
+- Regions without valid geometry remain in the list and can be reviewed; the UI states that no guessed overlay is created.
+- Audit impact tracking now resolves relationship-removal endpoints, old/new hierarchy parents, and every region in the interval affected by a reading-order move. Rejected proposals display their proposed impact but do not mutate the context used by later events.
+- PDF.js document resources are destroyed on effect cleanup, including a late load that resolves after cancellation.
+- The UI labels its actor as a generic local reviewer rather than implying a verified teacher identity.
+
+Limits remain explicit: the source-PDF checkbox is manual confirmation, not a cryptographic edition fingerprint; sessions are stored in localStorage, not a trusted server ledger; OCR review does not establish semantic correctness or curriculum-owner publication approval. Regression tests were authored but not executed in this environment.
