@@ -77,7 +77,7 @@ export default function CurriculumPage() {
     setLessonId(next?.subjects[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
   };
   const chooseSubject = (id: string) => {
-    const next = grade?.subjects.find((item) => item.id === id);
+    const next = allSubjectOptions.find((item) => item.id === id);
     setSubjectId(id);
     setBookId(next?.books[0]?.id ?? "");
     setUnitId(next?.books[0]?.units[0]?.id ?? "");
