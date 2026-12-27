@@ -128,6 +128,8 @@ export function generateCurriculumQuestionCandidates(
   const results: CurriculumQuestionCandidate[] = [];
   const seenPrompts = new Set<string>();
 
+  if (!Array.isArray(blocks)) return results;
+
   const add = (item: CurriculumQuestionCandidate) => {
     if (results.length >= maximumCandidates) return;
     if (item.prompt.length > maximumTextLength || item.evidenceExcerpt.length > maximumTextLength) {
@@ -161,6 +163,7 @@ export function generateCurriculumQuestionCandidates(
 
   for (const block of blocks) {
     if (results.length >= maximumCandidates) break;
+    if (!block || typeof block !== "object") continue;
     const citations = Array.isArray(block.citations) ? block.citations : [];
     const sourceCitations = citations.length ? citations : [{ sourceId: "", sourceTitle: "" } as LearningCitation];
     for (const citation of sourceCitations) {
