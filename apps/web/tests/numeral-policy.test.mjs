@@ -38,7 +38,6 @@ test("display normalization safely handles non-string input", () => {
 
 test("agent instructions permanently document ASCII-only digits", async () => {
   const { readFile } = await import("node:fs/promises");
-  const { fileURLToPath } = await import("node:url");
   const root = new URL("../../../", import.meta.url);
   const agents = await readFile(new URL("AGENTS.md", root), "utf8");
   const claude = await readFile(new URL("CLAUDE.md", root), "utf8");
