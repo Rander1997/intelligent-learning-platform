@@ -141,9 +141,45 @@ const validRegion = (value: unknown): value is DiagramRegion =>
   isRecord(value) && inUnit(value.x) && inUnit(value.y) && finite(value.width) &&
   finite(value.height) && value.width > 0 && value.height > 0 &&
   value.x + value.width <= 1.000001 && value.y + value.height <= 1.000001;
-const validShape = (value: unknown): value is DiagramPoint[] =>
-  Array.isArray(value) && value.length >= 3 && value.length <= 80 &&
-  value.every((point) => isRecord(point) && inUnit(point.x) && inUnit(point.y));
+const cross = (a: DiagramPoint, b: DiagramPoint, c: DiagramPoint): number =>
+  (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+const onSegment = (a: DiagramPoint, b: DiagramPoint, p: DiagramPoint): boolean =>
+  Math.abs(cross(a, b, p)) < 1e-9 &&
+  p.x >= Math.min(a.x, b.x) - 1e-9 && p.x <= Math.max(a.x, b.x) + 1e-9 &&
+  p.y >= Math.min(a.y, b.y) - 1e-9 && p.y <= Math.max(a.y, b.y) + 1e-9;
+const segmentsIntersect = (a: DiagramPoint, b: DiagramPoint, c: DiagramPoint, d: DiagramPoint): boolean => {
+  const abC = cross(a, b, c), abD = cross(a, b, d);
+  const cdA = cross(c, d, a), cdB = cross(c, d, b);
+  if (((abC > 1e-9 && abD < -1e-9) || (abC < -1e-9 && abD > 1e-9)) &&
+      ((cdA > 1e-9 && cdB < -1e-9) || (cdA < -1e-9 && cdB > 1e-9))) return true;
+  return (Math.abs(abC) < 1e-9 && onSegment(a, b, c)) ||
+    (Math.abs(abD) < 1e-9 && onSegment(a, b, d)) ||
+    (Math.abs(cdA) < 1e-9 && onSegment(c, d, a)) ||
+    (Math.abs(cdB) < 1e-9 && onSegment(c, d, b));
+};
+/** Accept simple polygons only; reject collapsed, repeated-point and self-crossing shapes. */
+const validShape = (value: unknown): value is DiagramPoint[] => {
+  if (!Array.isArray(value) || value.length < 3 || value.length > 80 ||
+      !value.every((point) => isRecord(point) && inUnit(point.x) && inUnit(point.y))) return false;
+  const points = value as DiagramPoint[];
+  if (new Set(points.map((point) => `${point.x},${point.y}`)).size !== points.length) return false;
+  let twiceArea = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    const current = points[index], next = points[(index + 1) % points.length];
+    twiceArea += current.x * next.y - next.x * current.y;
+    if (Math.hypot(next.x - current.x, next.y - current.y) < 1e-6) return false;
+  }
+  if (Math.abs(twiceArea) < 1e-6) return false;
+  for (let first = 0; first < points.length; first += 1) {
+    const a = points[first], b = points[(first + 1) % points.length];
+    for (let second = first + 1; second < points.length; second += 1) {
+      if (second === first || second === (first + 1) % points.length ||
+          (second + 1) % points.length === first) continue;
+      if (segmentsIntersect(a, b, points[second], points[(second + 1) % points.length])) return false;
+    }
+  }
+  return true;
+};
 const insideRegion = (shape: DiagramPoint[], region: DiagramRegion): boolean =>
   shape.every((point) => point.x >= region.x - 0.002 && point.y >= region.y - 0.002 &&
     point.x <= region.x + region.width + 0.002 && point.y <= region.y + region.height + 0.002);
