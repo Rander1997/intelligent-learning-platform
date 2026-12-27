@@ -58,8 +58,16 @@ export function buildLearningNextSteps(
     throw new Error("إعدادات الخطوات التعليمية التالية غير صالحة.");
   }
 
+  const rawKeyCounts = new Map<string, number>();
+  for (const card of cards) {
+    if (card && typeof card.key === "string" && card.key.trim()) {
+      rawKeyCounts.set(card.key, (rawKeyCounts.get(card.key) ?? 0) + 1);
+    }
+  }
+  const duplicateRawKeys = new Set([...rawKeyCounts.entries()]
+    .filter(([, count]) => count > 1).map(([key]) => key));
   const valid = cards.filter((card) =>
-    card && typeof card.key === "string" && card.key.trim() &&
+    card && typeof card.key === "string" && card.key.trim() && !duplicateRawKeys.has(card.key) &&
     typeof card.skillId === "string" && card.skillId.trim() &&
     typeof card.subjectId === "string" && card.subjectId.trim() &&
     (card.curriculumId === undefined || (typeof card.curriculumId === "string" && card.curriculumId.trim())) &&
