@@ -124,7 +124,7 @@ test("draft submission requires a complete source-backed lesson", () => {
 test("approval requires review state, reviewer identity, valid time, and a clean report", () => {
   const cleanLesson = lesson();
   const [question] = engine.generateCurriculumQuestionCandidates(cleanLesson.blocks);
-  assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], {
+  assert.throws(() => review.approveLessonForPublication(lesson({ status: "draft" }), [question], {
     reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [],
   }), /إرساله إلى المراجعة/);
   assert.throws(() => review.approveLessonForPublication(lesson(), [question], {
