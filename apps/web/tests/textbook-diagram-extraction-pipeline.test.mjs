@@ -30,12 +30,12 @@ const proposal = {
   region: { x: 0.05, y: 0.05, width: 0.5, height: 0.5 },
   nodes: [
     { id: "nucleus", kind: "part", label: "Nucleus", ocrLineIndex: 0, evidenceQuote: "Nucleus",
-      shape: [{ x: 0.1, y: 0.12 }, { x: 0.3, y: 0.12 }, { x: 0.3, y: 0.3 }, { x: 0.1, y: 0.3 }], confidence: 0.97 },
+      shape: [{ x: 0.1, y: 0.12 }, { x: 0.3, y: 0.12 }, { x: 0.3, y: 0.3 }, { x: 0.1, y: 0.3 }], confidence: 0.97, explanationBlockIds: ["block-1"] },
     { id: "chromatin", kind: "part", label: "chromatin", ocrLineIndex: 0, evidenceQuote: "chromatin",
-      shape: [{ x: 0.32, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.4, y: 0.3 }, { x: 0.32, y: 0.3 }], confidence: 0.95 },
+      shape: [{ x: 0.32, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.4, y: 0.3 }, { x: 0.32, y: 0.3 }], confidence: 0.95, explanationBlockIds: ["block-1"] },
   ],
   relations: [{ id: "contains", fromNodeId: "nucleus", toNodeId: "chromatin", kind: "part-of",
-    ocrLineIndex: 0, evidenceQuote: "contains", confidence: 0.95 }],
+    ocrLineIndex: 0, evidenceQuote: "contains", confidence: 0.95, explanationBlockIds: ["block-1"] }],
 };
 const provider = (result = proposal) => ({
   providerId: "test-vision-provider",
