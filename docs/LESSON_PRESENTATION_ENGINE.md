@@ -442,3 +442,18 @@ Regression coverage now includes 19 OCR review ledger test declarations and 9 cu
 ### Competitor-informed design note
 
 Adobe Acrobat's current OCR correction workflow pairs the source image with a suspect recognized word and lets the reviewer accept a correction. Mathpix's current structured output exposes region-level geometry and separate confidence dimensions, while explicitly warning that confidence may not detect omissions, repeated text or reading-order problems. Rander extends these ideas into a complete educational review protocol: every region must be dispositioned, structural edits reopen affected regions, excluded regions cannot enter lessons or questions, and the final page confirmation is tied to the immutable page source. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/reference/post-v3-pdf.
+
+## OCR teacher workbench projection
+
+Added `pdf-ocr-review-workbench.ts` as a deterministic, UI-neutral model for the teacher review screen.
+
+- Shows the exact page identity, page number, provider, revision, page confidence and source warnings.
+- Exposes each region's original OCR text beside the currently corrected text, plus type, normalized bounds, confidence dimensions, parse status, fallback reason and source-image crop reference.
+- Reports per-region status (`pending`, `verified`, `excluded`) and page-level counts.
+- Prioritizes failed/image-fallback regions first, then unknown or low-confidence regions, then missing-geometry/medium-confidence regions. These are human-attention hints only: no confidence score auto-accepts a region.
+- Exposes `canConfirm` only when all regions have an explicit accepted disposition and the page has not already been confirmed.
+- Keeps source OCR evidence immutable; the view model is derived from the review ledger projection.
+
+Regression coverage: 4 test declarations for the workbench projection. OCR review ledger: 20 declarations. Curriculum OCR gate: 9 declarations. Curriculum pipeline: 20 declarations. All are authored test declarations, not executed.
+
+The design borrows Adobe's image-plus-suspect-text correction interaction and Mathpix's typed region geometry/confidence model, while preserving an explicit per-region disposition ledger and source-bound confirmation. Confidence is not treated as a probability of correctness; Mathpix itself documents that it can miss omissions, repetitions and reading-order errors. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/reference/post-v3-pdf.
