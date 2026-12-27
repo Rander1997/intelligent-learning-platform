@@ -146,3 +146,15 @@ test("blocks malformed candidates and multiple-choice sets without a valid answe
  })],blocks);
  assert.ok(answerNotOffered.items[0].issues.some(x=>x.code==="invalid-choice-set"));
 });
+
+test("fails closed on malformed source registries, candidate batches, and citation records",()=>{
+ const malformedRegistry=audit.auditCurriculumQuestionEvidence([candidate()],[null]);
+ assert.equal(malformedRegistry.readyForTeacherReview,0);
+ assert.ok(malformedRegistry.items[0].issues.some(x=>x.code==="invalid-source-block-registry"));
+ const malformedBatch=audit.auditCurriculumQuestionEvidence(null,blocks);
+ assert.equal(malformedBatch.blocked,1);
+ assert.ok(malformedBatch.items[0].issues.some(x=>x.code==="invalid-candidate-batch"));
+ const malformedCitation=audit.auditCurriculumQuestionEvidence([candidate({citations:[null]})],blocks);
+ assert.equal(malformedCitation.readyForTeacherReview,0);
+ assert.ok(malformedCitation.items[0].issues.some(x=>x.code==="invalid-citation-shape"));
+});
