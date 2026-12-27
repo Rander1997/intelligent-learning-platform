@@ -91,7 +91,7 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
  const stack:StructureCandidate[]=[];
  for(let i=0;i<shown.length;i++){
   const current=shown[i],next=shown[i+1];
-  current.endPage=next?Math.max(current.startPage,next.startPage-1):(pages[pages.length-1]?.pageNumber??current.startPage);
+  const boundary=shown.slice(i+1).find(item=>rank[item.kind]<=rank[current.kind]);\n  current.endPage=boundary?Math.max(current.startPage,boundary.startPage-1):(pages[pages.length-1]?.pageNumber??current.startPage);
   while(stack.length&&rank[stack[stack.length-1].kind]>=rank[current.kind])stack.pop();
   if(stack.length&&rank[stack[stack.length-1].kind]<rank[current.kind])current.parentId=stack[stack.length-1].id;
   if(current.kind==="unit"||current.kind==="chapter"||current.kind==="lesson")stack.push(current);
