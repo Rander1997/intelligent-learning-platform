@@ -1885,3 +1885,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added adversarial unit-test declarations in `apps/web/tests/curriculum-claim-evidence.test.mjs` for out-of-scope sources, missing spans, wrong book role, external references, weak/unknown OCR, unsupported/contradicted/ambiguous evidence, and duplicate IDs.
 - This is a deterministic evidence-policy layer, not an LLM entailment verifier, not connected to lesson generation/readiness orchestration yet, and not production publication authorization.
 - Tests, typecheck, lint and build have not been executed in this environment. Do not report them as passing.
+
+
+## Curriculum evidence and question-output hardening
+
+- Added a shared numeral policy at `apps/web/src/lib/numeral-policy.ts`: newly authored learner-facing text is normalized to ASCII digits, while verbatim textbook evidence excerpts remain unchanged.
+- Applied numeral normalization to generated question prompts, answer keys, choices, and explanations. Source evidence excerpts are deliberately preserved byte-for-byte.
+- Hardened question generation against malformed top-level input and malformed numeric limits; OCR confidence outside the normalized 0–1 range is blocked.
+- Hardened claim/evidence metadata auditing to reject unknown extraction methods and invalid OCR confidence values, fail closed when audit options/source allow-lists are missing, and count malformed/duplicate blocked claim records more accurately.
+- Added regression tests for numeral conversion, source-evidence fidelity, OCR confidence boundaries, malformed input, and blocked-record counts.
+- These checks are authored in the repository but have **not** been executed in this session. Typecheck, lint, test suite, and production build remain unverified. No GitHub Actions workflow was run or restarted.
