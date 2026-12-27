@@ -119,7 +119,13 @@ export function buildCurriculumLearningPath(
     .map(([key]) => key));
 
   const items = safeNodes.map((node): CurriculumLearningPathItem => {
-    const card = progressByKey.get(node.skillKey);
+    const candidate = progressByKey.get(node.skillKey);
+    const card = candidate &&
+      candidate.skillId === node.skillId &&
+      candidate.subjectId === node.subjectId &&
+      candidate.curriculumId === node.curriculumId &&
+      candidate.textbookEditionId === node.textbookEditionId
+      ? candidate : undefined;
     const unmetPrerequisiteKeys = node.prerequisiteSkillKeys.filter((key) => !masteredKeys.has(key));
     const progressStatus = card?.progress?.status ?? "not-started";
     const isMastered = progressStatus === "mastered";
