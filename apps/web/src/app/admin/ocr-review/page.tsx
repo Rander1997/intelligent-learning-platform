@@ -297,7 +297,7 @@ export default function OcrReviewPage() {
               className={`ocr-region-item ${selectedRegionId === region.id ? "active" : ""}`}
               onClick={() => chooseRegion(region.id)}>
               <span className={`ocr-region-state ${region.status}`}/>
-              <span className="ocr-region-copy"><strong>{toAsciiDigits(regionLabel(region.kind))} · {toAsciiDigits(region.id)}</strong><small>{region.currentText || "لا يوجد نص مستخرج"}</small></span>
+              <span className="ocr-region-copy"><strong>{toAsciiDigits(regionLabel(region.kind))} · {toAsciiDigits(region.id)}</strong><small>ترتيب المصدر {region.sourceOrder + 1} · {region.currentText || "لا يوجد نص مستخرج"}</small></span>
               <span className="ocr-region-confidence">{region.confidence.combined === null ? "غير معروفة" : `${Math.round(region.confidence.combined * 100)}%`}</span>
             </button>)}
           </div>
@@ -308,12 +308,20 @@ export default function OcrReviewPage() {
             {selectedRegion && <span className={`ocr-status-pill ${selectedRegion.status}`}>{selectedRegion.status === "verified" ? "مؤكدة" : selectedRegion.status === "excluded" ? "مستبعدة" : "بانتظار الفحص"}</span>}
           </div>
           {!selectedRegion ? <p className="ocr-empty-note">اختر منطقة من القائمة لعرض تفاصيلها.</p> : <>
-            <div className="ocr-region-meta"><span>النوع: {toAsciiDigits(regionLabel(selectedRegion.kind))}</span><span>الحالة: {toAsciiDigits(selectedRegion.parseStatus)}</span><span>الأولوية: {selectedRegion.priority}</span></div>
+            <div className="ocr-region-meta"><span>النوع: {toAsciiDigits(regionLabel(selectedRegion.kind))}</span><span>الحالة: {toAsciiDigits(selectedRegion.parseStatus)}</span><span>الأولوية: {selectedRegion.priority}</span><span>ترتيب القراءة: {selectedRegion.sourceOrder + 1}</span></div>
             <label className="ocr-field"><span>النص الأصلي من OCR</span><textarea readOnly value={selectedRegion.originalText ?? "لا يوجد نص أصلي."}/></label>
             <label className="ocr-field"><span>النص الحالي / التصحيح المقترح</span><textarea value={draftText} onChange={(event) => setDraftText(toAsciiDigits(event.target.value))} placeholder="النص المصحح..."/></label>
             <div className="ocr-correction-diff">{selectedRegion.textCorrected ? "توجد تعديلات محفوظة مقارنة بنص OCR الأصلي." : "لم يُسجل تصحيح للنص الأصلي."}</div>
             <label className="ocr-field"><span>سبب القرار (يُحفظ في سجل التدقيق)</span><input value={reason} onChange={(event) => setReason(toAsciiDigits(event.target.value))} maxLength={1000}/></label>
             <div className="ocr-review-buttons">
+              <button type="button" disabled={selectedRegion.sourceOrder === 0 || model.reviewConfirmed}
+                onClick={() => record({ type: "move-region", regionId: selectedRegion.id, targetIndex: selectedRegion.sourceOrder - 1 }, "تم تقديم المنطقة في ترتيب قراءة الصفحة؛ أُعيد فتح مراجعة المناطق المتأثرة.")}>
+                <Icon name="arrow-up" size={14}/> تقديم في القراءة
+              </button>
+              <button type="button" disabled={selectedRegion.sourceOrder >= model.totalRegionCount - 1 || model.reviewConfirmed}
+                onClick={() => record({ type: "move-region", regionId: selectedRegion.id, targetIndex: selectedRegion.sourceOrder + 1 }, "تم تأخير المنطقة في ترتيب قراءة الصفحة؛ أُعيد فتح مراجعة المناطق المتأثرة.")}>
+                <Icon name="arrow-down" size={14}/> تأخير في القراءة
+              </button>
               <button type="button" className="primary" disabled={draftText === (selectedRegion.currentText ?? "") || model.reviewConfirmed}
                 onClick={() => record({ type: "replace-text", regionId: selectedRegion.id, value: draftText }, "تم حفظ التصحيح في سجل المراجعة.")}>
                 <Icon name="save" size={15}/> حفظ التصحيح
