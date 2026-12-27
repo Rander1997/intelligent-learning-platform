@@ -142,6 +142,17 @@ export function claimNextStudioJob(
     return { queue: clone(queue), claimed: null, issues: [{ code: "invalid-claim", message: "بيانات العامل أو مدة الحجز غير صالحة." }] };
   }
   const next = clone(queue);
+  // An expired final attempt must become terminal instead of remaining leased forever.
+  for (const job of next.jobs) {
+    if (job.status === "leased" && job.lease!.expiresAt <= input.now &&
+        job.attempt >= job.maxAttempts) {
+      job.status = "failed";
+      job.lastError = job.lastError ?? "Lease expired after the final permitted attempt.";
+      job.updatedAt = input.now;
+      delete job.lease;
+      next.revision += 1;
+    }
+  }
   const eligible = next.jobs
     .filter((job) => (job.status === "queued" && job.availableAt <= input.now) ||
       (job.status === "leased" && job.lease!.expiresAt <= input.now && job.attempt < job.maxAttempts))
