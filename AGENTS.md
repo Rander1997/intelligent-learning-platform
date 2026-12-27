@@ -57,3 +57,10 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Support bounded text/kind corrections, same-page parent corrections and explicit relationship add/remove operations. Reject missing endpoints, duplicate relation IDs and parent cycles.
 - Distinguish provider-declared relationships (provider-explicit) from teacher-created relationships (teacher-reviewed). Never relabel human review as provider evidence.
 - A reviewed OCR projection is still not proof of semantic correctness or authorization to publish official curriculum content. It must pass the existing source-integrity and teacher/owner publication gates.
+
+## Native Mathpix OCR adapter
+
+- Map only documented Mathpix v3/pdf lines.json fields. Preserve page image identity, page number, pixel dimensions as normalized geometry only when dimensions and boxes are valid, parent_id hierarchy, native region type/subtype, separate text/layout/combined confidence, parse_status and fallback_reason.
+- Keep Mathpix image-fallback references from its documented text_display image reference. Do not fabricate crop URLs or convert ordinary text_display into OCR text.
+- Mathpix parent_id is hierarchy, not proof of caption-of or footnote-of semantics. Do not infer semantic relation edges from type names or proximity; leave them empty unless the provider explicitly supplies a typed relation.
+- Pass malformed/oversized source evidence to the neutral validator for explicit rejection; preserve warnings and unknown confidence rather than substituting values.
