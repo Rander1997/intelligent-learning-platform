@@ -50,7 +50,7 @@ export default function OcrReviewPage() {
   const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
   const [pdfPageCount, setPdfPageCount] = useState(0);
   const [renderStatus, setRenderStatus] = useState("ارفع ملف الكتاب PDF لعرض الصفحة الأصلية ومناطق OCR فوقها.");
-  const [saving, setSaving] = useState(false);
+  const [sourceMatchConfirmed, setSourceMatchConfirmed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const evidenceInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
@@ -60,10 +60,6 @@ export default function OcrReviewPage() {
     [session],
   );
   const selectedRegion = model?.regions.find((region) => region.id === selectedRegionId) ?? null;
-  const projection = useMemo(
-    () => session ? projectPdfOcrReviewSession(session) : null,
-    [session],
-  );
 
   useEffect(() => {
     try {
@@ -72,7 +68,9 @@ export default function OcrReviewPage() {
       const parsed = JSON.parse(saved) as PdfOcrReviewSession;
       const nextProjection = projectPdfOcrReviewSession(parsed);
       setSession(parsed);
-      setSelectedRegionId(nextProjection.pendingRegionIds[0] ?? parsed.original.regions[0]?.id ?? "");
+      const firstRegionId = nextProjection.pendingRegionIds[0] ?? parsed.original.regions[0]?.id ?? "";
+      setSelectedRegionId(firstRegionId);
+      setDraftText(nextProjection.evidence.regions.find((region) => region.id === firstRegionId)?.text ?? "");
       setStatus("استُعيدت جلسة المراجعة المحلية من هذا المتصفح.");
     } catch {
       setStatus("تعذر استعادة الجلسة المحفوظة؛ استورد ملف جلسة صالحًا للمتابعة.");
@@ -165,8 +163,10 @@ export default function OcrReviewPage() {
       }
       setSession(next);
       const nextModel = buildPdfOcrReviewWorkbenchModel(next);
-      setSelectedRegionId(nextModel.regions.find((region) => region.status === "pending")?.id ?? nextModel.regions[0]?.id ?? "");
-      setDraftText("");
+      const firstRegionId = nextModel.regions.find((region) => region.status === "pending")?.id ?? nextModel.regions[0]?.id ?? "";
+      setSelectedRegionId(firstRegionId);
+      setDraftText(nextModel.regions.find((region) => region.id === firstRegionId)?.currentText ?? "");
+      setSourceMatchConfirmed(false);
       persist(next, "تم تحميل بيانات OCR وإنشاء جلسة مراجعة محلية.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "ملف OCR غير صالح.");
@@ -190,6 +190,7 @@ export default function OcrReviewPage() {
       const pdf = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
       setPdfData(bytes);
       setPdfPageCount(pdf.numPages);
+      setSourceMatchConfirmed(false);
       setPdfName(file.name);
       setStatus("تم تحميل ملف PDF محليًا. لم يُرفع إلى خادم.");
     } catch (error) {
@@ -221,6 +222,7 @@ export default function OcrReviewPage() {
     if (!window.confirm("حذف جلسة المراجعة المحلية من هذا المتصفح؟ تأكد من تصديرها أولًا.")) return;
     localStorage.removeItem(STORAGE_KEY);
     setSession(null);
+    setSourceMatchConfirmed(false);
     setSelectedRegionId("");
     setDraftText("");
     setStatus("حُذفت الجلسة المحلية من هذا المتصفح.");
@@ -266,10 +268,11 @@ export default function OcrReviewPage() {
       <section className="ocr-review-workspace">
         <div className="ocr-review-source panel">
           <div className="panel-heading"><div><span>01 · المصدر الأصلي</span><h2>صورة صفحة الكتاب</h2></div><small>{pdfName || "لم يتم تحميل PDF"}</small></div>
+          <div className="ocr-source-confirm"><label><input type="checkbox" checked={sourceMatchConfirmed} disabled={!pdfData} onChange={(event) => setSourceMatchConfirmed(event.target.checked)}/> أؤكد أن ملف PDF هو نفس الطبعة والكتاب المرتبطان ببيانات OCR.</label><small>مرجع صفحة OCR: {model.sourcePageRef ?? "غير محدد"}</small></div>
           <div className="ocr-page-stage">
             <div className="ocr-page-overlay">
               <canvas ref={canvasRef}/>
-              {model.regions.filter((region) => region.bbox).map((region) => {
+              {(sourceMatchConfirmed ? model.regions : []).filter((region) => region.bbox).map((region) => {
                 const box = region.bbox!;
                 return <button key={region.id} type="button"
                   className={`ocr-region-box ${region.status} ${selectedRegionId === region.id ? "selected" : ""}`}
@@ -280,6 +283,7 @@ export default function OcrReviewPage() {
               })}
             </div>
             {renderStatus && <div className="ocr-preview-message">{renderStatus}</div>}
+            {!renderStatus && pdfData && !sourceMatchConfirmed && <div className="ocr-preview-message">راجع اسم الكتاب والطبعة وملف المصدر، ثم أكد التطابق لإظهار حدود OCR فوق الصفحة.</div>}
           </div>
           <div className="ocr-source-footnote">الإطار يحدد موضع المنطقة بحسب إحداثيات OCR النسبية. لا تُعد درجات الثقة إثباتًا لصحة النص.</div>
         </div>
