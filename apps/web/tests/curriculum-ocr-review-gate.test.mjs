@@ -93,3 +93,10 @@ test("rejects duplicate OCR citations even when they point to the same reviewed 
   assert.ok(report.issues.some((issue) => issue.code === "duplicate-ocr-citation"));
   assert.equal(report.readyForTeacherReview, false);
 });
+
+test("rejects a citation whose page image reference differs from the reviewed OCR source", () => {
+  const report = gate.inspectCurriculumOcrReviewEvidence(lesson({
+    ocrReview: { sessionId: "review-7", sourcePageRef: "other-image", revision: 1, regionIds: ["heading"] },
+  }), [reviewed()]);
+  assert.ok(report.issues.some((issue) => issue.code === "review-page-mismatch"));
+});
