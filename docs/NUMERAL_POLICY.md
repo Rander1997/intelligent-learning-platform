@@ -21,6 +21,7 @@ the exact source page.
 - Shared conversion: `apps/web/src/lib/numeral-policy.ts`.
 - Question generation normalizes prompts, answer keys, choices, and explanations.
 - Question evidence excerpts remain verbatim.
+- The lesson presentation player normalizes visible scene text, formulas, tables, charts, geometry labels, captions, page labels, and playback counters at render time; stored lesson/source records are not rewritten.
 - Add regression tests for mixed Arabic/English text and both non-ASCII numeral ranges.
 - Normalize other generated UI surfaces at their presentation boundary rather than
   rewriting stored source documents or identifiers.
