@@ -103,7 +103,11 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   const reasons: string[] = [];
   const warnings: string[] = [];
   const independent = attempts.filter(a => a.assistance === "none");
-  const delayed = independent.filter(a => a.mode === "retrieval" && now - Date.parse(a.occurredAt) >= 7 * DAY_MS);
+  const delayedCandidates = independent.filter(a => a.mode === "retrieval" && now - Date.parse(a.occurredAt) >= 7 * DAY_MS);
+  const delayedTimes = delayedCandidates.map(a => Date.parse(a.occurredAt));
+  const spacedRetrievals = delayedTimes.length >= 2 &&
+    Math.max(...delayedTimes) - Math.min(...delayedTimes) >= 7 * DAY_MS;
+  const delayed = spacedRetrievals ? delayedCandidates : [];
   const transfers = independent.filter(a => a.mode === "transfer");
   const assisted = attempts.filter(a => a.assistance !== "none");
   let alpha = 1, beta = 1;
