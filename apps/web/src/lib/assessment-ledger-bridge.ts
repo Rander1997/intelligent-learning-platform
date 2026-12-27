@@ -8,6 +8,20 @@ import {
 } from "./learning-progress-ledger";
 import { canFinalizeAssessmentAgainstLesson } from "./assessment-source-traceability";
 
+export type ApprovedAssessmentActivityBlueprint = {
+  schemaVersion: "assessment-activity-blueprint/1.0";
+  blueprintId: string;
+  lessonId: string;
+  status: "approved";
+  approvedBy: string;
+  approvedAt: string;
+  items: Array<{
+    itemId: string;
+    sourceBlockId: string;
+    learningMode: "retrieval" | "practice" | "transfer";
+  }>;
+};
+
 export type AssessmentLedgerBridgeContext = {
   learnerId: string;
   lessonId: string;
@@ -16,6 +30,8 @@ export type AssessmentLedgerBridgeContext = {
   itemId: string;
   /** Exercise block selected by the approved activity blueprint for this item. */
   activitySourceBlockId: string;
+  /** Server-loaded, teacher-approved activity blueprint; never accept a client-authored copy as authority. */
+  activityBlueprint: ApprovedAssessmentActivityBlueprint;
   occurredAt: string;
   recordedAt: string;
   assistance: "none" | "hint" | "guided";
@@ -75,6 +91,26 @@ export function appendFinalizedAssessmentToLedger(
       existingLedger.lessonId !== context.lessonId ||
       existingLedger.contentScope !== context.contentScope) {
     return fail("سجل التقدم غير صالح أو لا يطابق الطالب والدرس ونطاق المحتوى.");
+  }
+
+  const blueprint = context.activityBlueprint;
+  if (!blueprint || blueprint.schemaVersion !== "assessment-activity-blueprint/1.0" ||
+      blueprint.status !== "approved" || blueprint.lessonId !== typedLesson.id ||
+      typeof blueprint.blueprintId !== "string" || !blueprint.blueprintId.trim() ||
+      typeof blueprint.approvedBy !== "string" || !blueprint.approvedBy.trim() ||
+      !Number.isFinite(Date.parse(blueprint.approvedAt)) ||
+      Date.parse(blueprint.approvedAt) > Date.parse(context.recordedAt) ||
+      !Array.isArray(blueprint.items) || blueprint.items.length === 0 ||
+      new Set(blueprint.items.map(item => item?.itemId)).size !== blueprint.items.length ||
+      blueprint.items.some(item => !item || typeof item.itemId !== "string" || !item.itemId.trim() ||
+        typeof item.sourceBlockId !== "string" || !item.sourceBlockId.trim() ||
+        !["retrieval", "practice", "transfer"].includes(item.learningMode))) {
+    return fail("مخطط النشاط غير معتمد أو غير صالح أو لا يعود إلى الدرس الجاري.");
+  }
+  const approvedItem = blueprint.items.find(item => item.itemId === context.itemId);
+  if (!approvedItem || approvedItem.sourceBlockId !== context.activitySourceBlockId ||
+      approvedItem.learningMode !== context.learningMode) {
+    return fail("السؤال أو نوع التعلم أو كتلة المصدر لا تطابق مخطط النشاط المعتمد.");
   }
 
   const blockIds = new Set(typedLesson.blocks.map(block => block.id));
