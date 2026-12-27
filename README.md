@@ -248,3 +248,8 @@ A pure learner-skill projection now derives per-skill progress from validated ap
 ## Curriculum-grounded skill gap diagnosis
 
 The skill dependency and gap diagnosis engine validates curriculum-owner-authored prerequisite graphs, rejects cycles and unapproved/dangling relationships, and derives source-linked remediation paths from learner skill evidence. Required prerequisites are distinguished from supporting knowledge; missing prerequisites are risk signals, not causal diagnoses. No lessons, questions or external content are generated. See [Skill Gap Diagnosis Engine](docs/SKILL_GAP_DIAGNOSIS_ENGINE.md).
+
+
+## Adaptive remedial teaching plans
+
+The skill-gap analysis can be compiled into a prerequisite-first remediation plan. It selects only curriculum-owner-approved explanations, worked examples, diagrams, vocabulary supports and exercises, then appends registered independent-check IDs. Missing assets are reported rather than replaced with generated content. See [Adaptive Remediation Plan Engine](docs/ADAPTIVE_REMEDIATION_PLAN_ENGINE.md). This is a pure planner, not yet a persisted or student-facing workflow.
