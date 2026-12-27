@@ -151,3 +151,8 @@ Added `apps/web/src/lib/pdf-learning-review-plan.ts`:
 6. The planner is pure and does not mutate activities or mark them reviewed. Actual review recording remains a separate operation.
 
 The estimates are initial product heuristics, not measured timings or a psychometric scheduler. They should be calibrated against real learner interaction data before being treated as predictive.
+
+
+### Cross-subject review sessions
+
+The new `apps/web/src/lib/learning-review-session.ts` complements the personal-PDF activity planner by building one review session from the platform's existing evidence-derived skill progress across all subjects. It prioritizes skills flagged for human review, then older due reviews; supports a time budget, maximum skill count and per-subject duration estimates; and reports a subject breakdown, overdue count, deferred skills and next future review. It does not pull future reviews forward or modify learning attempts. This gives Rander a cross-curricular workload layer without pretending the current heuristic is FSRS or a calibrated prediction model.
