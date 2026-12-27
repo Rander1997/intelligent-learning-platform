@@ -63,7 +63,7 @@ test("blocks missing and weak OCR confidence", () => {
 });
 
 test("blocks unsupported, contradicted, partial and ambiguous evidence relations", () => {
-  for (const relation of ["unsupported", "contradicted", "partially-supported", "ambiguous-source", "not-verifiable-automatically"]) {
+  for (const relation of ["unsupported", "contradicted", "partially-supported", "ambiguous-source", "low-extraction-quality", "out-of-scope", "not-verifiable-automatically"]) {
     const report = audit.inspectCurriculumClaims([claim({ evidence: [evidence({ relation })] })], options);
     assert.equal(report.readyForSemanticReview, false, relation);
   }
@@ -119,4 +119,15 @@ test("fails closed when audit options are malformed or omit the source allow-lis
   assert.ok(noOptions.issues.some(issue => issue.code === "unknown-source"));
   const missingAllowList = audit.inspectCurriculumClaims([claim()], {});
   assert.equal(missingAllowList.readyForSemanticReview, false);
+});
+
+
+test("allows a documented derivation relation to proceed only to semantic review", () => {
+  const report = audit.inspectCurriculumClaims(
+    [claim({ evidence: [evidence({ relation: "supported-with-derivation" })] })],
+    options,
+  );
+  assert.equal(report.readyForSemanticReview, true);
+  assert.equal(report.semanticallyVerified, false);
+  assert.equal(report.publishable, false);
 });
