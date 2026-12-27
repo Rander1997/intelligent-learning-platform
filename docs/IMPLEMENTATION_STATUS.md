@@ -1765,3 +1765,9 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Optimized visual state lookup in each scene by indexing state by element ID instead of repeatedly scanning the state array for every rendered visual.
 - The navigator only traverses the existing validated scene order; it does not generate or alter curriculum content.
 - Browser/device testing and automated component-level verification remain outstanding.
+## Assessment privacy hardening
+
+- Learner attempt projection now strips choice-level feedback as well as the scoring object. Choice feedback can disclose the correct answer or eliminate distractors before the result-release window.
+- Immutable attempt snapshots retain review metadata; only the learner-facing projection removes it, so authorized post-attempt review can still use the stored information.
+- Added a regression test covering both hidden answer keys and hidden choice-level feedback, including confirmation that the original immutable snapshot remains unchanged.
+- This is data minimization in a pure projection helper, not a server authorization boundary. Server-side learner ownership checks and result-release enforcement remain mandatory.
