@@ -869,6 +869,13 @@ export async function readPdfPageInk(id: string): Promise<PdfInkStroke[]> {
     transaction.onabort = () => { db.close(); reject(failure ?? transaction.error ?? new Error("أُلغيت قراءة حبر الصفحة.")); };
   });
 }
+export async function savePdfPageInk(id: string, strokes: PdfInkStroke[]): Promise<void> {
+  if (!id || id.length > 300 || !Array.isArray(strokes) || strokes.length > 100000 || !strokes.every(isValidPdfInkStroke)) {
+    throw new Error("بيانات الكتابة على الصفحة غير صالحة؛ لم تُحفظ التعديلات.");
+  }
+  return commitPdfPageRecord(id, (existing) => ({ ...existing, strokes }));
+}
+
 export async function deletePdfInkForDocument(documentId: string): Promise<void> {
   const db = await openInkDatabase();
   return new Promise((resolve, reject) => {
