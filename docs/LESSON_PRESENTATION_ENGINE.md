@@ -437,7 +437,7 @@ The review ledger now has a second, stricter completion layer: confirming the pa
 - A region marked `excluded` cannot be used in a curriculum citation. The curriculum gate returns `review-region-excluded` and blocks the citation.
 - Region dispositions are separate from content corrections: checking a region without changing it does not make the page appear as though OCR text was corrected.
 
-Regression coverage now includes 21 OCR review ledger test declarations and 9 curriculum OCR gate declarations. The curriculum pipeline integration remains at 20 declarations. These are authored declarations; tests have not been executed.
+Regression coverage now includes 23 OCR review ledger test declarations and 9 curriculum OCR gate declarations. The curriculum pipeline integration remains at 20 declarations. These are authored declarations; tests have not been executed.
 
 ### Competitor-informed design note
 
@@ -454,7 +454,7 @@ Added `pdf-ocr-review-workbench.ts` as a deterministic, UI-neutral model for the
 - Exposes `canConfirm` only when all regions have an explicit accepted disposition and the page has not already been confirmed.
 - Keeps source OCR evidence immutable; the view model is derived from the review ledger projection.
 
-Regression coverage: 5 test declarations for the workbench projection. OCR review ledger: 21 declarations. Curriculum OCR gate: 9 declarations. Curriculum pipeline: 20 declarations. All are authored test declarations, not executed.
+Regression coverage: 6 test declarations for the workbench projection. OCR review ledger: 23 declarations. Curriculum OCR gate: 9 declarations. Curriculum pipeline: 20 declarations. All are authored test declarations, not executed.
 
 The design borrows Adobe's image-plus-suspect-text correction interaction and Mathpix's typed region geometry/confidence model, while preserving an explicit per-region disposition ledger and source-bound confirmation. Confidence is not treated as a probability of correctness; Mathpix itself documents that it can miss omissions, repetitions and reading-order errors. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/reference/post-v3-pdf.
 
@@ -476,8 +476,8 @@ Adobe Acrobat's suspect-word workflow displays the source scan beside recognized
 
 Added `/admin/ocr-review` with an Arabic RTL responsive workspace and a link from the curriculum library manager.
 
-- Import either a provider-neutral OCR page JSON payload or a previously exported review session.
-- Load the matching PDF locally and render its original page with PDF.js; normalized OCR bounding boxes become selectable overlays on the source page.
+- Import either a provider-neutral OCR page JSON payload or a previously exported review session. The textbook ingestion screen can export the currently selected page as this payload, including Tesseract line-level normalized bounding boxes where available.
+- Load the matching PDF locally and render its original page with PDF.js; normalized OCR bounding boxes become selectable overlays on the source page. The Tesseract bridge retains line confidence only when supplied by the OCR engine and keeps layout/combined confidence unknown rather than copying page confidence into each line.
 - Region overlays remain hidden until the reviewer explicitly confirms that the uploaded PDF matches the book and edition represented by the OCR evidence. This is a human assertion, not cryptographic source verification.
 - Select a region from either the image overlay or the prioritized region list. Compare original OCR text with the editable corrected text, record a reason, verify the region or exclude it.
 - Review completion, unresolved provider-rejected records and the immutable audit timeline are shown together. Confirmation stays disabled until every region is dispositioned and provider rejections are zero.
