@@ -10,9 +10,21 @@ const words = [
 ];
 const input = {
   lessonId: "lesson-1", lessonBlockIds: ["block-1"], sourceId: "official-book",
-  pageNumber: 12, pageWidth: 1000, pageHeight: 1400, pageImageAssetId: "asset:book12",
-  ocrWords: words,
+  pageNumber: 12,
 };
+const resolvedPage = {
+  authorized: true, sourceKind: "official-curriculum", sourceId: input.sourceId,
+  pageNumber: input.pageNumber, pageWidth: 1000, pageHeight: 1400,
+  pageImageAssetId: "asset:book12", ocrWords: words,
+};
+const resolver = (page = resolvedPage) => ({ async resolveOfficialPage() { return page; } });
+const verifier = (result = { approvedNodeIds: ["nucleus", "chromatin"], approvedRelationIds: ["contains"], rejectedIds: [], uncertainIds: [] }) => ({
+  verifierId: "independent-semantic-check", async verify(request) {
+    assert.equal(request.sourceId, input.sourceId);
+    assert.equal(request.pageNumber, input.pageNumber);
+    return result;
+  },
+});
 const proposal = {
   id: "nucleus", kind: "anatomical", title: "Nucleus",
   region: { x: 0.05, y: 0.05, width: 0.5, height: 0.5 },
@@ -29,13 +41,13 @@ const provider = (result = proposal) => ({
   providerId: "test-vision-provider",
   async analyzePage(request) {
     assert.equal(request.groundingPolicy, "selected-official-page-only");
-    assert.equal(request.pageImageAssetId, input.pageImageAssetId);
+    assert.equal(request.pageImageAssetId, resolvedPage.pageImageAssetId);
     return result;
   },
 });
 
 test("builds a source-grounded diagram teaching object from a vision proposal", async () => {
-  const result = await pipeline.extractOfficialTextbookDiagram(input, provider());
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver(), verifier());
   assert.equal(result.status, "ready-for-teaching");
   assert.equal(result.diagram?.steps.at(-1)?.kind, "active-recall");
   assert.equal(result.diagram?.sourceId, input.sourceId);
@@ -45,7 +57,7 @@ test("builds a source-grounded diagram teaching object from a vision proposal", 
 test("abstains when the vision provider cannot confidently interpret the figure", async () => {
   const result = await pipeline.extractOfficialTextbookDiagram(input, provider({
     abstain: true, abstentionReason: "The labels are unclear.",
-  }));
+  }), resolver(), verifier());
   assert.equal(result.status, "abstained");
   assert.equal(result.diagram, null);
 });
@@ -53,7 +65,7 @@ test("abstains when the vision provider cannot confidently interpret the figure"
 test("blocks unsupported OCR labels instead of accepting model-invented names", async () => {
   const invalid = structuredClone(proposal);
   invalid.nodes[0].evidenceQuote = "mitochondria";
-  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid));
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "node-ocr-evidence-mismatch"));
 });
@@ -63,7 +75,7 @@ test("blocks low OCR confidence before invoking the vision provider", async () =
   const weak = { ...input, ocrWords: words.map((word) => ({ ...word, confidence: 0.2 })) };
   const result = await pipeline.extractOfficialTextbookDiagram(weak, {
     providerId: "test", async analyzePage() { called = true; return proposal; },
-  });
+  }, resolver(), verifier());
   assert.equal(called, false);
   assert.equal(result.status, "needs-review");
 });
@@ -71,7 +83,7 @@ test("blocks low OCR confidence before invoking the vision provider", async () =
 test("blocks shapes outside the detected diagram region", async () => {
   const invalid = structuredClone(proposal);
   invalid.nodes[0].shape[0] = { x: 0.9, y: 0.9 };
-  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid));
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
 });
@@ -85,9 +97,9 @@ test("blocks relationships that refer to nodes not present in the detected figur
 });
 
 test("rejects external URLs as page image identifiers", async () => {
-  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram({
-    ...input, pageImageAssetId: "https://outside.example/image.png",
-  }, provider()));
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, provider(), resolver({
+    ...resolvedPage, pageImageAssetId: "https://outside.example/image.png",
+  }), verifier()));
 });
 
 test("rejects low-confidence visual semantics even when OCR is strong", async () => {
@@ -96,4 +108,31 @@ test("rejects low-confidence visual semantics even when OCR is strong", async ()
   const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid));
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "low-confidence-node"));
+});
+
+
+test("rejects a personal PDF or an unauthorized curriculum page before calling vision", async () => {
+  let called = false;
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, {
+    providerId: "test", async analyzePage() { called = true; return proposal; },
+  }, resolver({ ...resolvedPage, authorized: false }), verifier()));
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, {
+    providerId: "test", async analyzePage() { called = true; return proposal; },
+  }, resolver({ ...resolvedPage, sourceKind: "personal-upload" }), verifier()));
+  assert.equal(called, false);
+});
+
+test("does not publish when the independent verifier cannot confirm every node and relation", async () => {
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver(),
+    verifier({ approvedNodeIds: ["nucleus"], approvedRelationIds: [], rejectedIds: [], uncertainIds: ["chromatin"] }));
+  assert.equal(result.status, "needs-review");
+  assert.equal(result.diagram, null);
+  assert.ok(result.issues.some((item) => item.code === "semantic-verification-incomplete"));
+});
+
+test("requires an independent semantic verifier and rejects malformed verification output", async () => {
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver(),
+    verifier({ approvedNodeIds: ["nucleus", "chromatin"], approvedRelationIds: [], rejectedIds: [], uncertainIds: [] }));
+  assert.equal(result.status, "needs-review");
+  assert.equal(result.diagram, null);
 });
