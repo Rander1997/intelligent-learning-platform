@@ -142,3 +142,6 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - PDF.js documents and render tasks must be cancelled/destroyed when the source page changes or the workbench unmounts. Keep original PDF bytes browser-local unless an explicit upload workflow is approved.
 - The current OCR review page is local-first. The generic `local-reviewer` actor label is not authenticated identity; localStorage is not durable server persistence; manual source confirmation is not cryptographic edition matching. State these limits clearly.
 - A confirmed OCR review is not semantic approval, curriculum-owner approval, or publication authorization. See `docs/OCR_TEACHER_REVIEW_WORKBENCH.md`.
+
+- Bound OCR audit replay to 20,000 events. Reject sparse event arrays and missing revision slots; do not use array iteration methods that silently skip holes for audit replay. Reject over-limit appends before replay.
+- PDF.js page-count inspection must destroy its temporary document immediately; active viewer documents and render tasks must be released on cleanup.
