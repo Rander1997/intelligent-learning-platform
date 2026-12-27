@@ -75,3 +75,10 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Bound edits to region text/type, same-page hierarchy and explicit relation add/remove operations. Reject cycles, duplicate IDs, missing endpoints and malformed audit metadata.
 - Mark provider links as provider-explicit and teacher-created links as teacher-reviewed; do not blur the two evidence sources.
 - Human-reviewed OCR is not automatically publishable curriculum content. Keep source-integrity, owner authorization and semantic review gates in place.
+
+## Native Mathpix OCR mapping
+
+- Map only documented v3/pdf lines.json fields: page/image identity, page dimensions, line ID/type/subtype/text, parent_id, pixel region, confidence components, parse_status and fallback_reason.
+- Normalize pixel geometry only with valid positive page dimensions and in-bounds boxes. Preserve source page identity and image-fallback references from text_display.
+- Keep parent_id as hierarchy only. Never infer caption/footnote relationships from a line type or spatial proximity.
+- Keep missing or malformed confidence unknown, preserve warnings, and let the neutral evidence validator reject oversized or malformed regions.
