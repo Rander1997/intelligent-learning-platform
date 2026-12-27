@@ -79,8 +79,13 @@ export function createLessonReviewReport(
   generatedAt = new Date().toISOString(),
 ): LessonReviewReport {
   const issues: LessonReviewIssue[] = [];
-  const add = (code: LessonReviewIssueCode, message: string, blockId?: string, questionId?: string) =>
-    issues.push({ code, severity: "blocking", message, ...(blockId ? { blockId } : {}), ...(questionId ? { questionId } : {}) });
+  const add = (
+    code: LessonReviewIssueCode,
+    message: string,
+    blockId?: string,
+    questionId?: string,
+    severity: "blocking" | "warning" = "blocking",
+  ) => issues.push({ code, severity, message, ...(blockId ? { blockId } : {}), ...(questionId ? { questionId } : {}) });
 
   if (!clean(lesson.id)) add("lesson-id-missing", "معرّف الدرس غير موجود.");
   if (!clean(lesson.title)) add("lesson-title-missing", "عنوان الدرس غير موجود.");
@@ -128,7 +133,7 @@ export function createLessonReviewReport(
       blockedQuestionCount += 1;
       add("question-blocked", `السؤال غير صالح للمراجعة النهائية: ${qualityIssues.join(", ") || question.issues.join(", ")}.`, question.sourceBlockId, question.id);
     } else {
-      add("question-review-required", "السؤال يحتاج إلى اعتماد بشري قبل النشر.", question.sourceBlockId, question.id);
+      add("question-review-required", "السؤال يحتاج إلى اعتماد بشري قبل النشر.", question.sourceBlockId, question.id, "warning");
     }
   }
 
