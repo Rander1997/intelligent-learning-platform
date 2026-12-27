@@ -87,3 +87,16 @@ test("plan safety rejects duplicate evidence and inconsistent review flags",()=>
  assert.equal(engine.isAdaptiveTeachingPlanSafe({...plan,requiresTeacherReview:true},sourceBlocks.map(b=>b.id)),false);
  assert.equal(engine.isAdaptiveTeachingPlanSafe({...plan,issues:["warning"]},sourceBlocks.map(b=>b.id)),false);
 });
+
+
+test("rejects duplicate source citations and unknown source block kinds",()=>{
+ const duplicate=engine.createAdaptiveTeachingPlan({...base,sourceBlocks:[
+  {...sourceBlocks[0],citationKeys:["book:p12","book:p12"]},...sourceBlocks.slice(1)
+ ]});
+ const unknown=engine.createAdaptiveTeachingPlan({...base,sourceBlocks:[
+  {...sourceBlocks[0],kind:"generated-content"},...sourceBlocks.slice(1)
+ ]});
+ assert.equal(duplicate.action,"teacher-review");
+ assert.equal(unknown.action,"teacher-review");
+ assert.equal(duplicate.masteryEstablished,false);
+});
