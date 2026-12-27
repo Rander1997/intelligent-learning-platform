@@ -2,6 +2,7 @@ import {
   isLearningProgressLedgerSafe,
   type LearningProgressLedger,
 } from "./learning-progress-ledger";
+import { assessLearnerSkill, type LearnerSkillAssessment } from "./learner-skill-model";
 
 export type SkillEvidenceScope = "official-curriculum" | "learner-upload";
 export type ApprovedSkillAssessment = {
