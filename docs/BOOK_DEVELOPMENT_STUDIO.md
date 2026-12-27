@@ -76,3 +76,10 @@ These are product-pattern inputs, not claims that competitors are universally in
 The current intake prototype calls the deterministic proposal engine after page extraction and shows a review-only hierarchy with exact page/line evidence. It recognizes Arabic and English structural labels, emits stable candidate IDs and provisional parent/page boundaries, and flags low-confidence OCR, unreviewed pages, duplicate headings and multiple boundaries on one page. All nodes remain unconfirmed. The exported extraction JSON includes the proposal for downstream review.
 
 The engine is intentionally conservative: page-level ranges cannot represent multiple lesson boundaries on one physical page, and simple heading heuristics do not understand visual layout or semantics. Human review against the original PDF is mandatory. Only explicitly confirmed and corrected entries may be adapted into StudioStructureEntry and passed to the book planner; raw proposals must never be sent to the generation queue.
+
+
+## Publisher-specific hierarchy and companion-book relationships
+
+The planner accepts part, unit, chapter, topic, lesson and section nodes. A lesson can be nested beneath a part, unit, chapter or named topic; it is not required to be a direct child of a unit. This keeps the plan compatible with books that use chapters, parts or topic-first structures.
+
+Cross-book activity matching is a separate review-only stage. See [Curriculum Relationship Map](./CURRICULUM_RELATIONSHIP_MAP.md). The planner itself does not infer Activity Book links or create exercises. Only confirmed relationships should be supplied to the later lesson package builder.
