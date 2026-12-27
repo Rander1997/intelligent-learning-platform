@@ -22,7 +22,9 @@ export function isValidPdfDocument(document: unknown): document is StoredPdf {
     candidate.data instanceof ArrayBuffer && candidate.data.byteLength === candidate.size &&
     typeof candidate.pageCount === "number" && Number.isInteger(candidate.pageCount) && candidate.pageCount > 0 && candidate.pageCount <= 100000 &&
     typeof candidate.updatedAt === "string" && Number.isFinite(Date.parse(candidate.updatedAt)) &&
-    (candidate.linkedNotebookId === undefined || (typeof candidate.linkedNotebookId === "string" && candidate.linkedNotebookId.length <= 200)) &&\n    (candidate.folderId === undefined || candidate.folderId === null || (typeof candidate.folderId === "string" && candidate.folderId.length <= 200)) &&\n    (candidate.lastActivityAt === undefined || (typeof candidate.lastActivityAt === "string" && Number.isFinite(Date.parse(candidate.lastActivityAt))));
+    (candidate.linkedNotebookId === undefined || (typeof candidate.linkedNotebookId === "string" && candidate.linkedNotebookId.length <= 200)) &&
+    (candidate.folderId === undefined || candidate.folderId === null || (typeof candidate.folderId === "string" && candidate.folderId.length <= 200)) &&
+    (candidate.lastActivityAt === undefined || (typeof candidate.lastActivityAt === "string" && Number.isFinite(Date.parse(candidate.lastActivityAt))));
 }
 
 function storageError(error: unknown, fallback: string): Error {
