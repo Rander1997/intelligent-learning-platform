@@ -298,3 +298,5 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+.geometrySvg {\n  display: block;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  color: var(--foreground, #202938);\n}\n.geometrySvg text {\n  fill: currentColor;\n  font-size: 34px;\n  font-weight: 600;\n  paint-order: stroke;\n  stroke: var(--surface, #fff);\n  stroke-width: 5px;\n  stroke-linejoin: round;\n}\n
