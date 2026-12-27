@@ -136,3 +136,37 @@ test("expiry transition is idempotent for the same trusted server timestamp", ()
   assert.equal(conflicting.status, "conflict");
   assert.equal(conflicting.runtime.expiredAt, timestamp);
 });
+
+test("learner projection recursively strips answer-bearing metadata while preserving teaching prompt content", () => {
+  const sensitiveQuestion = {
+    ...question(),
+    generalFeedback: "The correct answer is B.",
+    answerExplanation: "Use subject-verb agreement.",
+    correctAnswer: "goes",
+    acceptedAnswers: ["goes"],
+    modelAnswer: "The model response.",
+    rubric: { criteria: [{ points: 2, description: "Correct response" }] },
+    gradingMetadata: { score: 2, isCorrect: true },
+    responseProcessing: { correctChoiceId: "b" },
+    hints: ["Try the answer key."],
+    nested: { specific_feedback: "B is correct.", solution: "goes", publicLabel: "Grammar" },
+    choices: [{ id: "a", text: "go", isCorrect: false, feedback: "Incorrect." },
+      { id: "b", text: "goes", correctOptionId: "b", feedback: "Correct." }],
+  };
+  const builtSensitive = snapshots.createAssessmentAttemptSnapshot({ attemptId: "attempt-sensitive",
+    blueprintId: "blueprint-1", seed: "seed", createdAt: "2026-12-26T10:00:00.000Z",
+    context, requestedCount: 1, objectiveTargets: { "objective-a": 1 },
+    selected: [{ question: sensitiveQuestion, objectiveId: "objective-a" }] });
+  assert.equal(builtSensitive.ok, true);
+  const attempt = runtime.createAssessmentAttemptRuntime({ snapshot: builtSensitive.snapshot,
+    startedAt: "2026-12-26T10:01:00.000Z" }).runtime;
+  const view = runtime.projectLearnerAttemptView(attempt);
+  const serialized = JSON.stringify(view);
+  for (const secret of ["The correct answer is B.", "Use subject-verb agreement.", "The model response.",
+    "Incorrect.", "Correct.", "Try the answer key.", "Correct response", "B is correct."]) {
+    assert.equal(serialized.includes(secret), false, "unexpected disclosure: " + secret);
+  }
+  assert.equal(view.questions[0].question.stem, "Choose the correct verb.");
+  assert.equal(view.questions[0].question.nested.publicLabel, "Grammar");
+  assert.equal(builtSensitive.snapshot.items[0].question.correctAnswer, "goes");
+});
