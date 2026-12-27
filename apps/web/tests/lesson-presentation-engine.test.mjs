@@ -198,3 +198,35 @@ test("zero-duration animation tracks switch at their exact start time", () => {
   assert.equal(engine.getPresentationPlaybackState(compiled, 999).visuals[0].opacity, 0);
   assert.equal(engine.getPresentationPlaybackState(compiled, 1000).visuals[0].opacity, 1);
 });
+
+test("rejects image URLs embedded directly in lesson asset references", () => {
+  const value = presentation([scene({ visuals: [baseVisual({ type: "image", assetRef: "https://example.com/image.png" })] })]);
+  assert.ok(engine.inspectLessonPresentation(lesson, value).some((issue) => issue.code === "invalid-scene"));
+});
+
+test("rejects executable color values in SVG visual primitives", () => {
+  const value = presentation([scene({ visuals: [baseVisual({ type: "shape", shape: "rectangle", fill: "url(javascript:alert(1))" })] })]);
+  assert.ok(engine.inspectLessonPresentation(lesson, value).some((issue) => issue.code === "invalid-scene"));
+});
+
+test("rejects overlapping animation tracks for the same property", () => {
+  const visual = baseVisual({ animations: [
+    { id: "a", property: "opacity", from: 0, to: 1, startMs: 0, durationMs: 2000, easing: "linear" },
+    { id: "b", property: "opacity", from: 1, to: 0, startMs: 1000, durationMs: 1000, easing: "linear" },
+  ] });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]))
+    .some((issue) => issue.code === "invalid-scene"));
+});
+
+test("rejects pie charts with ambiguous multiple data series", () => {
+  const chart = baseVisual({ type: "chart", chartType: "pie", categories: ["A", "B"],
+    series: [{ id: "one", label: "One", values: [1, 2] }, { id: "two", label: "Two", values: [3, 4] }] });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [chart] })]))
+    .some((issue) => issue.code === "invalid-scene"));
+});
+
+test("rejects duplicate source block IDs in the lesson itself", () => {
+  const duplicatedLesson = { ...lesson, blocks: [...lesson.blocks, lesson.blocks[0]] };
+  assert.ok(engine.inspectLessonPresentation(duplicatedLesson, presentation())
+    .some((issue) => issue.code === "duplicate-lesson-block-id"));
+});
