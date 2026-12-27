@@ -30,3 +30,38 @@ export function containsNonAsciiDigits(value: string): boolean {
 export function normalizeDisplayText(value: unknown): string {
   return typeof value === "string" ? toAsciiDigits(value) : "";
 }
+
+/**
+ * Create a presentation-only copy of JSON-like lesson data with ASCII digits.
+ * Identifier/reference fields remain untouched so normalization cannot break
+ * provenance links, React keys, or trusted asset resolution.
+ */
+export function normalizeDisplayTree<T>(value: T): T {
+  const seen = new WeakMap<object, unknown>();
+  const identityField = /(?:^id$|ids$|ref$|refs$)/iu;
+
+  const visit = (entry: unknown, fieldName = ""): unknown => {
+    if (typeof entry === "string") return identityField.test(fieldName) ? entry : toAsciiDigits(entry);
+    if (!entry || typeof entry !== "object") return entry;
+    if (seen.has(entry)) return seen.get(entry);
+
+    if (Array.isArray(entry)) {
+      const output: unknown[] = [];
+      seen.set(entry, output);
+      for (const item of entry) output.push(visit(item));
+      return output;
+    }
+
+    const prototype = Object.getPrototypeOf(entry);
+    if (prototype !== Object.prototype && prototype !== null) return entry;
+
+    const output: Record<string, unknown> = {};
+    seen.set(entry, output);
+    for (const [key, child] of Object.entries(entry)) {
+      output[key] = identityField.test(key) ? child : visit(child, key);
+    }
+    return output;
+  };
+
+  return visit(value) as T;
+}
