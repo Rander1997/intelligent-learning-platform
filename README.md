@@ -39,6 +39,8 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
 - [Personal PDF Study Workspace](docs/PERSONAL_PDF_STUDY_WORKSPACE.md)
+- [Notes Home MVP](docs/NOTES_HOME_MVP.md)
+- [Notes Editor Core](docs/NOTES_EDITOR_CORE.md)
 
 ## Proposed MVP
 

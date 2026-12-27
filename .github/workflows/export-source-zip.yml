@@ -1,0 +1,33 @@
+name: Export complete source ZIP
+
+on:
+  push:
+    branches:
+      - feat/notes-step1-upload
+    paths:
+      - ".github/workflows/export-source-zip.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the exact development branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/notes-step1-upload
+          fetch-depth: 1
+      - name: Create complete source archive
+        run: |
+          git archive --format=zip --output="$RUNNER_TEMP/Rander-intelligent-learning-platform.zip" HEAD
+          cp "$RUNNER_TEMP/Rander-intelligent-learning-platform.zip" ./Rander-intelligent-learning-platform.zip
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rander-intelligent-learning-platform-source
+          path: Rander-intelligent-learning-platform.zip
+          if-no-files-found: error
+          retention-days: 14

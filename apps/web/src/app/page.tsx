@@ -179,7 +179,8 @@ export default function HomePage() {
       setDrawings(saved.drawings);
       setProgress(saved.progress);
       setAnnotations(saved.annotations ?? {});
-      setSelected(saved.activeNotebookId);
+      const requested = new URLSearchParams(window.location.search).get("notebook");
+      setSelected(saved.notebooks.some((note) => note.id === requested) ? requested! : saved.activeNotebookId);
       setPage(saved.currentPage);
       setSaveStatus(recoveredPayload
         ? "عُثر على بيانات تحتاج إلى استرداد؛ أوقفنا الحفظ التلقائي لحماية النسخة الأصلية. صدّر نسخة الاسترداد أولاً."
