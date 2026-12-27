@@ -96,7 +96,7 @@ export function validateLearningAttempt(value: unknown): value is LearningAttemp
       !value.skillIds.every(isText) || new Set(value.skillIds).size !== value.skillIds.length ||
       (value.sourceBlockIds !== undefined && (!Array.isArray(value.sourceBlockIds) || value.sourceBlockIds.length === 0 ||
         !value.sourceBlockIds.every(isText) || new Set(value.sourceBlockIds).size !== value.sourceBlockIds.length)) ||
-      (value.learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(value.learningMode)) ||
+      (value.learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(value.learningMode as string)) ||
       !isRecord(value.response) || !responseKinds.includes(value.response.kind as AttemptResponseKind) ||
       typeof value.response.value !== "string" || value.response.value.length > 20000 ||
       (value.response.artifactRef !== undefined && !isText(value.response.artifactRef)) ||
