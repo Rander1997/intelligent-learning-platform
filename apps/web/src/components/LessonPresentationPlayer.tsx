@@ -290,6 +290,7 @@ function VisualElement({
   sceneVisuals,
   reducedMotion,
   language,
+  geometryStepIndex,
 }: {
   visual: PresentationVisual;
   state: VisualPlaybackState;
@@ -297,6 +298,7 @@ function VisualElement({
   sceneVisuals: PresentationVisual[];
   reducedMotion: boolean;
   language: string;
+  geometryStepIndex?: number;
 }) {
   const compiledGeometry = useMemo(
     () => visual.type === "geometry"
@@ -306,9 +308,9 @@ function VisualElement({
   );
   const geometryPrimitives = useMemo(
     () => visual.type === "geometry" && compiledGeometry
-      ? getGeometryConstructionState(compiledGeometry, (visual.construction.stepCount - 1) * clamp(state.progress, 0, 1), reducedMotion)
+      ? getGeometryConstructionState(compiledGeometry, geometryStepIndex ?? (visual.construction.stepCount - 1) * clamp(state.progress, 0, 1), reducedMotion)
       : [],
-    [visual, compiledGeometry, state.progress, reducedMotion],
+    [visual, compiledGeometry, state.progress, reducedMotion, geometryStepIndex],
   );
   const isConnector = visual.type === "connector";
   const resolvedAssetUrl = visual.type === "image" ? assetUrls[visual.assetRef] : undefined;
@@ -395,6 +397,13 @@ function SceneLayer({
   isEntering: boolean;
 }) {
   const state = getSceneState(compiled, entry, timeMs);
+  const sceneLocalTimeMs = clamp(timeMs - entry.startMs, 0, entry.scene.durationMs);
+  const geometryStepByVisualId = new Map<string, number>();
+  for (const cue of [...(entry.scene.narration ?? [])].sort((left, right) => left.startMs - right.startMs)) {
+    if (cue.geometryStep && sceneLocalTimeMs >= cue.startMs) {
+      geometryStepByVisualId.set(cue.geometryStep.visualId, cue.geometryStep.stepIndex);
+    }
+  }
   const visualStates = new Map(state.visuals.map((item) => [item.elementId, item]));
   let opacity = 1;
   let transform = "none";
@@ -407,7 +416,7 @@ function SceneLayer({
     <section className={styles.sceneLayer} aria-label={entry.title} style={{ opacity, transform, clipPath, zIndex }}>
       {entry.scene.visuals.map((visual) => {
         const visualState = visualStates.get(visual.id);
-        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} language={language} /> : null;
+        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} language={language} geometryStepIndex={geometryStepByVisualId.get(visual.id)} /> : null;
       })}
     </section>
   );
