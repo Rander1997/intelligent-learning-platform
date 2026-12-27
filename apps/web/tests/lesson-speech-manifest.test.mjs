@@ -66,3 +66,15 @@ test("runtime plays approved assets only and falls back to text without live syn
   const ready = { ...manifest, entries: [{ ...manifest.entries[0], status: "approved", audioAssetRef: "asset/welcome" }] };
   assert.deepEqual(api.resolveReleasedSpeechAsset(ready, ready.entries[0].key), { mode: "play-approved-asset", key: ready.entries[0].key, audioAssetRef: "asset/welcome" });
 });
+
+test("changing the semantic role of an identical phrase invalidates the old asset identity", () => {
+  const first = api.reconcileSpeechAssetManifest("lesson-1", [
+    { contextKey: "answer-feedback", text: "Correct", locale: "en", voiceProfile: "v1", role: "correct-feedback" },
+  ]);
+  const next = api.reconcileSpeechAssetManifest("lesson-1", [
+    { contextKey: "answer-feedback", text: "Correct", locale: "en", voiceProfile: "v1", role: "instruction" },
+  ], first);
+  assert.notEqual(next.entries[0].key, first.entries[0].key);
+  assert.equal(next.entries[0].status, "pending");
+  assert.equal(next.staleEntries[0].status, "stale");
+});
