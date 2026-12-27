@@ -1,4 +1,5 @@
 import type { UniversalLesson } from "./learning-content";
+import { validateUniversalLesson } from "./lesson-validation";
 import type { AssessmentFeedback } from "./assessment-feedback";
 import {
   appendLearningProgressEvent,
@@ -34,7 +35,7 @@ export type ActivityBlueprintBuildResult =
 export function buildApprovedAssessmentActivityBlueprint(
   lesson: unknown,
 ): ActivityBlueprintBuildResult {
-  if (!lesson || typeof lesson !== "object") return { ok: false, issues: ["بنية الدرس غير صالحة."] };
+  if (!validateUniversalLesson(lesson)) return { ok: false, issues: ["بنية الدرس أو مراجع أدلة التمارين غير صالحة."] };
   const value = lesson as UniversalLesson;
   const approvedBy = value.review?.reviewedBy;
   const approvedAt = value.review?.reviewedAt;
@@ -173,7 +174,10 @@ export function appendFinalizedAssessmentToLedger(
     (criterion.sourceRefs ?? []).filter(reference => blockIds.has(reference))
   ))].sort();
   const criteriaWithoutBlockEvidence = typedFeedback.criteria.filter(criterion =>
-    !(criterion.sourceRefs ?? []).some(reference => blockIds.has(reference))
+    // The activity block alone proves which exercise was answered, not which
+    // taught concept supports the criterion. Require a distinct lesson block.
+    !(criterion.sourceRefs ?? []).some(reference =>
+      blockIds.has(reference) && reference !== context.activitySourceBlockId)
   );
   const criteriaWithoutActivityEvidence = typedFeedback.criteria.filter(criterion =>
     !(criterion.sourceRefs ?? []).includes(context.activitySourceBlockId)
