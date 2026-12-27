@@ -4,7 +4,6 @@ import { readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { Buffer } from "node:buffer";
 import ts from "typescript";
 
 const tempDir = await mkdtemp(join(tmpdir(), "rander-review-tests-"));
