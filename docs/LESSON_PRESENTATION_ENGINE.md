@@ -99,6 +99,8 @@ The reusable React player now exposes learner-controlled pacing and motion prefe
 - Scene position is now explicit (current scene / total scenes), so the learner can understand where they are in a multi-scene explanation.
 - A restart control is available alongside previous/next scene and ±10-second seeking.
 - An immersive fullscreen presentation mode expands the stage and retains the playback controls, speed and motion preferences in a high-contrast teaching layout.
+- The player region is keyboard-focusable. Space toggles playback, left/right arrows seek five seconds, and Home/End jump to the beginning/end. Keyboard shortcuts are ignored when focus is inside a native control or editable field.
+- Screen-reader live announcements are limited to scene-title/position changes; the continuously changing playback percentage is deliberately not announced on every animation frame.
 
 This is a focused player usability improvement, not a replacement for the still-needed student lesson route, published lesson delivery service, or server-side lesson authorization. The component remains reusable and is currently mounted in the teacher's draft preview.
 
