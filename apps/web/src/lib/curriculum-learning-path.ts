@@ -50,23 +50,30 @@ function isValidNode(value: unknown): value is CurriculumLearningPathNode {
 }
 
 function hasCycle(nodes: Map<string, CurriculumLearningPathNode>): boolean {
-  const visiting = new Set<string>();
-  const visited = new Set<string>();
-  const visit = (key: string): boolean => {
-    if (visiting.has(key)) return true;
-    if (visited.has(key)) return false;
-    visiting.add(key);
-    const node = nodes.get(key);
-    if (node) {
-      for (const prerequisite of node.prerequisiteSkillKeys) {
-        if (visit(prerequisite)) return true;
+  // Iterative depth-first traversal avoids call-stack overflow on long curricula.
+  const color = new Map<string, 0 | 1 | 2>();
+  for (const start of nodes.keys()) {
+    if (color.get(start) === 2) continue;
+    color.set(start, 1);
+    const stack: Array<{ key: string; nextIndex: number }> = [{ key: start, nextIndex: 0 }];
+    while (stack.length) {
+      const frame = stack[stack.length - 1];
+      const prerequisites = nodes.get(frame.key)?.prerequisiteSkillKeys ?? [];
+      if (frame.nextIndex >= prerequisites.length) {
+        color.set(frame.key, 2);
+        stack.pop();
+        continue;
+      }
+      const next = prerequisites[frame.nextIndex++];
+      if (!nodes.has(next)) continue;
+      const nextColor = color.get(next) ?? 0;
+      if (nextColor === 1) return true;
+      if (nextColor === 0) {
+        color.set(next, 1);
+        stack.push({ key: next, nextIndex: 0 });
       }
     }
-    visiting.delete(key);
-    visited.add(key);
-    return false;
-  };
-  for (const key of nodes.keys()) if (visit(key)) return true;
+  }
   return false;
 }
 
@@ -105,17 +112,21 @@ export function buildCurriculumLearningPath(
   if (cycle) {
     for (const key of nodeMap.keys()) invalidGraphKeys.add(key);
   } else {
-    // A node depending on an invalid node is invalid too; propagate the block
-    // through the graph so no descendant appears to be a valid learning target.
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const node of uniqueNodes) {
-        if (!invalidGraphKeys.has(node.skillKey) &&
-            node.prerequisiteSkillKeys.some((key) => invalidGraphKeys.has(key))) {
-          invalidGraphKeys.add(node.skillKey);
-          changed = true;
-        }
+    // Propagate invalid prerequisites to descendants in O(V + E) time.
+    const dependents = new Map<string, string[]>();
+    for (const node of uniqueNodes) {
+      for (const prerequisite of node.prerequisiteSkillKeys) {
+        const list = dependents.get(prerequisite) ?? [];
+        list.push(node.skillKey);
+        dependents.set(prerequisite, list);
+      }
+    }
+    const queue = [...invalidGraphKeys];
+    for (let index = 0; index < queue.length; index++) {
+      for (const dependent of dependents.get(queue[index]) ?? []) {
+        if (invalidGraphKeys.has(dependent)) continue;
+        invalidGraphKeys.add(dependent);
+        queue.push(dependent);
       }
     }
   }
