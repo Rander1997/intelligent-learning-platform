@@ -28,3 +28,10 @@ The bridge deliberately requires all criteria to resolve to actual lesson block 
 ## Tests
 
 `apps/web/tests/assessment-ledger-bridge.test.mjs` covers accepted projection, citation-only rejection, uncertain grading rejection, scope mismatch, identical retry, and conflicting attempt reuse. The tests have been authored but have not been executed in this environment.
+
+
+## Approved activity blueprint binding
+
+The bridge now also requires a server-loaded `assessment-activity-blueprint/1.0` with approved status, approving teacher identity and approval time. The selected item ID must exist exactly once in that blueprint, and its source exercise block and learning mode must match the attempt context. The approval time cannot be later than the server recording time. The referenced lesson block must actually be an exercise, the lesson must be approved or published, and every assessment criterion must cite that exact exercise block.
+
+This validates consistency between the assessment event and the trusted activity definition. It does not cryptographically prove that a browser did not forge the blueprint: the production caller must load it from the authoritative server-side curriculum/activity store and must never accept a client-submitted blueprint as trusted input.
