@@ -86,6 +86,23 @@ test("does not generate answer keys from explanations or visual-only blocks", ()
   assert.deepEqual(items, []);
 });
 
+test("formula and worked-example candidates preserve exact source answers", () => {
+  const [formula] = engine.generateCurriculumQuestionCandidates([{
+    id: "formula-1", type: "formula", expression: "F = ma",
+    variables: [{ symbol: "F", meaning: "القوة" }, { symbol: "m", meaning: "الكتلة" }],
+    citations: [citation],
+  }]);
+  assert.equal(formula.answerKey, "F = ma");
+  assert.equal(formula.kind, "short-answer");
+
+  const [worked] = engine.generateCurriculumQuestionCandidates([{
+    id: "worked-1", type: "worked-example", prompt: "٢س = ١٠، أوجد س",
+    steps: ["س = ١٠ ÷ ٢"], answer: "س = ٥", citations: [citation],
+  }]);
+  assert.equal(worked.answerKey, "س = ٥");
+  assert.match(worked.evidenceExcerpt, /١٠ ÷ ٢/);
+});
+
 test("table questions point to a specific row and column in the source table", () => {
   const items = engine.generateCurriculumQuestionCandidates([{
     id: "table-1", type: "table", columns: ["المادة", "الحالة", "اللون"],
@@ -96,6 +113,16 @@ test("table questions point to a specific row and column in the source table", (
   assert.equal(items[0].answerKey, "سائل");
   assert.match(items[0].prompt, /الماء/);
   assert.equal(items[0].kind, "table-lookup");
+});
+
+test("ambiguous duplicate table row labels are blocked", () => {
+  const items = engine.generateCurriculumQuestionCandidates([{
+    id: "table-ambiguous", type: "table", columns: ["العنصر", "القيمة"],
+    rows: [["العنصر نفسه", "١"], ["العنصر نفسه", "٢"]], citations: [citation],
+  }]);
+  assert.equal(items.length, 2);
+  assert.ok(items.every((item) => item.reviewState === "blocked"));
+  assert.ok(items.every((item) => item.issues.includes("ambiguous-table")));
 });
 
 test("timeline order is copied exactly from the source block", () => {
