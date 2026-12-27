@@ -48,7 +48,7 @@ export type SkillEvidenceSummary = {
   };
   latestAttemptAt: string | null;
   masteryAssessment: LearnerSkillAssessment | null;
-  masteryEvidenceStatus: "available" | "missing-learning-mode" | "pending-teacher-review" | "no-attempts";
+  masteryEvidenceStatus: "available" | "missing-learning-mode" | "pending-teacher-review" | "insufficient-question-diversity" | "no-attempts";
   nextAction: "start-source-lesson" | "teacher-review" | "revisit-source-lesson" | "independent-check" | "continue-to-next-skill";
 };
 export type LearnerSkillIntelligence = {
@@ -216,6 +216,7 @@ export function buildLearnerSkillIntelligence(input: {
     else if (attempts.length > 0) status = "emerging";
     const masteryEvidenceStatus = !attempts.length ? "no-attempts"
       : unresolvedReviews > 0 ? "pending-teacher-review"
+      : distinctQuestionIds < 2 ? "insufficient-question-diversity"
       : attempts.some((attempt) => !attempt.learningMode) ? "missing-learning-mode" : "available";
     const masteryAssessment = masteryEvidenceStatus === "available"
       ? assessLearnerSkill({
