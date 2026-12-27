@@ -1111,7 +1111,7 @@ export default function PdfReaderPage() {
             <div><strong>Understand page content</strong><small>Text extraction and OCR run in your browser and do not change the original file.</small></div>
             <div className="pdf-study-analysis-actions">
               <button type="button" onClick={() => void analyzeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{analyzingPage ? "Inspecting page…" : "Inspect embedded text"}</button>
-              <button type="button" onClick={() => void recognizeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{ocrBusy && !ocrProgress ? "جارٍ التعرف الضوئي…" : "OCR current page"}</button>
+              <button type="button" onClick={() => void recognizeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{ocrBusy && !ocrProgress ? "Running OCR…" : "OCR current page"}</button>
               {ocrProgress ? <button type="button" onClick={cancelOcrIndexing}>Stop indexing</button> : <button type="button" onClick={() => void indexEntireDocument()} disabled={!pdf || !activeDocument || ocrBusy}>Index unprocessed pages</button>}
             </div>
           </div>
@@ -1126,7 +1126,7 @@ export default function PdfReaderPage() {
             </section>}
             {pageStudyAnalysis.quality === "usable" ? <p className="pdf-study-quality">Extracted text is suitable for previewing study points, but it should be visually reviewed.</p> : <p className="pdf-study-quality warning">{pageStudyAnalysis.quality === "scanned-or-empty" ? "No extractable text was found. This page may need OCR; no replacement text was invented." : "Extraction quality is limited. Review the original page before relying on any point."}</p>}
             {pageStudyAnalysis.warnings.length > 0 && <ul className="pdf-study-warnings">{pageStudyAnalysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
-            {pageStudyAnalysis.keyPoints.length > 0 && <><h4>Highlights from the original text</h4><ol>{pageStudyAnalysis.keyPoints.map((point) => <li key={point.startOffset}><button type="button" onClick={() => setPageNumber(point.pageNumber)}>{point.text}</button><small>المصدر: page {point.pageNumber} · موضع المقطع في الText المستخرج {point.startOffset}–{point.endOffset}</small></li>)}</ol><h4>Text self-review</h4><ul>{pageStudyAnalysis.reviewPrompts.map((prompt) => <li key={prompt.startOffset}>{prompt.text}</li>)}</ul></>}
+            {pageStudyAnalysis.keyPoints.length > 0 && <><h4>Highlights from the original text</h4><ol>{pageStudyAnalysis.keyPoints.map((point) => <li key={point.startOffset}><button type="button" onClick={() => setPageNumber(point.pageNumber)}>{point.text}</button><small>Source: page {point.pageNumber} · موضع المقطع في الText المستخرج {point.startOffset}–{point.endOffset}</small></li>)}</ol><h4>Text self-review</h4><ul>{pageStudyAnalysis.reviewPrompts.map((prompt) => <li key={prompt.startOffset}>{prompt.text}</li>)}</ul></>}
             <p className="pdf-study-disclaimer">OCR results are estimates, not a guarantee of accuracy. Visually review names, numbers, equations, and diagrams. This is a local extraction preview, not an AI-generated explanation or an assessment with approved answers.</p>
           </div>}
         </section>
@@ -1153,7 +1153,7 @@ export default function PdfReaderPage() {
         </div>
         {ocrPageStructure && ocrPageStructure.regions.length > 0 && <details className="pdf-ocr-structure">
           <summary>Extracted page structure · {ocrPageStructure.lines.length} سطراً · {ocrPageStructure.regions.length} مقطعاً</summary>
-          <p>تقسيم تقريبي يعتمد على مواقع الكلمات. افتح أي مقطع لتحديد بدايته على page؛ راجع الImage الأصلية قبل اعتماد ترتيب الأعمدة أو الجداول.</p>
+          <p>This approximate layout is based on word positions. Open a region to locate its start on the page; review the original image before relying on column or table order.</p>
           <ol>
             {ocrPageStructure.regions.map((region, index) => {
               const firstLine = ocrPageStructure.lines[region.lineIndexes[0]];
@@ -1175,7 +1175,7 @@ export default function PdfReaderPage() {
         </details>}
         {ocrTableCandidates.length > 0 && <PdfOcrTableReview candidates={ocrTableCandidates} pageNumber={pageNumber} />}
         {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="Page version history"><div className="pdf-page-revisions-heading"><strong>Current page versions</strong><span>Editable copies · saved on this device</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("en-US")}</strong><small>{snapshot.record.strokes.length} مسار Pen · {(snapshot.record.annotations ?? []).length} عTextر</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>Restore this version</button></li>)}</ol> : <p>There are no previous versions of this page yet. A previous copy will be created automatically after the first saved edit.</p>}</section>}<div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}><GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setAnnotationTool("off"); setInkTool("off"); }} measuringAngle={measuringAngle} />
-            <details className="problem-lab"><summary><Icon name="shapes" size={16} /> Math tools</summary><div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div></details><canvas ref={canvasRef} aria-label={`Page PDF رقم ${pageNumber}`} />
+            <details className="problem-lab"><summary><Icon name="shapes" size={16} /> Math tools</summary><div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div></details><canvas ref={canvasRef} aria-label={`PDF page ${pageNumber}`} />
             {ocrWordOverlayEnabled && ocrLayoutIsCurrent && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="Extracted word positions" dir="ltr">
               {ocrWordLayout.slice(0, 5000).map((word, index) => {
                 const isSelected = selectedOcrWordIndex === index;
