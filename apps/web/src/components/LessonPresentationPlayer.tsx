@@ -333,12 +333,15 @@ export default function LessonPresentationPlayer({
   allowDraftPreview = false,
 }: Props) {
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [motionOverride, setMotionOverride] = useState<boolean | null>(null);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const [timeMs, setTimeMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const timeRef = useRef(0);
+  const effectiveReducedMotion = motionOverride ?? reducedMotion;
   const compiled = useMemo(
-    () => presentation ? compileLessonPresentation(lesson, presentation, { reducedMotion }) : null,
-    [lesson, presentation, reducedMotion],
+    () => presentation ? compileLessonPresentation(lesson, presentation, { reducedMotion: effectiveReducedMotion }) : null,
+    [lesson, presentation, effectiveReducedMotion],
   );
 
   useEffect(() => {
@@ -369,7 +372,7 @@ export default function LessonPresentationPlayer({
     let previous = 0;
     const tick = (now: number) => {
       if (!previous) previous = now;
-      const next = Math.min(compiled.durationMs, timeRef.current + Math.max(0, now - previous));
+      const next = Math.min(compiled.durationMs, timeRef.current + Math.max(0, now - previous) * playbackRate);
       previous = now;
       timeRef.current = next;
       setTimeMs(next);
@@ -381,7 +384,7 @@ export default function LessonPresentationPlayer({
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [playing, compiled]);
+  }, [playing, compiled, playbackRate]);
 
   if (!allowDraftPreview && lesson.status !== "approved" && lesson.status !== "published") {
     return <div className={styles.emptyState}>هذا الدرس لم يُعتمد للنشر بعد.</div>;
@@ -430,6 +433,7 @@ export default function LessonPresentationPlayer({
       </div>
       <div className={styles.controls}>
         <div className={styles.transport}>
+          <button type="button" onClick={() => seek(0)} aria-label="إعادة العرض من البداية">إعادة</button>
           <button type="button" onClick={() => jumpScene(-1)} aria-label="المشهد السابق">السابق</button>
           <button type="button" onClick={() => seek(timeMs - 10000)} aria-label="الرجوع عشر ثوانٍ">−10 ث</button>
           <button type="button" className={styles.primaryControl} aria-pressed={playing} onClick={() => {
@@ -447,8 +451,19 @@ export default function LessonPresentationPlayer({
           <span>{Math.ceil(compiled.durationMs / 1000)} ث</span>
         </div>
         <div className={styles.sceneMeta}>
-          <span>{current?.title ?? "بداية الدرس"}</span>
+          <span>{current?.title ?? "بداية الدرس"} · مشهد {current ? compiled.scenes.findIndex((entry) => entry.id === current.id) + 1 : 0} من {compiled.scenes.length}</span>
           <span>{Math.round(progress * 100)}%</span>
+        </div>
+        <div className={styles.preferenceRow}>
+          <label>سرعة الشرح
+            <select aria-label="سرعة الشرح" value={playbackRate} onChange={(event) => setPlaybackRate(Number(event.target.value))}>
+              <option value={0.75}>0.75×</option><option value={1}>1×</option><option value={1.25}>1.25×</option><option value={1.5}>1.5×</option>
+            </select>
+          </label>
+          <button type="button" className={styles.motionControl} aria-pressed={effectiveReducedMotion}
+            onClick={() => setMotionOverride((current) => !(current ?? reducedMotion))}>
+            {effectiveReducedMotion ? "الحركة مخفّفة" : "الحركة الكاملة"}
+          </button>
         </div>
         <div className={styles.progressTrack}><span style={{ width: `${progress * 100}%` }} /></div>
       </div>
