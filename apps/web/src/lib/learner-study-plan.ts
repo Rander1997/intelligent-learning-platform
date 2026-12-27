@@ -32,6 +32,7 @@ export type LearnerStudyPlan = {
   evidence: {
     acceptedAttempts: number;
     invalidAttempts: number;
+    duplicateAttempts: number;
     ignoredOtherLearnerAttempts: number;
     ignoredOtherCurriculumAttempts: number;
     independentAttempts: number;
@@ -62,7 +63,15 @@ export function buildLearnerStudyPlan(
 
   if (!Array.isArray(input)) throw new Error("سجل المحاولات يجب أن يكون مصفوفة.");
   const validAttempts = input.filter(validateLearningAttempt);
-  const learnerAttempts = validAttempts.filter((value) => value.learnerId === options.learnerId);
+  const attemptIdCounts = new Map<string, number>();
+  for (const attempt of validAttempts) {
+    attemptIdCounts.set(attempt.attemptId, (attemptIdCounts.get(attempt.attemptId) ?? 0) + 1);
+  }
+  const duplicateAttemptIds = new Set([...attemptIdCounts.entries()]
+    .filter(([, count]) => count > 1).map(([attemptId]) => attemptId));
+  // Fail closed: duplicate attempt IDs cannot contribute multiple times to mastery.
+  const uniqueAttempts = validAttempts.filter((attempt) => !duplicateAttemptIds.has(attempt.attemptId));
+  const learnerAttempts = uniqueAttempts.filter((value) => value.learnerId === options.learnerId);
   const accepted: LearningAttempt[] = learnerAttempts.filter((value) =>
     options.curriculumId === undefined || value.curriculumId === options.curriculumId,
   );
@@ -86,7 +95,8 @@ export function buildLearnerStudyPlan(
     evidence: {
       acceptedAttempts: accepted.length,
       invalidAttempts: input.length - validAttempts.length,
-      ignoredOtherLearnerAttempts: validAttempts.length - learnerAttempts.length,
+      duplicateAttempts: validAttempts.length - uniqueAttempts.length,
+      ignoredOtherLearnerAttempts: uniqueAttempts.length - learnerAttempts.length,
       ignoredOtherCurriculumAttempts: learnerAttempts.length - accepted.length,
       independentAttempts: progress.independentAttempts,
     },
