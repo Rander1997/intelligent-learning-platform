@@ -1771,3 +1771,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Immutable attempt snapshots retain review metadata; only the learner-facing projection removes it, so authorized post-attempt review can still use the stored information.
 - Added a regression test covering both hidden answer keys and hidden choice-level feedback, including confirmation that the original immutable snapshot remains unchanged.
 - This is data minimization in a pure projection helper, not a server authorization boundary. Server-side learner ownership checks and result-release enforcement remain mandatory.
+
+
+## Recursive assessment learner-projection privacy — 27 December 2026
+
+- Expanded `projectLearnerAttemptView` from a narrow scoring/choice-feedback filter to recursive removal of answer-bearing and policy-controlled metadata across nested question objects.
+- Redacts common forms of correct/accepted/model answers, solutions, answer explanations, general/specific feedback, grading/scoring metadata, rubrics, marks/points, response-processing rules, and embedded hint assets.
+- Preserves ordinary prompt text, choice labels, unrelated display metadata, and the immutable source snapshot for authorized review.
+- Added a regression case with nested metadata, multiple key naming conventions, and checks that legitimate prompt/display fields remain available.
+- This is defense-in-depth only. It does not implement authenticated learner ownership, server-side disclosure-policy execution, or trusted post-submission asset resolution.
+- The new test has been authored but not executed. No GitHub Actions, CI, deployment, or merge was triggered.
