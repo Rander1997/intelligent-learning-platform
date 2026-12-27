@@ -283,3 +283,25 @@ test("independent inspection rejects unknown kinds, review states, and malformed
  const issues=engine.inspectCurriculumQuestionCandidate(base);
  assert.ok(issues.includes("missing-answer-evidence"));
 });
+
+
+test("normalizes Arabic diacritics when detecting duplicate question prompts",()=>{
+ const items=engine.generateCurriculumQuestionCandidates([
+  {id:"vocab/one",type:"vocabulary",term:"مُعَلِّم",meaning:"مدرس",citations:[citation]},
+  {id:"vocab?one",type:"vocabulary",term:"معلم",meaning:"مدرس",citations:[citation]}
+ ]);
+ assert.equal(items.length,2);
+ assert.notEqual(items[0].id,items[1].id);
+ assert.ok(items[1].issues.includes("duplicate-question"));
+ assert.equal(items[1].reviewState,"blocked");
+});
+
+test("normalizes table headers before deciding whether a lookup is ambiguous",()=>{
+ const items=engine.generateCurriculumQuestionCandidates([{
+  id:"table-normalized-headers",type:"table",columns:["العنصر","القِيمة","القيمة"],
+  rows:[["الماء","سائل","سائل"]],citations:[citation]
+ }]);
+ assert.equal(items.length,2);
+ assert.ok(items.every(item=>item.issues.includes("ambiguous-table")));
+ assert.ok(items.every(item=>item.reviewState==="blocked"));
+});
