@@ -124,3 +124,13 @@ test("does not expose constructions before their authored reveal step", () => {
   assert.equal(engine.getGeometryConstructionState(compiled, 3).length, 1);
   assert.equal(engine.getGeometryConstructionState(compiled, 4).length, 2);
 });
+
+test("rejects a segment that references non-point construction objects", () => {
+  const invalid = doc([
+    point("A", 0.1, 0.1),
+    { id: "label", type: "label", targetId: "A", text: "A", sourceBlockIds: evidence, visibleFromStep: 0 },
+    { id: "bad-segment", type: "segment", from: "A", to: "label", sourceBlockIds: evidence, visibleFromStep: 1 },
+  ]);
+  assert.ok(engine.inspectGeometryConstruction("lesson-1", evidence, invalid)
+    .some((issue) => issue.code === "invalid-point-dependency"));
+});
