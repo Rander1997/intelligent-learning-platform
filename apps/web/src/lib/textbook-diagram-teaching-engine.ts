@@ -134,9 +134,15 @@ export function createDiagramTeachingPlan(document: TextbookDiagramDocument, exp
     focusNodeIds: [relation.fromNodeId, relation.toNodeId],
     focusRelationIds: [relation.id], explanationBlockIds: ids.slice(0, 2),
   });
-  steps.push({ id: "reconstruction", kind: "reconstruction",
-    focusNodeIds: document.nodes.map((n) => n.id), focusRelationIds: document.relations.map((r) => r.id),
-    explanationBlockIds: ids });
+  const rebuiltNodeIds = new Set<string>();
+  for (let index = 0; index < document.nodes.length; index += 1) {
+    rebuiltNodeIds.add(document.nodes[index].id);
+    const visibleRelations = document.relations.filter((relation) =>
+      rebuiltNodeIds.has(relation.fromNodeId) && rebuiltNodeIds.has(relation.toNodeId)).map((relation) => relation.id);
+    steps.push({ id: "reconstruct-" + (index + 1), kind: "reconstruction",
+      focusNodeIds: document.nodes.slice(0, index + 1).map((node) => node.id),
+      focusRelationIds: visibleRelations, explanationBlockIds: ids });
+  }
   steps.push({ id: "active-recall", kind: "active-recall",
     focusNodeIds: document.nodes.map((n) => n.id), focusRelationIds: document.relations.map((r) => r.id),
     explanationBlockIds: ids });
@@ -212,14 +218,15 @@ export function getDiagramTeachingStepState(compiled: CompiledDiagramTeaching, s
   const index = Math.max(0, Math.min(compiled.steps.length - 1, Math.floor(stepIndex))), step = compiled.steps[index];
   const focused = new Set(step.focusNodeIds);
   const visibleMarks = compiled.marks.filter((mark) => {
-    if (mark.kind === "region") return true;
+    if (mark.kind === "region") return step.kind !== "reconstruction" || focused.has(mark.nodeId);
     if (mark.kind === "connector") {
-      if (step.kind === "overview" || step.kind === "reconstruction" || step.kind === "active-recall") return true;
+      if (step.kind === "overview" || step.kind === "active-recall") return true;
       if (step.kind === "part-focus") return focused.has(mark.fromNodeId) || focused.has(mark.toNodeId);
+      if (step.kind === "reconstruction") return focused.has(mark.fromNodeId) && focused.has(mark.toNodeId);
       return step.focusRelationIds.includes(mark.relationId);
     }
     if (step.kind === "active-recall") return false;
-    if (step.kind === "overview" || step.kind === "reconstruction") return true;
+    if (step.kind === "overview") return true;
     return focused.has(mark.nodeId);
   });
   void reducedMotion;
