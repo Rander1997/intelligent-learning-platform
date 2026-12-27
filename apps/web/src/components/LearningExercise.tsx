@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import type { LearningBlock } from "../lib/learning-content";
 import {
   submitLearningExercise,
@@ -22,6 +22,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
   const [result, setResult] = useState<ExerciseSubmissionResult | null>(null);
   const [error, setError] = useState("");
   const [markedForReview, setMarkedForReview] = useState(false);
+  const submittedRef = useRef(false);
   const submitted = result !== null;
   const kind = exercise.responseType ?? "text";
   const canRenderInput = kind === "choice" || kind === "numeric" || kind === "text";
@@ -31,19 +32,27 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitted) return;
+    if (submitted || submittedRef.current) return;
+    submittedRef.current = true;
     setError("");
+    let saved: ExerciseSubmissionResult;
     try {
-      const saved = submitLearningExercise(
+      saved = submitLearningExercise(
         exercise,
         response,
         { ...context, submittedAt: new Date().toISOString() },
         crypto.randomUUID(),
       );
-      setResult(saved);
-      onSubmitted?.(saved);
     } catch (cause) {
+      submittedRef.current = false;
       setError(cause instanceof Error ? cause.message : "تعذر حفظ المحاولة. حاول مرة أخرى.");
+      return;
+    }
+    setResult(saved);
+    try {
+      onSubmitted?.(saved);
+    } catch {
+      setError("حُفظت المحاولة، لكن تعذر تحديث الجزء المرتبط بها في الصفحة.");
     }
   };
 
@@ -116,7 +125,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
             <div className={styles.completedActions}>
               <span className={styles.savedLocally}>حُفظت المحاولة على هذا الجهاز فقط</span>
               <button className={styles.retry} type="button" onClick={() => {
-                setResponse(""); setResult(null); setError(""); setMarkedForReview(false);
+                setResponse(""); setResult(null); setError(""); setMarkedForReview(false); submittedRef.current = false;
               }}>محاولة جديدة</button>
             </div>
           )}
