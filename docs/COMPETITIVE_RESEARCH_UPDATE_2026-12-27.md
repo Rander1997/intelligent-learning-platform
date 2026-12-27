@@ -194,4 +194,4 @@ Sources:
 
 ### Rander implementation follow-through
 
-The reusable lesson player now includes 0.75×–1.5× playback speed, a learner-facing full/reduced motion override, restart, and explicit scene position. The presentation editor continues to preview the same player, so teachers review the learner-facing timing rather than a separate approximation. Student-facing published lesson routing, server authorization, durable progress/resume, responsive scene reflow and device performance testing remain outstanding.
+The reusable lesson player now includes 0.75×–1.5× playback speed, a learner-facing full/reduced motion override, restart, explicit scene position, and an immersive fullscreen presentation mode. The presentation editor continues to preview the same player, so teachers review the learner-facing timing rather than a separate approximation. Student-facing published lesson routing, server authorization, durable progress/resume, responsive scene reflow and device performance testing remain outstanding.
