@@ -278,3 +278,27 @@ test("item analysis fails safely on malformed batches and normalizes learner ide
  assert.ok(duplicate.warnings.includes("duplicate-learner"));
  assert.ok(duplicate.warnings.includes("invalid-observations"));
 });
+
+
+test("normalizes learner-facing bank text to ASCII digits without changing identifiers or numeric scoring", () => {
+  const source = question({
+    id: "question-٢",
+    stem: "احسب ٣ + ٤",
+    choices: [
+      { id: "choice-١", text: "الإجابة ٧", feedback: "أحسنت في السؤال ٢" },
+      { id: "choice-٢", text: "الإجابة ٨", feedback: "راجع المثال ٣" },
+    ],
+    sourceRefs: ["student-book:page:١٢"],
+    scoring: { mode: "numeric", acceptedValues: [7], tolerance: 0, unit: "سم ٢" },
+  });
+  const display = bank.normalizeQuestionBankDisplayItem(source);
+  assert.equal(display.stem, "احسب 3 + 4");
+  assert.equal(display.choices[0].text, "الإجابة 7");
+  assert.equal(display.choices[0].feedback, "أحسنت في السؤال 2");
+  assert.equal(display.id, "question-٢");
+  assert.equal(display.choices[0].id, "choice-١");
+  assert.deepEqual(display.sourceRefs, ["student-book:page:١٢"]);
+  assert.deepEqual(display.scoring.acceptedValues, [7]);
+  assert.equal(display.scoring.unit, "سم 2");
+  assert.equal(source.stem, "احسب ٣ + ٤");
+});
