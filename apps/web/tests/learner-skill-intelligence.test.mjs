@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const ledgerApi = await loadTypeScriptModule(new URL("../src/lib/learning-progress-ledger.ts", import.meta.url));
 const api = await loadTypeScriptModule(new URL("../src/lib/learner-skill-intelligence.ts", import.meta.url));
 const now = "2026-12-27T12:00:00.000Z";
 const registry = [
@@ -142,4 +141,26 @@ test("does not let passive lesson or scene events create skill mastery", () => {
     contentScope: "official-curriculum", ledgers: [ledgerWith([scene])], assessmentRegistry: registry });
   assert.equal(result.skills.find((skill) => skill.skillId === "cell-structure").status, "not-started");
   assert.equal(result.summary.ignoredEvents, 1);
+});
+
+test("repeating one question cannot substitute for evidence across distinct questions", () => {
+  const ledger = ledgerWith([
+    event("attempt-1", 1, "q1"),
+    event("attempt-2", 2, "q1"),
+  ]);
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledger], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.status, "emerging");
+  assert.equal(skill.evidence.distinctQuestionIds, 1);
+});
+
+test("assisted incorrect responses still request practice without counting as independent failure", () => {
+  const ledger = ledgerWith([event("attempt-1", 1, "q1", "incorrect", "hint")]);
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledger], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.status, "practice-needed");
+  assert.equal(skill.evidence.independentIncorrect, 0);
+  assert.equal(skill.evidence.incorrectAttempts, 1);
 });
