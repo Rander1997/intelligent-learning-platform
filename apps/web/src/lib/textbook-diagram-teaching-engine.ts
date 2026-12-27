@@ -195,9 +195,18 @@ export function compileTextbookDiagramTeaching(
   if (issues.length) return { diagramId: document.id, lessonId, kind: document.kind, title: document.title,
     sourceId: document.sourceId, pageNumber: document.pageNumber, pageAspectRatio: page.pageWidth / page.pageHeight, steps: [], marks: [], issues };
   const marks: CompiledDiagramMark[] = [];
-  const anchors = new Map(document.nodes.map((node) => {
+  const connectorAnchors = new Map(document.nodes.map((node) => {
     const region = node.evidence[0].region;
-    return [node.id, { x: region.x + region.width / 2, y: region.y + region.height / 2 }] as const;
+    const points = node.shape ?? [
+      { x: region.x, y: region.y },
+      { x: region.x + region.width, y: region.y },
+      { x: region.x + region.width, y: region.y + region.height },
+      { x: region.x, y: region.y + region.height },
+    ];
+    return [node.id, {
+      x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+      y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
+    }] as const;
   }));
   for (const node of document.nodes) {
     const evidenceRegion = node.evidence[0].region;
@@ -208,12 +217,12 @@ export function compileTextbookDiagramTeaching(
       { x: evidenceRegion.x, y: evidenceRegion.y + evidenceRegion.height },
     ];
     marks.push({ id: "region-" + node.id, kind: "region", points, nodeId: node.id, label: node.label });
-    marks.push({ id: "label-" + node.id, kind: "label", nodeId: node.id, text: node.label, at: anchors.get(node.id)! });
+    marks.push({ id: "label-" + node.id, kind: "label", nodeId: node.id, text: node.label, at: { x: evidenceRegion.x + evidenceRegion.width / 2, y: evidenceRegion.y + evidenceRegion.height / 2 } });
   }
   for (const relation of document.relations) marks.push({
     id: "relation-" + relation.id, kind: "connector", fromNodeId: relation.fromNodeId,
-    toNodeId: relation.toNodeId, from: anchors.get(relation.fromNodeId)!,
-    to: anchors.get(relation.toNodeId)!, relationId: relation.id, relationKind: relation.kind,
+    toNodeId: relation.toNodeId, from: connectorAnchors.get(relation.fromNodeId)!,
+    to: connectorAnchors.get(relation.toNodeId)!, relationId: relation.id, relationKind: relation.kind,
   });
   return { diagramId: document.id, lessonId, kind: document.kind, title: document.title,
     sourceId: document.sourceId, pageNumber: document.pageNumber, pageAspectRatio: document.pageWidth / document.pageHeight, steps: plan as DiagramTeachingStep[], marks, issues: [] };
