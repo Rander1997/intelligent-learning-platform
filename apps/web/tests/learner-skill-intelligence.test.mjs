@@ -98,10 +98,10 @@ test("question identity is scoped by lesson when item IDs are reused", () => {
   const secondLessonItem = { ...registry[0], lessonId: "lesson-2", sourceBlockIds: ["exercise-x"] };
   const secondLessonEvent = { ...event("lesson-2-attempt", 1, "q1", "correct", "none", ["exercise-x"]),
     lessonId: "lesson-2" };
+  const secondLessonLedger = { ...ledgerWith([secondLessonEvent]), lessonId: "lesson-2" };
   const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
     contentScope: "official-curriculum",
-    ledgers: [ledgerWith([event("lesson-1-attempt", 1, "q1")]), ledgerWith([secondLessonEvent]) .lessonId === "lesson-2"
-      ? { ...ledgerWith([secondLessonEvent]), lessonId: "lesson-2" } : ledgerWith([secondLessonEvent])],
+    ledgers: [ledgerWith([event("lesson-1-attempt", 1, "q1")]), secondLessonLedger],
     assessmentRegistry: [...registry, secondLessonItem] });
   const skill = result.skills.find((item) => item.skillId === "cell-structure");
   assert.equal(skill.evidence.distinctQuestionIds, 2);
