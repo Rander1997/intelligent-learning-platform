@@ -165,7 +165,8 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
         !isText(item.label) || !Number.isSafeInteger(item.ocrLineIndex) ||
         !isText(item.evidenceQuote) || !validShape(item.shape) ||
         !Array.isArray(item.explanationBlockIds) || !item.explanationBlockIds.length ||
-        item.explanationBlockIds.some((id) => !input.lessonBlockIds.includes(String(id))) ||
+        item.explanationBlockIds.some((id) => !isText(id) || !input.lessonBlockIds.includes(id)) ||
+        new Set(item.explanationBlockIds).size !== item.explanationBlockIds.length ||
         !finite(item.confidence) || item.confidence < 0 || item.confidence > 1 ||
         !insideRegion(item.shape, raw.region as DiagramRegion)) {
       issues.push(issue("invalid-vision-node", "تعذر التحقق من شكل أو دليل أحد أجزاء الرسم.", isRecord(item) && isText(item.id) ? item.id : undefined));
