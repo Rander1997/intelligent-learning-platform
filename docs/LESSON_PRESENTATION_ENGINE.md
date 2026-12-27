@@ -80,7 +80,7 @@ The presentation schema now accepts a typed `geometry` visual. Validation delega
 
 ## Verification
 
-A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 40 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families, geometry provenance, construction dependencies and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
+A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 44 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families, geometry provenance, construction dependencies and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
 
 These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
 
