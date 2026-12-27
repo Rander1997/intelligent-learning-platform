@@ -28,7 +28,7 @@ export function assessPdfOcr(text: string, rawConfidence: unknown): PdfOcrQualit
   const words = text.trim().match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}_-]*/gu) ?? [];
   const warnings: string[] = [];
   const formulaReviewReasons: string[] = [];
-  const formulaLike = /(?:[=<>≤≥≠±×÷√∑∫∞^_]|(?:\b[A-Za-z]\s*[=+*\/-]\s*[A-Za-z0-9])|(?:\d\s*\/\s*\d))/u.test(text);
+  const formulaLike = /(?:[=<>≤≥≠±×÷√∑∫∞^_]|(?:[\p{L}\d]\s*[=+*\/-]\s*[\p{L}\d])|(?:\d\s*\/\s*\d))/u.test(text);
 
   if (!text.trim()) warnings.push("لم يتعرف محرك OCR على نص في هذه الصفحة.");
   if (confidence === null) warnings.push("درجة ثقة OCR غير متاحة؛ لا يمكن اعتبار النص موثوقاً.");
