@@ -1,0 +1,82 @@
+# Lesson Presentation and Motion Engine
+
+**Engineering slice:** 27 December 2026  
+**Status:** deterministic domain engine and test definitions added; visual player, authoring UI, media pipeline and persistence are not yet implemented.
+
+## Product goal
+
+Turn a structured lesson into a paced teaching sequence. The student should see the relevant explanation and visual at the right moment, not a wall of text or a decorative animation unrelated to the textbook. The format is subject-neutral: language examples, mathematical transformations, scientific models, historical timelines, geographical maps, tables and charts all use the same scene/timing contract while specialized renderers can be added later.
+
+## Competitive study translated into product decisions
+
+| Reference | Strength to adopt | Limitation or risk to avoid | Rander response |
+|---|---|---|---|
+| Desmos | Shared variables, movable points, sliders and play modes make changing relationships visible | A powerful graphing canvas is not, by itself, a complete lesson narrative; learners still need explanation, context and sequencing | Support parameter-driven visual sequences as a future renderer capability, but keep every visual attached to a lesson block and scene |
+| PhET | Research-based simulations, multiple representations, immediate cause/effect feedback and making invisible processes visible | Interactive simulations can demand device/network resources and can distract when the controls are not constrained to the learning goal | Use explicit, limited visual primitives and interaction contracts; keep static and reduced-motion alternatives |
+| Remotion | Frame/time-driven interpolation, spring/linear timing and reusable scene transitions | A video-composition abstraction is not automatically a student-controlled lesson player or curriculum provenance system | Borrow deterministic time-based animation and scene transitions, but add seeking, source references, captions and curriculum review |
+| Khan Academy | Lesson-sized instructional content, subtitles, playback speed and rewind support | Video-only consumption can still leave a learner passive; progress must connect to practice and mastery | Treat visuals as part of the lesson, synchronize narration/text cues, and preserve the path to active practice |
+
+Official references:
+- Desmos sliders, movable points and animation modes: https://help.desmos.com/hc/en-us/articles/202529069-Sliders-and-Movable-Points-in-a-Graph
+- Desmos Graphing Calculator guide: https://help.desmos.com/hc/en-us/articles/202529279-Desmos-Graphing-Calculator-User-Guide
+- PhET design principles: https://phet.colorado.edu/en/about
+- Remotion interpolation: https://www.remotion.dev/docs/interpolate
+- Remotion scene transitions: https://www.remotion.dev/docs/transitions/
+- Khan Academy lesson playback, captions, speed and rewind overview: https://www.khanacademy.org/resources/students/students/resources-for-students/a/getting-started-with-khan-academy
+- W3C reduced-motion technique: https://www.w3.org/WAI/WCAG22/Techniques/css/C39
+
+These are feature/design references, not a claim that Rander currently matches their full functionality.
+
+## Implemented domain contract
+
+File: `apps/web/src/lib/lesson-presentation-engine.ts`
+
+- A presentation is versioned and explicitly bound to one `UniversalLesson.id`.
+- Scenes have bounded durations, titles, typed visual elements and incoming transitions.
+- Visual coordinates use normalized 0..1 geometry, so a renderer can scale the same composition across phone/tablet/desktop.
+- Visual types currently include text, image references, formulas, geometric primitives, connectors, charts, tables and timelines.
+- Every visual carries non-empty `sourceBlockIds`; those IDs must exist in the selected lesson.
+- Narration cues are timed within their scene and must point to existing lesson blocks.
+- Animation tracks support opacity, x/y position, scale, rotation and reveal, with bounded duration and deterministic easing.
+- Connectors must point to visual IDs in the same scene.
+- Arbitrary HTML, JavaScript, CSS and SVG markup are not accepted as visual payloads.
+- The compiler creates a seekable scene timeline with overlapping transitions. Reduced-motion mode removes transition motion while preserving the same scenes and lesson content.
+- Playback-state evaluation is deterministic for any seek time and sorts visual elements by layer.
+
+The `UniversalLesson` contract now allows an optional typed `presentation` field. The engine remains responsible for validating it; callers must not treat the optional field as trusted merely because it is typed in TypeScript.
+
+## Safety and quality rules
+
+1. **Source fidelity:** a visual must cite one or more existing lesson block IDs. A future renderer should expose the source page/citation when a student asks “where did this come from?”
+2. **No unsupported curriculum additions:** the engine does not generate text, formulas, chart values, dates, labels or scientific facts. It only validates and schedules author-provided data.
+3. **No arbitrary executable content:** custom HTML/JS/SVG is deliberately excluded from the payload. New visual types must be typed and safely rendered.
+4. **No fake media readiness:** image `assetRef` values are identifiers, not public URLs. A trusted asset resolver and rights/availability checks are required before rendering.
+5. **Motion is optional:** reduced-motion playback keeps all learning information while eliminating transitions. A future UI must also provide pause, seek, step and replay controls.
+6. **Narration is not audio:** cues currently model timing and source linkage only. Audio generation, voice selection, waveform alignment and actual audio playback are not implemented.
+7. **Review before publication:** presentation validation is a domain gate, not teacher authorization, durable audit logging or publication persistence.
+8. **Responsive layout:** normalized bounds provide a shared coordinate system, but text reflow, collision detection and mobile-specific scene variants remain future work.
+
+## Current limits and next engineering stages
+
+Not implemented in this slice:
+- React/SVG/HTML player and authoring editor.
+- Real asset storage/resolution, upload validation, copyright metadata and image optimization.
+- Interactive graph sliders, drag handles, 3D scenes, simulations and real-time physics.
+- Audio playback, generated narration, phoneme/word-level synchronization or captions generated from audio.
+- Presentation storage/version history, teacher review UI, server-side authorization and immutable audit events.
+- Automatic layout, collision avoidance, Arabic/English mixed-direction typography and mathematical typesetting integration.
+- Export to MP4/PDF or offline presentation bundles.
+
+Recommended sequence:
+1. Build a safe renderer for the existing typed primitives and scene timeline.
+2. Add a teacher scene editor with preview, snapping, layer order, timing tracks and source-evidence inspection.
+3. Add a versioned asset registry with image rights, checksums, dimensions and responsive variants.
+4. Add interactive domain renderers (math graph, geometry, scientific process, timeline/map) as separate typed modules.
+5. Add audio track/caption alignment and keyboard/touch accessible playback controls.
+6. Connect teacher approval and published lesson versions only after the existing authorization and persistence architecture is designed.
+
+## Verification
+
+A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs`. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits.
+
+These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
