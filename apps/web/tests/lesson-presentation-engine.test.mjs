@@ -303,3 +303,14 @@ test("rejects geometry visuals whose construction is not grounded in lesson bloc
   assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [geometry] })]))
     .some((issue) => issue.code === "geometry-unknown-source-block"));
 });
+
+test("requires construction evidence to be included in the visual's own source links", () => {
+  const extendedLesson = { ...lesson, blocks: [...lesson.blocks,
+    { id: "explain-2", type: "explanation", body: "معلومة أخرى", citations: [{ sourceId: "book-1", sourceTitle: "الكتاب", pageNumber: 13 }] }] };
+  const geometry = baseVisual({ type: "geometry", construction: {
+    schemaVersion: "lesson-geometry/1.0", lessonId: lesson.id, stepCount: 1,
+    constructions: [{ id: "A", type: "point", at: { x: 0.2, y: 0.2 }, sourceBlockIds: ["explain-2"], visibleFromStep: 0 }],
+  } });
+  assert.ok(engine.inspectLessonPresentation(extendedLesson, presentation([scene({ visuals: [geometry] })]))
+    .some((issue) => issue.code === "geometry-unknown-source-block"));
+});
