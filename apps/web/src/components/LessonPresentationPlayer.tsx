@@ -5,6 +5,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import {
   compileLessonPresentation,
   getActiveNarrationCues,
+  getGeometryStepAtTime,
   getSemanticMathAccessibleDescription,
   getSemanticMathSpeechSegments,
   getPresentationPlaybackState,
@@ -398,12 +399,6 @@ function SceneLayer({
 }) {
   const state = getSceneState(compiled, entry, timeMs);
   const sceneLocalTimeMs = clamp(timeMs - entry.startMs, 0, entry.scene.durationMs);
-  const geometryStepByVisualId = new Map<string, number>();
-  for (const cue of [...(entry.scene.narration ?? [])].sort((left, right) => left.startMs - right.startMs)) {
-    if (cue.geometryStep && sceneLocalTimeMs >= cue.startMs) {
-      geometryStepByVisualId.set(cue.geometryStep.visualId, cue.geometryStep.stepIndex);
-    }
-  }
   const visualStates = new Map(state.visuals.map((item) => [item.elementId, item]));
   let opacity = 1;
   let transform = "none";
@@ -416,7 +411,7 @@ function SceneLayer({
     <section className={styles.sceneLayer} aria-label={entry.title} style={{ opacity, transform, clipPath, zIndex }}>
       {entry.scene.visuals.map((visual) => {
         const visualState = visualStates.get(visual.id);
-        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} language={language} geometryStepIndex={geometryStepByVisualId.get(visual.id)} /> : null;
+        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} language={language} geometryStepIndex={getGeometryStepAtTime(entry.scene, visual.id, sceneLocalTimeMs)} /> : null;
       })}
     </section>
   );
