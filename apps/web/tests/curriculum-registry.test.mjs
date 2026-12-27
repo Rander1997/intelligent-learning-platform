@@ -251,3 +251,30 @@ test("preserves legacy unit-only registry imports", () => {
   assert.equal(registryApi.validateCurriculumRegistry(registry), true);
   assert.equal(registry.systems[0].grades[0].subjects[0].books[0].structureNodes, undefined);
 });
+
+test("published catalogue uses actual chapter/topic hierarchy and hides unapproved nodes", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.structureNodes = [
+    { id: "part-1", title: "Part 1", kind: "part", order: 1, reviewStatus: "approved" },
+    { id: "chapter-1", title: "Chapter 1", kind: "chapter", order: 1, parentId: "part-1", reviewStatus: "approved" },
+    { id: "topic-1", title: "Cell structure", kind: "topic", order: 1, parentId: "chapter-1", reviewStatus: "approved" },
+    { id: "lesson-published", title: "Cell parts", kind: "lesson", order: 1, parentId: "topic-1", sourceStartPage: 3, sourceEndPage: 5, reviewStatus: "approved" },
+    { id: "lesson-pending", title: "Unreviewed topic", kind: "lesson", order: 2, parentId: "topic-1", sourceStartPage: 6, sourceEndPage: 7, reviewStatus: "pending" },
+  ];
+  const catalogue = curriculumApi.toPublishedCurriculumCatalog(registry);
+  const sections = catalogue[0].grades[0].subjects[0].books[0].units;
+  const topic = sections.find((item) => item.id === "topic-1");
+  assert.deepEqual(topic.path, ["Part 1", "Chapter 1", "Cell structure"]);
+  assert.deepEqual(topic.lessons.map((item) => item.id), ["lesson-published"]);
+});
+test("a present but unapproved structural hierarchy never falls back to stale legacy unit lessons", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.structureNodes = [
+    { id: "chapter-1", title: "Chapter 1", kind: "chapter", order: 1, reviewStatus: "pending" },
+    { id: "lesson-1-structure", title: "Pending lesson", kind: "lesson", order: 1, parentId: "chapter-1", sourceStartPage: 2, sourceEndPage: 4, reviewStatus: "pending" },
+  ];
+  const catalogue = curriculumApi.toPublishedCurriculumCatalog(registry);
+  assert.equal(catalogue.length, 0);
+});
