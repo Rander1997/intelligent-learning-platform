@@ -539,6 +539,9 @@ test("rejects geometry narration cues with missing visuals, foreign evidence or 
   {id:"range",blockId:"explain-1",startMs:600,endMs:1000,geometryStep:{visualId:"diagram",stepIndex:2}},
   {id:"evidence",blockId:"explain-2",startMs:1100,endMs:1500,geometryStep:{visualId:"diagram",stepIndex:1}},
  ];
+ const extendedLesson={...lesson,blocks:[...lesson.blocks,
+  {id:"explain-2",type:"explanation",body:"مصدر آخر",citations:[{sourceId:"book-1",sourceTitle:"الكتاب",pageNumber:13}]}
+ ]};
  const value=presentation([scene({visuals:[geometry],narration:cues})]);
- assert.ok(engine.inspectLessonPresentation(lesson,value).some(issue=>issue.code==="invalid-narration-cue"));
+ assert.ok(engine.inspectLessonPresentation(extendedLesson,value).some(issue=>issue.code==="invalid-narration-cue"));
 });
