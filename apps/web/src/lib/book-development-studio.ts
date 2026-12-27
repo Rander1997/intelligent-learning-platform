@@ -50,6 +50,7 @@ export type StudioIssue = {
     | "partial-lesson-boundary"
     | "duplicate-page"
     | "missing-page-record"
+    | "invalid-page-record"
     | "empty-page"
     | "failed-page"
     | "page-review-required"
@@ -190,6 +191,14 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
       issues.push({ code: "missing-page-record", pageNumber, message: `لا يوجد سجل استخراج للصفحة ${pageNumber}.` });
       continue;
     }
+    if (!["native", "ocr", "manual", "empty", "failed"].includes(page.extractionStatus) ||
+        !["pending", "reviewed", "corrected"].includes(page.reviewStatus) ||
+        (page.extractionStatus === "ocr" &&
+          (typeof page.ocrConfidence !== "number" || !Number.isFinite(page.ocrConfidence) ||
+           page.ocrConfidence < 0 || page.ocrConfidence > 1))) {
+      issues.push({ code: "invalid-page-record", pageNumber, message: "بيانات استخراج أو مراجعة الصفحة " + pageNumber + " غير صالحة." });
+      continue;
+    }
     if (page.extractionStatus === "failed") {
       failedPages.push(pageNumber);
       issues.push({ code: "failed-page", pageNumber, message: `فشل استخراج الصفحة ${pageNumber}.` });
@@ -276,10 +285,11 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
       const page = matches.length === 1 ? matches[0] : undefined;
       if (!page || page.extractionStatus === "failed" || page.extractionStatus === "empty" || !clean(page.text)) {
         blockers.push(`page:${pageNumber}:text-unavailable`);
-      } else if (page.reviewStatus === "pending") {
+      } else if (!["reviewed", "corrected"].includes(page.reviewStatus)) {
         blockers.push(`page:${pageNumber}:review-pending`);
       } else if (page.extractionStatus === "ocr" &&
-          (typeof page.ocrConfidence !== "number" || page.ocrConfidence < minimumConfidence)) {
+          (typeof page.ocrConfidence !== "number" || !Number.isFinite(page.ocrConfidence) ||
+           page.ocrConfidence < 0 || page.ocrConfidence > 1 || page.ocrConfidence < minimumConfidence)) {
         blockers.push(`page:${pageNumber}:ocr-confidence-low`);
       }
     }
@@ -325,7 +335,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
     },
     extraction: {
       expectedPages: expected.length,
-      suppliedPages: expected.length - missingPages.length,
+      suppliedPages: expected.filter((pageNumber) => (pagesByNumber.get(pageNumber) ?? []).length === 1).length,
       reviewedPages,
       pagesNeedingOcrOrCorrection: [...new Set(pagesNeedingOcrOrCorrection)].sort((a, b) => a - b),
       missingPages,
