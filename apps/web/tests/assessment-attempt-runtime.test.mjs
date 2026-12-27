@@ -71,10 +71,24 @@ test("deadline expiry requires trusted time and blocks late saves and submission
   assert.equal(runtime.submitAssessmentAttempt(initial, { commandId: "late-submit", expectedRevision: 0,
     submittedAt: "2026-12-26T11:00:00.000Z" }).status, "rejected");
 });
-test("learner projection never exposes scoring keys", () => {
-  const view = runtime.projectLearnerAttemptView(initial);
+test("learner projection never exposes scoring keys or choice-level feedback", () => {
+  const snapshotWithFeedback = snapshots.createAssessmentAttemptSnapshot({ attemptId: "attempt-feedback", blueprintId: "blueprint-1",
+    seed: "seed", createdAt: "2026-12-26T10:00:00.000Z", context, requestedCount: 1,
+    objectiveTargets: { "objective-a": 1 }, selected: [{ question: {
+      ...question(), choices: [{ id: "a", text: "go", feedback: "This distractor is incorrect because ..." },
+        { id: "b", text: "goes", feedback: "Correct: subject-verb agreement." }],
+    }, objectiveId: "objective-a" }] });
+  assert.equal(snapshotWithFeedback.ok, true);
+  const attempt = runtime.createAssessmentAttemptRuntime({ snapshot: snapshotWithFeedback.snapshot,
+    startedAt: "2026-12-26T10:01:00.000Z" }).runtime;
+  const view = runtime.projectLearnerAttemptView(attempt);
   assert.equal(view.questions[0].question.scoring, undefined);
   assert.equal(JSON.stringify(view).includes("correctChoiceId"), false);
+  assert.equal(view.questions[0].question.choices[0].feedback, undefined);
+  assert.equal(view.questions[0].question.choices[1].feedback, undefined);
+  assert.equal(JSON.stringify(view).includes("Correct: subject-verb agreement"), false);
+  // Authorized immutable snapshot retains review feedback; only learner projection strips it.
+  assert.equal(snapshotWithFeedback.snapshot.items[0].question.choices[1].feedback, "Correct: subject-verb agreement.");
 });
 test("runtime validator rejects unknown answer IDs and inconsistent terminal states", () => {
   const saved = runtime.saveAssessmentAttemptAnswer(initial, { commandId: "m1", expectedRevision: 0,
