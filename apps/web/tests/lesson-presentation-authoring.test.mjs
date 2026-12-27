@@ -110,3 +110,62 @@ test("rejects an edit targeting a different lesson", () => {
   assert.equal(applied.changed, false);
   assert.equal(applied.issues[0].code, "lesson-mismatch");
 });
+
+test("remaps connector endpoints when duplicating a scene", () => {
+  const initial = presentation();
+  initial.scenes[0].visuals.push({
+    id: "target", type: "shape", shape: "rectangle",
+    bounds: { x: 0.2, y: 0.5, width: 0.2, height: 0.2 },
+    sourceBlockIds: ["explain-1"], altText: "شكل",
+  });
+  initial.scenes[0].visuals.push({
+    id: "link", type: "connector", fromElementId: "title", toElementId: "target",
+    bounds: { x: 0, y: 0, width: 1, height: 1 }, sourceBlockIds: ["explain-1"], altText: "رابط",
+  });
+  const applied = authoring.applyPresentationEdit(lesson, initial, {
+    type: "duplicate-scene", sceneId: "scene-1", newSceneId: "scene-copy",
+  });
+  assert.equal(applied.changed, true);
+  const cloned = applied.presentation.scenes[1].visuals.find((item) => item.type === "connector");
+  assert.equal(cloned.fromElementId, "title-scene-copy-0");
+  assert.equal(cloned.toElementId, "target-scene-copy-1");
+});
+
+test("deletes connectors that depend on a removed visual", () => {
+  const initial = presentation();
+  initial.scenes[0].visuals.push({
+    id: "target", type: "shape", shape: "rectangle",
+    bounds: { x: 0.2, y: 0.5, width: 0.2, height: 0.2 },
+    sourceBlockIds: ["explain-1"], altText: "شكل",
+  });
+  initial.scenes[0].visuals.push({
+    id: "link", type: "connector", fromElementId: "title", toElementId: "target",
+    bounds: { x: 0, y: 0, width: 1, height: 1 }, sourceBlockIds: ["explain-1"], altText: "رابط",
+  });
+  const applied = authoring.applyPresentationEdit(lesson, initial, {
+    type: "remove-visual", sceneId: "scene-1", visualId: "title",
+  });
+  assert.equal(applied.changed, true);
+  assert.equal(applied.presentation.scenes[0].visuals.some((item) => item.type === "connector"), false);
+});
+
+test("rejects animation tracks that extend beyond the scene duration", () => {
+  const applied = authoring.applyPresentationEdit(lesson, presentation(), {
+    type: "upsert-animation", sceneId: "scene-1", visualId: "title",
+    animation: { id: "late", property: "opacity", from: 0, to: 1, startMs: 3900, durationMs: 500, easing: "linear" },
+  });
+  assert.equal(applied.changed, false);
+});
+
+test("bounds undo history and drops the oldest snapshots", () => {
+  let history = authoring.createPresentationHistory(presentation(), 2);
+  for (const title of ["الثاني", "الثالث", "الرابع"]) {
+    history = authoring.commitPresentationEdit(lesson, history, {
+      type: "rename-scene", sceneId: "scene-1", title,
+    }).history;
+  }
+  assert.equal(history.past.length, 2);
+  history = authoring.undoPresentationEdit(history);
+  history = authoring.undoPresentationEdit(history);
+  assert.equal(history.present.scenes[0].title, "الثاني");
+});
