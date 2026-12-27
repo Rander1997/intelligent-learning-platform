@@ -37,7 +37,7 @@ export function createLearnerEvidenceFromAssessment(
   if (!lesson || typeof lesson !== "object" || !Array.isArray((lesson as UniversalLesson).blocks)) {
     return fail("invalid-context", "بيانات الدرس غير صالحة لإنشاء أدلة تعلم.");
   }
-  if (!context || !Number.isFinite(Date.parse(context.occurredAt)) ||
+  if (!context || !context.criterionSkillMap || typeof context.criterionSkillMap !== "object" || Array.isArray(context.criterionSkillMap) || !Number.isFinite(Date.parse(context.occurredAt)) ||
       Date.parse(context.occurredAt) > Date.now() ||
       !["none", "hint", "solution"].includes(context.assistance) ||
       !["retrieval", "practice", "transfer"].includes(context.mode) ||
@@ -53,7 +53,7 @@ export function createLearnerEvidenceFromAssessment(
   const issues: AssessmentEvidenceAdapterResult["issues"] = [];
   for (const criterion of typedFeedback.criteria) {
     const skillIds = context.criterionSkillMap?.[criterion.criterionId] ?? [];
-    if (!skillIds.length || skillIds.some(skillId => typeof skillId !== "string" || !skillId.trim())) {
+    if (!Array.isArray(skillIds) || !skillIds.length || skillIds.some(skillId => typeof skillId !== "string" || !skillId.trim())) {
       issues.push({ code: "missing-skill-map", criterionId: criterion.criterionId, message: "معيار التقييم لا يملك ربطاً معتمداً بمهارة منهجية." });
       continue;
     }
