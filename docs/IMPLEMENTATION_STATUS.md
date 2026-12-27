@@ -1290,3 +1290,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Prerequisite graph cycle detection now uses iterative depth-first traversal (avoiding recursive call-stack growth), and invalid prerequisite propagation uses a linear-time dependent queue.
 
 - Malformed progress cards cannot unlock lessons; the path planner validates progress state and scope before using mastery as prerequisite evidence.
+
+
+## Source-grounded lesson presentation and motion — December 27, 2026
+
+- Added `apps/web/src/lib/lesson-presentation-engine.ts` as a subject-neutral presentation contract, validator, timeline compiler and deterministic seek-state evaluator.
+- Added optional typed `presentation` to `UniversalLesson` without changing the required lesson block model.
+- Typed visual families: text, image asset references, formulas, geometric primitives, connectors, charts, tables and timelines. Each visual must cite existing lesson block IDs.
+- Added bounded scene/visual/animation limits, normalized responsive geometry, narration cue checks, connector endpoint checks, duplicate identity checks and strict rejection of arbitrary executable markup.
+- Added fade/slide/wipe/cut scene transitions, transition overlap, deterministic easing and reduced-motion compilation.
+- Added `apps/web/tests/lesson-presentation-engine.test.mjs` with 17 focused test declarations. They have not been executed.
+- Added competitive design synthesis based on official Desmos, PhET, Remotion, Khan Academy and W3C documentation.
+- Not implemented: React player, teacher editor, asset registry/storage, actual audio playback, interactive simulation runtime, persistence, server authorization or publication integration. Typecheck/lint/build remain unverified; GitHub Actions were not used.
