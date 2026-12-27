@@ -299,7 +299,23 @@
   }
 }
 
-.geometrySvg {\n  display: block;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  color: var(--foreground, #202938);\n}\n.geometrySvg text {\n  fill: currentColor;\n  font-size: 34px;\n  font-weight: 600;\n  paint-order: stroke;\n  stroke: var(--surface, #fff);\n  stroke-width: 5px;\n  stroke-linejoin: round;\n}\n
+.geometrySvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--foreground, #202938);
+}
+.geometrySvg text {
+  fill: currentColor;
+  font-size: 34px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface, #fff);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
 
 .preferenceRow {
   display: flex;
