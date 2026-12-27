@@ -62,7 +62,7 @@ function sourceIssues(citation: LearningCitation | undefined, minimumOcrConfiden
   if (!validCitation(citation)) issues.push("missing-page-or-section");
   if (citation.extractionMethod === "ocr" &&
       (typeof citation.ocrConfidence !== "number" || !Number.isFinite(citation.ocrConfidence) ||
-       citation.ocrConfidence < minimumOcrConfidence)) {
+       (citation.ocrConfidence < minimumOcrConfidence || citation.ocrConfidence > 1))) {
     issues.push("low-ocr-confidence");
   }
   return issues;
