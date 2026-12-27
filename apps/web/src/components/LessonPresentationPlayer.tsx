@@ -5,6 +5,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import {
   compileLessonPresentation,
   getActiveNarrationCues,
+  getSemanticMathAccessibleDescription,
   getPresentationPlaybackState,
   type CompiledLessonPresentation,
   type CompiledPresentationScene,
@@ -51,7 +52,7 @@ function renderSemanticMathNode(node: SemanticMathNode): ReactNode {
   }
 }
 
-function renderFormula(visual: Extract<PresentationVisual, { type: "formula" }>) {
+function renderFormula(visual: Extract<PresentationVisual, { type: "formula" }>, language: string) {
   return (
     <div className={styles.formulaVisual} dir="auto">
       {visual.semantic
@@ -60,7 +61,7 @@ function renderFormula(visual: Extract<PresentationVisual, { type: "formula" }>)
             display: "block",
             dir: "ltr",
             role: "math",
-            "aria-label": visual.description,
+            "aria-label": [visual.description, getSemanticMathAccessibleDescription(visual.semantic, language.toLowerCase().startsWith("ar") ? "ar" : "en")].filter(Boolean).join(". "),
           }, renderSemanticMathNode(visual.semantic))
         : <span>{visual.expression}</span>}
       <small>{visual.description}</small>
@@ -297,7 +298,7 @@ function VisualElement({
           ? <img className={styles.imageVisual} src={resolvedAssetUrl} alt={visual.altText} loading="lazy" />
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
-      {visual.type === "formula" && renderFormula(visual)}
+      {visual.type === "formula" && renderFormula(visual, lesson.curriculum.language)}
       {visual.type === "shape" && renderShape(visual)}
       {visual.type === "geometry" && renderGeometry(visual, geometryPrimitives)}
       {visual.type === "connector" && from && to && (
