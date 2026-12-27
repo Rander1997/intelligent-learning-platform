@@ -13,14 +13,27 @@ type RuntimeSnapshot = {
   items: Array<{ order: number; questionId: string; questionVersion: number; objectiveId: string; question: RuntimeQuestion }>;
 };
 function validSnapshotShape(value: unknown): value is RuntimeSnapshot {
-  if (!record(value) || value.schemaVersion !== "rander-assessment-attempt/1.0" ||
-      !text(value.attemptId) || !utc(value.createdAt) || !Number.isInteger(value.requestedCount) ||
-      (value.requestedCount as number) < 1 || !text(value.integrityDigest) ||
-      !Array.isArray(value.items) || value.items.length !== value.requestedCount) return false;
-  return value.items.every((item, index) => record(item) && item.order === index + 1 &&
-    text(item.questionId) && Number.isInteger(item.questionVersion) && text(item.objectiveId) &&
-    record(item.question) && item.question.id === item.questionId &&
-    item.question.version === item.questionVersion && "scoring" in item.question);
+  if (!record(value) || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) ||
+      value.schemaVersion !== "rander-assessment-attempt/1.0" || !text(value.attemptId) ||
+      !utc(value.createdAt) || !Number.isSafeInteger(value.requestedCount) ||
+      (value.requestedCount as number) < 1 || (value.requestedCount as number) > 1000 ||
+      !text(value.integrityDigest) || !Array.isArray(value.items) ||
+      value.items.length !== value.requestedCount || Reflect.ownKeys(value.items).length !== value.items.length + 1) return false;
+  const seen = new Set<string>();
+  for (let index = 0; index < value.items.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value.items, String(index));
+    if (!descriptor?.enumerable || !("value" in descriptor)) return false;
+    const item = descriptor.value;
+    if (!record(item) || (Object.getPrototypeOf(item) !== Object.prototype && Object.getPrototypeOf(item) !== null) ||
+        item.order !== index + 1 || !text(item.questionId) || seen.has(item.questionId) ||
+        !Number.isSafeInteger(item.questionVersion) || (item.questionVersion as number) < 1 ||
+        !text(item.objectiveId) || !record(item.question) ||
+        (Object.getPrototypeOf(item.question) !== Object.prototype && Object.getPrototypeOf(item.question) !== null) ||
+        item.question.id !== item.questionId || item.question.version !== item.questionVersion ||
+        !("scoring" in item.question)) return false;
+    seen.add(item.questionId);
+  }
+  return true;
 }
 
 export type AttemptJsonValue = null | boolean | number | string | AttemptJsonValue[] | { [key: string]: AttemptJsonValue };
