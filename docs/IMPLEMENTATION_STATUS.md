@@ -1781,3 +1781,16 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added a regression case with nested metadata, multiple key naming conventions, and checks that legitimate prompt/display fields remain available.
 - This is defense-in-depth only. It does not implement authenticated learner ownership, server-side disclosure-policy execution, or trusted post-submission asset resolution.
 - The new test has been authored but not executed. No GitHub Actions, CI, deployment, or merge was triggered.
+
+
+## Exercise-to-learning-evidence provenance handoff — 27 December 2026
+
+- Extended the subject-neutral exercise block with optional authored `learningMode` (`retrieval`, `practice`, `transfer`) and exact `evidenceBlockIds`. Legacy exercises remain valid but cannot claim long-term learning-mode evidence without both fields.
+- Strengthened lesson validation: the two metadata fields must appear together; evidence IDs must be unique, non-empty, resolve to other blocks in the same lesson, and never point back to the exercise itself.
+- `exercise-runtime` now carries authored learning mode and exact lesson block IDs into `LearningAttempt.sourceBlockIds` and criterion source references, while retaining book/page citations separately.
+- Added `buildApprovedAssessmentActivityBlueprint` to derive the approved activity allow-list from a reviewed/published lesson. It requires reviewer identity/time and valid lesson evidence, and never invents a learning mode for legacy activities.
+- The assessment ledger bridge now requires each criterion to cite both its approved exercise block and a distinct taught-content block.
+- Exercise submission now binds returned feedback to the same stable attempt ID as the learning attempt, enabling a consistent idempotency key for a later trusted result/ledger handoff.
+- Added regression tests for evidence propagation, legacy behavior, blueprint generation/rejection, stable attempt IDs, and the distinction between exercise identity and taught-content evidence.
+- **Not yet production-integrated:** the browser UI still writes through the localStorage adapter; no authenticated server attempt endpoint, transactional database persistence, server-loaded approval store, or full UI-to-ledger orchestration exists. Client-provided approval metadata is not trusted.
+- Tests were authored but not executed locally. No GitHub Actions, CI, deployment, or merge was triggered.
