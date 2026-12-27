@@ -298,10 +298,10 @@ export function appendPdfOcrReviewDecision(
   session: PdfOcrReviewSession,
   input: Omit<PdfOcrReviewEvent, "revision">,
 ): PdfOcrReviewSession {
-  const current = projectPdfOcrReviewSession(session);
-  if (current.revision >= MAX_REVIEW_EVENTS) {
+  if (Array.isArray(session?.events) && session.events.length >= MAX_REVIEW_EVENTS) {
     throw new RangeError("The OCR review event limit has been reached; export and archive this session before continuing.");
   }
+  const current = projectPdfOcrReviewSession(session);
   const event = { ...clone(input), revision: current.revision + 1 } as PdfOcrReviewEvent;
   const next: PdfOcrReviewSession = {
     ...clone(session),
