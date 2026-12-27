@@ -454,3 +454,11 @@ test("rejects a presentation formula with an invalid semantic tree",()=>{
  assert.ok(engine.inspectLessonPresentation(lesson,presentation([scene({visuals:[formula]})]))
   .some(issue=>issue.code==="invalid-scene"));
 });
+
+
+test("rejects semantically mismatched fenced delimiters",()=>{
+ assert.equal(engine.isValidSemanticMath({type:"fenced",open:"(",close:"]",
+  children:[{type:"identifier",text:"x"}]}),false);
+ assert.equal(engine.isValidSemanticMath({type:"fenced",open:"[",close:"]",
+  children:[{type:"identifier",text:"x"}]}),true);
+});
