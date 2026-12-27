@@ -69,3 +69,10 @@ These are product-pattern inputs, not claims that competitors are universally in
 - Google's Gemini Notebook now highlights source-grounded citations, mind maps, multiple source formats and privacy controls. Its official page notes that chat history is not retained, a useful product lesson: Rander must retain durable job history, editorial decisions and generated lesson versions in its own storage rather than depending on model chat history. [Gemini Notebook](https://workspace.google.com/products/gemini-notebook/) · [Google study features](https://blog.google/innovation-and-ai/models-and-research/google-labs/notebooklm-student-features/)
 - Moodle's current quiz statistics documentation shows item facility, discrimination, response analysis, and the need to inspect potentially broken items. Rander should combine structural source-evidence audits with later cohort statistics, but never treat small-sample statistics as proof or auto-remove a question. [Moodle Quiz statistics](https://docs.moodle.org/503/en/mod/quiz/statistics)
 
+
+
+## Curriculum structure proposal engine
+
+The current intake prototype calls the deterministic proposal engine after page extraction and shows a review-only hierarchy with exact page/line evidence. It recognizes Arabic and English structural labels, emits stable candidate IDs and provisional parent/page boundaries, and flags low-confidence OCR, unreviewed pages, duplicate headings and multiple boundaries on one page. All nodes remain unconfirmed. The exported extraction JSON includes the proposal for downstream review.
+
+The engine is intentionally conservative: page-level ranges cannot represent multiple lesson boundaries on one physical page, and simple heading heuristics do not understand visual layout or semantics. Human review against the original PDF is mandatory. Only explicitly confirmed and corrected entries may be adapted into StudioStructureEntry and passed to the book planner; raw proposals must never be sent to the generation queue.
