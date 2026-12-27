@@ -4,7 +4,7 @@
  */
 export type StructurePage = {
   pageNumber: number; text: string;
-  extractionMethod?: "native" | "ocr" | "manual" | "empty" | "failed";
+  extractionMethod?: "native" | "ocr" | "manual" | "empty" | "failed" | "unknown";
   ocrConfidence?: number; reviewed?: boolean;
 };
 export type StructureKind = "part" | "unit" | "chapter" | "topic" | "lesson" | "section" | "exercise" | "review";
