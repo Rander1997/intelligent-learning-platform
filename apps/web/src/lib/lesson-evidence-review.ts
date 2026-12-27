@@ -16,6 +16,7 @@ export type LessonReviewIssueCode =
   | "block-source-missing"
   | "block-page-missing"
   | "question-not-in-lesson"
+  | "question-source-mismatch"
   | "question-blocked"
   | "question-review-required"
   | "question-evidence-missing"
@@ -103,11 +104,12 @@ export function createLessonReviewReport(
   }
 
   const ids = new Set<string>();
+  const blocksById = new Map<string, LearningBlock>();
   let citedBlockCount = 0;
   for (const block of lesson.blocks ?? []) {
     if (!clean(block.id)) add("block-id-missing", "توجد كتلة تعليمية بلا معرّف.");
     else if (ids.has(block.id)) add("duplicate-block-id", "معرّف الكتلة التعليمية مكرر.", block.id);
-    else ids.add(block.id);
+    else { ids.add(block.id); blocksById.set(block.id, block); }
 
     const citations = blockCitations(block);
     if (!citations.length) {
@@ -121,8 +123,23 @@ export function createLessonReviewReport(
   const questionIds = new Set<string>();
   let blockedQuestionCount = 0;
   for (const question of questions) {
-    if (!ids.has(question.sourceBlockId)) {
+    const sourceBlock = blocksById.get(question.sourceBlockId);
+    if (!sourceBlock) {
       add("question-not-in-lesson", "السؤال يشير إلى كتلة غير موجودة في هذا الدرس.", undefined, question.id);
+    } else {
+      const sourceCitations = blockCitations(sourceBlock);
+      const questionCitations = Array.isArray(question.citations) && question.citations.length
+        ? question.citations : [question.citation];
+      const matchesSource = questionCitations.length > 0 && questionCitations.every((questionCitation) =>
+        sourceCitations.some((sourceCitation) =>
+          sourceCitation.sourceId === questionCitation.sourceId &&
+          ((sourceCitation.pageNumber && sourceCitation.pageNumber === questionCitation.pageNumber) ||
+           (sourceCitation.section && sourceCitation.section === questionCitation.section)),
+        ),
+      );
+      if (!matchesSource) {
+        add("question-source-mismatch", "مرجع السؤال لا يطابق مرجع الكتلة التعليمية التي استُخرج منها.", question.sourceBlockId, question.id);
+      }
     }
     if (questionIds.has(question.id)) {
       add("question-evidence-missing", "معرّف السؤال مكرر.", undefined, question.id);
