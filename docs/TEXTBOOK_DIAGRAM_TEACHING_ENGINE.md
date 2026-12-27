@@ -1,67 +1,116 @@
 # Textbook Diagram Understanding and Teaching Engine
 
-**Date:** 27 December 2026  
-**Status:** First deterministic domain slice implemented. Vision/OCR extraction, rendering UI, persistence and student-route integration remain separate work.
+**Updated:** 27 December 2026  
+**Status:** Domain contracts, OCR bridge, provider-neutral extraction orchestration and student player implemented. A production vision provider, official-source resolver, semantic verifier and student-route integration are not yet connected.
 
 ## Product definition
 
-Rander's teacher is the application. The diagram engine must understand a figure from the selected official textbook page, reconstruct its semantic parts, teach those parts and their relationships in a paced visual sequence, then test whether the learner can recall and reproduce the figure. It is not a generic slide editor.
+Rander's teacher is the application. When a learner opens a lesson, Rander must find the actual map, cell, nucleus, circuit, chemical structure, physical diagram, graph or geometry figure on the selected official textbook page; understand its components and relationships; reconstruct it faithfully; explain it in the lesson's own language; then test recognition, labeling, relationships and recall.
 
-The contract supports biology/anatomy, geography/history maps, physics diagrams and circuits, chemistry structures and reaction schemes, mathematics geometry and graphs, and other textbook figures.
+This is not a generic slide editor and not a replacement library of external scientific pictures. The textbook page is the source of truth. Any external model may be used as a perception tool only; it must not add labels, facts, examples, questions, measurements or visual content that the selected page does not support.
 
-## Competitive synthesis
+## Global product research and design decisions
 
-| Product/reference | Strength | Limitation or risk | Rander response |
-|---|---|---|---|
-| BioDigital Human | Selectable 3D structures, guided tours, labels, quizzes and spatial exploration | Specialized anatomy library; comparative research notes cloud/WebGL dependence and content/access constraints | Reconstruct the actual curriculum figure first; use 3D only when the source and learning objective require it |
-| Visible Body | Large library of 3D models, animations, tours, simulations and flashcards | A broad reference library is not automatically the student's exact textbook diagram or syllabus sequence | Bind every diagram to the selected lesson, page and edition |
-| PhET | Learner-controlled variables, experimentation and multiple representations | Simulations can drift from the curriculum task and require suitable instructional design/access | Add simulations as a later typed renderer, not as a substitute for source-faithful diagram teaching |
-| Interactive Image | Hotspots on diagrams and maps, touch-friendly labels and contextual explanations | Hotspots alone leave the learner consuming labels rather than reconstructing the figure | Add progressive construction, relation explanation, label recall and redraw practice |
+| Product / system | Strong ideas to adopt | Product-fit limitation / design response in Rander |
+|---|---|---|
+| BioDigital Human | Selectable 3D structures, guided tours, spatial relationships, labels, custom authoring and interactive quizzes | A high-quality anatomy library is still a separately authored reference collection. Rander must first reproduce the student's exact figure and edition; 3D is an optional representation only when the source supports it. |
+| Visible Body Suite / Courseware | Dissection, cross-sections, animations, 3D flashcards, quizzes, tours and course assignments | Specialized life-science content and separate individual / courseware products. Rander's diagram engine must be subject-neutral and lesson/page-specific, not require a student to leave the current textbook lesson. |
+| PhET | Learner-controlled scientific variables, prediction, experimentation and whole-class demonstrations | A simulation answers a different learning need from memorizing a static textbook diagram. Rander should use simulation only when a textbook concept calls for it, and retain a source-faithful static diagram mode. |
+| Esri MapMaker | Curated interactive maps, guided geography/history/science lessons, 2D/3D atlas and device-friendly access | A world atlas is not the map printed in a particular schoolbook. Rander must reconstruct the exact source map and preserve its boundaries, symbols and labels. |
+| Google Document AI layout parser | Figure/table/layout recognition and preservation of document context rather than flattening a page into plain OCR | Layout detection identifies a figure region but does not by itself teach the figure, verify scientific relationships or test recall. Rander adds semantic checks and pedagogical sequencing after region detection. |
 
-References:
-- BioDigital Human and guided tours: https://www.biodigital.com/product/the-biodigital-human
-- Visible Body learning library: https://www.visiblebody.com/anatomy-and-physiology-apps/
-- PhET simulation design: https://www.learningcabinet.org/tool/phet-interactive-simulations/
-- Interactive Image education use cases: https://interactiveimage.com/use-cases/education
-- Comparative study of digital anatomy resources and cloud/WebGL limitations: https://link.springer.com/article/10.1186/s40561-023-00285-3
-- BioDigital user reviews: https://play.google.com/store/apps/details?id=com.biodigitalhuman.humanAndroid
+### Research references
 
-## Implemented contract
+- BioDigital Human: https://www.biodigital.com/product/the-biodigital-human
+- BioDigital Human Studio authoring: https://www2.biodigital.com/product/human-studio
+- BioDigital content standards and expert review: https://www.biodigital.com/p/content-standards-and-development-process
+- BioDigital individual-plan limits and school/business distinction (current help page): https://support.biodigital.com/hc/en-us/articles/360000055447-What-subscriptions-do-you-offer
+- Visible Body student learning: https://www.visiblebody.com/student-learning
+- Visible Body Suite and Courseware feature split: https://www.visiblebody.com/anatomy-and-physiology-apps/
+- Visible Body 3D tours, flashcards and study tools: https://www.visiblebody.com/anatomy-and-physiology-apps/vb-suite
+- PhET whole-class inquiry and interactive lecture demonstrations: https://phet.colorado.edu/ps/teaching-resources/teaching-with-phet/whole-class
+- Esri National Geographic MapMaker: https://www.esri.com/en-us/industries/k-12-education/mapmaker
+- Google Document AI layout parser: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk
 
-Files: apps/web/src/lib/textbook-diagram-teaching-engine.ts and apps/web/src/lib/textbook-diagram-ocr-bridge.ts
+The practical differentiation is not "more animations". It is **automatic reconstruction of the exact textbook figure + verified explanation + guided redraw + active recall**, with no unsupported additions.
 
-The OCR bridge reuses the existing PDF OCR word geometry and reading-order segmentation to prepare exact page text, normalized line regions and confidence warnings. It creates a diagram evidence anchor only when a requested quotation exists literally in that OCR line. OCR lines are candidate label/evidence anchors, not detected diagram shapes.
+## Implemented architecture
 
-1. Versioned diagram document bound to one lesson, official source ID, page and page dimensions.
-2. Typed diagram families: anatomical, geographical map, electrical circuit, chemical structure, physical model, process, graph, geometry and general.
-3. Nodes for parts, landmarks, symbols, stages and labels.
-4. Typed relationships: part-of, located-at, connects-to, flows-to, sequence and compares.
-5. Every node and relation requires page-local evidence: source ID, page number, literal quotation and normalized region.
-6. Node labels must appear literally in their evidence quotation. Quotations must exist in extracted page text. Cross-page evidence and unsupported labels fail closed.
-7. Each extracted node and relationship carries a confidence score; values below 0.75 block teaching rather than being silently presented as facts.
-7. Optional normalized polygons and trusted crop asset identifiers; no arbitrary URLs, SVG, HTML or executable payloads.
-8. Deterministic teaching sequence: overview, isolate each part, explain each evidenced relation, reconstruct the full diagram, then active recall with labels hidden.
-9. Explanation links resolve to existing lesson block IDs; the engine does not author scientific facts or import questions from outside the selected curriculum.
-10. Compiler produces typed visual marks, page-relative anchors, source-page aspect ratio and a step snapshot. Part focus preserves the full figure context while emphasizing the selected part; active recall hides labels but retains the target structures.
-11. Added a student-facing React player at apps/web/src/components/TextbookDiagramTeacher.tsx with step navigation, lesson-block explanations, source-page attribution and optional trusted source-page image overlay. It is a reusable component and is not yet mounted on a student lesson route.
+### 1. Diagram domain and teaching compiler
 
-## Important boundaries
+File: \`apps/web/src/lib/textbook-diagram-teaching-engine.ts\`
 
-This module validates structured vision/OCR analysis; it does **not** itself run OCR, detect diagrams in PDF pages, segment pixels, infer semantic meaning from images, or generate SVG/3D geometry. Those require a separately implemented extraction/model service and renderer. It also does not prove that a proposed relation is semantically entailed merely because it includes a matching quotation; evidence selection and semantic verification need a stronger production gate.
+- Versioned document bound to one lesson, official source ID, page number and page dimensions.
+- Subject-neutral diagram families: anatomy, geography/maps, circuits, chemistry, physical models, processes, graphs, geometry and general diagrams.
+- Typed nodes and relationships with source-page quotations, normalized evidence regions, confidence and explicit lesson explanation-block IDs.
+- Cross-page references, unsupported labels, invalid shapes, unknown relationship endpoints, low-confidence semantics and explanation blocks outside the selected lesson are rejected.
+- Deterministic teaching plan: overview, one-part focus, relation explanation, progressive node-by-node reconstruction and active recall with labels hidden.
+- Reconstruction adds the figure in a stable sequence; relation connectors appear only after both endpoints have been reconstructed.
+- Part focus retains the full figure context while highlighting the selected label.
 
-The first slice fails closed on absent or ambiguous page evidence. It does not silently invent labels, measurements, relationships, map locations, scientific components or explanation text. Lesson wording is resolved from referenced lesson blocks by the integration/player layer.
+### 2. OCR evidence bridge
 
-## Next stages
+File: \`apps/web/src/lib/textbook-diagram-ocr-bridge.ts\`
 
-1. Connect PDF page rendering and diagram-region detection to the selected official book/edition, retaining page coordinates and OCR confidence.
-2. Add a vision extraction adapter returning this schema plus per-node/relation confidence and alternatives; require abstention on ambiguous regions.
-3. Add a safe SVG/canvas renderer for regions, labels, callouts, connectors and reveal states, with pan/zoom and touch accessibility.
-4. Add subject-aware reconstruction templates (maps, anatomical cross-sections, circuits, molecular structures, graphs) without importing external facts.
-5. Add student practice: identify, label, order, trace relationships and redraw; grade only against source-backed targets.
-6. Integrate into lesson presentation and student lesson routes, then add durable versioned assets and server-side access control after reviewing the persistence architecture.
+- Reuses existing PDF OCR word boxes and reading-order segmentation.
+- Preserves exact page text, normalized OCR line regions, text direction and confidence.
+- Creates evidence anchors only when a quote appears literally in the selected OCR line.
+- Flags missing or weak OCR and mixed-direction text.
+- OCR is a source-label/evidence aid; it is not claimed to detect the diagram's shapes.
 
-## Verification
+### 3. Source-to-teaching extraction orchestration
 
-Added apps/web/tests/textbook-diagram-teaching-engine.test.mjs with 15 declarations and apps/web/tests/textbook-diagram-ocr-bridge.test.mjs with 5 declarations for page provenance, literal label grounding, confidence thresholds, relationship integrity, teaching-plan constraints, contextual part focus, progressive stages, recall masking, aspect ratio, deterministic output, limits and malformed inputs.
+File: \`apps/web/src/lib/textbook-diagram-extraction-pipeline.ts\`
 
-Tests, typecheck, lint and build are not claimed as run. GitHub Actions were not invoked.
+The orchestration now defines strict, provider-neutral interfaces:
+
+1. An \`OfficialCurriculumDiagramPageResolver\` must authorize the lesson/source/page and return an official-curriculum asset ID plus trusted OCR/page dimensions. Personal PDF uploads are explicitly rejected by this path.
+2. A \`DiagramVisionProvider\` receives the official page asset ID, OCR lines and the \`selected-official-page-only\` grounding policy. It returns a diagram region, component polygons, labels, relations and confidence scores.
+3. The pipeline checks all geometry against the detected figure region and resolves each node/relation quotation against the exact OCR line.
+4. Every visual component and relation must map to one or more explanation blocks belonging to the selected lesson. The engine does not attach the first lesson paragraph indiscriminately to every component.
+5. A separate \`DiagramSemanticVerifier\` must confirm every node and relation against the actual page image and page text. Missing, rejected, uncertain or extra verification IDs block publication.
+6. Only then does the deterministic teaching compiler produce a student-facing diagram lesson.
+
+The provider interfaces are deliberately injectable. They prevent vendor lock-in and allow test doubles, but **they are not a connected vision model, OCR service, database resolver or semantic-verification model**. No production provider credentials or model endpoints were found/configured in the repository during this change.
+
+### 4. Student diagram player
+
+Files:
+- \`apps/web/src/components/TextbookDiagramTeacher.tsx\`
+- \`apps/web/src/components/TextbookDiagramTeacher.module.css\`
+
+The Arabic RTL player supports lesson-block explanations, source page attribution, a trusted source-page image overlay, detected-region cropping, step navigation, rebuild sequence and active recall. It is a reusable component; it has not yet been mounted on a student lesson route because the required server-side official source resolver and model services do not exist yet.
+
+## Safety and curriculum boundaries
+
+- The source resolver must authorize official curriculum assets and must never route student personal uploads into the official-curriculum pipeline.
+- Vision may describe only what is present in the selected source page; it cannot import external labels, facts, maps, measurements or diagrams.
+- Node labels must match literal page OCR evidence. Each relation must have page-local text evidence and independent semantic verification.
+- Confidence below 0.75 blocks a node or relation.
+- OCR confidence below 0.65 blocks automatic vision extraction and requests review.
+- Ambiguous model output must abstain; a visually polished but unsupported diagram is worse than asking for human review.
+- The semantic verifier is an additional gate, not a substitute for a teacher approval policy where the curriculum requires it.
+- No external questions or exercises are generated by this diagram engine.
+
+## Tests added
+
+- \`apps/web/tests/textbook-diagram-teaching-engine.test.mjs\`: 16 declarations.
+- \`apps/web/tests/textbook-diagram-ocr-bridge.test.mjs\`: 5 declarations.
+- \`apps/web/tests/textbook-diagram-extraction-pipeline.test.mjs\`: 11 declarations.
+
+**32 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
+
+## Remaining production work
+
+1. Implement the official curriculum asset resolver against the repository's real data model and server authorization; do not accept client-supplied page IDs as proof of access.
+2. Implement and configure a vision provider that can inspect the rendered page image and return structured figure regions, polygons, labels and relations.
+3. Implement an independent semantic verifier that can abstain and report per-node/per-relation decisions.
+4. Add a teacher review surface for low-confidence, rejected and uncertain extractions; retain evidence overlays and page coordinates.
+5. Connect page rendering/cropping and the student player to the official lesson route.
+6. Add subject-specific reconstruction renderers: geographic boundaries and map symbols; cell/anatomy cross-sections; circuit paths and symbols; chemical structures; physics vectors and diagrams; geometry constructions and graphs.
+7. Add practice modes: locate, identify, label, trace a relationship, order a process, reconstruct and redraw. Grade only against the verified source diagram.
+8. Persist versioned diagrams and verification decisions server-side only after the current repository persistence and permission architecture has been reviewed.
+
+## Verification status
+
+The files and GitHub commits were reviewed through repository APIs. Tests, typecheck, lint and build have not been run in a local checkout. No CI or GitHub Actions were started.
