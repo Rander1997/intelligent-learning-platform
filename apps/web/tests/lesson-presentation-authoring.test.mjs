@@ -49,7 +49,7 @@ test("duplicates scenes with distinct scene and visual identifiers", () => {
   });
   assert.equal(applied.changed, true);
   assert.equal(applied.presentation.scenes.length, 2);
-  assert.equal(applied.presentation.scenes[1].visuals[0].id, "title-scene-2");
+  assert.equal(applied.presentation.scenes[1].visuals[0].id, "title-scene-2-0");
 });
 
 test("prevents removing the final scene", () => {
