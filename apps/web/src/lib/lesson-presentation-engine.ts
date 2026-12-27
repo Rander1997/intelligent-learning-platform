@@ -324,14 +324,24 @@ export function inspectLessonPresentation(
   if (totalDuration > MAX_PRESENTATION_DURATION_MS) {
     issues.push({ code: "presentation-too-long", message: "المدة الإجمالية للعرض تتجاوز الحد الآمن." });
   }
-  // Connectors are checked after collecting all visual IDs in each scene.
+  // Connectors must attach to two distinct drawable elements in the same scene.
+  // A connector cannot target itself or another connector: doing so creates
+  // recursive routing dependencies that renderers cannot resolve reliably.
   for (const rawScene of presentation.scenes) {
     if (!isRecord(rawScene) || !Array.isArray(rawScene.visuals)) continue;
-    const ids = new Set(rawScene.visuals.filter(isRecord).map((visual) => visual.id).filter(isText));
+    const visualsById = new Map(rawScene.visuals.filter(isRecord)
+      .map((visual) => [visual.id, visual] as const).filter(([id]) => isText(id)));
     for (const rawVisual of rawScene.visuals) {
-      if (isRecord(rawVisual) && rawVisual.type === "connector" &&
-          (!ids.has(String(rawVisual.fromElementId)) || !ids.has(String(rawVisual.toElementId)))) {
+      if (!isRecord(rawVisual) || rawVisual.type !== "connector") continue;
+      const fromId = String(rawVisual.fromElementId);
+      const toId = String(rawVisual.toElementId);
+      const from = visualsById.get(fromId);
+      const to = visualsById.get(toId);
+      if (!from || !to) {
         issues.push({ code: "dangling-connector", message: "يوجد رابط بصري يشير إلى عنصر غير موجود.",
+          sceneId: String(rawScene.id), elementId: String(rawVisual.id) });
+      } else if (fromId === toId || from.type === "connector" || to.type === "connector") {
+        issues.push({ code: "invalid-connector-target", message: "يجب أن يربط السهم عنصرين مرئيين مستقلين، ولا يجوز ربط الأسهم ببعضها.",
           sceneId: String(rawScene.id), elementId: String(rawVisual.id) });
       }
     }
