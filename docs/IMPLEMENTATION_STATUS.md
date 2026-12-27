@@ -1394,3 +1394,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Missing citations, malformed blocks and duplicate block IDs prevent the plan from being marked ready.
 - Added 7 focused regression test declarations in `apps/web/tests/lesson-storyboard-engine.test.mjs`. Tests have not been executed; typecheck/build/lint remain unverified. GitHub Actions were not invoked.
 - This is a domain planning primitive, not yet connected to the student lesson route, durable database, server authorization or automated scene authoring provider.
+
+
+## Evidence-led adaptive teaching engine — 27 December 2026
+
+- Added `apps/web/src/lib/adaptive-teaching-engine.ts`, a subject-neutral deterministic planner that selects the next teaching action from approved lesson source blocks and recorded attempts.
+- Supported actions: independent check, guided reteach, visual revisit, targeted practice, independent recheck, mastered, and teacher review.
+- Each attempt must reference cited blocks from the same lesson. Unknown/out-of-lesson references, duplicate IDs, malformed timestamps, and unapproved lesson content fail closed.
+- Assistance provenance is explicit. Hint/guided success is never counted as independent mastery; default mastery requires at least two independent correct attempts. This is a conservative product rule, not a calibrated psychometric threshold.
+- Misconception-specific intervention is selected only when a validated rubric/teacher explicitly supplies a diagnosis. An unexplained incorrect answer remains undiagnosed.
+- Added 9 focused regression test declarations in `apps/web/tests/adaptive-teaching-engine.test.mjs`. Tests are authored but have not been executed.
+- This is a domain decision engine only. Student attempt persistence, runtime student UI, analytics, calibrated learner model, AI tutoring, and server authorization are not implemented by this module.
+- No GitHub Actions were invoked. Typecheck, lint, build and tests remain unverified.
