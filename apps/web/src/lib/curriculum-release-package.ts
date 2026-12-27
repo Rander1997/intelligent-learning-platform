@@ -1,0 +1,217 @@
+import type { UniversalLesson } from "./learning-content";
+import { validateUniversalLesson } from "./lesson-validation";
+import type { SpeechAssetManifest } from "./lesson-speech-manifest";
+
+export type ReleaseBookRole = "student" | "activity" | "workbook" | "reference";
+export type ReleaseSourceRecord = {
+  sourceId: string;
+  textbookId: string;
+  role: ReleaseBookRole;
+  edition: string;
+  rightsStatus: "pending" | "approved" | "restricted";
+  pageNumbers: number[];
+  contentFingerprint: string;
+};
+export type ApprovedActivityLink = {
+  id: string;
+  lessonId: string;
+  activityBookId: string;
+  sourceId: string;
+  itemId: string;
+  title: string;
+  pageStart: number;
+  pageEnd: number;
+  approvedBy: string;
+  approvedAt: string;
+};
+export type CurriculumReleaseIssueCode =
+  | "invalid-lesson" | "lesson-not-published" | "missing-owner-review" | "invalid-release-metadata"
+  | "missing-source-record" | "source-rights-not-approved" | "duplicate-source"
+  | "citation-source-missing" | "citation-page-missing" | "citation-edition-mismatch"
+  | "citation-role-mismatch" | "invalid-activity-link" | "activity-source-mismatch"
+  | "activity-rights-not-approved" | "invalid-speech-manifest";
+export type CurriculumReleaseIssue = { code: CurriculumReleaseIssueCode; message: string; itemId?: string; sourceId?: string; pageNumber?: number };
+export type CurriculumReleasePackage = {
+  schemaVersion: "rander-curriculum-release/1.0";
+  releaseId: string;
+  contentFingerprint: string;
+  createdAt: string;
+  publishedBy: string;
+  lessonVersion: number;
+  lesson: UniversalLesson;
+  structurePath: string[];
+  sources: ReleaseSourceRecord[];
+  approvedActivityLinks: ApprovedActivityLink[];
+  speechManifest: SpeechAssetManifest;
+  runtimePolicy: {
+    readOnly: true;
+    allowOnDemandSpeechGeneration: false;
+    playApprovedSpeechAssetsOnly: true;
+    allowUnapprovedActivityLinks: false;
+  };
+};
+export type CurriculumReleaseBuildResult =
+  | { ok: true; package: CurriculumReleasePackage; issues: [] }
+  | { ok: false; package: null; issues: CurriculumReleaseIssue[] };
+
+function isDate(value: unknown): value is string {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+function isNonEmpty(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+/** Stable FNV fingerprint for change detection only; server publication should replace it with SHA-256. */
+function fingerprint(value: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+function issue(issues: CurriculumReleaseIssue[], code: CurriculumReleaseIssueCode, message: string, details: Partial<CurriculumReleaseIssue> = {}) {
+  issues.push({ code, message, ...details });
+}
+
+/**
+ * Creates a deterministic, read-only release artifact after editorial approval.
+ * It does not persist, upload, authenticate, publish, or generate audio.
+ */
+export function buildCurriculumReleasePackage(input: {
+  lesson: UniversalLesson;
+  lessonVersion: number;
+  publishedAt: string;
+  publishedBy: string;
+  structurePath: string[];
+  sources: ReleaseSourceRecord[];
+  approvedActivityLinks?: ApprovedActivityLink[];
+  speechManifest: SpeechAssetManifest;
+}): CurriculumReleaseBuildResult {
+  const issues: CurriculumReleaseIssue[] = [];
+  if (!input || !validateUniversalLesson(input.lesson)) {
+    issue(issues, "invalid-lesson", "الدرس لا يجتاز التحقق البنيوي.");
+    return { ok: false, package: null, issues };
+  }
+  const lesson = input.lesson;
+  if (lesson.status !== "published") issue(issues, "lesson-not-published", "لا يمكن تجهيز حزمة الطالب قبل اكتمال الاعتماد والنشر التحريري.");
+  if (lesson.review.required && (!isNonEmpty(lesson.review.reviewedBy) || !isDate(lesson.review.reviewedAt))) {
+    issue(issues, "missing-owner-review", "بيانات اعتماد المراجع غير مكتملة.");
+  }
+  if (!Number.isSafeInteger(input.lessonVersion) || input.lessonVersion < 1 ||
+      !isDate(input.publishedAt) || !isNonEmpty(input.publishedBy) ||
+      !Array.isArray(input.structurePath) || !input.structurePath.length ||
+      !input.structurePath.every(isNonEmpty) || !Array.isArray(input.sources)) {
+    issue(issues, "invalid-release-metadata", "بيانات الإصدار أو المسار البنيوي أو قائمة المصادر غير صالحة.");
+  }
+  const sourceById = new Map<string, ReleaseSourceRecord>();
+  for (const source of input.sources ?? []) {
+    if (!source || !isNonEmpty(source.sourceId) || !isNonEmpty(source.textbookId) ||
+        !isNonEmpty(source.edition) || !isNonEmpty(source.contentFingerprint) ||
+        !["student", "activity", "workbook", "reference"].includes(source.role) ||
+        !["pending", "approved", "restricted"].includes(source.rightsStatus) ||
+        !Array.isArray(source.pageNumbers) || !source.pageNumbers.every((page) => Number.isSafeInteger(page) && page > 0)) {
+      issue(issues, "missing-source-record", "سجل مصدر الكتاب غير مكتمل أو غير صالح.", { sourceId: source?.sourceId });
+      continue;
+    }
+    if (sourceById.has(source.sourceId)) issue(issues, "duplicate-source", "معرّف المصدر مكرر داخل حزمة الإصدار.", { sourceId: source.sourceId });
+    else sourceById.set(source.sourceId, source);
+    if (source.rightsStatus !== "approved") issue(issues, "source-rights-not-approved", "حقوق هذا المصدر غير معتمدة للنشر.", { sourceId: source.sourceId });
+  }
+  for (const textbookId of lesson.curriculum.textbookIds) {
+    if (!(input.sources ?? []).some((source) => source.textbookId === textbookId)) {
+      issue(issues, "missing-source-record", "أحد الكتب المرتبطة بالدرس لا يملك سجل مصدر في حزمة الإصدار.", { itemId: textbookId });
+    }
+  }
+  for (const block of lesson.blocks) {
+    for (const citation of block.citations) {
+      const source = sourceById.get(citation.sourceId);
+      if (!source) {
+        issue(issues, "citation-source-missing", "استشهاد المحتوى لا يشير إلى مصدر موجود داخل حزمة الإصدار.", { itemId: block.id, sourceId: citation.sourceId, pageNumber: citation.pageNumber });
+        continue;
+      }
+      if (!Number.isSafeInteger(citation.pageNumber) || !source.pageNumbers.includes(Number(citation.pageNumber))) {
+        issue(issues, "citation-page-missing", "يجب أن يشير كل استشهاد منشور إلى صفحة أصلية محددة ضمن سجل المصدر.", { itemId: block.id, sourceId: citation.sourceId, pageNumber: citation.pageNumber });
+      }
+      if (citation.edition !== source.edition) issue(issues, "citation-edition-mismatch", "طبعة الاستشهاد لا تطابق طبعة سجل المصدر.", { itemId: block.id, sourceId: citation.sourceId, pageNumber: citation.pageNumber });
+      if (citation.bookRole !== source.role) issue(issues, "citation-role-mismatch", "نوع الكتاب في الاستشهاد لا يطابق سجل المصدر.", { itemId: block.id, sourceId: citation.sourceId, pageNumber: citation.pageNumber });
+      if (!lesson.curriculum.textbookIds.includes(source.textbookId)) issue(issues, "citation-source-missing", "المصدر غير مرتبط بقائمة كتب هذا الدرس.", { itemId: block.id, sourceId: citation.sourceId });
+    }
+  }
+  const activityLinks = input.approvedActivityLinks ?? [];
+  const activityIds = new Set<string>();
+  for (const link of activityLinks) {
+    const source = sourceById.get(link.sourceId);
+    if (!link || !isNonEmpty(link.id) || activityIds.has(link.id) ||
+        link.lessonId !== lesson.id || !isNonEmpty(link.activityBookId) ||
+        !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
+        !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
+        link.pageStart < 1 || link.pageEnd < link.pageStart ||
+        !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt)) {
+      issue(issues, "invalid-activity-link", "رابط نشاط معتمد غير مكتمل أو لا يطابق الدرس.", { itemId: link?.id });
+      continue;
+    }
+    activityIds.add(link.id);
+    if (!source || source.textbookId !== link.activityBookId ||
+        !["activity", "workbook"].includes(source.role) ||
+        !Array.from({ length: Math.min(100_000, link.pageEnd - link.pageStart + 1) }, (_, index) => link.pageStart + index)
+          .every((page) => source.pageNumbers.includes(page))) {
+      issue(issues, "activity-source-mismatch", "التمرين لا يطابق كتاب النشاط وصفحاته المعتمدة.", { itemId: link.id, sourceId: link.sourceId });
+    } else if (source.rightsStatus !== "approved") {
+      issue(issues, "activity-rights-not-approved", "حقوق كتاب النشاط غير معتمدة للنشر.", { itemId: link.id, sourceId: link.sourceId });
+    }
+  }
+  const speech = input.speechManifest;
+  if (!speech || speech.schemaVersion !== "rander-speech-manifest/1.0" ||
+      speech.lessonId !== lesson.id || !Array.isArray(speech.entries) || !Array.isArray(speech.staleEntries)) {
+    issue(issues, "invalid-speech-manifest", "بيان الأصول الصوتية لا يطابق هذا الدرس.");
+  }
+  if (issues.length) return { ok: false, package: null, issues };
+  const payload = {
+    lesson,
+    lessonVersion: input.lessonVersion,
+    structurePath: input.structurePath,
+    sources: input.sources,
+    approvedActivityLinks: activityLinks,
+    speechManifest: speech,
+  };
+  const contentFingerprint = fingerprint(JSON.stringify(payload));
+  const releasePackage: CurriculumReleasePackage = {
+    schemaVersion: "rander-curriculum-release/1.0",
+    releaseId: "release-" + fingerprint(lesson.id + "|" + input.lessonVersion + "|" + contentFingerprint),
+    contentFingerprint,
+    createdAt: new Date(input.publishedAt).toISOString(),
+    publishedBy: input.publishedBy.trim(),
+    lessonVersion: input.lessonVersion,
+    lesson: JSON.parse(JSON.stringify(lesson)) as UniversalLesson,
+    structurePath: [...input.structurePath],
+    sources: input.sources.map((source) => ({ ...source, pageNumbers: [...source.pageNumbers] })),
+    approvedActivityLinks: activityLinks.map((link) => ({ ...link })),
+    speechManifest: JSON.parse(JSON.stringify(speech)) as SpeechAssetManifest,
+    runtimePolicy: {
+      readOnly: true,
+      allowOnDemandSpeechGeneration: false,
+      playApprovedSpeechAssetsOnly: true,
+      allowUnapprovedActivityLinks: false,
+    },
+  };
+  return { ok: true, package: releasePackage, issues: [] };
+}
+
+/** Lightweight consumer gate for a downloaded/imported release artifact. */
+export function validateCurriculumReleasePackage(value: unknown): value is CurriculumReleasePackage {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const candidate = value as Partial<CurriculumReleasePackage>;
+  return candidate.schemaVersion === "rander-curriculum-release/1.0" &&
+    isNonEmpty(candidate.releaseId) && isNonEmpty(candidate.contentFingerprint) &&
+    isDate(candidate.createdAt) && isNonEmpty(candidate.publishedBy) &&
+    Number.isSafeInteger(candidate.lessonVersion) && Number(candidate.lessonVersion) > 0 &&
+    validateUniversalLesson(candidate.lesson) && candidate.lesson.status === "published" &&
+    Array.isArray(candidate.structurePath) && candidate.structurePath.every(isNonEmpty) &&
+    Array.isArray(candidate.sources) && Array.isArray(candidate.approvedActivityLinks) &&
+    candidate.speechManifest?.schemaVersion === "rander-speech-manifest/1.0" &&
+    candidate.speechManifest.lessonId === candidate.lesson.id &&
+    candidate.runtimePolicy?.readOnly === true &&
+    candidate.runtimePolicy.allowOnDemandSpeechGeneration === false &&
+    candidate.runtimePolicy.playApprovedSpeechAssetsOnly === true &&
+    candidate.runtimePolicy.allowUnapprovedActivityLinks === false;
+}
