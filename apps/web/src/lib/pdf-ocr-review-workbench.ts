@@ -60,6 +60,10 @@ export type PdfOcrReviewWorkbenchModel = {
   auditTimeline: PdfOcrReviewAuditEntry[];
   rejectedRegionCount: number;
   rejectedRelationshipCount: number;
+  missingGeometryCount: number;
+  fallbackCount: number;
+  unknownConfidenceCount: number;
+  priorityCounts: Record<PdfOcrWorkbenchRegionPriority, number>;
 };
 
 const priorityRank: Record<PdfOcrWorkbenchRegionPriority, number> = {
@@ -75,33 +79,81 @@ function priorityFor(region: PdfOcrRegionEvidence): PdfOcrWorkbenchRegionPriorit
 }
 
 
-function affectedRegionIds(change: PdfOcrReviewSession["events"][number]["change"]): string[] {
-  if (change.type === "review-region" || change.type === "replace-text" ||
-      change.type === "set-kind" || change.type === "set-parent" ||
-      change.type === "set-bbox" || change.type === "move-region") {
-    return [change.regionId];
-  }
-  if (change.type === "add-relationship") {
-    return [change.relationship.sourceRegionId, change.relationship.targetRegionId];
-  }
-  return [];
+function uniqueRegionIds(ids: Array<string | null | undefined>): string[] {
+  return [...new Set(ids.filter((id): id is string => Boolean(id)))];
 }
 
-/** Returns an audit-safe timeline; rejected proposals remain visible and distinct. */
+/**
+ * Returns an audit-safe timeline. Affected IDs are resolved against the
+ * relationship, parent and reading-order state immediately before each event.
+ * Rejected proposals are visible but never mutate that state.
+ */
 export function buildPdfOcrReviewAuditTimeline(
   rawSession: PdfOcrReviewSession,
 ): PdfOcrReviewAuditEntry[] {
   projectPdfOcrReviewSession(rawSession);
-  return rawSession.events.map((event) => ({
-    eventId: event.eventId,
-    revision: event.revision,
-    actorId: event.actorId,
-    occurredAt: event.occurredAt,
-    reason: event.reason,
-    decision: event.decision,
-    changeType: event.change.type,
-    regionIds: affectedRegionIds(event.change),
-  })).sort((a, b) => a.revision - b.revision);
+  const activeRelationships = new Map(
+    rawSession.original.relationships.map((relationship) => [relationship.id, relationship]),
+  );
+  const parentByRegion = new Map(
+    rawSession.original.regions.map((region) => [region.id, region.parentRegionId]),
+  );
+  const readingOrder = rawSession.original.regions.map((region) => region.id);
+
+  return rawSession.events.map((event) => {
+    const change = event.change;
+    let regionIds: string[] = [];
+    if (change.type === "review-region" || change.type === "replace-text" ||
+        change.type === "set-kind" || change.type === "set-bbox") {
+      regionIds = [change.regionId];
+    } else if (change.type === "set-parent") {
+      regionIds = uniqueRegionIds([
+        change.regionId, parentByRegion.get(change.regionId), change.parentRegionId,
+      ]);
+    } else if (change.type === "add-relationship") {
+      regionIds = [change.relationship.sourceRegionId, change.relationship.targetRegionId];
+    } else if (change.type === "remove-relationship") {
+      const relationship = activeRelationships.get(change.relationshipId);
+      regionIds = relationship
+        ? [relationship.sourceRegionId, relationship.targetRegionId]
+        : [];
+    } else if (change.type === "move-region") {
+      const currentIndex = readingOrder.indexOf(change.regionId);
+      const start = Math.min(currentIndex, change.targetIndex);
+      const end = Math.max(currentIndex, change.targetIndex);
+      regionIds = currentIndex < 0 ? [] : readingOrder.slice(start, end + 1);
+    }
+
+    if (event.decision === "accepted") {
+      if (change.type === "set-parent") parentByRegion.set(change.regionId, change.parentRegionId);
+      if (change.type === "add-relationship") {
+        activeRelationships.set(change.relationship.id, {
+          ...change.relationship,
+          evidence: "teacher-reviewed",
+          pageNumber: rawSession.original.pageNumber,
+        });
+      }
+      if (change.type === "remove-relationship") activeRelationships.delete(change.relationshipId);
+      if (change.type === "move-region") {
+        const currentIndex = readingOrder.indexOf(change.regionId);
+        if (currentIndex >= 0) {
+          const [regionId] = readingOrder.splice(currentIndex, 1);
+          readingOrder.splice(change.targetIndex, 0, regionId);
+        }
+      }
+    }
+
+    return {
+      eventId: event.eventId,
+      revision: event.revision,
+      actorId: event.actorId,
+      occurredAt: event.occurredAt,
+      reason: event.reason,
+      decision: event.decision,
+      changeType: change.type,
+      regionIds: uniqueRegionIds(regionIds),
+    };
+  }).sort((a, b) => a.revision - b.revision);
 }
 
 /**
@@ -166,5 +218,14 @@ export function buildPdfOcrReviewWorkbenchModel(
     auditTimeline: buildPdfOcrReviewAuditTimeline(rawSession),
     rejectedRegionCount: projection.evidence.rejectedRegionCount,
     rejectedRelationshipCount: projection.evidence.rejectedRelationshipCount,
+    missingGeometryCount: regions.filter((region) => region.bbox === null).length,
+    fallbackCount: regions.filter((region) => region.parseStatus === "image_fallback" || region.parseStatus === "failed").length,
+    unknownConfidenceCount: regions.filter((region) => region.confidence.combined === null).length,
+    priorityCounts: {
+      critical: regions.filter((region) => region.priority === "critical").length,
+      high: regions.filter((region) => region.priority === "high").length,
+      medium: regions.filter((region) => region.priority === "medium").length,
+      standard: regions.filter((region) => region.priority === "standard").length,
+    },
   };
 }
