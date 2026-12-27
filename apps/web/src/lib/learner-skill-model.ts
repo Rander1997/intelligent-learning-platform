@@ -131,7 +131,13 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
     ((a.outcome === "incorrect" && a.selfConfidence >= 0.8) || (a.outcome === "correct" && a.selfConfidence <= 0.2)));
   if (mismatch) warnings.push("يوجد اختلاف بين ثقة الطالب المعلنة ونتيجة بعض المحاولات؛ يستخدم للتأمل الذاتي ولا يغير درجة الصحة.");
   const counts = new Map<string, number>();
-  for (const a of attempts) for (const code of a.misconceptionCodes ?? []) counts.set(code, (counts.get(code) ?? 0) + 1);
+  const approvedCodes = new Set((options.approvedMisconceptionCodes ?? []).filter(isText));
+  for (const a of attempts) for (const code of a.misconceptionCodes ?? []) {
+    if (approvedCodes.has(code)) counts.set(code, (counts.get(code) ?? 0) + 1);
+    else if (!options.approvedMisconceptionCodes) warnings.push("لم تُرفق قائمة رموز سوء الفهم المعتمدة؛ لم تُستخدم الرموز التشخيصية غير الموثقة.");
+    else if (!parsed.issues.some(item => item.code === "unapproved-misconception-code" && item.attemptId === a.id))
+      parsed.issues.push(makeIssue("unapproved-misconception-code", "تم تجاهل رمز سوء فهم غير موجود في قائمة التصنيف المعتمدة.", a.id));
+  }
   const misconceptionSignals = [...counts].map(([code, occurrences]) => ({ code, occurrences }))
     .sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code));
   const evidenceStrength = independent.length >= 5 ? "strong" : independent.length >= 3 ? "moderate" : independent.length ? "low" : "none";
