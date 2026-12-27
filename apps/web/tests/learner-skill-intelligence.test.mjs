@@ -115,6 +115,19 @@ test("unresolved teacher review takes precedence over provisional performance", 
   assert.equal(skill.nextAction, "teacher-review");
 });
 
+test("a later learner answer cannot silently clear an unresolved teacher review", () => {
+  const ledger = ledgerWith([
+    { ...event("needs-review-1", 1, "q1", "needs-review"), actorId: "grader-1", actorRole: "system" },
+    event("later-answer", 2, "q1", "correct"),
+  ]);
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledger], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.status, "needs-teacher-review");
+  assert.equal(skill.evidence.unresolvedReviews, 1);
+  assert.equal(skill.nextAction, "teacher-review");
+});
+
 test("rejects mismatched learner, tampered ledger and duplicate lesson snapshots", () => {
   const valid = ledgerWith([event("attempt-1", 1, "q1")]);
   const tampered = { ...valid, events: [{ ...valid.events[0], sequence: 4 }] };
