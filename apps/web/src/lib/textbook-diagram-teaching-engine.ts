@@ -10,12 +10,12 @@ export type DiagramKind = "anatomical" | "geographical-map" | "electrical-circui
 export type DiagramEvidence = { sourceId: string; pageNumber: number; quote: string; region: DiagramRegion };
 export type TextbookDiagramNode = {
   id: string; kind: "part" | "landmark" | "symbol" | "stage" | "label"; label: string;
-  evidence: DiagramEvidence[]; confidence: number; shape?: DiagramPoint[]; cropAssetRef?: string;
+  evidence: DiagramEvidence[]; confidence: number; explanationBlockIds: string[]; shape?: DiagramPoint[]; cropAssetRef?: string;
 };
 export type TextbookDiagramRelation = {
   id: string; fromNodeId: string; toNodeId: string;
   kind: "part-of" | "located-at" | "connects-to" | "flows-to" | "sequence" | "compares";
-  evidence: DiagramEvidence[]; confidence: number;
+  evidence: DiagramEvidence[]; confidence: number; explanationBlockIds: string[];
 };
 export type TextbookDiagramDocument = {
   schemaVersion: "textbook-diagram/1.0"; id: string; lessonId: string; kind: DiagramKind;
@@ -88,6 +88,8 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
   for (const raw of document.nodes) {
     if (!isRecord(raw) || !isText(raw.id) || !isText(raw.label) ||
         !["part", "landmark", "symbol", "stage", "label"].includes(String(raw.kind)) || !validEvidence(raw.evidence) || !finite(raw.confidence) || raw.confidence < 0 || raw.confidence > 1 ||
+        !Array.isArray(raw.explanationBlockIds) || !raw.explanationBlockIds.length ||
+        raw.explanationBlockIds.some((id) => !lessonBlockIds.includes(String(id))) ||
         (raw.shape !== undefined && !validPolygon(raw.shape)) || (raw.cropAssetRef !== undefined && !isText(raw.cropAssetRef))) {
       issues.push(issue("invalid-diagram-node", "يوجد عنصر لا يطابق مخطط العناصر الموثقة.", isRecord(raw) && isText(raw.id) ? raw.id : undefined));
       continue;
@@ -105,7 +107,9 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
     if (!isRecord(raw) || !isText(raw.id) || !isText(raw.fromNodeId) || !isText(raw.toNodeId) ||
         raw.fromNodeId === raw.toNodeId ||
         !["part-of", "located-at", "connects-to", "flows-to", "sequence", "compares"].includes(String(raw.kind)) ||
-        !validEvidence(raw.evidence) || !finite(raw.confidence) || raw.confidence < 0 || raw.confidence > 1) {
+        !validEvidence(raw.evidence) || !finite(raw.confidence) || raw.confidence < 0 || raw.confidence > 1 ||
+        !Array.isArray(raw.explanationBlockIds) || !raw.explanationBlockIds.length ||
+        raw.explanationBlockIds.some((id) => !lessonBlockIds.includes(String(id)))) {
       issues.push(issue("invalid-diagram-relation", "توجد علاقة غير صالحة بين عناصر الرسم.", isRecord(raw) && isText(raw.id) ? raw.id : undefined));
       continue;
     }
@@ -123,16 +127,17 @@ export function createDiagramTeachingPlan(document: TextbookDiagramDocument, exp
   const ids = [...new Set(explanationBlockIds.filter(isText))];
   const steps: DiagramTeachingStep[] = [{
     id: "overview", kind: "overview", focusNodeIds: document.nodes.map((n) => n.id),
-    focusRelationIds: document.relations.map((r) => r.id), explanationBlockIds: ids.slice(0, 1),
+    focusRelationIds: document.relations.map((r) => r.id),
+    explanationBlockIds: [...new Set(document.nodes.flatMap((node) => node.explanationBlockIds))].filter((id) => ids.includes(id)),
   }];
   for (const node of document.nodes) steps.push({
     id: "focus-" + node.id, kind: "part-focus", focusNodeIds: [node.id],
-    focusRelationIds: [], explanationBlockIds: ids.slice(0, 2),
+    focusRelationIds: [], explanationBlockIds: node.explanationBlockIds.filter((id) => ids.includes(id)),
   });
   for (const relation of document.relations) steps.push({
     id: "relation-" + relation.id, kind: "relationship",
     focusNodeIds: [relation.fromNodeId, relation.toNodeId],
-    focusRelationIds: [relation.id], explanationBlockIds: ids.slice(0, 2),
+    focusRelationIds: [relation.id], explanationBlockIds: relation.explanationBlockIds.filter((id) => ids.includes(id)),
   });
   const rebuiltNodeIds = new Set<string>();
   for (let index = 0; index < document.nodes.length; index += 1) {
@@ -141,11 +146,13 @@ export function createDiagramTeachingPlan(document: TextbookDiagramDocument, exp
       rebuiltNodeIds.has(relation.fromNodeId) && rebuiltNodeIds.has(relation.toNodeId)).map((relation) => relation.id);
     steps.push({ id: "reconstruct-" + (index + 1), kind: "reconstruction",
       focusNodeIds: document.nodes.slice(0, index + 1).map((node) => node.id),
-      focusRelationIds: visibleRelations, explanationBlockIds: ids });
+      focusRelationIds: visibleRelations,
+      explanationBlockIds: [...new Set(document.nodes.slice(0, index + 1).flatMap((node) => node.explanationBlockIds))].filter((id) => ids.includes(id)) });
   }
   steps.push({ id: "active-recall", kind: "active-recall",
     focusNodeIds: document.nodes.map((n) => n.id), focusRelationIds: document.relations.map((r) => r.id),
-    explanationBlockIds: ids });
+    explanationBlockIds: [...new Set([...document.nodes.flatMap((node) => node.explanationBlockIds),
+      ...document.relations.flatMap((relation) => relation.explanationBlockIds)])].filter((id) => ids.includes(id)) });
   return steps;
 }
 
