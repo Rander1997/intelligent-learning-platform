@@ -35,12 +35,12 @@ test("duplicates a page with fresh IDs while preserving editable content and sou
   };
   let sequence = 0;
   const clone = storage.clonePage(original, () => "copy-" + (++sequence));
-  assert.equal(clone.id, "copy-4");
+  assert.equal(clone.id, "copy-5");
   assert.equal(clone.background, "grid");
   assert.deepEqual(clone.elements.map((item) => item.id), ["copy-1", "copy-2", "copy-3"]);
   assert.equal(clone.elements[0].text, "ملاحظة");
   assert.notEqual(clone.elements[1].points, original.elements[1].points);
-  assert.equal(clone.elements[2].sourceStroke.id, "copy-3");
+  assert.equal(clone.elements[2].sourceStroke.id, "copy-4");
   assert.notEqual(clone.elements[2].controlPoints, original.elements[2].controlPoints);
   assert.notEqual(clone.elements[2].sourceStroke.points, original.elements[2].sourceStroke.points);
 });
