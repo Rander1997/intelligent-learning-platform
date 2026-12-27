@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const engine = await loadTypeScriptModule(new URL("../src/lib/presentation-engine.ts", import.meta.url));
+const pages = [{ sourceId: "student-book", pageNumber: 12, text: "Green plants make food through photosynthesis." }];
 const scope = { subjectId: "science", curriculumId: "iq", gradeId: "g7", textbookEditionId: "2026", lessonId: "photosynthesis" };
 
 function scene() {
@@ -29,15 +30,15 @@ function scene() {
 }
 
 test("accepts a structurally complete source-grounded static scene", () => {
-  assert.equal(engine.validatePresentationScene(scene(), scope), true);
-  assert.deepEqual(engine.getPresentationApprovalBlockers(scene(), scope), []);
+  assert.equal(engine.validatePresentationScene(scene(), scope, pages), true);
+  assert.deepEqual(engine.getPresentationApprovalBlockers(scene(), scope, pages), []);
 });
 
 test("rejects scenes from another lesson, edition, grade, or subject", () => {
   for (const key of ["subjectId", "curriculumId", "gradeId", "textbookEditionId", "lessonId"]) {
     const value = scene();
     value.scope[key] = "other";
-    assert.ok(engine.inspectPresentationScene(value, scope).some((issue) => issue.code === "scope-mismatch"));
+    assert.ok(engine.inspectPresentationScene(value, scope, pages).some((issue) => issue.code === "scope-mismatch"));
   }
 });
 
@@ -47,6 +48,12 @@ test("requires source evidence for explanation text and every meaningful visual 
   value.elements[1].evidenceIds = [];
   const issues = engine.inspectPresentationScene(value, scope);
   assert.ok(issues.some((issue) => issue.code === "missing-evidence"));
+});
+
+test("rejects fabricated quotations even when an evidence record is present", () => {
+  const value = scene();
+  value.evidence[0].quote = "A fabricated sentence not found in the approved page.";
+  assert.ok(engine.inspectPresentationScene(value, scope, pages).some((issue) => issue.code === "evidence-not-verbatim"));
 });
 
 test("rejects unknown evidence IDs and broken element references", () => {
@@ -79,7 +86,7 @@ test("requires evidence for narration and a usable static fallback", () => {
 test("approval blockers keep draft scenes out of official delivery", () => {
   const value = scene();
   value.status = "draft";
-  assert.ok(engine.getPresentationApprovalBlockers(value, scope).some((issue) => issue.code === "unapproved-scene"));
+  assert.ok(engine.getPresentationApprovalBlockers(value, scope, pages).some((issue) => issue.code === "unapproved-scene"));
 });
 
 test("normalizes Arabic diacritics, tatweel, and whitespace in evidence text", () => {
