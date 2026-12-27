@@ -65,3 +65,34 @@ Statuses intentionally avoid a fabricated percentage or probability: `not-starte
 - MoodleDocs, [Competency-based education](https://docs.moodle.org/dev/Competency_Based_Education).
 - Anki Manual, [Deck options and FSRS desired retention](https://docs.ankiweb.net/manual/deck-options.html).
 
+
+
+## Long-term mastery integration — 27 December 2026
+
+The existing progress-event contract now accepts optional, explicit assessment metadata:
+
+- `learningMode`: `retrieval`, `practice`, or `transfer`, assigned by the authored activity/assessment blueprint. The platform must not infer this from response text or learner behavior.
+- `responseTimeMs`: validated as a non-negative finite number.
+- `selfConfidence`: validated in the inclusive 0..1 range.
+
+These fields survive the validated ledger projection. Existing events remain backward compatible because the fields are optional.
+
+When a skill has complete mode metadata, no unresolved teacher-review events, and at least two distinct independently correct approved question IDs, the intelligence projection also invokes the explainable long-term learner model. This adds delayed retrieval, transfer, assistance, and review scheduling evidence alongside the existing distinct-question dashboard status.
+
+The model is deliberately unavailable when:
+- any relevant attempt is still awaiting teacher review;
+- old events lack explicit learning-mode metadata;
+- the skill has not yet been demonstrated across at least two distinct independent questions.
+
+Unavailable is not a failure state; it means the available event contract does not justify a durable mastery estimate. Legacy events are never silently relabelled as retrieval or transfer.
+
+### Important integrity correction
+
+An unresolved teacher-review event remains pending even if the learner later submits another answer to the same item. Only an explicit teacher decision resolves that review. A later student response cannot erase a human-review requirement.
+
+### Limitations
+
+- The model remains a deterministic heuristic, not a calibrated probability or grade.
+- Learning mode must be authored and supplied by the trusted activity pipeline.
+- The ledger remains a pure reducer/projection. This change does not add authenticated server persistence, database transactions, or cross-device sync.
+- The richer mastery projection is not yet wired into the student-facing dashboard.
