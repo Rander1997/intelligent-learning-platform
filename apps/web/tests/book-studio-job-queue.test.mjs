@@ -132,3 +132,26 @@ test("does not mutate the input queue when claiming or completing", () => {
   q.completeStudioJob(claim.queue, { jobId: "job-a", leaseToken: "t", now: 1100, resultRef: "asset:1" });
   assert.equal(JSON.stringify(queue), original);
 });
+
+test("creates one independent job per ready lesson and skips blocked lessons", () => {
+  const plan = {
+    schemaVersion: "rander-book-studio-plan/1.0",
+    book: { bookId: "book", textbookEditionId: "edition" },
+    lessons: [
+      { lessonId: "l1", generationKey: "gen-l1", readiness: "ready-for-drafting" },
+      { lessonId: "l2", generationKey: "gen-l2", readiness: "blocked" },
+      { lessonId: "l3", generationKey: "gen-l3", readiness: "ready-for-drafting" },
+    ],
+  };
+  const result = q.createStudioJobQueueFromBookPlan(plan, { sourceFingerprint: "sha256:abc", createdAt: 1000 });
+  assert.deepEqual(result.scheduledLessonIds, ["l1", "l3"]);
+  assert.deepEqual(result.skippedLessons, [{ lessonId: "l2", readiness: "blocked" }]);
+  assert.equal(result.queue.jobs.length, 2);
+  assert.ok(result.queue.jobs.every((job) => job.sourceFingerprint === "sha256:abc"));
+});
+
+test("does not schedule any job from an invalid book plan", () => {
+  const result = q.createStudioJobQueueFromBookPlan({}, { sourceFingerprint: "sha256:abc", createdAt: 1000 });
+  assert.equal(result.queue.jobs.length, 0);
+  assert.ok(result.issues.some((issue) => issue.code === "invalid-book-plan"));
+});
