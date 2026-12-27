@@ -1444,3 +1444,16 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Made same-timestamp assessment ordering deterministic using stable event IDs; added regression declarations.
 - Competitive synthesis: ADL xAPI's actor/verb/object/result/timestamp model, Moodle granular activity logs, Khan Academy's skill mastery/history, and Anki FSRS's explicit retention/workload trade-off. Rander's key distinction is evidence lineage and keeping passive activity separate from demonstrated mastery.
 - No database/API persistence, authentication, authorization, atomic concurrent appends, UI integration or analytics dashboard is implemented. Typecheck, lint, build and tests remain unverified. GitHub Actions and deployment were not used.
+
+
+## Evidence-based learner skill intelligence added
+
+- Added `apps/web/src/lib/learner-skill-intelligence.ts`, a subject-neutral projection from validated progress ledgers and a trusted approved-assessment registry.
+- Per-skill identity retains content scope, subject, curriculum, textbook edition and skill ID, preventing accidental cross-edition or cross-subject aggregation.
+- Every assessment attempt must match an approved question in the exact lesson and its exact source-block mapping. Unregistered items and source mismatches are excluded and counted.
+- Independent and assisted attempts are separated. Hints, scene views and lesson-step completion cannot create mastery evidence.
+- Two distinct independently correct approved question IDs produce a conservative `demonstrated` status; this is an initial deterministic rule, not a calibrated probability.
+- Unresolved teacher review takes precedence; independent incorrect/partial evidence recommends returning to the source lesson.
+- Added 10 test declarations in `apps/web/tests/learner-skill-intelligence.test.mjs`.
+- Added competitor analysis and production gates in `docs/LEARNER_SKILL_INTELLIGENCE.md`.
+- This is a pure domain projection, not a connected dashboard UI, authenticated API, database, or durable event store. Tests, typecheck, lint and build have not been executed in this environment.
