@@ -1820,3 +1820,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Tests were authored but not executed locally. No GitHub Actions, CI, deployment, or merge was triggered.
 
 - Added a dedicated architecture contract at docs/ASSESSMENT_SERVER_PERSISTENCE_CONTRACT.md covering trusted server-side attempt creation, authenticated ownership, atomic idempotent command commits, immutable snapshots, disclosure policy, result release, and production acceptance tests. It is a specification only; the backend remains unimplemented.
+
+
+## Assessment command integrity and JSON boundary hardening — 27 December 2026
+
+- Replaced the assessment runtime's short custom checksum with a deterministic SHA-256 digest using a versioned domain separator for command receipts and frozen-answer consistency checks.
+- Tightened both the attempt runtime and IndexedDB outbox JSON validators: reject Date/Map/class instances, sparse arrays, accessor properties, symbol/non-enumerable properties, non-finite numbers, and unsupported object prototypes instead of silently canonicalizing them.
+- Added regression tests for malformed host objects, sparse arrays, accessor-backed payloads, and 64-character SHA-256 receipts.
+- SHA-256 in the browser aggregate is an integrity/idempotency aid only. It does not authenticate a learner, protect a client-held answer key, or replace server-side digest recomputation and atomic persistence.
+- These tests were authored but not executed in this environment. No GitHub Actions, CI, deployment, or merge was triggered.
