@@ -1830,3 +1830,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Attempt creation also rejects sparse or duplicate question entries in an immutable assessment snapshot; database migration 0003 requires the runtime's embedded snapshot key and payload to match the immutable snapshot column.
 - SHA-256 in the browser aggregate is an integrity/idempotency aid only. It does not authenticate a learner, protect a client-held answer key, or replace server-side digest recomputation and atomic persistence.
 - These tests were authored but not executed in this environment. No GitHub Actions, CI, deployment, or merge was triggered.
+
+
+## Assessment database migration rollout safety — 27 December 2026
+
+- Changed migration 0003 integrity checks to PostgreSQL `NOT VALID` constraints. New/updated rows are checked immediately, while existing rows are not forced through an unplanned full-table validation during migration.
+- Added migration regression assertions for the deferred validation contract.
+- Added read-only preflight queries and separate `VALIDATE CONSTRAINT` instructions to the server persistence contract.
+- Legacy digests must not be converted by hashing their old digest strings; recompute from original canonical payload under a versioned scheme or preserve them as explicitly versioned legacy records.
+- Migration remains unapplied. No database credentials or live database connection are configured in this repository workflow.
