@@ -11,7 +11,7 @@ const lesson = (citationOverrides = {}) => ({
     citations: [{
       sourceId: "student-book", sourceTitle: "Student Book", pageNumber: 7,
       extractionMethod: "ocr", ocrConfidence: 0.97,
-      ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 1, regionIds: ["heading", "paragraph"] },
+      ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 3, regionIds: ["heading", "paragraph"] },
       ...citationOverrides,
     }],
   }],
@@ -26,6 +26,15 @@ const baseEvidence = {
 };
 const reviewed = () => {
   let session = review.createPdfOcrReviewSession(baseEvidence, "review-7", "2026-12-27T09:00:00.000Z");
+  for (const region of baseEvidence.regions) {
+    session = review.appendPdfOcrReviewDecision(session, {
+      eventId: `review-${region.id}`, actorId: "teacher-1",
+      occurredAt: "2026-12-27T09:30:00.000Z",
+      reason: "Compared this region with the source page image.",
+      decision: "accepted",
+      change: { type: "review-region", regionId: region.id, disposition: "verified" },
+    });
+  }
   session = review.appendPdfOcrReviewDecision(session, {
     eventId: "confirm-1", actorId: "teacher-1", occurredAt: "2026-12-27T10:00:00.000Z",
     reason: "Compared the OCR output with the source page image.",
