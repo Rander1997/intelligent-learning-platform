@@ -1818,3 +1818,5 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression tests for concurrent claims, expired-lease recovery, wrong-owner acknowledgement, and two simultaneous flush workers.
 - The lease is local coordination, not a distributed lock or security boundary. A slow request may outlive its lease; the server must still enforce idempotency keys, attempt ownership, immutable command receipts, and optimistic revision checks. No authenticated server transport has been connected.
 - Tests were authored but not executed locally. No GitHub Actions, CI, deployment, or merge was triggered.
+
+- Added a dedicated architecture contract at docs/ASSESSMENT_SERVER_PERSISTENCE_CONTRACT.md covering trusted server-side attempt creation, authenticated ownership, atomic idempotent command commits, immutable snapshots, disclosure policy, result release, and production acceptance tests. It is a specification only; the backend remains unimplemented.
