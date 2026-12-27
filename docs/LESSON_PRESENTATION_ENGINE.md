@@ -352,3 +352,26 @@ The design adopts Mathpix's separate text/layout confidence and its preservation
 - OCR immutable review ledger: 11 test declarations.
 
 These are test declarations only; they have not been executed in this environment. Native provider adapters and the review UI are still outstanding.
+
+## Native Mathpix PDF evidence adapter — December 27, 2026
+
+A first provider-specific adapter now maps the documented Mathpix v3/pdf lines.json page shape into the neutral OCR evidence contract.
+
+- Preserves Mathpix image-id and page number as source page identity.
+- Converts pixel-coordinate region rectangles to normalized page geometry only when page dimensions and the entire rectangle are valid and in bounds.
+- Maps native region ID, type/subtype, text and parent_id hierarchy without inventing semantic edges.
+- Keeps text_confidence, layout_confidence and combined confidence independent and nullable.
+- Retains parse_status, fallback_reason and the image reference embedded in text_display for image_fallback/failed regions.
+- Carries page partial-fallback and fallback-count information as review warnings; malformed scores remain unknown and oversized text is rejected by the neutral validator.
+
+The adapter intentionally emits no caption-of or footnote-of relationships: the documented PDF lines schema exposes parent_id hierarchy, but that alone does not establish those semantic relations. Provider relationships must be explicit, not inferred from type labels or geometry. This is a pure payload adapter; it does not call Mathpix, configure credentials, upload documents, or imply a production provider connection.
+
+Reference schema: https://docs.mathpix.com/reference/post-v3-pdf (PDF lines data, region geometry, fallback behavior and confidence fields) and https://docs.mathpix.com/reference/shared-types (pixel-coordinate Region object).
+
+### Regression coverage
+
+- Mathpix PDF adapter: 9 test declarations.
+- OCR provider-neutral evidence contract: 9 test declarations.
+- OCR immutable review ledger: 11 test declarations.
+
+These tests are authored but not executed. Production credential handling, network calls, native response capture fixtures from an authorized account, and the teacher review UI remain outstanding.
