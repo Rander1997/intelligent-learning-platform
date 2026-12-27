@@ -43,7 +43,7 @@ export type CurriculumPipelineIssueCode =
   | "duplicate-content-unit"
   | "orphan-content-unit"
   | "question-source-block-missing"
-  | "question-source-citation-mismatch";
+  | "question-source-citation-mismatch"\n  | "question-evidence-audit-blocked";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -375,6 +375,18 @@ export function createCurriculumLessonPipelineReport(
         code: "orphan-content-unit",
         itemId: unit.id,
         message: "وحدة المحتوى غير مرتبطة بكتلة في الدرس أو بتشبيه خارجي معلن.",
+      });
+    }
+  }
+
+  const questionEvidenceAudit = auditCurriculumQuestionEvidence(questions, lesson.blocks);
+  for (const item of questionEvidenceAudit.items) {
+    if (item.status === "blocked") {
+      issues.push({
+        code: "question-evidence-audit-blocked",
+        itemId: item.candidateId,
+        message: "فشل التدقيق المستقل للسؤال مقابل نص الكتلة التعليمية الأصلية: " +
+          [...new Set(item.issues.map((finding) => finding.code))].join(", "),
       });
     }
   }
