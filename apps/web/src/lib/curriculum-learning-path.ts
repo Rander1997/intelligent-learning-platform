@@ -156,6 +156,7 @@ export function buildCurriculumLearningPath(
       candidate.subjectId === node.subjectId &&
       candidate.curriculumId === node.curriculumId &&
       candidate.textbookEditionId === node.textbookEditionId &&
+      typeof candidateStatus === "string" &&
       ["not-started", "practicing", "provisional", "mastered", "needs-review"].includes(candidateStatus) &&
       Number.isInteger(candidate.progress.totalAttempts) &&
       candidate.progress.totalAttempts >= 0 &&
