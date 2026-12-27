@@ -82,3 +82,14 @@ test("recognizes numbered Arabic chapter and topic labels",()=>{
  const r=engine.proposeCurriculumStructure([{pageNumber:1,text:"١. الفصل الأول\n٢. الموضوع الثاني"}]);
  assert.deepEqual(r.candidates.map(x=>x.kind),["chapter","topic"]);
 });
+
+
+test("keeps sections as parents of their exercises in the provisional book hierarchy", () => {
+ const r=engine.proposeCurriculumStructure([{pageNumber:1,text:"الدرس الأول\nSection A\nExercise 1"}]);
+ const lesson=r.candidates.find(x=>x.kind==="lesson");
+ const section=r.candidates.find(x=>x.kind==="section");
+ const exercise=r.candidates.find(x=>x.kind==="exercise");
+ assert.ok(lesson && section && exercise);
+ assert.equal(section.parentId,lesson.id);
+ assert.equal(exercise.parentId,section.id);
+});
