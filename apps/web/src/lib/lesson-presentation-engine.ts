@@ -1,4 +1,5 @@
 import type { UniversalLesson } from "./learning-content";
+import { inspectGeometryConstruction, type GeometryConstructionDocument } from "./lesson-visual-construction-engine";
 
 /**
  * A declarative, subject-neutral presentation format. It describes what to
@@ -28,7 +29,8 @@ export type PresentationVisual =
   | (VisualBase & { type: "connector"; fromElementId: string; toElementId: string; routing?: "straight" | "elbow" })
   | (VisualBase & { type: "chart"; chartType: "bar" | "line" | "pie"; title?: string; xLabel?: string; yLabel?: string; categories: string[]; series: Array<{ id: string; label: string; values: number[] }> })
   | (VisualBase & { type: "table"; columns: string[]; rows: string[][] })
-  | (VisualBase & { type: "timeline"; events: Array<{ label: string; detail?: string; position: number }> });
+  | (VisualBase & { type: "timeline"; events: Array<{ label: string; detail?: string; position: number }> })
+  | (VisualBase & { type: "geometry"; construction: GeometryConstructionDocument });
 
 export type PresentationAnimation = {
   id: string;
