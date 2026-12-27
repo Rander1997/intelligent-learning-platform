@@ -47,6 +47,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Explainable learner skill model](docs/LEARNER_SKILL_MODEL.md)
 - [Assessment-to-learner evidence adapter](docs/LEARNER_ASSESSMENT_ADAPTER.md)
 - [Prerequisite-aware learner path planner](docs/LEARNER_PATH_PLANNER.md)
+- [Learner progress summary](docs/LEARNER_PROGRESS_SUMMARY.md)
 - [Lesson presentation authoring studio](docs/LESSON_PRESENTATION_AUTHORING.md)
 - [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
