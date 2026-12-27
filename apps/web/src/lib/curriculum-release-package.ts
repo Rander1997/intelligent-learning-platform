@@ -176,13 +176,12 @@ export function buildCurriculumReleasePackage(input: {
   const activityLinks = input.approvedActivityLinks ?? [];
   const activityIds = new Set<string>();
   for (const link of activityLinks) {
-    const source = sourceById.get(link.sourceId);
+    const source = link ? sourceById.get(link.sourceId) : undefined;
     if (!link || !isNonEmpty(link.id) || activityIds.has(link.id) ||
         link.lessonId !== lesson.id || !isNonEmpty(link.activityBookId) ||
-        !isNonEmpty(link.studentBookId) || !candidate.lesson.curriculum.textbookIds.includes(link.studentBookId) ||
-        !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
         !isNonEmpty(link.studentBookId) || !lesson.curriculum.textbookIds.includes(link.studentBookId) ||
-        !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd)
+        !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
+        !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
         link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
         !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt)) {
       issue(issues, "invalid-activity-link", "رابط نشاط معتمد غير مكتمل أو لا يطابق الدرس.", { itemId: link?.id });
@@ -190,8 +189,7 @@ export function buildCurriculumReleasePackage(input: {
     }
     activityIds.add(link.id);
     let activityPagesPresent = Boolean(source);
-    if (source && link.pageEnd - link.pageStart > 100_000) activityPagesPresent = false;
-    if (source && activityPagesPresent) {
+    if (source) {
       for (let page = link.pageStart; page <= link.pageEnd; page++) {
         if (!source.pageNumbers.includes(page)) { activityPagesPresent = false; break; }
       }
@@ -202,7 +200,7 @@ export function buildCurriculumReleasePackage(input: {
     if (!source || source.textbookId !== link.activityBookId ||
         source.linkedBookId !== link.studentBookId || !linkedStudentSource ||
         !["activity", "workbook"].includes(source.role) || !activityPagesPresent) {
-      issue(issues, "activity-source-mismatch", "التمرين لا يطابق كتاب النشاط وصفحاته المعتمدة.", { itemId: link.id, sourceId: link.sourceId });
+      issue(issues, "activity-source-mismatch", "التمرين لا يطابق كتاب النشاط المرتبط بكتاب الطالب وصفحاته المعتمدة.", { itemId: link.id, sourceId: link.sourceId });
     } else if (source.rightsStatus !== "approved") {
       issue(issues, "activity-rights-not-approved", "حقوق كتاب النشاط غير معتمدة للنشر.", { itemId: link.id, sourceId: link.sourceId });
     } else if (!source.activityItems?.some((item) => item.itemId === link.itemId &&
@@ -303,6 +301,7 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
     const source = sources.get(link.sourceId);
     if (!link || !isNonEmpty(link.id) || linkIds.has(link.id) ||
         link.lessonId !== candidate.lesson.id || !isNonEmpty(link.activityBookId) ||
+        !isNonEmpty(link.studentBookId) || !candidate.lesson.curriculum.textbookIds.includes(link.studentBookId) ||
         !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
         !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
         link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
