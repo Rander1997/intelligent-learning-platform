@@ -391,7 +391,7 @@ This correction is important because page confidence summarizes page-wide struct
 
 The immutable review ledger now supports a `set-bbox` event in addition to text, kind and hierarchy corrections. The reviewer can correct a region rectangle using normalized page coordinates or explicitly clear an unverified rectangle. All coordinates must have positive dimensions and remain fully inside the page. The original provider geometry is retained in the immutable snapshot, and confidence values cannot be edited as a shortcut for fixing a bad crop.
 
-The review regression suite now contains 20 declared cases, including valid geometry correction, source-box preservation and rejection of out-of-page rectangles. Tests are authored, not executed.
+The review regression suite now contains 21 declared cases, including valid geometry correction, source-box preservation and rejection of out-of-page rectangles. Tests are authored, not executed.
 
 ## OCR review provenance linked into curriculum generation — December 27, 2026
 
@@ -437,7 +437,7 @@ The review ledger now has a second, stricter completion layer: confirming the pa
 - A region marked `excluded` cannot be used in a curriculum citation. The curriculum gate returns `review-region-excluded` and blocks the citation.
 - Region dispositions are separate from content corrections: checking a region without changing it does not make the page appear as though OCR text was corrected.
 
-Regression coverage now includes 20 OCR review ledger test declarations and 9 curriculum OCR gate declarations. The curriculum pipeline integration remains at 20 declarations. These are authored declarations; tests have not been executed.
+Regression coverage now includes 21 OCR review ledger test declarations and 9 curriculum OCR gate declarations. The curriculum pipeline integration remains at 20 declarations. These are authored declarations; tests have not been executed.
 
 ### Competitor-informed design note
 
@@ -454,7 +454,7 @@ Added `pdf-ocr-review-workbench.ts` as a deterministic, UI-neutral model for the
 - Exposes `canConfirm` only when all regions have an explicit accepted disposition and the page has not already been confirmed.
 - Keeps source OCR evidence immutable; the view model is derived from the review ledger projection.
 
-Regression coverage: 4 test declarations for the workbench projection. OCR review ledger: 20 declarations. Curriculum OCR gate: 9 declarations. Curriculum pipeline: 20 declarations. All are authored test declarations, not executed.
+Regression coverage: 5 test declarations for the workbench projection. OCR review ledger: 21 declarations. Curriculum OCR gate: 9 declarations. Curriculum pipeline: 20 declarations. All are authored test declarations, not executed.
 
 The design borrows Adobe's image-plus-suspect-text correction interaction and Mathpix's typed region geometry/confidence model, while preserving an explicit per-region disposition ledger and source-bound confirmation. Confidence is not treated as a probability of correctness; Mathpix itself documents that it can miss omissions, repetitions and reading-order errors. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/reference/post-v3-pdf.
 
