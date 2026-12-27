@@ -163,7 +163,7 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
             rightsStatus: book.rightsStatus,
             units: (() => {
               const approvedLessons = (items: Array<{ id: string; title: string; order: number; parentId?: string; kind: string; reviewStatus: string; sourceStartPage?: number; sourceEndPage?: number }>) => {
-                const byId = new Map(items.map((item) => [item.id, item]));
+                const byId = new Map<string, (typeof items)[number]>(items.map((item) => [item.id, item] as const));
                 const descendants = (parentId: string) => items.filter((item) => {
                   if (item.kind !== "lesson" || item.reviewStatus !== "approved" ||
                       item.sourceStartPage === undefined || item.sourceEndPage === undefined) return false;
