@@ -310,3 +310,21 @@ Rander product responses:
 - Build reporting around question/skill evidence and learner progress, not only login activity or grade totals. Every aggregate must drill down to reviewed evidence and source blocks.
 - Validate these hypotheses with structured usability tests across students, teachers, mobile devices and low-bandwidth networks before claiming these changes eliminate the reported pain.
 
+
+
+## Multi-question attempt navigation model
+
+Moodle's documented learner flow provides question jumping, temporary flags, an unanswered-question summary, and a return-to-attempt step before final submission. It also warns about lost connectivity when autosave is enabled and supports resuming an unfinished attempt. This is a useful baseline, but a flag should remain a learner reminder rather than silently becoming a hard submission lock.
+
+Rander's new pure navigation model (assessment-attempt-navigation.ts) derives, in immutable snapshot order:
+- answered, unanswered, flagged, visited and unvisited counts;
+- current question and previous/next availability;
+- free navigation versus strict sequential navigation;
+- unanswered and flagged question IDs for a final review screen.
+
+Design distinction: unanswered questions are surfaced as incomplete; flagged questions are surfaced as reminders. A flagged-but-answered question does not block submission by itself. This avoids turning a review marker into an unexpected exam rule. The module does not persist flags or answers, authorize navigation on the server, or submit attempts; those remain responsibilities of the UI adapter and trusted attempt service.
+
+Regression coverage includes numeric zero and boolean false answers, empty values, sparse/duplicate/out-of-order question lists, accessor-backed hostile objects, sequential navigation, and final review behavior.
+
+Source:
+- MoodleDocs 5.2, Using Quiz: https://docs.moodle.org/502/en/Using_Quiz
