@@ -1538,3 +1538,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Duplicate page records no longer count as successfully supplied pages.
 - Whole-book drafting readiness now requires a clean book-wide issue report, so overlapping lesson boundaries or other structural defects cannot be bypassed merely because individual lesson rows look ready.
 - Added 3 regression test declarations. The Book Development Studio planner now has 17 authored tests; the queue engine has 16 authored tests. None have been executed.
+
+
+## Curriculum structure proposal engine
+
+- Added a deterministic Arabic/English structural-heading proposal engine for units, chapters, lessons, sections, exercises and reviews.
+- Every proposal preserves exact source page, line and heading text; candidates receive stable IDs, provisional parent links, confidence and explicit review reasons.
+- OCR confidence and unreviewed source pages reduce confidence and create review issues. Duplicate headings/pages, missing structure and multiple boundaries on one physical page are surfaced.
+- All candidates remain unconfirmed and non-publishable. The engine is a conservative structural heuristic, not semantic book understanding; editor approval and source-page comparison are mandatory.
+- The admin ingestion prototype now displays the proposed hierarchy and source evidence and includes it in the downloadable extraction JSON.
+- This remains browser-local. There is no server upload, durable source storage, authenticated review, AI semantic extraction or persisted editorial approval. Tests have been authored but not executed in this environment.
