@@ -100,3 +100,24 @@ The model's thresholds and review intervals are engineering defaults, not proven
 6. Treat dashboards as a decision aid, not a gamified score. Avoid streak pressure and never equate time-on-task with learning.
 
 Rander's new progress summary implements the full-curriculum denominator and ambiguity safeguards as a pure projection. It is not yet connected to a student dashboard, persistent event store or authenticated learner identity.
+
+
+## Learning queue, readiness diagnostics and long-term retention — 27 December 2026
+
+### Fresh product checks
+
+- Khan Academy's 2026 student dashboard combines mastery, assignments, history and a due-date-sorted learning queue. Its path and list views make the next task visible, and the teacher reports expose skill-level evidence: https://support.khanacademy.org/hc/en-us/articles/46935588089997-How-do-I-use-the-student-dashboard and https://support.khanacademy.org/hc/en-us/articles/38555649696397-How-is-a-student-s-learning-queue-organized-on-Khan-Academy-reimagined
+- Khan Academy's Readiness Check is explicitly diagnostic: it identifies prerequisite needs and does not itself change mastery, streaks or rewards; follow-up practice can contribute to progress. The current described Readiness Check is math-specific, so Rander should treat diagnostic assessment as a reusable design pattern, not copy its subject scope: https://support.khanacademy.org/hc/en-us/articles/47686822980365-What-is-the-Readiness-Check and https://support.khanacademy.org/hc/en-us/articles/47777700878605-Does-the-Readiness-Check-affect-my-students-mastery-streaks-or-Gems
+- Duolingo's 2026 HLR paper revisits personalized spaced repetition and explainability. Its underlying prior work predicts recall of lexical items; that is a useful method reference, not a ready-made model for mathematics, biology, history or physics: https://proceedings.mlr.press/v339/ilidio26a.html and https://research.duolingo.com/papers/settles.acl16.pdf
+
+### Product lessons and known trade-offs
+
+1. A due-date-first queue is easy to understand but can confuse assignment urgency with learning need. Rander should display both separately: teacher deadline and evidence-based review priority.
+2. Diagnostic checks should identify prerequisite gaps without automatically awarding mastery. Only approved follow-up learning evidence should change mastery.
+3. A visual path helps orientation, but a list/table view is important for accessibility, filtering, and learners who prefer direct navigation.
+4. Spaced repetition needs explicit task-type metadata and longitudinal evidence. Rander must not guess that a normal quiz was a delayed retrieval or transfer task.
+5. Language-learning recall models should not be applied to other school subjects without subject-specific validation.
+
+### Rander implementation in this update
+
+The progress event contract now preserves explicitly authored learning mode, response time and learner confidence. The learner intelligence projection calls the conservative long-term mastery model only when the mode metadata is complete, teacher review is resolved, and at least two distinct approved questions have independent correct evidence. Missing metadata remains unavailable rather than being inferred. This is a domain-engine integration, not yet a dashboard or database integration.
