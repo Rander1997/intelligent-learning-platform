@@ -38,3 +38,12 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Geometry step narration bindings must reference a geometry visual in the same scene, an in-range integer construction step, and a lesson block included in that visual's source evidence.
 - Scene duplication must remap geometry cue visual IDs; visual removal must clean dependent cues. Preserve compatibility for older scenes that use progress-driven geometry reveal without explicit step cues.
 - Add regression tests for validation, playback-time lookup, and authoring lifecycle changes. Never claim speech synthesis, automatic audio alignment, or accessibility parity unless those features are actually implemented.
+
+
+## OCR and textbook diagram safety
+
+- Never average away missing OCR confidence. Missing word confidence makes that OCR line unknown; use the weakest known line for diagram page confidence.
+- Keep text-recognition confidence distinct from layout confidence. High OCR text confidence does not establish correct layout, figure association, or semantic correctness.
+- All diagram polygons must pass the shared `isSimpleDiagramPolygon` validation. Reject zero-area, repeated-vertex, collapsed-edge and self-crossing geometry.
+- Bound all untrusted OCR and vision inputs before invoking expensive providers. Preserve abstention and manual-review paths whenever evidence is incomplete.
+- Require page evidence, selected lesson-block mapping and independent semantic approval for every diagram node and relation.
