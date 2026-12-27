@@ -1864,3 +1864,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Review flags are advisory reminders, not a hard submission lock; unanswered items remain visible in the final review summary.
 - Added assessment-attempt-navigation.test.mjs with regression cases for empty values, numeric zero, boolean false, duplicate/sparse/out-of-order questions, hostile accessor-backed data, sequential rules, and final review.
 - This is a reusable domain foundation, not yet wired to a student multi-question screen or persistent review-flag commands. Local tests and typecheck have not been executed in this session.
+
+
+## Resumable assessment navigation — 27 December 2026
+
+- Extended assessment-attempt-navigation.ts with portable navigation checkpoints bound to attempt ID, immutable snapshot digest, and runtime revision.
+- Added restore validation that rejects cross-attempt/cross-snapshot checkpoints, future revisions, invalid timestamps, malformed/sparse lists, and accessor-backed fields.
+- Added immutable learner state transitions for question visits and review-flag toggles, including strict sequential navigation rules.
+- Answer status now evaluates nested structured drafts recursively; zero and false remain valid answers while empty strings, nulls, and empty nested structures remain unanswered. Unknown question IDs and unsafe answer payloads are rejected.
+- Expanded assessment-attempt-navigation.test.mjs for checkpoint round-trips, stale/mismatched checkpoint rejection, malformed state, and transition immutability.
+- Not yet integrated into a React student attempt screen, IndexedDB persistence, or trusted API. A checkpoint is view-state only and is not evidence of server persistence or deadline authority.
+- Tests/typecheck/build have not been executed in this session; GitHub Actions were not run.
