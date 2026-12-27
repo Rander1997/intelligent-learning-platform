@@ -1722,3 +1722,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Existing mastery policy and local dashboard status are unchanged. Legacy records remain usable but cannot be treated as delayed retrieval or transfer without explicit metadata.
 - Added projection tests for long-term mastery, delayed retrieval, transfer, and safe handling of legacy records.
 - This remains a device-local projection over local attempts. Server-side durable storage, authenticated identity, teacher dashboard, and visual display of the new long-term assessment are not implemented in this slice.
+
+## Finalized assessment-to-ledger bridge
+
+- Added `apps/web/src/lib/assessment-ledger-bridge.ts` to connect the existing assessment finalization/source-traceability gate to the append-only learning progress ledger.
+- Only finalized feedback can be recorded. Every criterion must cite at least one exact block ID from the lesson; book/page citations alone are not accepted as learner mastery evidence.
+- The bridge carries explicit activity-authored learning mode, assistance, response time, and learner self-confidence into the ledger without inferring them from the answer.
+- Ledger scope is checked against learner, lesson, and content scope. The attempt ID is used as the event ID; identical retries preserve the original sequence and conflicting reuse is rejected.
+- Added `apps/web/tests/assessment-ledger-bridge.test.mjs` and `docs/ASSESSMENT_LEDGER_BRIDGE.md`.
+- This is a pure domain integration, not a production persistence/authentication layer. Server-derived identity/time, approved-activity verification, transactional append, and database uniqueness constraints are still required.
+- The new tests have been authored but not executed. No CI, GitHub Actions, deployment, or merge was run.
