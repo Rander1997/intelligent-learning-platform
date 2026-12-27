@@ -260,11 +260,11 @@ export function getGeometryConstructionState(
   step: number,
   reducedMotion = false,
 ): GeometryPrimitive[] {
-  if (!isRecord(compiled) || compiled.lessonId === undefined ||
+  if (!isRecord(compiled) || !isText(compiled.lessonId) ||
       !inRange(compiled.stepCount, 1, MAX_STEPS) ||
       !Array.isArray(compiled.issues) || compiled.issues.length !== 0 ||
       !Array.isArray(compiled.primitives) || compiled.primitives.length === 0 ||
-      !finite(step)) return [];
+      compiled.primitives.length > MAX_CONSTRUCTIONS || !finite(step)) return [];
 
   // Treat compiled snapshots as untrusted data: they may have come from storage,
   // a stale client, or a caller that bypassed compileGeometryConstruction.
@@ -278,6 +278,7 @@ export function getGeometryConstructionState(
       if (!inRange(raw.x, 0, 1) || !inRange(raw.y, 0, 1)) return [];
     } else if (raw.kind === "path") {
       if (!Array.isArray(raw.points) || raw.points.length < 2 ||
+          (raw.closed === true && raw.points.length < 3) ||
           !raw.points.every(validPoint) || typeof raw.closed !== "boolean") return [];
     } else if (raw.kind === "circle") {
       if (!validPoint(raw.center) || !inRange(raw.radius, 0.001, 1)) return [];
