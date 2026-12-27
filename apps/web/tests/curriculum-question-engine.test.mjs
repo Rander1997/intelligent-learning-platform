@@ -246,7 +246,9 @@ test("falls back to safe defaults when question engine limits are non-finite", (
 
 test("fails safely on malformed block containers, options, and nested source arrays",()=>{
  assert.deepEqual(engine.generateCurriculumQuestionCandidates(null),[]);
- assert.deepEqual(engine.generateCurriculumQuestionCandidates([null,{}, {id:"bad",type:"formula",expression:"x",variables:[null],conditions:null,citations:[citation]}],null),[]);
+ const safeFormula=engine.generateCurriculumQuestionCandidates([null,{}, {id:"bad",type:"formula",expression:"x",variables:[null],conditions:null,citations:[citation]}],null);
+ assert.equal(safeFormula.length,1);
+ assert.equal(safeFormula[0].answerKey,"x");
  const [timeline]=engine.generateCurriculumQuestionCandidates([{
   id:"timeline-null-events",type:"timeline",events:[null,{title:"حدث صحيح"}],citations:[citation]
  }]);
