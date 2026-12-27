@@ -1,3 +1,5 @@
+import type { LessonPresentation } from "./lesson-presentation-engine";
+
 /**
  * Subject-neutral learning content model.
  *
@@ -72,6 +74,8 @@ export type UniversalLesson = {
   learningObjectives: string[];
   capabilities: LearningCapability[];
   blocks: LearningBlock[];
+  /** Optional synchronized visual sequence; validated by lesson-presentation-engine. */
+  presentation?: LessonPresentation;
   review: {
     required: boolean;
     reviewedBy?: string;
