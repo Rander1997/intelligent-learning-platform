@@ -261,10 +261,22 @@ export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQual
   const issues: QuestionQualityIssue[] = [];
   if (!clean(item.sourceBlockId) || !clean(item.prompt) || !clean(item.evidenceExcerpt)) issues.push("missing-answer-evidence");
   const citations = Array.isArray(item.citations) && item.citations.length ? item.citations : [item.citation];
-  if (!citations.length || citations.some((citation) => !validCitation(citation))) {
-    issues.push("missing-page-or-section");
+  if (!citations.length) {
+    issues.push("missing-source");
+  } else {
+    for (const citation of citations) {
+      issues.push(...sourceIssues(citation, DEFAULTS.minimumOcrConfidence));
+    }
   }
   if (!item.answerKey || (Array.isArray(item.answerKey) && !item.answerKey.length)) issues.push("missing-answer-evidence");
+  if (item.kind === "choice") {
+    const choices = Array.isArray(item.choices) ? item.choices.map(clean).filter(Boolean) : [];
+    const answer = clean(item.answerKey);
+    if (choices.length < 2 || new Set(choices).size !== choices.length ||
+        !answer || !choices.includes(answer)) {
+      issues.push("ambiguous-choice-set");
+    }
+  }
   if (Array.isArray(item.issues)) {
     const knownIssues = new Set<QuestionQualityIssue>([
       "missing-source", "missing-page-or-section", "low-ocr-confidence", "missing-answer-evidence",
