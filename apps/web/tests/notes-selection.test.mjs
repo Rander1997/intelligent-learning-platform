@@ -71,7 +71,7 @@ test("document budget check rejects invalid and over-limit duplication", () => {
 });
 
 test("selection bounds combine mixed text, ink and shape geometry", () => {
-  const bounds = selection.getSelectionBounds([text("t", 0.1, 0.2, 0.2, 0.1), ink("i", [{ x: 500, y: 100 }, { x: 700, y: 300 }]), shape], ["t", "i", "shape"]);
+  const bounds = selection.getSelectionBounds([text("t", 0.1, 0.2, 0.2, 0.1), ink("i", [{ x: 500, y: 100 }, { x: 700, y: 300 }]), shape], ["t", "i", "shape-1"]);
   assert.equal(bounds.x, 100);
   assert.equal(bounds.y, 98);
   assert.equal(bounds.width, 602);
