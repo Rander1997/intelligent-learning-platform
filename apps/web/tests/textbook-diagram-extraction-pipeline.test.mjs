@@ -49,7 +49,8 @@ const provider = (result = proposal) => ({
 test("builds a source-grounded diagram teaching object from a vision proposal", async () => {
   const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver(), verifier());
   assert.equal(result.status, "ready-for-teaching");
-  assert.equal(result.diagram?.steps.at(-1)?.kind, "active-recall");
+  assert.equal(result.diagram?.steps.at(-2)?.kind, "active-recall");
+  assert.equal(result.diagram?.steps.at(-1)?.kind, "answer-review");
   assert.equal(result.diagram?.sourceId, input.sourceId);
   assert.equal(result.detectedRegion?.width, 0.5);
 });
