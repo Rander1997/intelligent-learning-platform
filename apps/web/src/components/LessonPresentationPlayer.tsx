@@ -32,13 +32,13 @@ function getBlockCaption(lesson: UniversalLesson, blockId: string): string | und
     case "vocabulary": return [block.term, block.meaning, block.pronunciation, ...(block.examples ?? [])].filter(Boolean).join(" — ");
     case "formula": return [block.expression, ...(block.conditions ?? []), ...(block.variables ?? []).map((item) => item.symbol + ": " + item.meaning)].join("\n");
     case "worked-example": return [block.prompt, ...block.steps, block.answer].filter(Boolean).join("\n");
-    case "experiment": return [block.objective, ...(block.materials ?? []), block.procedure.join("\n"), ...(block.observations ?? [])].filter(Boolean).join("\n");
-    case "timeline": return block.events.map((event) => [event.date, event.title, event.description].filter(Boolean).join(" — ")).join("\n");
+    case "experiment": return [block.objective, ...(Array.isArray(block.materials) ? block.materials : []), ...(Array.isArray(block.procedure) ? block.procedure : []), ...(Array.isArray(block.observations) ? block.observations : [])].filter(Boolean).join("\n");
+    case "timeline": return (Array.isArray(block.events) ? block.events : []).map((event) => [event.date, event.title, event.description].filter(Boolean).join(" — ")).join("\n");
     case "map": case "diagram": return [block.title, block.description, ...(block.labels ?? [])].filter(Boolean).join(" — ");
-    case "table": return [block.columns.join(" | "), ...block.rows.map((row) => row.join(" | "))].join("\n");
+    case "table": return [(Array.isArray(block.columns) ? block.columns : []).join(" | "), ...(Array.isArray(block.rows) ? block.rows : []).map((row) => Array.isArray(row) ? row.join(" | ") : "")].join("\n");
     case "exercise": return block.prompt;
     case "media": return block.caption;
-    case "source-analysis": return [block.context, block.sourceText, ...block.questions].filter(Boolean).join("\n");
+    case "source-analysis": return [block.context, block.sourceText, ...(Array.isArray(block.questions) ? block.questions : [])].filter(Boolean).join("\n");
     case "custom": return undefined;
   }
 }
@@ -46,8 +46,9 @@ function getBlockCaption(lesson: UniversalLesson, blockId: string): string | und
 function getBlockSourceLabel(lesson: UniversalLesson, blockId: string): string | undefined {
   const block = lesson.blocks.find((item) => item.id === blockId);
   if (!block) return undefined;
-  const labels = block.citations.map((citation) =>
-    citation.sourceTitle + (citation.pageNumber ? " — صفحة " + citation.pageNumber : "")
+  if (!Array.isArray(block.citations)) return undefined;
+  const labels = block.citations.filter((citation) => citation && typeof citation.sourceTitle === "string").map((citation) =>
+    citation.sourceTitle + (typeof citation.pageNumber === "number" ? " — صفحة " + citation.pageNumber : "")
   );
   return labels.length ? "المصدر: " + [...new Set(labels)].join("؛ ") : undefined;
 }
