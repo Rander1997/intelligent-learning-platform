@@ -275,3 +275,21 @@ test("rejects repeated polygon vertices that can collapse a diagram outline", as
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
 });
+
+
+test("bounds the number of lesson blocks before resolving page assets", async () => {
+  let resolverCalled = false;
+  const oversized = { ...input, lessonBlockIds: Array.from({length:81},(_,index)=>`block-${index}`) };
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(oversized, provider(), {
+    async resolveOfficialPage() { resolverCalled = true; return resolvedPage; },
+  }, verifier()));
+  assert.equal(resolverCalled, false);
+});
+
+test("rejects implausible page dimensions before calling OCR or vision providers", async () => {
+  let visionCalled = false;
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, {
+    providerId: "test", async analyzePage() { visionCalled = true; return proposal; },
+  }, resolver({ ...resolvedPage, pageWidth: 100001 }), verifier()));
+  assert.equal(visionCalled, false);
+});
