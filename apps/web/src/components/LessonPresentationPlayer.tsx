@@ -246,6 +246,20 @@ export default function LessonPresentationPlayer({
   );
 
   useEffect(() => {
+    setPlaying(false);
+    timeRef.current = 0;
+    setTimeMs(0);
+  }, [lesson.id, presentation?.lessonId]);
+
+  useEffect(() => {
+    if (!compiled) return;
+    if (timeRef.current > compiled.durationMs) {
+      timeRef.current = compiled.durationMs;
+      setTimeMs(compiled.durationMs);
+    }
+  }, [compiled?.durationMs]);
+
+  useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(query.matches);
     const update = () => setReducedMotion(query.matches);
@@ -284,10 +298,10 @@ export default function LessonPresentationPlayer({
     timeMs >= entry.startMs && (timeMs < entry.endMs || timeMs === compiled.durationMs && entry.endMs === compiled.durationMs));
   const visible = active;
   const current = visible[visible.length - 1];
-  const cue = current?.scene.narration?.find((item) => {
+  const cue = current ? current.scene.narration?.find((item) => {
     const local = timeMs - current.startMs;
     return local >= item.startMs && local < item.endMs;
-  });
+  }) : undefined;
   const seek = (next: number) => {
     const value = clamp(next, 0, compiled.durationMs);
     timeRef.current = value;
