@@ -1,7 +1,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
 
@@ -25,7 +25,7 @@ async function compileModule(sourcePath) {
   const cached = compiled.get(absolutePath);
   if (cached) return cached;
 
-  const outputPath = join(tempDir, `module-${nextModuleId++}.mjs`);
+  const outputPath = join(tempDir, "module-" + nextModuleId++ + ".mjs");
   compiled.set(absolutePath, outputPath);
   const source = await readFile(absolutePath, "utf8");
   const sourceFile = ts.createSourceFile(absolutePath, source, ts.ScriptTarget.Latest, true);
@@ -49,22 +49,15 @@ async function compileModule(sourcePath) {
     },
   }).outputText;
 
-  output = output.replace(/((?:from\\s+|import\\s*)["'])(\\.{1,2}\\/[^"']+)(["'])/g,
-    (match, prefix, specifier, suffix) => {
-      const dependencyPath = dependencies.get(specifier);
-      if (!dependencyPath) return match;
-      let relativePath = relative(dirname(outputPath), dependencyPath).split("\\\\").join("/");
-      if (!relativePath.startsWith(".")) relativePath = "./" + relativePath;
-      return prefix + relativePath + suffix;
-    });
-  output = output.replace(/(import\\(["'])(\\.{1,2}\\/[^"']+)(["']\\))/g,
-    (match, prefix, specifier, suffix) => {
-      const dependencyPath = dependencies.get(specifier);
-      if (!dependencyPath) return match;
-      let relativePath = relative(dirname(outputPath), dependencyPath).split("\\\\").join("/");
-      if (!relativePath.startsWith(".")) relativePath = "./" + relativePath;
-      return prefix + relativePath + suffix;
-    });
+  const rewriteImport = (match, prefix, specifier, suffix) => {
+    const dependencyPath = dependencies.get(specifier);
+    if (!dependencyPath) return match;
+    let relativePath = relative(dirname(outputPath), dependencyPath).split("\\").join("/");
+    if (!relativePath.startsWith(".")) relativePath = "./" + relativePath;
+    return prefix + relativePath + suffix;
+  };
+  output = output.replace(/((?:from\s+|import\s*)["'])(\.{1,2}\/[^"']+)(["'])/g, rewriteImport);
+  output = output.replace(/(import\(["'])(\.{1,2}\/[^"']+)(["']\))/g, rewriteImport);
 
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, output, "utf8");
@@ -72,7 +65,7 @@ async function compileModule(sourcePath) {
 }
 
 export async function loadTypeScriptSource(source) {
-  const sourcePath = join(tempDir, `inline-${nextModuleId++}.ts`);
+  const sourcePath = join(tempDir, "inline-" + nextModuleId++ + ".ts");
   await writeFile(sourcePath, source, "utf8");
   return import(pathToFileURL(await compileModule(sourcePath)).href);
 }
