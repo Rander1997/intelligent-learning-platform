@@ -134,3 +134,15 @@ test("integrated generation keeps weak-source candidates out of the review-ready
   assert.equal(result.candidates.length, 0);
   assert.equal(result.blockedCandidates.length, 1);
 });
+
+test("blocks malformed candidates and multiple-choice sets without a valid answer option",()=>{
+ const malformed=audit.auditCurriculumQuestionEvidence([candidate({prompt:"",kind:"choice"})],blocks);
+ assert.ok(malformed.items[0].issues.some(x=>x.code==="invalid-question-shape"));
+ const missingChoices=audit.auditCurriculumQuestionEvidence([candidate({kind:"choice",choices:[]})],blocks);
+ assert.ok(missingChoices.items[0].issues.some(x=>x.code==="invalid-choice-set"));
+ const answerNotOffered=audit.auditCurriculumQuestionEvidence([candidate({
+  sourceBlockId:"exercise-1",kind:"choice",prompt:"اختر الحالة الصحيحة للماء",
+  answerKey:"غاز",choices:["سائل","صلب"],evidenceExcerpt:"اختر الحالة الصحيحة للماء\nسائل\nصلب"
+ })],blocks);
+ assert.ok(answerNotOffered.items[0].issues.some(x=>x.code==="invalid-choice-set"));
+});
