@@ -71,8 +71,7 @@ export function adaptMathpixPdfLinesPage(rawPage: unknown): PdfOcrProviderPageEv
     const kind = rawType ? (subtype ? rawType + ":" + subtype : rawType) : "";
     const text = rawLine.text;
     if (typeof text === "string" && text.length > MAX_NATIVE_TEXT_LENGTH) {
-      warnings.push("An oversized Mathpix line was rejected by the adapter.");
-      return { id: rawLine.id, kind, text: null };
+      warnings.push("An oversized Mathpix line will be rejected by the neutral evidence validator.");
     }
     const bbox = normalizeRegion(rawLine.region, pageWidth, pageHeight);
     if (rawLine.region != null && bbox === null) {
@@ -87,6 +86,11 @@ export function adaptMathpixPdfLinesPage(rawPage: unknown): PdfOcrProviderPageEv
       layout: nullableScore(rawLine.layout_confidence),
       combined: nullableScore(rawLine.confidence),
     };
+    if ((rawLine.text_confidence != null && confidence.text === null) ||
+        (rawLine.layout_confidence != null && confidence.layout === null) ||
+        (rawLine.confidence != null && confidence.combined === null)) {
+      warnings.push("A Mathpix line contains an invalid confidence value; the affected component remains unknown.");
+    }
     return {
       id: rawLine.id,
       kind,
