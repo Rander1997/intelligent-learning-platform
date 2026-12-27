@@ -101,7 +101,7 @@ test("group resize scales text, ink, shapes and retained source ink from one sha
   assert.equal(result.scaleY, 1.5);
   const resizedText = result.elements.find((item) => item.id === "t");
   assert.ok(Math.abs(resizedText.width - 0.3) < 1e-9);
-  assert.equal(resizedText.height, 0.15);
+  assert.ok(Math.abs(resizedText.height - 0.15) < 1e-9);
   assert.equal(resizedText.fontSize, 27);
   const resizedInk = result.elements.find((item) => item.id === "i");
   assert.deepEqual(resizedInk.points, [{ x: 500, y: 500, pressure: 0.7 }, { x: 650, y: 650, pressure: 0.9 }]);
