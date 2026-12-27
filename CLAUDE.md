@@ -47,3 +47,12 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - All diagram polygons must pass the shared `isSimpleDiagramPolygon` validation. Reject zero-area, repeated-vertex, collapsed-edge and self-crossing geometry.
 - Bound all untrusted OCR and vision inputs before invoking expensive providers. Preserve abstention and manual-review paths whenever evidence is incomplete.
 - Require page evidence, selected lesson-block mapping and independent semantic approval for every diagram node and relation.
+
+
+## PDF OCR and table extraction safeguards
+
+- Use conservative minimum confidence aggregation. If any required OCR word/cell score is missing or invalid, the aggregate confidence is null; never average away missing or weak evidence.
+- Provisional table candidates retain exact OCR word indexes and per-cell confidence. Candidate confidence is the weakest cell only when every cell has a known score; otherwise expose unknown-cell count and require source-image review.
+- Never infer header semantics, merged/empty cells, wrapped-cell joins or cross-page table continuation from geometry alone.
+- Keep public OCR page-structure and table detectors bounded to 20,000 words and reject oversized inputs explicitly.
+- Flag short algebraic expressions as formula-review candidates even when they contain no equals sign. OCR confidence does not validate mathematical symbols or relationships.
