@@ -1895,3 +1895,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Hardened claim/evidence metadata auditing to reject unknown extraction methods and invalid OCR confidence values, fail closed when audit options/source allow-lists are missing, and count malformed/duplicate blocked claim records more accurately.
 - Added regression tests for numeral conversion, source-evidence fidelity, OCR confidence boundaries, malformed input, and blocked-record counts.
 - These checks are authored in the repository but have **not** been executed in this session. Typecheck, lint, test suite, and production build remain unverified. No GitHub Actions workflow was run or restarted.
+
+
+- Extended the shared ASCII-digit presentation policy into the lesson presentation player: scene text, formulas, tables, chart labels/values, geometry labels, narration captions, source page labels, timeline labels, playback timestamps, progress percentages, and scene navigation are normalized at render time. Stored lesson/source records are not rewritten.
