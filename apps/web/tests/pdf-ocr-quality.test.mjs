@@ -44,3 +44,24 @@ test("normalizes OCR text while preserving Arabic, mixed direction and line brea
   assert.equal(api.normalizeOcrText(null), "");
   assert.equal(api.normalizeOcrText(42), "");
 });
+
+
+test("flags mathematical OCR as requiring symbol-level visual review even at high page confidence",()=>{
+ const result=api.assessPdfOcr("F = ma and x^2 + 3x = 0",99);
+ assert.equal(result.band,"high");
+ assert.equal(result.formulaReviewRequired,true);
+ assert.ok(result.formulaReviewReasons.some(reason=>reason.includes("دقة كل رمز")));
+ assert.ok(result.warnings.some(warning=>warning.includes("مراجعة كل رمز")));
+});
+
+test("detects mathematical symbols in Arabic textbook OCR without trusting the page score",()=>{
+ const result=api.assessPdfOcr("قانون السرعة: ع = ف ÷ ز",97);
+ assert.equal(result.formulaReviewRequired,true);
+ assert.ok(result.formulaReviewReasons.length>0);
+});
+
+test("does not flag ordinary prose as a formula review candidate",()=>{
+ const result=api.assessPdfOcr("هذه فقرة تعليمية عادية تشرح موضوع الدرس وتعرض معلومات من الكتاب.",96);
+ assert.equal(result.formulaReviewRequired,false);
+ assert.deepEqual(result.formulaReviewReasons,[]);
+});
