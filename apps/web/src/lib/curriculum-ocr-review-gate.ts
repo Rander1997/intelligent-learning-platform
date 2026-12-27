@@ -138,6 +138,11 @@ export function inspectCurriculumOcrReviewEvidence(
         add("review-page-mismatch", "رقم صفحة جلسة المراجعة لا يطابق رقم صفحة الاستشهاد.", sessionId);
         continue;
       }
+      if (!clean(session.original.sourcePageRef) ||
+          reference.sourcePageRef !== session.original.sourcePageRef) {
+        add("review-page-mismatch", "مرجع صورة الصفحة في الاستشهاد لا يطابق هوية الصفحة الأصلية داخل جلسة OCR.", sessionId);
+        continue;
+      }
       const regionIds = reference.regionIds.map(clean);
       if (regionIds.some((id) => !id) || new Set(regionIds).size !== regionIds.length ||
           regionIds.some((id) => !projection.evidence.regions.some((region) => region.id === id))) {
