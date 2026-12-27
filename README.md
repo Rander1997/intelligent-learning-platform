@@ -228,3 +228,8 @@ The adaptive teaching planner selects the next instructional action from approve
 ## Adaptive practice and spaced retrieval
 
 The adaptive practice sequence engine selects existing approved assessment items for one learner and one lesson. It prioritizes recovery after errors or assisted answers, then due spaced retrieval, then unseen items; balances skills within priority tiers; and preserves source block/citation references. Its 1/3/7/14/30-day intervals are transparent initial heuristics, not calibrated memory predictions. See [Adaptive Practice Sequence Engine](docs/ADAPTIVE_PRACTICE_SEQUENCE_ENGINE.md).
+
+
+## Adaptive learning runtime orchestration
+
+Rander now has a pure adaptive-learning runtime that composes the cited lesson storyboard, evidence-led next-teaching decision, and approved-question practice scheduler for one learner and one lesson. It routes explicit diagnosed visual difficulties back to source-linked scenes, selects independent checks only from the lesson's approved item bank, rejects cross-learner/future/out-of-scope evidence, and keeps official-curriculum and learner-upload scopes explicit. It does not generate content or claim persistence/server authorization. See [Adaptive Learning Runtime](docs/ADAPTIVE_LEARNING_RUNTIME.md).
