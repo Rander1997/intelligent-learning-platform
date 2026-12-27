@@ -462,7 +462,7 @@ export type QuestionItemAnalysis = {
   difficultyIndex: number | null;
   discriminationIndex: number | null;
   pointBiserial: number | null;
-  warnings: Array<"small-sample" | "too-easy" | "too-hard" | "negative-discrimination" | "no-score-variance" | "duplicate-learner">;
+  warnings: Array<"small-sample" | "too-easy" | "too-hard" | "negative-discrimination" | "no-score-variance" | "duplicate-learner" | "invalid-observations">;
 };
 
 /**
@@ -474,12 +474,23 @@ export function analyzeQuestionResponses(observations: ItemResponseObservation[]
   const seen = new Set<string>();
   const rows: ItemResponseObservation[] = [];
   let duplicateLearner = false;
-  for (const row of observations) {
-    if (!isText(row.learnerId) || typeof row.isCorrect !== "boolean" ||
-        typeof row.totalScore !== "number" || !Number.isFinite(row.totalScore)) continue;
-    if (seen.has(row.learnerId)) { duplicateLearner = true; continue; }
-    seen.add(row.learnerId); rows.push(row);
+  if (!Array.isArray(observations)) {
+    warnings.push("invalid-observations", "small-sample");
+    return { responseCount: 0, correctCount: 0, difficultyIndex: null,
+      discriminationIndex: null, pointBiserial: null, warnings };
   }
+  let invalidObservation = false;
+  for (const row of observations) {
+    if (!isRecord(row) || !isText(row.learnerId) || typeof row.isCorrect !== "boolean" ||
+        typeof row.totalScore !== "number" || !Number.isFinite(row.totalScore)) {
+      invalidObservation = true;
+      continue;
+    }
+    const learnerId = row.learnerId.trim();
+    if (seen.has(learnerId)) { duplicateLearner = true; continue; }
+    seen.add(learnerId); rows.push({ ...row, learnerId });
+  }
+  if (invalidObservation) warnings.push("invalid-observations");
   if (duplicateLearner) warnings.push("duplicate-learner");
   const n = rows.length;
   if (n < 30) warnings.push("small-sample");
