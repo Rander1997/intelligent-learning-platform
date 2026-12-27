@@ -47,6 +47,8 @@ export type SkillEvidenceSummary = {
     latestItemEventIds: string[];
   };
   latestAttemptAt: string | null;
+  masteryAssessment: LearnerSkillAssessment | null;
+  masteryEvidenceStatus: "available" | "missing-learning-mode" | "pending-teacher-review" | "no-attempts";
   nextAction: "start-source-lesson" | "teacher-review" | "revisit-source-lesson" | "independent-check" | "continue-to-next-skill";
 };
 export type LearnerSkillIntelligence = {
@@ -184,8 +186,11 @@ export function buildLearnerSkillIntelligence(input: {
         ? decision.payload.decision === "needs-review" ? "needs-review" : decision.payload.resolvedResult ?? event.payload.result
         : event.payload.result;
       group.attempts.push({
-        eventId: event.eventId, itemId: event.payload.itemId, occurredAt: event.occurredAt,
+        eventId: event.eventId, itemId: event.payload.itemId, lessonId: event.lessonId, occurredAt: event.occurredAt,
         result, assistance: event.payload.assistance, sourceBlockIds: event.payload.sourceBlockIds,
+        ...(event.payload.learningMode ? { learningMode: event.payload.learningMode } : {}),
+        ...(event.payload.responseTimeMs !== undefined ? { responseTimeMs: event.payload.responseTimeMs } : {}),
+        ...(event.payload.selfConfidence !== undefined ? { selfConfidence: event.payload.selfConfidence } : {}),
       });
     }
   }
@@ -244,6 +249,7 @@ export function buildLearnerSkillIntelligence(input: {
         latestItemEventIds: currentAttempts.map((attempt) => attempt.eventId).sort(),
       },
       latestAttemptAt: attempts.length ? attempts[attempts.length - 1].occurredAt : null,
+      masteryAssessment, masteryEvidenceStatus,
       nextAction,
     };
   }).sort((a, b) => a.subjectId.localeCompare(b.subjectId) || a.curriculumId.localeCompare(b.curriculumId) ||
