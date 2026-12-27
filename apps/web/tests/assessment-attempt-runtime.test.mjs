@@ -197,6 +197,6 @@ test("command receipts and finalized answer digests use full SHA-256 length", ()
     commandId: "sha-submit", expectedRevision: 1, submittedAt: "2026-12-26T10:03:00.000Z",
   });
   assert.equal(submitted.status, "applied");
-  assert.match(submitted.runtime.finalAnswerDigest, /^[a-f0-9]{64}$/);
+  assert.equal(submitted.runtime.finalAnswerDigest, "019dc017d3402d6c15cf189843c0e78b8c6e4d8d8e60361b4615bba8a03c8aca");
   assert.deepEqual(runtime.inspectAssessmentAttemptRuntime(submitted.runtime), []);
 });
