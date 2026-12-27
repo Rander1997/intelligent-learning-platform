@@ -316,7 +316,7 @@ A new typed boundary, `pdf-ocr-provider-evidence.ts`, now normalizes adapter-pro
 - Stable region IDs, page numbers, optional normalized bounding boxes, text, and explicit parent-region references.
 - Per-region parse status, fallback reason and source-image reference, including `image_fallback` and failed parse states.
 - Explicit `caption-of`, `footnote-of`, `belongs-to-heading`, `contains` and `continues` relationships, each tagged as provider-explicit evidence.
-- Rejected region/relation counts and warnings for invalid identifiers, duplicate IDs, missing endpoints, invalid geometry, malformed confidence and unresolved parents.
+- Rejected region/relation counts and warnings for invalid identifiers, duplicate IDs, missing endpoints, invalid geometry, malformed confidence, unresolved parents and cyclic hierarchy links.
 
 The normalizer is deliberately not a Mathpix or Google adapter and does not call an OCR provider. A provider-specific integration must map its native fields into this contract and preserve the source page/crop references. The contract will not invent figure-caption links from nearby bounding boxes. All normalized pages remain `review-required` until a later evidence and semantic review workflow explicitly approves them.
 
@@ -324,7 +324,7 @@ The design follows Mathpix SuperNet-201's separate text/layout confidence, nulla
 
 ### Regression coverage
 
-- Provider-neutral OCR evidence contract: 8 test declarations.
+- Provider-neutral OCR evidence contract: 9 test declarations.
 - PDF OCR structure and provisional table detection: 18 test declarations.
 - PDF OCR quality: 11 test declarations.
 
