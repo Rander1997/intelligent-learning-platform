@@ -218,7 +218,20 @@ export async function loadDocument(subjectId: string): Promise<NoteDocument | nu
   }
 }
 
-export async function saveDocument(document: NoteDocument): Promise<"indexeddb" | "localstorage" | "memory"> {
+const saveQueues = new Map<string, Promise<"indexeddb" | "localstorage" | "memory">>();
+
+export function saveDocument(document: NoteDocument): Promise<"indexeddb" | "localstorage" | "memory"> {
+  const subjectId = document.subjectId;
+  const previous = saveQueues.get(subjectId) ?? Promise.resolve("memory" as const);
+  const queued = previous.then(() => writeDocument(document));
+  saveQueues.set(subjectId, queued);
+  void queued.then(() => {
+    if (saveQueues.get(subjectId) === queued) saveQueues.delete(subjectId);
+  });
+  return queued;
+}
+
+async function writeDocument(document: NoteDocument): Promise<"indexeddb" | "localstorage" | "memory"> {
   const value = { ...document, updatedAt: Date.now() };
   let db: IDBDatabase | null = null;
   try {
