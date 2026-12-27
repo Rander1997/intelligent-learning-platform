@@ -44,3 +44,10 @@ This validates consistency between the assessment event and the trusted activity
 The exercise content contract now supports optional `learningMode` and `evidenceBlockIds`. When present, `exercise-runtime` carries those exact IDs into `LearningAttempt.sourceBlockIds` and criterion `sourceRefs`, together with the exercise block ID. Bibliographic page citations remain present but are not substituted for lesson block evidence. This creates a concrete provenance path from authored exercise → learner attempt → approved activity blueprint → progress ledger.
 
 Important boundary: the builder is deterministic domain logic, not approval authority. Production must load the reviewed lesson and its review metadata from the trusted server store; never accept a browser-supplied lesson or blueprint as proof of approval. Exercises without explicit evidence remain usable for local practice but cannot claim long-term learning-mode mastery evidence.
+
+
+## End-to-end exercise feedback identity
+
+`submitLearningExercise` now replaces the pure grader's placeholder feedback attempt ID with the same stable attempt ID used by the persisted `LearningAttempt`, before returning feedback to the caller. This allows the finalized exercise feedback to retain a stable idempotency identity when passed to a trusted result-release/ledger workflow. Blank attempt IDs are rejected. The browser-local submission store remains a prototype persistence adapter and is not a trusted ledger store.
+
+The bridge now requires each assessed criterion to reference both the approved exercise block and at least one distinct taught-content block. Referencing only the exercise itself is insufficient: it proves which activity was answered but not which lesson content supports the criterion. This closes an evidence-quality gap that a simple membership check would otherwise miss.
