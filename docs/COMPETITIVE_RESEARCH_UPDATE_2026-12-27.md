@@ -272,3 +272,22 @@ Engineering decisions for Rander:
 - Keep answer keys and release policy server-only for secure assessments; browser-only practice remains explicitly formative.
 
 Source: MoodleDocs, “Using Quiz” (Moodle 5.2), https://docs.moodle.org/502/en/Using_Quiz
+
+
+## Assessment workflow review — current documentation checked 27 December 2026
+
+Moodle 5.2's student workflow documents question navigation, temporary flags, a final unanswered-question summary, return-to-attempt behavior, and a connection-loss warning around autosave. Its documented default autosave interval is two minutes. Canvas New Quizzes supports one-question-at-a-time or all-at-once presentation depending on instructor configuration, and may support resuming an unfinished quiz. Canvas also documents accessibility conformance for New Quizzes, while Classic and New Quizzes can coexist and differ in workflow.
+
+Rander should preserve these proven capabilities while avoiding ambiguity between local and remote persistence:
+- Keep navigation, flagged-for-review, unanswered summary, and explicit return-to-attempt before finalization.
+- Display per-answer persistence state, not a single generic "saved" indicator: local durable, queued, sending, server committed, offline, conflict.
+- Keep one consistent interaction model across question presentation modes; make presentation a blueprint setting, not an unrelated second quiz engine.
+- Make accessibility part of the question schema and interaction contract: keyboard operation, visible focus, screen-reader labels, non-color status cues, and predictable focus after navigation.
+- Use server-authorized disclosure for feedback/results. Browser-side practice is explicitly formative, not a secure assessment.
+
+Sources:
+- MoodleDocs 5.2, Using Quiz: https://docs.moodle.org/502/en/Using_quiz
+- Instructure, What is New Quizzes? (updated Sep 30, 2026): https://community.instructure.com/en/en/kb/articles/662768-what-is-new-quizzes
+- Instructure, How do I take a quiz in New Quizzes?: https://community.instructure.com/en/instructure/kb/articles/661351-how-do-i-take-a-quiz-in-new-quizzes
+
+These are product documentation sources, not independent usability tests. The comparison informs feature parity and architecture, not a claim that Rander has outperformed either platform.
