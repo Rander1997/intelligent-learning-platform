@@ -158,3 +158,16 @@ test("fails closed on malformed source registries, candidate batches, and citati
  assert.equal(malformedCitation.readyForTeacherReview,0);
  assert.ok(malformedCitation.items[0].issues.some(x=>x.code==="invalid-citation-shape"));
 });
+
+
+test("rejects duplicate citations in both the source registry and candidate citation list",()=>{
+ const duplicateSource=[{...blocks[0],citations:[citation,citation]}];
+ const sourceReport=audit.auditCurriculumQuestionEvidence([candidate()],duplicateSource);
+ assert.equal(sourceReport.readyForTeacherReview,0);
+ assert.ok(sourceReport.items[0].issues.some(issue=>issue.code==="invalid-source-block-registry"));
+ const candidateReport=audit.auditCurriculumQuestionEvidence([
+  candidate({citations:[citation,citation]})
+ ],blocks);
+ assert.equal(candidateReport.readyForTeacherReview,0);
+ assert.ok(candidateReport.items[0].issues.some(issue=>issue.code==="invalid-citation-shape"));
+});
