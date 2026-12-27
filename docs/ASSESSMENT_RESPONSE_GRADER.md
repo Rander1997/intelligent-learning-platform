@@ -38,3 +38,7 @@ Twenty focused test declarations cover exact choice, numeric tolerance, Arabic d
 ## Question schema hardening
 
 The shared question-bank validator now rejects non-string or blank numeric unit labels and non-boolean accepted-text case-sensitivity flags. This prevents malformed scoring metadata from reaching the grader and makes unit/case handling explicit at authoring time. Two regression tests were added to the shared question-bank suite.
+
+## Result-release integration safeguard
+
+The existing result-release projection now accepts explicit partially-correct and needs-review states while preserving legacy boolean correctness payloads. A provisional grade automatically suppresses totals, per-item points, correctness for already-scored items, answer keys and feedback—even if the ordinary visibility policy says immediate. It may show a pending-review status for unresolved items and still show question text/student responses according to their independent visibility rules. A payload cannot claim to be final while any item remains marked needs-review.
