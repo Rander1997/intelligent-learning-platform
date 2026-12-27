@@ -21,7 +21,7 @@ const feedback = overrides => ({
   reviewRequired: false,
   criteria: [{
     criterionId: "identify-parts", expectedEvidence: "تحديد الأجزاء",
-    observedEvidence: "حدد الطالب الأجزاء", outcome: "met", sourceRefs: ["exercise-1"],
+    observedEvidence: "حدد الطالب الأجزاء", outcome: "met", sourceRefs: ["explain-1", "exercise-1"],
     evidenceType: "concept"
   }],
   ...overrides
@@ -179,4 +179,12 @@ test("rejects authored exercise evidence that references unknown or self blocks"
     blocks: [lesson.blocks[0], { ...lesson.blocks[1], learningMode: "transfer", evidenceBlockIds: ["missing-block"] }],
   };
   assert.equal(bridge.buildApprovedAssessmentActivityBlueprint(reviewed).ok, false);
+});
+
+test("rejects criterion evidence that points only to the activity block", () => {
+  const result = bridge.appendFinalizedAssessmentToLedger(
+    feedback({ criteria: [{ ...feedback().criteria[0], sourceRefs: ["exercise-1"] }] }),
+    lesson, emptyLedger(), context
+  );
+  assert.equal(result.accepted, false);
 });
