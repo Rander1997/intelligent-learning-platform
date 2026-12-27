@@ -1807,3 +1807,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Component-level browser testing and local package tests have not been run in this environment. No GitHub Actions, CI, deployment, or merge was triggered.
 
 - Added a synchronous submission guard so rapid repeated clicks cannot create duplicate attempts before React commits the disabled state; retry resets the guard only after the user explicitly starts a new attempt.
+
+
+## Cross-tab assessment outbox coordination — 27 December 2026
+
+- Added an atomic IndexedDB read/write transaction that leases only the oldest pending command for an attempt. Separate tabs sharing the same origin/database cannot both claim the queue head while its lease is active.
+- Added bounded lease durations and automatic reclamation after expiry, so a closed/crashed tab does not permanently block local synchronization.
+- Sync now claims before dispatch, passes lease ownership through retry/conflict/acknowledgement operations, and reports a distinct busy state when another tab owns the queue head.
+- Acknowledgement is rejected when the caller does not own the active lease. Retry/conflict handling cannot clear another tab's lease.
+- Added regression tests for concurrent claims, expired-lease recovery, wrong-owner acknowledgement, and two simultaneous flush workers.
+- The lease is local coordination, not a distributed lock or security boundary. A slow request may outlive its lease; the server must still enforce idempotency keys, attempt ownership, immutable command receipts, and optimistic revision checks. No authenticated server transport has been connected.
+- Tests were authored but not executed locally. No GitHub Actions, CI, deployment, or merge was triggered.
