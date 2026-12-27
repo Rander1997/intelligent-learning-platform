@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Icon } from "../../../components/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";
+import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";\nimport { proposeCurriculumStructure } from "../../../lib/curriculum-structure-proposal";
 import "./ingest.css";
 
 type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number };
@@ -50,7 +50,7 @@ export default function TextbookIngestionPage() {
     return result.slice(0, 250);
   }, [pages]);
 
-  const totalCharacters = useMemo(() => pages.reduce((sum, page) => sum + page.characterCount, 0), [pages]);
+  const structureProposal = useMemo(() => proposeCurriculumStructure(pages.map((page) => ({\n    pageNumber: page.pageNumber, text: page.text, extractionMethod: page.extractionMethod,\n    ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}), reviewed: false,\n  })), { maximumCandidates: 500 }), [pages]);\n\n  const totalCharacters = useMemo(() => pages.reduce((sum, page) => sum + page.characterCount, 0), [pages]);
   const activePage = pages.find((page) => page.pageNumber === selectedPage);
 
   function updateActivePageText(value: string) {
@@ -201,7 +201,7 @@ export default function TextbookIngestionPage() {
       importedAt: new Date().toISOString(),
       source: { fileName, title: bookTitle || fileName, subject, grade, country, curriculum, ...(edition.trim() ? { edition: edition.trim() } : {}), bookRole, pageCount },
       extraction: { method: "PDF.js native text layer with optional Tesseract.js OCR", note: "OCR results are machine-generated and require human review; OCR language data is downloaded by the browser when first used.", pages },
-      candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),
+      candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),\n      proposedCurriculumStructure: structureProposal,
       reviewStatus: "draft-not-reviewed",
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
