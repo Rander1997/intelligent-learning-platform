@@ -63,27 +63,36 @@ export async function flushAssessmentAttemptOutbox(input: {
     try {
       receipt = await input.send(entry);
     } catch (error) {
-      await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
-        error instanceof Error ? error.message : "Network request failed.", leaseOwner);
+      const lostLease = await mutateWithLease(input.outbox, input.accountScope, input.attemptId, entry.commandId,
+        leaseOwner, acknowledged, () => input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
+          error instanceof Error ? error.message : "Network request failed.", leaseOwner));
+      if (lostLease) return lostLease;
       const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
       return { status: "network-error", acknowledged, remaining: state.entries.length,
         stoppedAtCommandId: entry.commandId };
     }
     if (!receipt || receipt.attemptId !== entry.attemptId || receipt.commandId !== entry.commandId) {
-      await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId, "Server receipt identity could not be verified.", leaseOwner);
+      const lostLease = await mutateWithLease(input.outbox, input.accountScope, input.attemptId, entry.commandId,
+        leaseOwner, acknowledged, () => input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
+          "Server receipt identity could not be verified.", leaseOwner));
+      if (lostLease) return lostLease;
       const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
       return { status: "invalid-receipt", acknowledged, remaining: state.entries.length,
         stoppedAtCommandId: entry.commandId };
     }
     if (receipt.outcome === "conflict" || receipt.outcome === "rejected") {
       if (typeof receipt.reason !== "string" || !receipt.reason.trim()) {
-        await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
-          "Server conflict receipt did not include a valid reason.", leaseOwner);
+        const lostLease = await mutateWithLease(input.outbox, input.accountScope, input.attemptId, entry.commandId,
+          leaseOwner, acknowledged, () => input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
+            "Server conflict receipt did not include a valid reason.", leaseOwner));
+        if (lostLease) return lostLease;
         const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
         return { status: "invalid-receipt", acknowledged, remaining: state.entries.length,
           stoppedAtCommandId: entry.commandId };
       }
-      await input.outbox.markConflict(input.accountScope, input.attemptId, entry.commandId, receipt.reason, leaseOwner);
+      const lostLease = await mutateWithLease(input.outbox, input.accountScope, input.attemptId, entry.commandId,
+        leaseOwner, acknowledged, () => input.outbox.markConflict(input.accountScope, input.attemptId, entry.commandId, receipt.reason, leaseOwner));
+      if (lostLease) return lostLease;
       const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
       return { status: "blocked", acknowledged, remaining: state.entries.length,
         stoppedAtCommandId: entry.commandId };
@@ -92,7 +101,10 @@ export async function flushAssessmentAttemptOutbox(input: {
         !Number.isSafeInteger(receipt.acknowledgedRevision) ||
         receipt.acknowledgedRevision !== entry.expectedRevision + 1 ||
         !isCanonicalUtc(receipt.serverAt)) {
-      await input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId, "Server receipt revision or timestamp is invalid.", leaseOwner);
+      const lostLease = await mutateWithLease(input.outbox, input.accountScope, input.attemptId, entry.commandId,
+        leaseOwner, acknowledged, () => input.outbox.markRetry(input.accountScope, input.attemptId, entry.commandId,
+          "Server receipt revision or timestamp is invalid.", leaseOwner));
+      if (lostLease) return lostLease;
       const state = await input.outbox.snapshot(input.accountScope, input.attemptId);
       return { status: "invalid-receipt", acknowledged, remaining: state.entries.length,
         stoppedAtCommandId: entry.commandId };
@@ -140,4 +152,24 @@ async function leaseLostResult(
     };
   }
   return null;
+}
+
+
+async function mutateWithLease(
+  outbox: AssessmentAttemptOutbox,
+  accountScope: string,
+  attemptId: string,
+  commandId: string,
+  leaseOwner: string,
+  acknowledged: number,
+  mutation: () => Promise<unknown>,
+): Promise<AssessmentOutboxFlushResult | null> {
+  try {
+    await mutation();
+    return null;
+  } catch (error) {
+    const lostLease = await leaseLostResult(outbox, accountScope, attemptId, commandId, leaseOwner, acknowledged);
+    if (lostLease) return lostLease;
+    throw error;
+  }
 }
