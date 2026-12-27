@@ -133,11 +133,15 @@ export function buildCurriculumReleasePackage(input: {
         !isNonEmpty(source.edition) || !isNonEmpty(source.contentFingerprint) ||
         !["student", "activity", "workbook", "reference"].includes(source.role) ||
         !["pending", "approved", "restricted"].includes(source.rightsStatus) ||
-        !Array.isArray(source.pageNumbers) || !source.pageNumbers.every((page) => Number.isSafeInteger(page) && page > 0) ||
-        (source.activityItems !== undefined && (!Array.isArray(source.activityItems) || !source.activityItems.every((item) =>
-          item && isNonEmpty(item.itemId) && isNonEmpty(item.title) &&
-          Number.isSafeInteger(item.pageStart) && Number.isSafeInteger(item.pageEnd) &&
-          item.pageStart > 0 && item.pageEnd >= item.pageStart)))) {
+        !Array.isArray(source.pageNumbers) || source.pageNumbers.length > 100_000 ||
+        !source.pageNumbers.every((page) => Number.isSafeInteger(page) && page > 0) ||
+        new Set(source.pageNumbers).size !== source.pageNumbers.length ||
+        (source.activityItems !== undefined && (!Array.isArray(source.activityItems) ||
+          source.activityItems.length > 100_000 ||
+          !source.activityItems.every((item) => item && isNonEmpty(item.itemId) && isNonEmpty(item.title) &&
+            Number.isSafeInteger(item.pageStart) && Number.isSafeInteger(item.pageEnd) &&
+            item.pageStart > 0 && item.pageEnd >= item.pageStart) ||
+          new Set(source.activityItems.map((item) => item.itemId)).size !== source.activityItems.length))) {
       issue(issues, "missing-source-record", "سجل مصدر الكتاب غير مكتمل أو غير صالح.", { sourceId: source?.sourceId });
       continue;
     }
@@ -173,7 +177,7 @@ export function buildCurriculumReleasePackage(input: {
         link.lessonId !== lesson.id || !isNonEmpty(link.activityBookId) ||
         !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
         !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
-        link.pageStart < 1 || link.pageEnd < link.pageStart ||
+        link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
         !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt)) {
       issue(issues, "invalid-activity-link", "رابط نشاط معتمد غير مكتمل أو لا يطابق الدرس.", { itemId: link?.id });
       continue;
@@ -244,8 +248,9 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
       getLessonApprovalBlockers(candidate.lesson).length > 0 ||
       !isNonEmpty(candidate.lesson.id) ||
       !Array.isArray(candidate.structurePath) || !candidate.structurePath.length ||
-      !candidate.structurePath.every(isNonEmpty) ||
-      !Array.isArray(candidate.sources) || !Array.isArray(candidate.approvedActivityLinks) ||
+      candidate.structurePath.length > 100 || !candidate.structurePath.every(isNonEmpty) ||
+      !Array.isArray(candidate.sources) || candidate.sources.length > 1_000 ||
+      !Array.isArray(candidate.approvedActivityLinks) || candidate.approvedActivityLinks.length > 100_000 ||
       !isSpeechManifest(candidate.speechManifest, candidate.lesson.id) ||
       candidate.runtimePolicy?.readOnly !== true ||
       candidate.runtimePolicy.allowOnDemandSpeechGeneration !== false ||
