@@ -35,7 +35,7 @@ export type LearningProgressEvent =
   | (EventBase & { eventType: "hint-used"; payload: { itemId: string; hintId: string; sourceBlockId: string } })
   | (EventBase & { eventType: "scene-viewed"; payload: { sceneId: string; sourceBlockIds: string[] } })
   | (EventBase & { eventType: "lesson-step-completed"; payload: { stepId: string; stepKind: string; sourceBlockIds: string[] } })
-  | (EventBase & { eventType: "teacher-review-recorded"; payload: { targetEventId: string; decision: "resolved" | "needs-review"; note?: string } });
+  | (EventBase & { eventType: "teacher-review-recorded"; payload: { targetEventId: string; decision: "resolved" | "needs-review"; resolvedResult?: Exclude<AdaptiveAttempt["result"], "needs-review">; note?: string } });
 
 export type LearningProgressLedger = {
   schemaVersion: "learning-progress-ledger/1.0";
@@ -126,6 +126,8 @@ function validEvent(event: LearningProgressEvent, ledger: LearningProgressLedger
     case "teacher-review-recorded":
       if (event.actorRole !== "teacher" || !isText(event.payload.targetEventId) ||
           !["resolved", "needs-review"].includes(event.payload.decision) ||
+          (event.payload.decision === "resolved" && !["correct", "partially-correct", "incorrect"].includes(event.payload.resolvedResult ?? "")) ||
+          (event.payload.decision === "needs-review" && event.payload.resolvedResult !== undefined) ||
           (event.payload.note !== undefined && !isText(event.payload.note)))
         issues.push("قرار مراجعة المعلم يتطلب هوية معلم وحدثاً مستهدفاً وقراراً صالحاً.");
       break;
@@ -147,7 +149,7 @@ export function appendLearningProgressEvent(
   const safeLedger = ledger && ledger.schemaVersion === "learning-progress-ledger/1.0" &&
     isText(ledger.learnerId) && isText(ledger.lessonId) && isScope(ledger.contentScope) &&
     Array.isArray(ledger.events) ? ledger : null;
-  if (!safeLedger || !isDate(now)) {
+  if (!safeLedger || !isDate(now) || !isLearningProgressLedgerSafe(safeLedger, now)) {
     const fallback = safeLedger ?? createLearningProgressLedger({
       learnerId: "", lessonId: "", contentScope: "official-curriculum", now,
     });
@@ -167,10 +169,13 @@ export function appendLearningProgressEvent(
   if (safeLedger.events.some((candidate) => candidate.sequence === event.sequence)) {
     return { status: "rejected", ledger: safeLedger, issues: ["رقم تسلسل الحدث مستخدم مسبقاً."] };
   }
-  if (event.eventType === "teacher-review-recorded" &&
-      !safeLedger.events.some((candidate) => candidate.eventId === event.payload.targetEventId &&
-        candidate.eventType === "assessment-attempt-recorded")) {
-    return { status: "rejected", ledger: safeLedger, issues: ["قرار المعلم يشير إلى محاولة غير موجودة في السجل نفسه."] };
+  if (event.eventType === "teacher-review-recorded") {
+    const target = safeLedger.events.find((candidate) => candidate.eventId === event.payload.targetEventId &&
+      candidate.eventType === "assessment-attempt-recorded");
+    if (!target || Date.parse(event.occurredAt) < Date.parse(target.occurredAt) ||
+        Date.parse(event.recordedAt) < Date.parse(target.recordedAt)) {
+      return { status: "rejected", ledger: safeLedger, issues: ["قرار المعلم يشير إلى محاولة غير موجودة أو يسبق توقيتها."] };
+    }
   }
   return {
     status: "appended",
@@ -213,12 +218,13 @@ export function projectLearningProgressToAdaptiveAttempts(
     attempts.push({
       id: event.eventId, itemId: event.payload.itemId, occurredAt: event.occurredAt,
       result: event.payload.result === "needs-review" && decision?.payload.decision === "resolved"
-        ? "partially-correct" : event.payload.result,
+        ? decision.payload.resolvedResult! : event.payload.result,
       assistance: event.payload.assistance, sourceBlockIds: event.payload.sourceBlockIds,
       ...(event.payload.diagnosedError ? { diagnosedError: event.payload.diagnosedError } : {}),
       learnerId: event.learnerId,
     });
   }
+  attempts.sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt) || a.id.localeCompare(b.id));
   return { attempts, ignoredEventCount, issues };
 }
 
@@ -237,7 +243,9 @@ export function isLearningProgressLedgerSafe(
     ids.add(event.eventId);
     if (event.eventType === "teacher-review-recorded" &&
         !ledger.events.slice(0, index).some((candidate) => candidate.eventId === event.payload.targetEventId &&
-          candidate.eventType === "assessment-attempt-recorded")) return false;
+          candidate.eventType === "assessment-attempt-recorded" &&
+          Date.parse(event.occurredAt) >= Date.parse(candidate.occurredAt) &&
+          Date.parse(event.recordedAt) >= Date.parse(candidate.recordedAt))) return false;
   }
   return true;
 }
