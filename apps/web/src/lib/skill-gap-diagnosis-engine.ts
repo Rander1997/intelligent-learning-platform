@@ -200,7 +200,7 @@ export function analyzeLearnerSkillGaps(input: {
       !isText(skill.skillId) || !isText(skill.subjectId) || !isText(skill.curriculumId) ||
       !isText(skill.textbookEditionId) || !Array.isArray(skill.lessonIds) ||
       skill.lessonIds.some((id) => !isText(id)) ||
-      !["not-started", "needs-teacher-review", "practice-needed", "emerging", "demonstrated"].includes(skill.status))|
+      !["not-started", "needs-teacher-review", "practice-needed", "emerging", "demonstrated"].includes(skill.status)) ||
       new Set(learnerSkillKeys).size !== learnerSkillKeys.length) {
     return invalid("سجل مهارات الطالب يحتوي أدلة مشوهة أو معرّفات مكررة؛ أُوقف التشخيص.");
   }
