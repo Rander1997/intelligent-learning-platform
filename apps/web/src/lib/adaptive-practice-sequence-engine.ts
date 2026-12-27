@@ -44,7 +44,7 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
    new Set(ids).size!==ids.length)return empty(input,"توجد عناصر تدريب مكررة أو بلا إحالات مصدرية.");
  const attemptIds=input.attempts.map(a=>a?.id);
  if(input.attempts.some(a=>!a||!isText(a.id)||!isText(a.learnerId)||a.learnerId!==input.learnerId||
-   !isText(a.itemId)||!validDate(a.occurredAt)||!["correct","partially-correct","incorrect","needs-review"].includes(a.outcome)||
+   !isText(a.itemId)||!validDate(a.occurredAt)||Date.parse(a.occurredAt)>Date.parse(input.now)||!["correct","partially-correct","incorrect","needs-review"].includes(a.outcome)||
    !["none","hint","guided"].includes(a.assistance))||new Set(attemptIds).size!==attemptIds.length)
    return empty(input,"سجل المحاولات غير صالح أو يحتوي بيانات متعلم آخر.");
  const allowed=new Map(input.items.filter(i=>i.approved&&i.lessonId===input.lessonId).map(i=>[i.id,i]));
