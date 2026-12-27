@@ -26,3 +26,8 @@ Display candidates as a proposed outline with evidence links to original pages. 
 
 ## Competitive product implications
 Source-first tools such as Diffit reduce friction when adapting source material; NotebookLM emphasizes source-grounded research and visual understanding. Rander should differentiate through an auditable bridge from source pages to a confirmed curriculum hierarchy: expose the exact evidence behind every node, preserve the original source, communicate uncertainty, and require approval before generation. This avoids the generic document-chat failure mode where a plausible outline appears authoritative despite incomplete extraction.
+
+
+## Expanded structural vocabulary
+
+The proposal engine now recognizes additional publisher structures: parts (`part`) and named topics (`topic`), in addition to units, chapters, lessons, sections, exercises and reviews. The nesting ranks are provisional hints only. Exact headings and page/line evidence remain visible, and every candidate remains unconfirmed and non-publishable. Visual/table/image-based boundaries still require OCR/layout-aware extraction and owner review.
