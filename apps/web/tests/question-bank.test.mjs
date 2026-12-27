@@ -159,7 +159,7 @@ test("assessment assembly is deterministic for the same seed", () => {
     question({ id: `q-${index}`, stem: `Question variant ${index}` }));
   const blueprint = {
     id: "seeded", title: "Seeded test", context: destination, questionCount: 3,
-    objectiveTargets: { "present-simple-third-person": 3 }, seed: "same-seed",
+    objectiveTargets: { "objective-verb-agreement": 3 }, seed: "same-seed",
   };
   const first = bank.assembleAssessmentFromBlueprint(items, blueprint);
   const second = bank.assembleAssessmentFromBlueprint(items, blueprint);
