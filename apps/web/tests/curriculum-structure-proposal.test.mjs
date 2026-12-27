@@ -67,3 +67,13 @@ test("parent unit range extends through nested lessons until the next unit bound
  assert.equal(r.candidates[1].endPage,1);
  assert.equal(r.candidates[2].endPage,2);
 });
+
+test("recognizes books organized as parts, chapters, and named topics",()=>{
+ const r=engine.proposeCurriculumStructure([{pageNumber:1,text:"الجزء الأول: الأساسيات\nالفصل الأول: الخلايا\nالموضوع: تركيب الخلية\nالدرس الأول: أجزاء الخلية"}]);
+ assert.deepEqual(r.candidates.map(x=>x.kind),["part","chapter","topic","lesson"]);
+ assert.equal(r.candidates[1].parentId,r.candidates[0].id);
+ assert.equal(r.candidates[2].parentId,r.candidates[1].id);
+ assert.equal(r.candidates[3].parentId,r.candidates[2].id);
+ assert.equal(r.summary.parts,1);
+ assert.equal(r.summary.topics,1);
+});
