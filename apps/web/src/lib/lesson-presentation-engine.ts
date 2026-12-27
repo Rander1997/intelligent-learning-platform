@@ -257,7 +257,10 @@ export function inspectLessonPresentation(
         ...(isRecord(rawScene) && isText(rawScene.id) ? { sceneId: rawScene.id } : {}) });
       continue;
     }
-    if (!boundedText(rawScene.title, 300)) {\n      issues.push({ code: "invalid-scene-title", message: "عنوان المشهد يتجاوز الحد المسموح.", sceneId: rawScene.id });\n    }\n    if (sceneIds.has(rawScene.id)) {
+    if (!boundedText(rawScene.title, 300)) {
+      issues.push({ code: "invalid-scene-title", message: "عنوان المشهد يتجاوز الحد المسموح.", sceneId: rawScene.id });
+    }
+    if (sceneIds.has(rawScene.id)) {
       issues.push({ code: "duplicate-scene-id", message: "معرّف المشهد مكرر.", sceneId: rawScene.id });
     }
     sceneIds.add(rawScene.id);
