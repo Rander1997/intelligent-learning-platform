@@ -1,4 +1,5 @@
 import type { LearningCitation, UniversalLesson } from "./learning-content";
+import { validateUniversalLesson } from "./lesson-validation";
 import {
   createLessonReviewReport,
   submitLessonForReview,
@@ -71,6 +72,30 @@ export type CurriculumLessonPipelineReport = {
   contentUnitCount: number;
   readyForReview: boolean;
 };
+
+function isValidScope(value: unknown): value is CurriculumScope {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const scope = value as Record<string, unknown>;
+  return ["subjectId", "curriculumId", "gradeId", "textbookEditionId", "lessonId"]
+    .every((key) => typeof scope[key] === "string" && (scope[key] as string).trim().length > 0);
+}
+
+function assertPipelineInput(value: unknown): asserts value is CurriculumLessonPipelineInput {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("مدخلات محرك المنهج يجب أن تكون كائناً صالحاً.");
+  }
+  const input = value as Record<string, unknown>;
+  if (!isValidScope(input.scope)) {
+    throw new Error("يجب تحديد المادة والمنهج والصف والطبعة والدرس قبل تشغيل محرك المنهج.");
+  }
+  if (!validateUniversalLesson(input.lesson)) {
+    throw new Error("بيانات الدرس لا تجتاز التحقق البنيوي؛ تم إيقاف المحرك قبل قراءة محتواه.");
+  }
+  if (!Array.isArray(input.officialPages) || !Array.isArray(input.contentUnits) ||
+      (input.questions !== undefined && !Array.isArray(input.questions))) {
+    throw new Error("صفحات الكتب الرسمية ووحدات المحتوى والأسئلة يجب أن تكون قوائم صالحة.");
+  }
+}
 
 function pageKey(sourceId: string, pageNumber: number): string {
   return sourceId + "#" + pageNumber;
@@ -156,6 +181,7 @@ function addCitationIssues(
 export function createCurriculumLessonPipelineReport(
   input: CurriculumLessonPipelineInput,
 ): CurriculumLessonPipelineReport {
+  assertPipelineInput(input);
   const issues: CurriculumPipelineIssue[] = [];
   const lesson = input.lesson;
   const scope = input.scope;
