@@ -49,3 +49,8 @@ References:
 ## Tests
 
 Fifteen focused test declarations cover schema validation, coverage conflicts, exact scope, approval state, prioritization, partial plans, duplicate IDs/fingerprints, source reuse limits, malformed records, extensible subject identifiers and source preservation. They are authored but have not been executed in this environment.
+
+
+## Evidence-bearing activity handoff
+
+Approved lesson exercises can now declare exact `evidenceBlockIds` and an authored `learningMode`. These declarations are passed through the existing exercise runtime into attempt evidence; they are not guessed from textbook page citations. The approved activity allow-list is derived separately from reviewed lesson metadata by `buildApprovedAssessmentActivityBlueprint` in `assessment-ledger-bridge.ts`. The caller must load that lesson from a trusted server store.
