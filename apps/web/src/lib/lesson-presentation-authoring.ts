@@ -231,7 +231,7 @@ export function applyPresentationEdit(
       if (!isFiniteNumber(command.x) || !isFiniteNumber(command.y)) return fail(current, "invalid-position", "موضع العنصر يجب أن يكون رقمياً.");
       next = updateVisual(current, command.sceneId, command.visualId, (visual) => ({
         ...visual,
-        bounds: { ...visual.bounds, x: Math.max(0, Math.min(1 - visual.bounds.width, command.x)), y: Math.max(0, Math.min(1 - visual.bounds.height, command.y)) },
+        bounds: { ...visual.bounds, x: Math.round(Math.max(0, Math.min(1 - visual.bounds.width, command.x)) * 1e12) / 1e12, y: Math.round(Math.max(0, Math.min(1 - visual.bounds.height, command.y)) * 1e12) / 1e12 },
       } as PresentationVisual));
       break;
     case "resize-visual":
