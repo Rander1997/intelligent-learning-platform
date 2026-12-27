@@ -498,7 +498,7 @@ Added `tesseract-pdf-evidence-adapter.ts` and connected it to the textbook inges
 - Invalid confidence remains unknown, invalid geometry is dropped without dropping its text, and the page source reference is preserved for the manual source-PDF match step.
 - Added 9 adapter regression test declarations covering geometry, line/page confidence separation, unknown confidence, native text fallback, empty pages and malformed evidence.
 
-The relevant test declarations now total 67: OCR review ledger 23, workbench/audit timeline 6, curriculum OCR gate 9, curriculum pipeline 20, and Tesseract evidence adapter 9. These are authored declarations, not executed results.
+Before the subsequent reading-order regression cases were added, the five-suite total was 67. The current total is recorded in the latest review-workbench section below; all are authored declarations, not execution results.
 
 ## OCR reading-order correction
 
