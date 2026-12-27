@@ -59,7 +59,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number; pressure?: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
-type Notebook = { id: string; title: string; subject: string; meta: string; date: string; template?: "blank" | "ruled" | "english" | "grid" | "lesson"; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string; createdAt?: string; lastActivityAt?: string; template?: "blank" | "ruled" | "english" | "grid" | "lesson"; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
 const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
 const shapeWidthOptions = [1.5, 2.5, 4, 6];
