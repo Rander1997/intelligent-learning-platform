@@ -3,106 +3,137 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
-import LearningProgressPanel from "../../components/LearningProgressPanel";
-import { loadLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
+import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
 import "./dashboard.css";
 
-const THEME_KEY = "rander-orbit-theme";
-const covers = ["#2f7fd0", "#f09330", "#7a5ce0", "#1f9d7a", "#d0527a"];
 const nav = [
-  { href: "/dashboard", label: "الرئيسية", icon: "home" as const },
-  { href: "/", label: "دفاتري", icon: "book" as const },
-  { href: "/curriculum", label: "المناهج", icon: "graduation-cap" as const },
-  { href: "/reader", label: "الكتب وملفات PDF", icon: "book-open" as const },
+  { href: "/dashboard", label: "Home", icon: "home" as const },
+  { href: "/notebooks", label: "Notebooks", icon: "book" as const },
+  { href: "/curriculum", label: "Curriculum", icon: "graduation-cap" as const },
+  { href: "/gallery", label: "Gallery", icon: "image" as const },
 ];
+
+const dateLabel = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 
 export default function DashboardPage() {
   const [workspace, setWorkspace] = useState<LocalLearnerWorkspace | null>(null);
   const [query, setQuery] = useState("");
-  const [light, setLight] = useState(false);
+  const [foldersOpen, setFoldersOpen] = useState(true);
 
   useEffect(() => {
-    try {
-      setLight(localStorage.getItem(THEME_KEY) === "light");
-      setWorkspace(loadLocalLearnerWorkspace([]));
-    } catch { /* التخزين غير متاح: تبقى الصفحة فارغة. */ }
+    try { setWorkspace(loadLocalLearnerWorkspace([])); }
+    catch { /* The home screen remains usable when local storage is unavailable. */ }
   }, []);
 
-  function toggleTheme() {
-    setLight(!light);
-    try { localStorage.setItem(THEME_KEY, light ? "dark" : "light"); } catch { /* تجاهل */ }
+  const notebooks = workspace?.notebooks ?? [];
+  const folders = workspace?.folders ?? [];
+  const shown = notebooks.filter((item) => `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const last = notebooks.find((item) => item.id === workspace?.activeNotebookId) ?? notebooks[0];
+
+  function createFolder() {
+    const title = window.prompt("Folder name");
+    if (!title?.trim() || !workspace) return;
+    const folder = {
+      id: `folder-${crypto.randomUUID()}`,
+      title: title.trim(),
+      color: ["#6c83ed", "#3eaa9b", "#a17be7", "#d59b4a"][folders.length % 4],
+      createdAt: new Date().toISOString(),
+      parentId: null,
+    };
+    const next = { ...workspace, folders: [...folders, folder] };
+    try {
+      saveLocalLearnerWorkspace(next);
+      setWorkspace({ ...next, updatedAt: new Date().toISOString() });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "The folder could not be saved on this device.");
+    }
   }
 
-  const notebooks = workspace?.notebooks ?? [];
-  const shown = notebooks.filter((n) => `${n.title} ${n.subject}`.includes(query.trim()));
-  const last = notebooks.find((n) => n.id === workspace?.activeNotebookId) ?? notebooks[0];
-  const color = (id: string) => covers[Math.max(0, notebooks.findIndex((n) => n.id === id)) % covers.length];
-
   return (
-    <div className="orbit" data-theme={light ? "light" : "dark"} dir="rtl">
-      <nav className="orbit-side" aria-label="التنقل الرئيسي">
-        <button type="button" className="orbit-toggle" onClick={toggleTheme} aria-label="تبديل الوضع الفاتح أو الداكن">{light ? "☾" : "☀"}</button>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في دفاترك" aria-label="ابحث في دفاترك" />
-        {nav.map((item) => (
-          <Link key={item.href} href={item.href} className={item.href === "/dashboard" ? "active" : undefined}>
-            <Icon name={item.icon} size={18} /> {item.label}
-          </Link>
-        ))}
-        {!!workspace?.folders.length && <h2>المجلدات</h2>}
-        {workspace?.folders.map((f) => <span key={f.id} className="orbit-folder"><i style={{ background: f.color }} />{f.title}</span>)}
-      </nav>
+    <main className="orbit" dir="ltr">
+      <aside className="orbit-side">
+        <Link href="/dashboard" className="orbit-brand">
+          <span className="orbit-brand-mark"><Icon name="brand" size={25} /></span>
+          <span><strong>Rander</strong><small>Study workspace</small></span>
+        </Link>
 
-      <main className="orbit-main">
-        <svg className="orbit-sky" viewBox="0 0 900 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-          <g fill="none" stroke="#5b8fe0" strokeOpacity=".25" transform="rotate(-10 450 110)">
-            <ellipse cx="450" cy="110" rx="190" ry="60" /><ellipse cx="450" cy="110" rx="330" ry="115" />
-          </g>
-          <circle cx="262" cy="145" r="9" fill="#2f7fd0" /><circle cx="752" cy="68" r="14" fill="#f09330" />
-        </svg>
+        <label className="orbit-search">
+          <Icon name="search" size={16} />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your library" aria-label="Search your library" />
+          <kbd>⌘ K</kbd>
+        </label>
 
-        <header className="orbit-hero">
-          <span className="orbit-mark"><Icon name="brand" size={44} /></span>
-          <h1>لنبدأ</h1>
-          <p>خطوة صغيرة اليوم تقرّبك من هدفك.</p>
+        <nav className="orbit-nav" aria-label="Main navigation">
+          {nav.map((item) => (
+            <Link key={item.href} href={item.href} className={item.href === "/dashboard" ? "active" : undefined}>
+              <Icon name={item.icon} size={18} /><span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="orbit-section-heading">
+          <button type="button" className="orbit-section-toggle" onClick={() => setFoldersOpen((value) => !value)} aria-expanded={foldersOpen}>
+            <Icon name="chevron-down" size={14} /> Folders
+          </button>
+          <button type="button" className="orbit-add-folder" onClick={createFolder} aria-label="Create folder" title="Create folder"><Icon name="plus" size={16} /></button>
+        </div>
+        {foldersOpen && <div className="orbit-folder-list">
+          {folders.map((folder) => <button type="button" key={folder.id} className="orbit-folder">
+            <span className="orbit-folder-mark" style={{ background: folder.color }} />
+            <span>{folder.title}</span>
+          </button>)}
+          {folders.length === 0 && <p className="orbit-folder-empty">No folders yet</p>}
+        </div>}
+
+        <div className="orbit-side-bottom">
+          <span className="orbit-avatar">R</span>
+          <span><strong>My workspace</strong><small>On this device</small></span>
+          <button type="button" aria-label="More options"><Icon name="more" size={18} /></button>
+        </div>
+      </aside>
+
+      <section className="orbit-main">
+        <header className="orbit-topbar">
+          <div className="orbit-breadcrumb"><span>Library</span><b>/</b><strong>Home</strong></div>
+          <div className="orbit-top-actions"><span className="orbit-date">{dateLabel.format(new Date())}</span><span className="orbit-avatar small">R</span></div>
         </header>
 
-        <div className={last ? "orbit-columns has-last" : "orbit-columns"}>
-          <div className="orbit-center">
-            <div className="orbit-actions">
-              <Link href="/reader" className="blue"><Icon name="upload" size={24} />استيراد ملف</Link>
-              <Link href="/" className="orange"><Icon name="pen" size={24} />افتح الدفتر</Link>
-              <Link href="/curriculum"><Icon name="library" size={24} />تصفّح المناهج</Link>
-            </div>
-
-            <h2>آخر الدفاتر</h2>
-            {shown.length ? (
-              <div className="orbit-shelf">
-                {shown.map((n) => (
-                  <Link key={n.id} href={`/?notebook=${encodeURIComponent(n.id)}`} className="orbit-book">
-                    <span style={{ background: color(n.id) }} />
-                    <strong>{n.title}</strong>
-                    <small>{n.subject}</small>
-                  </Link>
-                ))}
+        <div className="orbit-content">
+          <section className="orbit-welcome">
+            <div><span className="orbit-eyebrow">YOUR LEARNING SPACE</span><h1>Welcome back</h1><p>Everything you need for a focused study session.</p></div>
+            <details className="orbit-new-menu">
+              <summary className="orbit-primary"><Icon name="plus" size={17} /> New <Icon name="chevron-down" size={14} /></summary>
+              <div className="orbit-new-menu-panel">
+                <Link href="/notebooks?new=blank"><span className="orbit-menu-icon"><Icon name="pen" size={16} /></span><span><strong>Blank notebook</strong><small>Start with an empty page</small></span></Link>
+                <Link href="/notebooks?new=ruled"><span className="orbit-menu-icon"><Icon name="file-text" size={16} /></span><span><strong>Ruled notebook</strong><small>Classic writing lines</small></span></Link>
+                <Link href="/notebooks?new=english"><span className="orbit-menu-icon"><Icon name="book-open" size={16} /></span><span><strong>English notebook</strong><small>Language learning layout</small></span></Link>
+                <Link href="/notebooks?new=grid"><span className="orbit-menu-icon"><Icon name="shapes" size={16} /></span><span><strong>Grid notebook</strong><small>For math and diagrams</small></span></Link>
+                <Link href="/gallery"><span className="orbit-menu-icon"><Icon name="upload" size={16} /></span><span><strong>Import PDF</strong><small>Open and organize a document</small></span></Link>
+                <Link href="/curriculum"><span className="orbit-menu-icon"><Icon name="graduation-cap" size={16} /></span><span><strong>From curriculum</strong><small>Choose a subject and lesson</small></span></Link>
               </div>
-            ) : (
-              <p className="orbit-empty">{notebooks.length ? "لا يوجد دفتر يطابق بحثك." : "لا توجد دفاتر محفوظة بعد. افتح الدفتر وابدأ الكتابة."}</p>
-            )}
-          </div>
+            </details>
+          </section>
 
-          {last && (
-            <aside className="orbit-last" aria-label="تابع الدراسة">
-              <h2>تابع الدراسة</h2>
-              <span style={{ background: color(last.id) }} />
-              <strong>{last.title}</strong>
-              <small>{last.subject} — الصفحة {workspace?.currentPage ?? 1}</small>
-              <Link href="/">متابعة</Link>
-            </aside>
-          )}
+          <section className="orbit-resume">
+            <div className="orbit-section-title"><div><span className="orbit-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Continue studying</h2></div>{last && <Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>Open notebooks <Icon name="arrow-up-right" size={14} /></Link>}</div>
+            {last ? <Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="orbit-resume-card">
+              <span className="orbit-resume-cover"><Icon name="book-open" size={28} /></span>
+              <span className="orbit-resume-copy"><small>RECENT NOTEBOOK</small><strong>{last.title}</strong><span>{last.subject} · {last.meta}</span></span>
+              <span className="orbit-resume-meta">Last opened <strong>{workspace?.currentPage ? `Page ${workspace.currentPage}` : "Recently"}</strong></span>
+              <span className="orbit-resume-arrow"><Icon name="arrow-up-right" size={18} /></span>
+            </Link> : <div className="orbit-empty-state"><span><Icon name="book-open" size={25} /></span><strong>Your workspace is ready</strong><p>Create a notebook or import a PDF to begin.</p><Link href="/notebooks?new=blank">Create your first notebook</Link></div>}
+          </section>
+
+          <section className="orbit-notebooks">
+            <div className="orbit-section-title"><div><span className="orbit-eyebrow">YOUR LIBRARY</span><h2>Recent notebooks</h2></div><Link href="/notebooks">View all <Icon name="arrow-up-right" size={14} /></Link></div>
+            {shown.length ? <div className="orbit-notebook-list">{shown.slice(0, 6).map((note, index) => <Link key={note.id} href={`/notebooks?notebook=${encodeURIComponent(note.id)}`} className="orbit-notebook-row">
+              <span className={`orbit-note-icon tone-${index % 4}`}><Icon name="file-text" size={19} /></span>
+              <span className="orbit-note-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small></span>
+              <span className="orbit-note-date">{note.date}</span><Icon name="chevron-right" size={16} />
+            </Link>)}</div> : <p className="orbit-folder-empty">{notebooks.length ? "No notebooks match your search." : "Your recent notebooks will appear here."}</p>}
+          </section>
         </div>
-
-        <LearningProgressPanel />
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }

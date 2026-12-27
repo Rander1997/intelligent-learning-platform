@@ -42,6 +42,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Lesson presentation and motion engine](docs/LESSON_PRESENTATION_ENGINE.md)
 - [Lesson teaching flow quality gate](docs/LESSON_TEACHING_FLOW_QUALITY_GATE.md)
 - [Curriculum source integrity gate](docs/CURRICULUM_SOURCE_INTEGRITY_GATE.md)
+- [Semantic evidence verification](docs/SEMANTIC_EVIDENCE_VERIFICATION.md)
 - [Competitive research update — 27 December 2026](docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md)
 - [Unified lesson readiness pipeline](docs/LESSON_READINESS_PIPELINE.md)
 - [Explainable learner skill model](docs/LEARNER_SKILL_MODEL.md)
@@ -279,3 +280,8 @@ Confirmed, source-reviewed lessons can now be mapped into independent job record
 ## Curriculum structure proposal engine
 
 The Book Development Studio now includes a deterministic Arabic/English curriculum-structure proposal engine. It detects candidate units, chapters, lessons, sections, exercises and reviews while preserving exact page/line evidence, provisional hierarchy, confidence and review warnings. Proposals remain unconfirmed and cannot enter lesson drafting until an editor verifies them. See [Curriculum Structure Proposal Engine](docs/CURRICULUM_STRUCTURE_PROPOSAL_ENGINE.md).
+
+
+## Product policies
+
+- [Numeral policy](docs/NUMERAL_POLICY.md) — ASCII digits in all newly authored learner-facing text.

@@ -1,4 +1,5 @@
 import type { LearningBlock, LearningCitation } from "./learning-content";
+import { toAsciiDigits } from "./numeral-policy";
 
 export type QuestionKind = "short-answer" | "numeric" | "choice" | "ordering" | "table-lookup" | "teacher-authored";
 export type QuestionReviewState = "review-required" | "blocked";
@@ -62,6 +63,7 @@ function sourceIssues(citation: LearningCitation | undefined, minimumOcrConfiden
   if (!validCitation(citation)) issues.push("missing-page-or-section");
   if (citation.extractionMethod === "ocr" &&
       (typeof citation.ocrConfidence !== "number" || !Number.isFinite(citation.ocrConfidence) ||
+       citation.ocrConfidence < 0 || citation.ocrConfidence > 1 ||
        citation.ocrConfidence < minimumOcrConfidence)) {
     issues.push("low-ocr-confidence");
   }
@@ -88,10 +90,13 @@ function candidate(
     id: stableId(block.id, generationRule, suffix),
     sourceBlockId: block.id,
     kind,
-    prompt,
-    ...(answerKey ? { answerKey } : {}),
-    ...(choices?.length ? { choices } : {}),
-    ...(explanation ? { explanation } : {}),
+    prompt: toAsciiDigits(prompt),
+    ...(answerKey ? { answerKey: Array.isArray(answerKey)
+      ? answerKey.map(toAsciiDigits)
+      : toAsciiDigits(answerKey) } : {}),
+    ...(choices?.length ? { choices: choices.map(toAsciiDigits) } : {}),
+    ...(explanation ? { explanation: toAsciiDigits(explanation) } : {}),
+    // Evidence remains verbatim; only learner-facing generated fields are normalized.
     evidenceExcerpt,
     citation,
     citations: [citation],
@@ -110,11 +115,20 @@ export function generateCurriculumQuestionCandidates(
   blocks: LearningBlock[],
   options: QuestionEngineOptions = {},
 ): CurriculumQuestionCandidate[] {
-  const minimumOcrConfidence = Math.min(1, Math.max(0, options.minimumOcrConfidence ?? DEFAULTS.minimumOcrConfidence));
-  const maximumCandidates = Math.max(1, Math.min(500, Math.floor(options.maximumCandidates ?? DEFAULTS.maximumCandidates)));
-  const maximumTextLength = Math.max(100, Math.min(50_000, Math.floor(options.maximumTextLength ?? DEFAULTS.maximumTextLength)));
+  const safeOptions = options && typeof options === "object" ? options : {};
+  const minimumOcrConfidence = Number.isFinite(safeOptions.minimumOcrConfidence)
+    ? Math.min(1, Math.max(0, safeOptions.minimumOcrConfidence as number))
+    : DEFAULTS.minimumOcrConfidence;
+  const maximumCandidates = Number.isFinite(safeOptions.maximumCandidates)
+    ? Math.max(1, Math.min(500, Math.floor(safeOptions.maximumCandidates as number)))
+    : DEFAULTS.maximumCandidates;
+  const maximumTextLength = Number.isFinite(safeOptions.maximumTextLength)
+    ? Math.max(100, Math.min(50_000, Math.floor(safeOptions.maximumTextLength as number)))
+    : DEFAULTS.maximumTextLength;
   const results: CurriculumQuestionCandidate[] = [];
   const seenPrompts = new Set<string>();
+
+  if (!Array.isArray(blocks)) return results;
 
   const add = (item: CurriculumQuestionCandidate) => {
     if (results.length >= maximumCandidates) return;
@@ -149,6 +163,7 @@ export function generateCurriculumQuestionCandidates(
 
   for (const block of blocks) {
     if (results.length >= maximumCandidates) break;
+    if (!block || typeof block !== "object") continue;
     const citations = Array.isArray(block.citations) ? block.citations : [];
     const sourceCitations = citations.length ? citations : [{ sourceId: "", sourceTitle: "" } as LearningCitation];
     for (const citation of sourceCitations) {
