@@ -33,7 +33,7 @@ The planner receives an authenticated learner ID, one lesson ID, an approved ite
 - Feedback exposure and assisted success do not count as independent mastery.
 
 ## Validation
-Fifteen focused Node test cases are authored for secrecy before submission, staged hint progression, correctness separation, attempt thresholds, teacher review, ambiguous grading, source lineage, learner isolation, and tamper detection. Tests have not been executed in this environment.
+Eighteen focused Node test cases are authored for secrecy before submission, staged hint progression, correctness separation, attempt thresholds, teacher review, ambiguous grading, source lineage, learner isolation, and tamper detection. Tests have not been executed in this environment.
 
 ## Primary product references
 
@@ -48,3 +48,5 @@ Moodle's granular review controls are a strong foundation: it separates the subm
 Moodle's interactive multiple-tries behaviour demonstrates the value of hints after incorrect attempts, while deferred/manual grading highlights the need to hold ambiguous or human-graded responses. Rander formalizes these as staged hint assets and a hard review hold.
 
 Khan Academy's documented workflow combines practice, quizzes, unit tests and personalized mastery challenges. Rander adopts the separation between practice and evidence of mastery but does not copy a fixed challenge size; its assessment blueprint and learner evidence engines determine scope from the approved curriculum and skill registry.
+
+Moodle also documents deferred feedback and manual grading as separate behaviours. Rander's hold state follows the same useful distinction: an unresolved response is not silently treated as incorrect, and no automated answer disclosure occurs while human grading is pending.
