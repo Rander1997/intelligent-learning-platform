@@ -8,12 +8,12 @@ import { loadCurriculumRegistry } from "@/lib/curriculum-registry";
 import "./catalog.css";
 
 const steps = [
-  ["01", "المنهج", "الدولة والنظام الدراسي"],
-  ["02", "الصف", "المرحلة والصف"],
-  ["03", "المادة", "المادة التي تدرسها"],
-  ["04", "الكتاب", "كتاب الطالب أو النشاط"],
-  ["05", "بنية الكتاب", "الفصل أو الوحدة أو الموضوع"],
-  ["06", "الدرس", "موضوع التعلّم"],
+  ["01", "Curriculum", "Country and education system"],
+  ["02", "Grade", "Stage and grade"],
+  ["03", "Subject", "Choose a subject"],
+  ["04", "Book", "Student or activity book"],
+  ["05", "Book structure", "Part, unit, chapter or topic"],
+  ["06", "Lesson", "Learning topic"],
 ];
 
 export default function CurriculumPage() {
@@ -82,60 +82,60 @@ export default function CurriculumPage() {
     setUnitId(id);
     setLessonId(next?.lessons[0]?.id ?? "");
   };
-  const structureLabels: Record<string, string> = { part: "الجزء", unit: "الوحدة", chapter: "الفصل", topic: "الموضوع", section: "القسم" };
-  const structureLabel = unit?.kind ? structureLabels[unit.kind] ?? "القسم" : "الوحدة أو الفصل";
+  const structureLabels: Record<string, string> = { part: "Part", unit: "Unit", chapter: "Chapter", topic: "Topic", section: "Section" };
+  const structureLabel = unit?.kind ? structureLabels[unit.kind] ?? "Section" : "Unit or chapter";
   const structurePath = unit?.path?.length ? unit.path : unit?.title ? [unit.title] : [];
   const path = [system?.title, grade?.title, subject?.title, book?.title, ...structurePath, lesson?.title].filter(Boolean);
   const selectedCount = [system, grade, subject, book, unit, lesson].filter(Boolean).length;
 
   return (
-    <main className="catalog-page" dir="rtl">
+    <main className="catalog-page" dir="ltr">
       <header className="catalog-header">
-        <Link className="catalog-brand" href="/dashboard"><span className="catalog-brand-mark"><Icon name="brand" size={23} /></span><span>راندَر<small>منصة التعلّم الذكي</small></span></Link>
-        <nav className="catalog-header-links" aria-label="التنقل">
+        <Link className="catalog-brand" href="/dashboard"><span className="catalog-brand-mark"><Icon name="brand" size={23} /></span><span>Rander<small>Learning workspace</small></span></Link>
+        <nav className="catalog-header-links" aria-label="Main navigation">
            
-          <Link className="catalog-header-link" href="/reader"><Icon name="book" size={15} /> الكتب</Link>
-          <Link className="catalog-header-link" href="/"><Icon name="pen" size={15} /> مساحة الدراسة</Link>
-          <Link className="catalog-back" href="/dashboard"><Icon name="arrow-left" size={14} /> الرئيسية</Link>
+          <Link className="catalog-header-link" href="/reader"><Icon name="book" size={15} /> Books</Link>
+          <Link className="catalog-header-link" href="/"><Icon name="pen" size={15} /> Workspace</Link>
+          <Link className="catalog-back" href="/dashboard"><Icon name="arrow-left" size={14} /> Home</Link>
         </nav>
       </header>
       <div className="catalog-content">
         <section className="catalog-intro">
-          <span className="catalog-eyebrow"><Icon name="library" size={14} /> مكتبة التعلّم</span>
-          <h1>أين تريد أن تبدأ؟</h1>
-          <p>اختر منهجك خطوة بخطوة. سنرتّب الكتب والوحدات والدروس بحسب المادة التي تريد دراستها.</p>
+          <span className="catalog-eyebrow"><Icon name="library" size={14} /> Curriculum library</span>
+          <h1>Where would you like to begin?</h1>
+          <p>Explore the available curriculum, then choose a subject, book and lesson to study.</p>
         </section>
         {system ? <div className="catalog-layout">
           <section className="catalog-picker" aria-labelledby="picker-title">
             <div className="catalog-picker-heading">
-              <div><span className="catalog-overline">اختيار المحتوى</span><h2 id="picker-title">حدّد درسك</h2><p>يمكنك تغيير أي اختيار، وستتحدّث الخيارات التالية تلقائياً.</p></div>
+              <div><span className="catalog-overline">CONTENT SELECTION</span><h2 id="picker-title">Choose a lesson</h2><p>Change any selection to update the available options.</p></div>
               <span className="catalog-progress-count">{selectedCount} <small>/ 6</small></span>
             </div>
             <div className="catalog-progress-track" aria-hidden="true"><span style={{ width: String((selectedCount / 6) * 100) + "%" }} /></div>
-            <div className="catalog-step-list" aria-label="مراحل اختيار الدرس">
+            <div className="catalog-step-list" aria-label="Lesson selection steps">
               {steps.map((step, index) => <div className="catalog-step-item" key={step[0]}><span className={index < selectedCount ? "catalog-step-number complete" : "catalog-step-number"}>{index < selectedCount ? <Icon name="check" size={13} /> : step[0]}</span><span><strong>{step[1]}</strong><small>{step[2]}</small></span></div>)}
             </div>
             <div className="catalog-fields">
-              <label><span><b>1</b> الدولة والمنهج</span><div className="catalog-input-wrap"><Icon name="globe" size={16} /><select value={system?.id ?? ""} onChange={(event) => chooseSystem(event.target.value)} disabled={!catalog.length} aria-label="الدولة والمنهج">{catalog.map((item) => <option key={item.id} value={item.id}>{item.countryName} — {item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
-              <label><span><b>2</b> الصف الدراسي</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}>{system?.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
-              <label><span><b>3</b> المادة</span><div className="catalog-input-wrap"><Icon name="book-open" size={16} /><select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{grade?.subjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
-              <label><span><b>4</b> الكتاب</span><div className="catalog-input-wrap"><Icon name="book" size={16} /><select value={bookId} onChange={(event) => chooseBook(event.target.value)}>{subject?.books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>1</b> Country and curriculum</span><div className="catalog-input-wrap"><Icon name="globe" size={16} /><select value={system?.id ?? ""} onChange={(event) => chooseSystem(event.target.value)} disabled={!catalog.length} aria-label="Country and curriculum">{catalog.map((item) => <option key={item.id} value={item.id}>{item.countryName} — {item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>2</b> Grade</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}>{system?.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>3</b> Subject</span><div className="catalog-input-wrap"><Icon name="book-open" size={16} /><select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{grade?.subjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>4</b> Book</span><div className="catalog-input-wrap"><Icon name="book" size={16} /><select value={bookId} onChange={(event) => chooseBook(event.target.value)}>{subject?.books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>5</b> {structureLabel}</span><div className="catalog-input-wrap"><Icon name="layers" size={16} /><select value={unitId} onChange={(event) => chooseUnit(event.target.value)}>{book?.units.map((item) => <option key={item.id} value={item.id}>{item.path?.join(" › ") ?? item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
-              <label><span><b>6</b> الدرس</span><div className="catalog-input-wrap"><Icon name="file-text" size={16} /><select value={lessonId} onChange={(event) => setLessonId(event.target.value)}>{unit?.lessons.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>6</b> Lesson</span><div className="catalog-input-wrap"><Icon name="file-text" size={16} /><select value={lessonId} onChange={(event) => setLessonId(event.target.value)}>{unit?.lessons.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
             </div>
-            {!managedRegistryLoaded && <div className="catalog-demo-note"><Icon name="info" size={15} /><span>المحتوى المعروض حالياً تجريبي، وليس قائمة رسمية مكتملة للمناهج.</span></div>}
+            {!managedRegistryLoaded && <div className="catalog-demo-note"><Icon name="info" size={15} /><span>This is sample content, not a complete official curriculum catalogue.</span></div>}
           </section>
           <aside className="catalog-summary">
-            <div className="catalog-summary-top"><span className="catalog-summary-icon"><Icon name="bookmark" size={20} /></span><span className="catalog-summary-label">ملخص اختيارك</span></div>
-            <h2>{lesson?.title ?? "لم تختر درساً بعد"}</h2>
-            <p className="catalog-summary-subject">{subject?.title ?? "المادة"} · {grade?.title ?? "الصف"}</p>
+            <div className="catalog-summary-top"><span className="catalog-summary-icon"><Icon name="bookmark" size={20} /></span><span className="catalog-summary-label">YOUR SELECTION</span></div>
+            <h2>{lesson?.title ?? "No lesson selected"}</h2>
+            <p className="catalog-summary-subject">{subject?.title ?? "Subject"} · {grade?.title ?? "Grade"}</p>
             <div className="catalog-breadcrumb">{path.map((part, index) => <span key={part + index}>{index > 0 && <Icon name="chevron-left" size={12} />}{part}</span>)}</div>
             <div className="catalog-summary-divider" />
-            <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>الكتاب المرافق</small><strong>{linkedBook?.title ?? "لا يوجد كتاب مرتبط"}</strong><p>{linkedBook ? "تُعرض تمارينه للدرس بعد ربطها واعتمادها تحريرياً." : "لا يوجد كتاب مرافق معتمد لهذا الكتاب."}</p></div></div>
-            <div className="catalog-summary-foot"><Icon name="shield-check" size={15} /><span>لن يُعتمد أي شرح قبل مراجعته وربطه بمصدره.</span></div>
+            <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>RELATED BOOK</small><strong>{linkedBook?.title ?? "No linked book"}</strong><p>{linkedBook ? "Its exercises will appear after editorial matching and approval." : "No approved companion book is linked to this title."}</p></div></div>
+            <div className="catalog-summary-foot"><Icon name="shield-check" size={15} /><span>Explanations require review and traceable source references.</span></div>
           </aside>
-        </div> : <section className="catalog-picker"><h2>لا توجد دروس منشورة بعد</h2><p>توجد بيانات في إدارة المناهج، لكنها لم تجتز بعد مراجعة المحتوى واعتماد حقوق المصادر وتوثيق صفحات الدروس.</p></section>}
-        <footer className="catalog-footer"><span>راندَر — تعلّم منظّم لكل مادة ومنهج.</span><span>البيانات التجريبية لا تمثل إصداراً رسمياً للكتاب.</span></footer>
+        </div> : <section className="catalog-picker"><h2>No lessons published yet</h2><p>Curriculum records exist, but they have not yet passed content review, source-rights approval and lesson-page verification.</p></section>}
+        <footer className="catalog-footer"><span>Rander — structured learning for every subject and curriculum.</span><span>Sample data does not represent an official textbook edition.</span></footer>
       </div>
     </main>
   );
