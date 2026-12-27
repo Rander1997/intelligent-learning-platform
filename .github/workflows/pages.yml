@@ -1,14 +1,7 @@
 name: Deploy Rander web app to GitHub Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/web/**'
-      - 'pnpm-workspace.yaml'
-      - 'package.json'
-      - 'apps/web/package.json'
-      - '.github/workflows/pages.yml'
+  # Publishing is intentionally manual and must wait for full project completion.
   workflow_dispatch:
 
 permissions:
