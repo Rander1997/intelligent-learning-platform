@@ -230,3 +230,17 @@ test("rejects duplicate source block IDs in the lesson itself", () => {
   assert.ok(engine.inspectLessonPresentation(duplicatedLesson, presentation())
     .some((issue) => issue.code === "duplicate-lesson-block-id"));
 });
+
+test("reduced motion settles element animation tracks without playing movement", () => {
+  const visual = baseVisual({ animations: [{
+    id: "move", property: "x", from: 0.1, to: 0.8,
+    startMs: 0, durationMs: 3000, easing: "ease-in-out",
+  }, {
+    id: "reveal", property: "reveal", from: 0, to: 1,
+    startMs: 0, durationMs: 1500, easing: "linear",
+  }] });
+  const compiled = engine.compileLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]), { reducedMotion: true });
+  const state = engine.getPresentationPlaybackState(compiled, 0).visuals[0];
+  assert.equal(state.x, 0.8);
+  assert.equal(state.reveal, 1);
+});
