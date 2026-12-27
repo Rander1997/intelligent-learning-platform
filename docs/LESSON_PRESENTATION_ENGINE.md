@@ -459,3 +459,15 @@ Regression coverage: 5 test declarations for the workbench projection. OCR revie
 The design borrows Adobe's image-plus-suspect-text correction interaction and Mathpix's typed region geometry/confidence model, while preserving an explicit per-region disposition ledger and source-bound confirmation. Confidence is not treated as a probability of correctness; Mathpix itself documents that it can miss omissions, repetitions and reading-order errors. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/reference/post-v3-pdf.
 
 A further fail-closed guard prevents page confirmation when the provider-neutral adapter rejected any source region or explicit relationship. The workbench exposes these unresolved counts and keeps `canConfirm` false even if all retained regions have been dispositioned. This prevents malformed or duplicate provider records from disappearing from the reviewer's checklist.
+
+## Auditable OCR review timeline and chronology
+
+The OCR review ledger now enforces chronological audit metadata: an event cannot predate session creation, and each event timestamp must be greater than or equal to the preceding revision timestamp. Revision order remains canonical; a confirmation event remains the final event.
+
+The workbench now exposes `buildPdfOcrReviewAuditTimeline`, including revision, event ID, actor ID, timestamp, decision, reason, change type and affected region IDs. Rejected proposals remain visible in the timeline but never alter the projected OCR evidence. This provides the data contract for an audit panel without pretending that authenticated actor identity or durable server-side storage already exists.
+
+New regression declarations cover timestamps before session creation, backwards timestamps, post-confirmation writes, and accepted/rejected timeline entries.
+
+### Updated competitor-informed workflow
+
+Adobe Acrobat's suspect-word workflow displays the source scan beside recognized text and advances through uncertain words after acceptance. Rander keeps that useful low-friction correction pattern, but extends review from suspect words to every structural region, includes excluded regions, invalidates affected checks after edits, and exposes the complete decision timeline. Mathpix's OCR line geometry and accessible-PDF overlay demonstrate the value of retaining the original page layout and coordinate-aligned text; Rander preserves region geometry and source references for a future synchronized image/text review surface. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://docs.mathpix.com/guides/accessible-pdf.
