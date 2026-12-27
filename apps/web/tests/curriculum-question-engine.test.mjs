@@ -305,3 +305,19 @@ test("normalizes table headers before deciding whether a lookup is ambiguous",()
  assert.ok(items.every(item=>item.issues.includes("ambiguous-table")));
  assert.ok(items.every(item=>item.reviewState==="blocked"));
 });
+
+
+test("uses ASCII digits in generated learner text while preserving exact textbook evidence", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-numeral-policy",
+    type: "vocabulary",
+    term: "الدرس ٢",
+    meaning: "العدد ٣",
+    citations: [citation],
+  }]);
+  assert.match(item.prompt, /الدرس 2/);
+  assert.equal(item.answerKey, "العدد 3");
+  assert.match(item.evidenceExcerpt, /الدرس ٢/);
+  assert.match(item.evidenceExcerpt, /العدد ٣/);
+  assert.equal(item.reviewState, "review-required");
+});
