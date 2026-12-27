@@ -18,7 +18,8 @@ const sources = [
   { sourceId: "student-pdf-2026", textbookId: "student-book", role: "student", edition: "2026",
     rightsStatus: "approved", pageNumbers: [12,13], contentFingerprint: "student-source-v1" },
   { sourceId: "activity-pdf-2026", textbookId: "activity-book", role: "activity", edition: "2026",
-    rightsStatus: "approved", pageNumbers: [18,19], contentFingerprint: "activity-source-v1" },
+    rightsStatus: "approved", pageNumbers: [18,19], contentFingerprint: "activity-source-v1",
+    activityItems: [{ itemId: "exercise-7", title: "Cell parts practice", pageStart: 18, pageEnd: 19 }] },
 ];
 function input(overrides = {}) {
   return {
@@ -89,4 +90,17 @@ test("rejects activity source ranges that extend beyond the recorded page invent
   const result = releaseApi.buildCurriculumReleasePackage(input({ approvedActivityLinks: [link] }));
   assert.equal(result.ok, false);
   assert.ok(result.issues.some((issue) => issue.code === "activity-source-mismatch"));
+});
+
+test("rejects activity IDs or titles that are not present in the extracted activity source manifest", () => {
+  const link = { ...input().approvedActivityLinks[0], itemId: "invented-exercise" };
+  const result = releaseApi.buildCurriculumReleasePackage(input({ approvedActivityLinks: [link] }));
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.some((issue) => issue.code === "activity-item-not-in-source"));
+});
+test("blocks release when lesson quality gates report uncited or low-confidence content", () => {
+  const changed = { ...lesson, blocks: [{ ...lesson.blocks[0], citations: [] }] };
+  const result = releaseApi.buildCurriculumReleasePackage(input({ lesson: changed }));
+  assert.equal(result.ok, false);
+  assert.ok(result.issues.some((issue) => issue.code === "lesson-quality-blocker"));
 });
