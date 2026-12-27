@@ -37,12 +37,25 @@ export type AssessmentNavigationSummary = {
   flaggedQuestionIds: string[];
 };
 
-function isAnswered(value: AssessmentNavigationAnswer | undefined): boolean {
-  if (value === undefined || value === null) return false;
+function hasMeaningfulValue(value: unknown, depth = 0): boolean {
+  if (depth > 12 || value === undefined || value === null) return false;
   if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value === "boolean") return true;
+  if (Array.isArray(value)) return value.some((item) => hasMeaningfulValue(item, depth + 1));
+  if (typeof value === "object") {
+    const keys = Reflect.ownKeys(value);
+    if (keys.some((key) => typeof key !== "string")) return false;
+    return keys.some((key) => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      return Boolean(descriptor?.enumerable && "value" in descriptor &&
+        hasMeaningfulValue(descriptor.value, depth + 1));
+    });
+  }
+  return false;
+}
+function isAnswered(value: AssessmentNavigationAnswer | undefined): boolean {
+  return hasMeaningfulValue(value);
 }
 
 function validateQuestions(questions: AssessmentNavigationQuestion[]): void {
@@ -92,19 +105,32 @@ export function deriveAssessmentNavigation(input: {
   validateQuestions(input.questions);
   const currentIndex = input.questions.findIndex((question) => question.questionId === input.currentQuestionId);
   if (currentIndex < 0) throw new Error("السؤال الحالي غير موجود في نسخة الاختبار المثبتة.");
+  const validQuestionIds = new Set(input.questions.map((question) => question.questionId));
 
   const answerKeys = Reflect.ownKeys(input.answers);
   if (answerKeys.some((key) => typeof key !== "string")) throw new Error("مفاتيح الإجابات غير صالحة.");
   for (const key of answerKeys as string[]) {
     const descriptor = Object.getOwnPropertyDescriptor(input.answers, key);
-    if (!descriptor?.enumerable || !("value" in descriptor)) throw new Error("خريطة الإجابات تحتوي قيمة غير صالحة.");
+    if (!validQuestionIds.has(key)) throw new Error("توجد إجابة لسؤال خارج نسخة الاختبار المثبتة.");
+    if (!descriptor?.enumerable || !("value" in descriptor) ||
+        !hasMeaningfulValue(descriptor.value) && descriptor.value !== null) {
+      // Empty values are permitted as drafts; accessors and exotic values are not.
+      if (!descriptor?.enumerable || !("value" in descriptor) ||
+          (descriptor.value !== null && descriptor.value !== undefined &&
+            typeof descriptor.value !== "string" && typeof descriptor.value !== "boolean" &&
+            typeof descriptor.value !== "number" && !Array.isArray(descriptor.value) &&
+            (typeof descriptor.value !== "object" || descriptor.value === null))) {
+        throw new Error("خريطة الإجابات تحتوي قيمة غير صالحة.");
+      }
+    }
   }
   const flagged = new Set(input.flaggedQuestionIds ?? []);
   const visited = new Set(input.visitedQuestionIds ?? []);
   const method = input.method ?? "free";
   const entries = input.questions.map((question, index) => {
-    const answered = Object.prototype.hasOwnProperty.call(input.answers, question.questionId) &&
-      isAnswered(input.answers[question.questionId]);
+    const answerDescriptor = Object.getOwnPropertyDescriptor(input.answers, question.questionId);
+    const answered = Boolean(answerDescriptor && "value" in answerDescriptor &&
+      isAnswered(answerDescriptor.value as AssessmentNavigationAnswer));
     const isFlagged = flagged.has(question.questionId);
     const isVisited = visited.has(question.questionId) || index === currentIndex;
     const canNavigate = method === "free" || index === currentIndex || index === currentIndex + 1;
@@ -179,4 +205,143 @@ export function buildAssessmentFinalReview(summary: AssessmentNavigationSummary)
         ? `حددت ${flaggedQuestionIds.length} سؤالاً للمراجعة قبل التسليم.`
         : "راجعت جميع الأسئلة؛ يمكنك تسليم المحاولة.",
   };
+}
+
+
+export type AssessmentNavigationCheckpoint = {
+  schemaVersion: "rander-assessment-navigation/1.0";
+  attemptId: string;
+  snapshotDigest: string;
+  runtimeRevision: number;
+  currentQuestionId: string;
+  visitedQuestionIds: string[];
+  flaggedQuestionIds: string[];
+  updatedAt: string;
+};
+
+export type AssessmentNavigationSession = {
+  currentQuestionId: string;
+  visitedQuestionIds: string[];
+  flaggedQuestionIds: string[];
+};
+
+function uniqueKnownIds(ids: Iterable<string>, known: Set<string>): string[] {
+  const result = new Set<string>();
+  for (const id of ids) {
+    if (typeof id !== "string" || !known.has(id)) continue;
+    result.add(id);
+  }
+  return [...result];
+}
+
+/** Creates a portable local checkpoint. It is not proof of server persistence. */
+export function createAssessmentNavigationCheckpoint(input: {
+  attemptId: string;
+  snapshotDigest: string;
+  runtimeRevision: number;
+  questions: AssessmentNavigationQuestion[];
+  session: AssessmentNavigationSession;
+  updatedAt: string;
+}): AssessmentNavigationCheckpoint {
+  if (!input || typeof input.attemptId !== "string" || !input.attemptId.trim() ||
+      typeof input.snapshotDigest !== "string" || !/^[a-f0-9]{64}$/.test(input.snapshotDigest) ||
+      !Number.isSafeInteger(input.runtimeRevision) || input.runtimeRevision < 0 ||
+      typeof input.updatedAt !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(input.updatedAt) ||
+      new Date(input.updatedAt).toISOString() !== input.updatedAt) {
+    throw new Error("بيانات استعادة التنقل غير صالحة.");
+  }
+  validateQuestions(input.questions);
+  const known = new Set(input.questions.map((question) => question.questionId));
+  if (!known.has(input.session.currentQuestionId)) throw new Error("السؤال الحالي غير موجود في المحاولة.");
+  const visitedQuestionIds = uniqueKnownIds(input.session.visitedQuestionIds, known);
+  const flaggedQuestionIds = uniqueKnownIds(input.session.flaggedQuestionIds, known);
+  if (!visitedQuestionIds.includes(input.session.currentQuestionId)) {
+    visitedQuestionIds.push(input.session.currentQuestionId);
+  }
+  return {
+    schemaVersion: "rander-assessment-navigation/1.0",
+    attemptId: input.attemptId,
+    snapshotDigest: input.snapshotDigest,
+    runtimeRevision: input.runtimeRevision,
+    currentQuestionId: input.session.currentQuestionId,
+    visitedQuestionIds,
+    flaggedQuestionIds,
+    updatedAt: input.updatedAt,
+  };
+}
+
+/** Rejects checkpoints from another attempt/snapshot or from a future runtime revision. */
+export function restoreAssessmentNavigationCheckpoint(input: {
+  checkpoint: unknown;
+  attemptId: string;
+  snapshotDigest: string;
+  runtimeRevision: number;
+  questions: AssessmentNavigationQuestion[];
+}): AssessmentNavigationSession | null {
+  if (!input || !input.checkpoint || typeof input.checkpoint !== "object" ||
+      !Number.isSafeInteger(input.runtimeRevision) || input.runtimeRevision < 0) return null;
+  const checkpoint = input.checkpoint as Partial<AssessmentNavigationCheckpoint>;
+  if (checkpoint.schemaVersion !== "rander-assessment-navigation/1.0" ||
+      checkpoint.attemptId !== input.attemptId ||
+      checkpoint.snapshotDigest !== input.snapshotDigest ||
+      !Number.isSafeInteger(checkpoint.runtimeRevision) ||
+      (checkpoint.runtimeRevision as number) > input.runtimeRevision ||
+      typeof checkpoint.updatedAt !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(checkpoint.updatedAt)) return null;
+  try {
+    if (new Date(checkpoint.updatedAt).toISOString() !== checkpoint.updatedAt) return null;
+    validateQuestions(input.questions);
+  } catch { return null; }
+  const known = new Set(input.questions.map((question) => question.questionId));
+  if (typeof checkpoint.currentQuestionId !== "string" || !known.has(checkpoint.currentQuestionId) ||
+      !Array.isArray(checkpoint.visitedQuestionIds) || !Array.isArray(checkpoint.flaggedQuestionIds) ||
+      !checkpoint.visitedQuestionIds.every((id) => typeof id === "string") ||
+      !checkpoint.flaggedQuestionIds.every((id) => typeof id === "string")) return null;
+  return {
+    currentQuestionId: checkpoint.currentQuestionId,
+    visitedQuestionIds: uniqueKnownIds(checkpoint.visitedQuestionIds, known),
+    flaggedQuestionIds: uniqueKnownIds(checkpoint.flaggedQuestionIds, known),
+  };
+}
+
+/** Applies learner navigation actions without mutating the previous session. */
+export function transitionAssessmentNavigation(input: {
+  questions: AssessmentNavigationQuestion[];
+  session: AssessmentNavigationSession;
+  action:
+    | { type: "visit"; questionId: string }
+    | { type: "toggle-flag"; questionId: string };
+  method?: AssessmentNavigationMethod;
+}): AssessmentNavigationSession {
+  validateQuestions(input.questions);
+  const known = new Set(input.questions.map((question) => question.questionId));
+  if (!input.session || !known.has(input.session.currentQuestionId) ||
+      !input.action || !known.has(input.action.questionId)) {
+    throw new Error("تعذر تنفيذ إجراء التنقل لعدم تطابق السؤال مع المحاولة.");
+  }
+  const currentIndex = input.questions.findIndex((question) => question.questionId === input.session.currentQuestionId);
+  const targetIndex = input.questions.findIndex((question) => question.questionId === input.action.questionId);
+  const method = input.method ?? "free";
+  if (input.action.type === "visit") {
+    if (!canNavigateAssessmentQuestion({ method, currentIndex, targetIndex, total: input.questions.length })) {
+      throw new Error("لا يسمح إعداد الاختبار بالانتقال إلى هذا السؤال الآن.");
+    }
+    return {
+      currentQuestionId: input.action.questionId,
+      visitedQuestionIds: uniqueKnownIds([...input.session.visitedQuestionIds, input.action.questionId], known),
+      flaggedQuestionIds: uniqueKnownIds(input.session.flaggedQuestionIds, known),
+    };
+  }
+  if (input.action.type === "toggle-flag") {
+    const flags = new Set(uniqueKnownIds(input.session.flaggedQuestionIds, known));
+    if (flags.has(input.action.questionId)) flags.delete(input.action.questionId);
+    else flags.add(input.action.questionId);
+    return {
+      currentQuestionId: input.session.currentQuestionId,
+      visitedQuestionIds: uniqueKnownIds(input.session.visitedQuestionIds, known),
+      flaggedQuestionIds: [...flags],
+    };
+  }
+  throw new Error("نوع إجراء التنقل غير معروف.");
 }
