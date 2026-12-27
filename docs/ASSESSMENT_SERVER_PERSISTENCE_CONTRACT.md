@@ -23,7 +23,9 @@ Every accepted command must commit these changes in one database transaction:
 
 The outbox's expiring cross-tab lease reduces duplicate local dispatch. It is not a substitute for this transaction or server idempotency. Network retries are expected; the server must make them safe. The pure browser aggregate now uses a deterministic SHA-256 digest for local command receipts and final-answer consistency checks; this is tamper-evident bookkeeping, not proof of identity, approval, or server authority. The server must independently recompute and persist its own digest.
 
-The PostgreSQL schema foundation is represented by migrations 0001–0003 under apps/web/db/migrations. Migration 0003 requires the embedded runtime snapshot to match the immutable snapshot column and enforces lowercase 64-character SHA-256 digests for command receipts and audit events. These migrations define constraints only; they do not provision authentication, row-level security, connection pooling, or HTTP handlers, and they have not been applied to a live database.\n\n## Suggested storage model
+The PostgreSQL schema foundation is represented by migrations 0001–0003 under apps/web/db/migrations. Migration 0003 requires the embedded runtime snapshot to match the immutable snapshot column and enforces lowercase 64-character SHA-256 digests for command receipts and audit events. These migrations define constraints only; they do not provision authentication, row-level security, connection pooling, or HTTP handlers, and they have not been applied to a live database.
+
+## Suggested storage model
 
 A relational database can implement this contract with the following logical records (physical table names are implementation choices):
 
