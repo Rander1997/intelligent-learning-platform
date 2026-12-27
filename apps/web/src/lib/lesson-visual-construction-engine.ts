@@ -103,9 +103,21 @@ function lineThrough(a: GeometryPoint, b: GeometryPoint, through: GeometryPoint,
   if (length < 1e-8) return null;
   const ux = perpendicular ? -dy / length : dx / length;
   const uy = perpendicular ? dx / length : dy / length;
+  let low = -extent, high = extent;
+  for (const [origin, direction] of [[through.x, ux], [through.y, uy]] as const) {
+    if (Math.abs(direction) < 1e-10) {
+      if (origin < 0 || origin > 1) return null;
+      continue;
+    }
+    const first = (0 - origin) / direction;
+    const second = (1 - origin) / direction;
+    low = Math.max(low, Math.min(first, second));
+    high = Math.min(high, Math.max(first, second));
+  }
+  if (high - low < 1e-8) return null;
   return [
-    { x: Math.max(0, Math.min(1, through.x - ux * extent)), y: Math.max(0, Math.min(1, through.y - uy * extent)) },
-    { x: Math.max(0, Math.min(1, through.x + ux * extent)), y: Math.max(0, Math.min(1, through.y + uy * extent)) },
+    { x: through.x + ux * low, y: through.y + uy * low },
+    { x: through.x + ux * high, y: through.y + uy * high },
   ];
 }
 
