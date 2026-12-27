@@ -42,7 +42,7 @@ Statuses intentionally avoid a fabricated percentage or probability: `not-starte
 
 ## Test coverage added
 
-`apps/web/tests/learner-skill-intelligence.test.mjs` contains 12 test declarations covering approved registry setup, two distinct independent items, assisted evidence, incorrect evidence, teacher review precedence, tampered/cross-learner/duplicate ledgers, unmapped questions/source mismatch, separation of personal uploads, invalid scope and passive activity exclusion.
+`apps/web/tests/learner-skill-intelligence.test.mjs` contains 13 test declarations covering approved registry setup, two distinct independent items, assisted evidence, incorrect evidence, teacher review precedence, tampered/cross-learner/duplicate ledgers, unmapped questions/source mismatch, separation of personal uploads, invalid scope and passive activity exclusion.
 
 **The tests are written but have not been executed in this environment.** Typecheck, lint and production build are also unverified.
 
