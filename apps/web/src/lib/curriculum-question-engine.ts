@@ -1,4 +1,5 @@
 import type { LearningBlock, LearningCitation } from "./learning-content";
+import { toAsciiDigits } from "./numeral-policy";
 
 export type QuestionKind = "short-answer" | "numeric" | "choice" | "ordering" | "table-lookup" | "teacher-authored";
 export type QuestionReviewState = "review-required" | "blocked";
@@ -108,10 +109,13 @@ function candidate(
     id: stableId(block.id, generationRule, suffix),
     sourceBlockId: block.id,
     kind,
-    prompt,
-    ...(answerKey ? { answerKey } : {}),
-    ...(choices?.length ? { choices } : {}),
-    ...(explanation ? { explanation } : {}),
+    prompt: toAsciiDigits(prompt),
+    ...(answerKey ? { answerKey: Array.isArray(answerKey)
+      ? answerKey.map(toAsciiDigits)
+      : toAsciiDigits(answerKey) } : {}),
+    ...(choices?.length ? { choices: choices.map(toAsciiDigits) } : {}),
+    ...(explanation ? { explanation: toAsciiDigits(explanation) } : {}),
+    // Keep evidenceExcerpt byte-for-byte faithful to the cited textbook source.
     evidenceExcerpt,
     citation,
     citations: [citation],
