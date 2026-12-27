@@ -1245,3 +1245,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 
 - Both review planners now fail closed on duplicate activity IDs or skill keys: every copy of an ambiguous duplicate is excluded and the duplicate count is surfaced, preventing duplicated workload or inconsistent queue selection.
+
+
+## Evidence-driven next steps and unified learner plan — December 27, 2026
+
+- Added `apps/web/src/lib/learning-next-steps.ts`: maps latest validated evidence to teacher review, source-lesson revisit, guided practice, independent check or due spaced review.
+- The planner preserves existing lesson/exercise/attempt IDs and curriculum/edition scope; it does not fabricate content or source references.
+- Fixed two important policy edge cases in the new planner: an old review-required attempt no longer permanently forces teacher review after later evidence, and a historical incorrect answer no longer forces reteaching after a later correct attempt.
+- Added `apps/web/src/lib/learner-study-plan.ts`: filters to the requested learner before deriving mastery, recommendations and review sessions; optional curriculum filtering is explicit.
+- Reports invalid records separately from valid out-of-scope attempts to avoid misleading corruption counts.
+- Added tests for next-step selection, teacher-review priority, latest-vs-historical evidence, assisted success, provisional mastery, due review, source lineage, duplicate identifiers, curriculum scope and cross-learner isolation.
+- Refreshed research on Khan Academy Learning Paths, Quizlet Practice Tests and spaced repetition, Anki FSRS workload, and Google Classroom teacher feedback.
+- No UI/database/server integration is implied; current-head local tests and typecheck remain unverified, and GitHub Actions remain unused.
