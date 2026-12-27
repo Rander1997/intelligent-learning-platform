@@ -31,14 +31,14 @@ function normalizeCaseSensitive(value:string):string{
   return value.normalize("NFKC").replace(/[٠-٩۰-۹]/g,d=>({
     "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
     "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
-  }[d]??d)).replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"")
-    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g,"").trim().replace(/\\s+/g," ");
+  }[d]??d)).replace(/[\u064B-\u065F\u0670\u0640]/g,"")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g,"").trim().replace(/\s+/g," ");
 }
 function numericValue(value:unknown):number|null{
   if(typeof value==="number")return Number.isFinite(value)?value:null;
   if(typeof value!=="string"||!value.trim())return null;
   const normalized=normalizeCaseSensitive(value).replace(/٫/g,".").replace(/−/g,"-");
-  if(!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(normalized))return null;
+  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized))return null;
   const parsed=Number(normalized);return Number.isFinite(parsed)?parsed:null;
 }
 function scoreOne(question:QuestionBankItem,answer:unknown,order:number):GradedQuestionResult{
