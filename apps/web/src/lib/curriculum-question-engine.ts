@@ -8,6 +8,7 @@ export type QuestionQualityIssue =
   | "low-ocr-confidence"
   | "missing-answer-evidence"
   | "ambiguous-table"
+  | "ambiguous-choice-set"
   | "insufficient-items"
   | "unsupported-block-type"
   | "duplicate-question"
@@ -130,14 +131,8 @@ export function generateCurriculumQuestionCandidates(
   for (const block of blocks) {
     if (results.length >= maximumCandidates) break;
     const citations = Array.isArray(block.citations) ? block.citations : [];
-    if (!citations.length) {
-      add(candidate(block, {
-        sourceId: "", sourceTitle: "",
-      }, "teacher-authored", "", undefined, "", "missing-citation", ["missing-source"]));
-      continue;
-    }
-
-    for (const citation of citations) {
+    const sourceCitations = citations.length ? citations : [{ sourceId: "", sourceTitle: "" } as LearningCitation];
+    for (const citation of sourceCitations) {
       if (results.length >= maximumCandidates) break;
       const baseIssues = sourceIssues(citation, minimumOcrConfidence);
 
@@ -177,6 +172,9 @@ export function generateCurriculumQuestionCandidates(
           const headers = block.columns.map(clean);
           if (headers.some((header) => !header)) break;
           const rows = (block.rows ?? []).slice(0, 100);
+          const duplicateHeaders = new Set(headers).size !== headers.length;
+          const rowLabels = rows.filter((row) => Array.isArray(row)).map((row) => clean(row[0])).filter(Boolean);
+          const duplicateRowLabels = new Set(rowLabels).size !== rowLabels.length;
           rows.forEach((row, rowIndex) => {
             if (results.length >= maximumCandidates || !Array.isArray(row) || row.length !== headers.length) return;
             const cells = row.map(clean);
@@ -186,7 +184,7 @@ export function generateCurriculumQuestionCandidates(
               const prompt = `وفق الجدول في الكتاب، ما قيمة «${headers[columnIndex]}» للعنصر «${cells[0]}»؟`;
               add(candidate(block, citation, "table-lookup", prompt, cells[columnIndex],
                 [headers.join(" | "), cells.join(" | ")].join("\n"),
-                "table-cell-lookup", [...baseIssues, ...(new Set(cells).size !== cells.length ? ["ambiguous-table" as const] : [])],
+                "table-cell-lookup", [...baseIssues, ...(duplicateHeaders || duplicateRowLabels ? ["ambiguous-table" as const] : [])],
                 `${rowIndex + 1}-${columnIndex + 1}`,
                 "تُستخرج الإجابة من خلية محددة في الجدول الأصلي."));
             }
@@ -207,8 +205,9 @@ export function generateCurriculumQuestionCandidates(
           const answer = clean(block.answerKey);
           const choices = (block.choices ?? []).map(clean).filter(Boolean);
           const duplicateChoices = new Set(choices).size !== choices.length;
-          const choiceIssues = block.responseType === "choice" && (choices.length < 2 || duplicateChoices)
-            ? ["ambiguous-table" as const] : [];
+          const answerMissingFromChoices = Boolean(answer) && !choices.some((choice) => choice === answer);
+          const choiceIssues = block.responseType === "choice" && (choices.length < 2 || duplicateChoices || answerMissingFromChoices)
+            ? ["ambiguous-choice-set" as const] : [];
           const kind: QuestionKind = block.responseType === "numeric" ? "numeric"
             : block.responseType === "choice" ? "choice" : "teacher-authored";
           add(candidate(block, citation, kind, prompt, answer || undefined,
@@ -246,6 +245,13 @@ export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQual
   if (!clean(item.sourceBlockId) || !clean(item.prompt) || !clean(item.evidenceExcerpt)) issues.push("missing-answer-evidence");
   if (!validCitation(item.citation)) issues.push("missing-page-or-section");
   if (!item.answerKey || (Array.isArray(item.answerKey) && !item.answerKey.length)) issues.push("missing-answer-evidence");
-  if (item.issues?.length) issues.push(...item.issues);
+  if (Array.isArray(item.issues)) {
+    const knownIssues = new Set<QuestionQualityIssue>([
+      "missing-source", "missing-page-or-section", "low-ocr-confidence", "missing-answer-evidence",
+      "ambiguous-table", "ambiguous-choice-set", "insufficient-items", "unsupported-block-type",
+      "duplicate-question", "oversized-content",
+    ]);
+    for (const issue of item.issues) if (knownIssues.has(issue)) issues.push(issue);
+  }
   return [...new Set(issues)];
 }
