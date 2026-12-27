@@ -638,15 +638,15 @@ export async function readPdfOcrPage(documentId: string, pageNumber: number, sou
     const tx = db.transaction([STORE_NAME, OCR_PAGE_STORE], "readonly");
     const documentRequest = tx.objectStore(STORE_NAME).get(documentId);
     const request = tx.objectStore(OCR_PAGE_STORE).get(documentId + ":" + pageNumber);
-    let result: PdfOcrPageRecord | null = null;
+    let recordResult: PdfOcrPageRecord | null = null;
+    let sourceMatchesDocument = false;
     let failure: Error | null = null;
     request.onsuccess = () => {
       const value = request.result as unknown;
       if (value !== undefined) {
         if (!isValidPdfOcrPageRecord(value)) failure = new Error("سجل OCR لهذه الصفحة تالف؛ لم يتم استخدامه.");
         else {
-          const record = value as PdfOcrPageRecord;
-          if (record.sourceSize === sourceSize && record.sourcePageCount === sourcePageCount) result = record;
+          recordResult = value as PdfOcrPageRecord;
         }
       }
     };
@@ -654,15 +654,19 @@ export async function readPdfOcrPage(documentId: string, pageNumber: number, sou
       const document = documentRequest.result as StoredPdf | undefined;
       if (!document || !isValidPdfDocument(document)) {
         failure = new Error("الكتاب غير موجود أو بياناته تالفة؛ أُوقف تحميل OCR.");
-      } else if (document.size !== sourceSize || document.pageCount !== sourcePageCount) {
-        // A caller holding an old revision must not receive stale OCR. A
-        // mismatch is a cache miss, not a corrupt-document exception.
-        result = null;
+      } else {
+        sourceMatchesDocument = document.size === sourceSize && document.pageCount === sourcePageCount;
       }
     };
     request.onerror = () => { failure = request.error ?? new Error("تعذرت قراءة نص OCR المحفوظ."); };
     documentRequest.onerror = () => { failure = documentRequest.error ?? new Error("تعذر التحقق من مصدر الكتاب."); };
-    tx.oncomplete = () => { db.close(); if (failure) reject(failure); else resolve(result); };
+    tx.oncomplete = () => {
+      db.close();
+      if (failure) reject(failure);
+      else resolve(sourceMatchesDocument && recordResult &&
+        recordResult.sourceSize === sourceSize && recordResult.sourcePageCount === sourcePageCount
+        ? recordResult : null);
+    };
     tx.onerror = () => { db.close(); reject(failure ?? tx.error ?? new Error("حدث خطأ أثناء قراءة OCR.")); };
     tx.onabort = () => { db.close(); reject(failure ?? tx.error ?? new Error("أُلغيت قراءة OCR.")); };
   });
@@ -763,26 +767,31 @@ function commitPdfPageRecord(
 /** Lists the newest validated editable versions for one page. */
 export async function listPdfPageSnapshots(pageId: string): Promise<PdfPageSnapshot[]> {
   if (!pageId || pageId.length > 300) throw new Error("معرّف الصفحة غير صالح.");
-  const db = await openInkDatabase();
+  const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(PAGE_SNAPSHOT_STORE, "readonly");
     const request = tx.objectStore(PAGE_SNAPSHOT_STORE).index("pageId").getAll(pageId);
+    let records: PdfPageSnapshot[] = [];
+    let failure: Error | null = null;
     request.onsuccess = () => {
-      const records = request.result as unknown[];
-      if (records.some((record) => !isValidPdfPageSnapshot(record))) {
-        reject(new Error("يحتوي سجل إصدارات الصفحة على نسخة تالفة؛ لم يتم إخفاؤها أو استبدالها."));
+      const values = request.result as unknown[];
+      if (values.some((record) => !isValidPdfPageSnapshot(record))) {
+        failure = new Error("يحتوي سجل إصدارات الصفحة على نسخة تالفة؛ لم يتم إخفاؤها أو استبدالها.");
         return;
       }
-      resolve((records as PdfPageSnapshot[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+      records = values as PdfPageSnapshot[];
     };
-    request.onerror = () => reject(request.error ?? new Error("تعذر تحميل إصدارات الصفحة."));
-    tx.oncomplete = () => db.close();
-    tx.onerror = () => { db.close(); reject(tx.error ?? new Error("حدث خطأ أثناء قراءة إصدارات الصفحة.")); };
-    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("أُلغيت قراءة إصدارات الصفحة.")); };
+    request.onerror = () => { failure = request.error ?? new Error("تعذر تحميل إصدارات الصفحة."); };
+    tx.oncomplete = () => {
+      db.close();
+      if (failure) reject(failure);
+      else resolve(records.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    };
+    tx.onerror = () => { db.close(); reject(failure ?? tx.error ?? new Error("حدث خطأ أثناء قراءة إصدارات الصفحة.")); };
+    tx.onabort = () => { db.close(); reject(failure ?? tx.error ?? new Error("أُلغيت قراءة إصدارات الصفحة.")); };
   });
 }
 
-/** Restores a chosen editable version while checkpointing the page being displaced. */
 export async function restorePdfPageSnapshot(snapshotId: string): Promise<void> {
   if (!snapshotId || snapshotId.length > 500) throw new Error("معرّف إصدار الصفحة غير صالح.");
   const db = await openInkDatabase();
