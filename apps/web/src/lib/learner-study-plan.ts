@@ -31,7 +31,9 @@ export type LearnerStudyPlan = {
   scope: { curriculumId?: string };
   evidence: {
     acceptedAttempts: number;
-    rejectedAttempts: number;
+    invalidAttempts: number;
+    ignoredOtherLearnerAttempts: number;
+    ignoredOtherCurriculumAttempts: number;
     independentAttempts: number;
   };
   progress: LearningProgressOverview;
@@ -58,10 +60,11 @@ export function buildLearnerStudyPlan(
     throw new Error("معرّف المنهج المحدد غير صالح.");
   }
 
-  const accepted: LearningAttempt[] = input.filter((value): value is LearningAttempt =>
-    validateLearningAttempt(value) &&
-    value.learnerId === options.learnerId &&
-    (options.curriculumId === undefined || value.curriculumId === options.curriculumId),
+  if (!Array.isArray(input)) throw new Error("سجل المحاولات يجب أن يكون مصفوفة.");
+  const validAttempts = input.filter(validateLearningAttempt);
+  const learnerAttempts = validAttempts.filter((value) => value.learnerId === options.learnerId);
+  const accepted: LearningAttempt[] = learnerAttempts.filter((value) =>
+    options.curriculumId === undefined || value.curriculumId === options.curriculumId,
   );
 
   const progress = buildLearningProgressOverview(accepted, now.toISOString());
@@ -82,7 +85,9 @@ export function buildLearnerStudyPlan(
     scope: options.curriculumId ? { curriculumId: options.curriculumId } : {},
     evidence: {
       acceptedAttempts: accepted.length,
-      rejectedAttempts: input.length - accepted.length,
+      invalidAttempts: input.length - validAttempts.length,
+      ignoredOtherLearnerAttempts: validAttempts.length - learnerAttempts.length,
+      ignoredOtherCurriculumAttempts: learnerAttempts.length - accepted.length,
       independentAttempts: progress.independentAttempts,
     },
     progress,
