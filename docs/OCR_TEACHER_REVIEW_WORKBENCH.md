@@ -46,3 +46,14 @@ This makes the timeline useful for understanding which region reviews were inval
 - A confirmed OCR page is only a human OCR-review checkpoint. It does not establish semantic entailment, curriculum-owner approval, or permission to publish generated explanations or questions.
 - No component-level visual/accessibility test or browser PDF rendering test has been executed in this environment. Regression test declarations have been added, but tests must be run in a suitable local checkout before release.
 
+
+## Bounded ledger replay
+
+- The review engine rejects event arrays larger than 20,000 entries before replay.
+- Replay uses an indexed loop and rejects sparse arrays / missing revision entries instead of silently skipping holes through `Array.prototype.forEach`.
+- Appending beyond the ledger bound is rejected before replay work. Export and archive the session before starting a new bounded session.
+- This is a resource-exhaustion guard, not a cryptographic tamper-evident hash chain. A user-controlled localStorage JSON file can still be modified outside the application.
+
+## PDF.js resource ownership
+
+The page-count-only PDF.js document opened during file selection is destroyed immediately after reading `numPages`. The display document is a separate instance and is destroyed on page change/unmount; render tasks are cancelled. This avoids retaining a redundant document worker while the visible page is rendered.
