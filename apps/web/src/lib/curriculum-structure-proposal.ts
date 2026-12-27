@@ -68,7 +68,10 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
   if(pageMap.has(p.pageNumber)){issues.push({code:"duplicate-page",pageNumber:p.pageNumber,detail:"تكرر رقم الصفحة؛ استُخدمت النسخة الأولى فقط."});continue;}
   pageMap.set(p.pageNumber,p);
  }
- const threshold=options.minimumOcrConfidence??.82,limit=Math.max(1,Math.min(1000,options.maximumCandidates??500));
+ const threshold=Number.isFinite(options.minimumOcrConfidence)
+  ?Math.max(0,Math.min(1,options.minimumOcrConfidence as number)):.82;
+ const limit=Number.isFinite(options.maximumCandidates)
+  ?Math.max(1,Math.min(1000,Math.floor(options.maximumCandidates as number))):500;
  const candidates:StructureCandidate[]=[];const seen=new Set<string>();
  const pages=[...pageMap.values()].sort((a,b)=>a.pageNumber-b.pageNumber);
  for(const page of pages){
