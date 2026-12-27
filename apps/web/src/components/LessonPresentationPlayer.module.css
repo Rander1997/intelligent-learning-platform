@@ -486,3 +486,77 @@
 @media (prefers-reduced-motion: reduce) {
   .sceneNavigator button { transition: none; }
 }
+
+.mathExplorer {
+  width: min(100%, 720px);
+  margin-inline: auto;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: start;
+}
+.mathExplorer summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--border, #d8deea);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--foreground, #263247);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mathExplorerItems {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-height: 132px;
+  overflow: auto;
+  padding: 10px 2px;
+}
+.mathExplorerItems button {
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--border, #d8deea);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--foreground, #263247);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mathExplorerItems button[aria-pressed="true"] {
+  border-color: var(--primary, #536dfe);
+  background: color-mix(in srgb, var(--primary, #536dfe) 12%, transparent);
+}
+.mathExplorerItems button:focus-visible,
+.mathExplorer summary:focus-visible {
+  outline: 2px solid var(--primary, #536dfe);
+  outline-offset: 2px;
+}
+.mathExplorerReading {
+  min-height: 1.5em;
+  text-align: center;
+  color: var(--muted-foreground, #657084);
+  font-size: 12px;
+}
+.mathExplorerPreview {
+  overflow-x: auto;
+  padding: 8px;
+  text-align: center;
+  direction: ltr;
+}
+.mathExplorerPreview math {
+  font-size: clamp(20px, 3vw, 34px);
+}
+.mathExplorerPreview math [data-rander-math-selected="true"] {
+  background: color-mix(in srgb, var(--primary, #536dfe) 18%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--primary, #536dfe) 55%, transparent);
+  border-radius: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mathExplorerItems button {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
