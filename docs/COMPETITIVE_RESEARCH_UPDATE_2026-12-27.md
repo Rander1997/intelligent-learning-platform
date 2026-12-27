@@ -56,3 +56,26 @@ The following primary product pages were rechecked for this refresh:
 5. Engagement systems must never obstruct lesson progression; streaks and rewards remain optional and secondary to learning transfer.
 6. Live classroom insights should surface patterns across a class while preserving individual privacy and allowing the teacher to inspect the student's actual response.
 
+
+
+## Adaptive learner modeling research — 27 December 2026
+
+### What the strongest products demonstrate
+
+- **Khan Academy mastery states:** the platform exposes Not Started, Attempted, Familiar, Proficient and Mastered states, and explicitly permits levels to move down when later evidence shows a gap. This is better than a one-time pass/fail badge. Its current documentation describes progression using exercises, quizzes, unit tests and course challenges: https://support.khanacademy.org/hc/en-us/articles/115002552631-What-are-Course-and-Unit-Mastery
+- **Duolingo adaptive practice:** its teaching-method documentation describes adjusting exercise order and difficulty using learner strengths and weaknesses, while spaced repetition revisits material over time: https://blog.duolingo.com/duolingo-teaching-method/
+- **Duolingo retention modeling:** the original half-life regression paper estimates how likely a learner is to recall an item over time. A 2026 workshop paper revisits the approach with emphasis on explainability: https://research.duolingo.com/papers/settles.acl16.pdf and https://proceedings.mlr.press/v339/ilidio26a.html
+- **OECD 2026:** its Digital Education Outlook describes learning analytics and process-aware feedback that can be contextualized to a learner's task and study content: https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/generative-ai-for-human-skill-development-and-assessment-implications-for-existing-practices-and-new-horizons_7812941f.html
+
+### Design weaknesses and Rander's response
+
+1. **A mastery badge can hide how it was earned.** Rander records independent, hinted and solution-assisted attempts separately; solution-viewed answers cannot prove independent mastery.
+2. **A correct answer today is not proof of durable learning.** Rander requires delayed retrieval and transfer evidence before the strongest mastery state is awarded.
+3. **A fixed sequence can ignore prerequisite gaps.** Rander's curriculum-owned skill graph blocks a downstream skill until prerequisites have sufficient evidence.
+4. **Opaque personalization can undermine trust.** Rander exposes evidence counts, reasons, review dates and source block references. Its current score is explicitly a heuristic, not a calibrated probability.
+5. **Automated diagnosis can hallucinate misconceptions.** Rander aggregates only labels supplied by an approved teacher-reviewed misconception taxonomy; it does not infer a diagnosis from free-form text.
+6. **Practice can drift outside the curriculum.** Rander's learner model and path planner do not generate questions or explanations; recommendations carry source block IDs and must resolve to approved curriculum material.
+
+### Validation still required
+
+The model's thresholds and review intervals are engineering defaults, not proven optimal values. Rander must run longitudinal studies with Iraqi students across subjects, grades and question types; compare delayed retention and transfer against a baseline; inspect fairness across device/network conditions; and allow teachers to correct mistaken skill mappings. No predictive-accuracy claim should be made before this validation.
