@@ -1548,3 +1548,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - All candidates remain unconfirmed and non-publishable. The engine is a conservative structural heuristic, not semantic book understanding; editor approval and source-page comparison are mandatory.
 - The admin ingestion prototype now displays the proposed hierarchy and source evidence and includes it in the downloadable extraction JSON.
 - This remains browser-local. There is no server upload, durable source storage, authenticated review, AI semantic extraction or persisted editorial approval. Tests have been authored but not executed in this environment.
+
+
+## Curriculum hierarchy and cross-book relationship foundations
+
+- Expanded the deterministic structure proposal vocabulary to recognize parts and named topics in addition to units, chapters, lessons, sections, exercises and reviews. Parent links and page ranges remain provisional evidence, not approved curriculum truth.
+- Extended the book-development planner's accepted structural parents so lessons may sit under parts, units, chapters or topics, rather than assuming only unit/chapter containers.
+- Added `curriculum-relationship-map.ts`: a subject-neutral, source-locatable contract for mapping confirmed Activity Book / Workbook exercises to Student Book lessons. It considers title terms, optional extracted content, named parent context and order only as a minor supporting signal. It never matches by cross-book page adjacency.
+- The relationship map surfaces suggested, ambiguous and unmatched links. All links require owner approval; unconfirmed structural nodes cannot be used; no unmatched exercise is replaced with invented practice.
+- Added focused Node test files for cross-book matching and expanded structure detection. These tests have been authored but **not executed**.
+- The cross-book matcher is a deterministic lexical baseline, not semantic AI. It does not yet understand diagrams, layout, synonyms, or full educational meaning. It must remain review-only until validated against representative textbooks.
+- Corrected a literal escaped-newline defect in the admin ingestion structure-proposal mapping.
