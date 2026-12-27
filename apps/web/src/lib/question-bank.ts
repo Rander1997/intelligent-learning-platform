@@ -1,3 +1,5 @@
+import { normalizeDisplayTree, toAsciiDigits } from "./numeral-policy";
+
 /**
  * Subject-neutral, versioned question-bank contract.
  *
@@ -59,15 +61,19 @@ const difficulties: QuestionDifficulty[] = ["introductory", "developing", "profi
 const cognitiveDemands: CognitiveDemand[] = ["remember", "understand", "apply", "analyze", "evaluate", "create"];
 
 export function normalizeQuestionText(value: string): string {
-  const digits: Record<string, string> = {
-    "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
-    "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
-  };
-  return value.normalize("NFKC")
-    .replace(/[٠-٩۰-۹]/g, (digit) => digits[digit] ?? digit)
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
-    .trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return toAsciiDigits(value.normalize("NFKC"))
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+}
+
+/**
+ * Build a learner-facing copy of a bank item with the platform numeral policy.
+ * Numeric scoring values and all identifiers/source references remain unchanged.
+ * Persist and audit the original authored item; normalize only at presentation.
+ */
+export function normalizeQuestionBankDisplayItem(item: QuestionBankItem): QuestionBankItem {
+  return normalizeDisplayTree(item);
 }
 
 export function validateQuestionBankItem(value: unknown): value is QuestionBankItem {
