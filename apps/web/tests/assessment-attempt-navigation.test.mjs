@@ -205,3 +205,45 @@ test("navigation transitions preserve immutable inputs and apply free/sequential
   });
   assert.deepEqual(unflagged.flaggedQuestionIds, []);
 });
+
+
+test("checkpoint creation rejects sparse and accessor-backed session lists", () => {
+  const sparse = new Array(2);
+  assert.throws(() => navigation.createAssessmentNavigationCheckpoint({
+    attemptId: "attempt-1", snapshotDigest: "a".repeat(64), runtimeRevision: 0,
+    questions, session: { currentQuestionId: "q1", visitedQuestionIds: sparse,
+      flaggedQuestionIds: [] }, updatedAt: "2026-12-27T12:00:00.000Z",
+  }));
+  const accessor = [];
+  Object.defineProperty(accessor, "0", { enumerable: true, get() { throw new Error("must not run"); } });
+  accessor.length = 1;
+  assert.throws(() => navigation.createAssessmentNavigationCheckpoint({
+    attemptId: "attempt-1", snapshotDigest: "a".repeat(64), runtimeRevision: 0,
+    questions, session: { currentQuestionId: "q1", visitedQuestionIds: accessor,
+      flaggedQuestionIds: [] }, updatedAt: "2026-12-27T12:00:00.000Z",
+  }));
+});
+
+test("checkpoint restore rejects accessor-backed checkpoint fields without invoking them", () => {
+  const checkpoint = {
+    schemaVersion: "rander-assessment-navigation/1.0",
+    attemptId: "attempt-1", snapshotDigest: "a".repeat(64), runtimeRevision: 0,
+    currentQuestionId: "q1", visitedQuestionIds: ["q1"], flaggedQuestionIds: [],
+    updatedAt: "2026-12-27T12:00:00.000Z",
+  };
+  Object.defineProperty(checkpoint, "currentQuestionId", {
+    enumerable: true, get() { throw new Error("must not run"); },
+  });
+  assert.equal(navigation.restoreAssessmentNavigationCheckpoint({
+    checkpoint, attemptId: "attempt-1", snapshotDigest: "a".repeat(64),
+    runtimeRevision: 0, questions,
+  }), null);
+});
+
+test("navigation action rejects malformed prior session lists", () => {
+  assert.throws(() => navigation.transitionAssessmentNavigation({
+    questions,
+    session: { currentQuestionId: "q1", visitedQuestionIds: new Array(1), flaggedQuestionIds: [] },
+    action: { type: "visit", questionId: "q2" },
+  }));
+});
