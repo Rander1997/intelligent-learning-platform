@@ -94,7 +94,7 @@ test("assisted success recommends guided practice rather than declaring mastery"
 });
 
 test("provisional progress recommends an independent check", () => {
-  const provisional = card("fractions", { status: "provisional" });
+  const provisional = card("fractions", { status: "provisional", incorrect: 2 });
   const steps = planner.buildLearningNextSteps([provisional], { now });
   assert.equal(steps[0].action, "independent-check");
   assert.equal(steps[0].reason, "mastery-needs-independent-evidence");
