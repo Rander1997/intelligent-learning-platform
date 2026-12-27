@@ -84,7 +84,7 @@
   font-size: 11px;
 }
 .sceneSettings input, .sceneSettings select, .inspector input:not([type="range"]),
-.inspector select, .sourcePicker select {
+.inspector select, .inspector textarea, .sourcePicker select {
   width: 100%;
   min-width: 0;
   padding: 8px;
@@ -152,3 +152,39 @@
   .header { align-items: flex-start; }
   .summary { gap: 5px; }
 }
+
+.inspector textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: 8px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 8px;
+  color: var(--foreground, #202533);
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.animationRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border, #dce1e9);
+}
+.animationRow strong { grid-column: 1 / -1; font-size: 11px; }
+.animationRow label { display: grid; gap: 4px; color: var(--muted-foreground, #657084); font-size: 10px; }
+.animationRow input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 7px;
+  color: var(--foreground, #202533);
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: 11px;
+}
+.animationRow button { grid-column: 1 / -1; }
