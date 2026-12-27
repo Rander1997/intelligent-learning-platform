@@ -196,6 +196,10 @@ export function inspectLessonPresentation(
   presentation: unknown,
 ): PresentationIssue[] {
   const issues: PresentationIssue[] = [];
+  if (!isRecord(lesson) || !isText(lesson.id) || !Array.isArray(lesson.blocks) ||
+      !lesson.blocks.every((block) => isRecord(block) && isText(block.id))) {
+    return [{ code: "invalid-lesson", message: "بنية الدرس أو كتل المصدر غير صالحة." }];
+  }
   if (!isRecord(presentation) || presentation.schemaVersion !== "lesson-presentation/1.0") {
     return [{ code: "invalid-schema", message: "مخطط عرض الدرس غير صالح أو غير مدعوم." }];
   }
@@ -224,7 +228,7 @@ export function inspectLessonPresentation(
     }
     sceneIds.add(rawScene.id);
     totalDuration += Number(rawScene.durationMs);
-    const visualIds = new Set<string>();
+    if (sceneIds.size > 1) {\n      const previousScene = (presentation.scenes as unknown[])[sceneIds.size - 2];\n      if (isRecord(previousScene) && finite(previousScene.durationMs) &&\n          rawScene.transitionIn.type !== "cut" && rawScene.transitionIn.durationMs > previousScene.durationMs) {\n        issues.push({ code: "transition-exceeds-previous-scene", message: "مدة الانتقال أطول من المشهد السابق.", sceneId: rawScene.id });\n      }\n    }\n    const visualIds = new Set<string>();
     for (const rawVisual of rawScene.visuals) {
       const visual = rawVisual as PresentationVisual;
       if (visualIds.has(visual.id)) {
@@ -296,7 +300,7 @@ export function compileLessonPresentation(
   scenes.forEach((scene, index) => {
     const incoming = index === 0 || scale === 0 ? 0 :
       scene.transitionIn.type === "cut" ? 0 : Math.round(scene.transitionIn.durationMs * scale);
-    const startMs = Math.max(0, cursor - incoming);
+    if (incoming > cursor) {\n      return;\n    }\n    const startMs = Math.max(0, cursor - incoming);
     const endMs = startMs + scene.durationMs;
     compiled.push({
       id: scene.id, title: scene.title, startMs, endMs,
@@ -304,7 +308,7 @@ export function compileLessonPresentation(
     });
     cursor = endMs;
   });
-  return { lessonId: lesson.id, durationMs: cursor, scenes: compiled, issues: [] };
+  if (compiled.length !== scenes.length) {\n    return { lessonId: lesson.id, durationMs: 0, scenes: [],\n      issues: [{ code: "transition-exceeds-timeline", message: "مدة الانتقال تتجاوز الجزء المتاح من الخط الزمني." }] };\n  }\n  return { lessonId: lesson.id, durationMs: cursor, scenes: compiled, issues: [] };
 }
 
 function easedProgress(progress: number, easing: PresentationEasing): number {
