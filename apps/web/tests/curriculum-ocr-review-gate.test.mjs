@@ -85,3 +85,11 @@ test("does not require OCR review metadata for native or manually transcribed ci
   assert.equal(report.ocrCitationCount, 0);
   assert.equal(report.readyForTeacherReview, true);
 });
+
+test("rejects duplicate OCR citations even when they point to the same reviewed session", () => {
+  const duplicateLesson = lesson();
+  duplicateLesson.blocks[0].citations.push({ ...duplicateLesson.blocks[0].citations[0] });
+  const report = gate.inspectCurriculumOcrReviewEvidence(duplicateLesson, [reviewed()]);
+  assert.ok(report.issues.some((issue) => issue.code === "duplicate-ocr-citation"));
+  assert.equal(report.readyForTeacherReview, false);
+});
