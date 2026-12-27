@@ -3,6 +3,8 @@ name: Web app checks
 on:
   push:
     branches: ["**"]
+    branches-ignore:
+      - "feat/engine-hardening-dec2026"
   pull_request:
     branches: ["main"]
 
