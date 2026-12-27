@@ -18,6 +18,8 @@ export type AssessmentOutboxEntry = {
   status: AssessmentOutboxStatus;
   retryCount: number;
   lastError: string | null;
+  leaseOwner?: string | null;
+  leaseExpiresAt?: string | null;
 };
 export type AssessmentOutboxEnqueueResult =
   | { status: "queued"; entry: AssessmentOutboxEntry }
@@ -190,6 +192,7 @@ export class AssessmentAttemptOutbox {
       commandId: input.commandId, commandType: input.commandType,
       expectedRevision: input.expectedRevision, payload: clone(input.payload),
       createdAt: input.createdAt, status: "pending", retryCount: 0, lastError: null,
+      leaseOwner: null, leaseExpiresAt: null,
     };
     const sequence = await requestResult(store.add(entry)) as number;
     await done;
@@ -209,6 +212,35 @@ export class AssessmentAttemptOutbox {
       blocked: Boolean(firstBlocked), blockedAt: firstBlocked?.sequence ?? null };
   }
 
+  /**
+   * Atomically claims the queue head across tabs sharing this IndexedDB database.
+   * The lease is advisory coordination only; server idempotency and revision checks
+   * remain mandatory because a tab can disappear while its network request is in flight.
+   */
+  async claimNext(accountScope: string, attemptId: string, leaseOwner: string,
+    now: string, leaseDurationMs = 30_000): Promise<AssessmentOutboxEntry | null> {
+    if (!accountScope.trim() || !attemptId.trim() || !leaseOwner.trim() || leaseOwner.length > 200 ||
+        !isUtc(now) || !Number.isSafeInteger(leaseDurationMs) || leaseDurationMs < 5_000 || leaseDurationMs > 300_000) {
+      throw new Error("بيانات حجز أمر المزامنة غير صالحة.");
+    }
+    const db = await this.open();
+    const tx = db.transaction(STORE, "readwrite");
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE);
+    const entries = await requestResult(store.index(ATTEMPT_INDEX).getAll([accountScope, attemptId])) as StoredEntry[];
+    const head = entries.sort((a, b) => a.sequence - b.sequence)[0];
+    if (!head || head.status !== "pending") { await done; return null; }
+    const leaseActive = typeof head.leaseOwner === "string" && head.leaseOwner.length > 0 &&
+      typeof head.leaseExpiresAt === "string" && isUtc(head.leaseExpiresAt) &&
+      Date.parse(head.leaseExpiresAt) > Date.parse(now);
+    if (leaseActive && head.leaseOwner !== leaseOwner) { await done; return null; }
+    head.leaseOwner = leaseOwner;
+    head.leaseExpiresAt = new Date(Date.parse(now) + leaseDurationMs).toISOString();
+    store.put(head);
+    await done;
+    return asEntry(head);
+  }
+
   /** Returns only the queue head; later commands must never leapfrog it. */
   async next(accountScope: string, attemptId: string): Promise<AssessmentOutboxEntry | null> {
     const state = await this.snapshot(accountScope, attemptId);
@@ -216,14 +248,16 @@ export class AssessmentAttemptOutbox {
     return state.entries[0];
   }
 
-  async markRetry(accountScope: string, attemptId: string, commandId: string, reason: string): Promise<void> {
+  async markRetry(accountScope: string, attemptId: string, commandId: string, reason: string, leaseOwner?: string): Promise<void> {
     const db = await this.open();
     const tx = db.transaction(STORE, "readwrite");
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
     const entry = await requestResult(store.index(KEY_INDEX).get([accountScope, attemptId, commandId])) as StoredEntry | undefined;
     if (!entry) { await done; return; }
-    if (entry.status !== "pending") { await done; return; }
+    if (entry.status !== "pending" || (leaseOwner && entry.leaseOwner !== leaseOwner)) { await done; return; }
+    entry.leaseOwner = null;
+    entry.leaseExpiresAt = null;
     entry.retryCount += 1;
     entry.lastError = reason.slice(0, 500);
     store.put(entry);
@@ -231,16 +265,18 @@ export class AssessmentAttemptOutbox {
   }
 
   /** A server revision conflict blocks this command and every later command for the attempt. */
-  async markConflict(accountScope: string, attemptId: string, commandId: string, reason: string): Promise<void> {
+  async markConflict(accountScope: string, attemptId: string, commandId: string, reason: string, leaseOwner?: string): Promise<void> {
     const db = await this.open();
     const tx = db.transaction(STORE, "readwrite");
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
     const entries = await requestResult(store.index(ATTEMPT_INDEX).getAll([accountScope, attemptId])) as StoredEntry[];
     const target = entries.find((entry) => entry.commandId === commandId);
-    if (!target) { await done; return; }
+    if (!target || (leaseOwner && target.leaseOwner !== leaseOwner)) { await done; return; }
     for (const entry of entries) {
       if (entry.sequence < target.sequence) continue;
+      entry.leaseOwner = null;
+      entry.leaseExpiresAt = null;
       if (entry.sequence === target.sequence) {
         entry.status = "conflict";
         entry.lastError = reason.slice(0, 500);
@@ -254,7 +290,7 @@ export class AssessmentAttemptOutbox {
   }
 
   /** Remove only after the caller has verified a matching server acknowledgement. */
-  async acknowledge(accountScope: string, attemptId: string, commandId: string, acknowledgedRevision: number): Promise<boolean> {
+  async acknowledge(accountScope: string, attemptId: string, commandId: string, acknowledgedRevision: number, leaseOwner?: string): Promise<boolean> {
     if (!Number.isSafeInteger(acknowledgedRevision) || acknowledgedRevision < 0) {
       throw new Error("إصدار تأكيد الخادم غير صالح.");
     }
@@ -264,7 +300,7 @@ export class AssessmentAttemptOutbox {
     const store = tx.objectStore(STORE);
     const entry = await requestResult(store.index(KEY_INDEX).get([accountScope, attemptId, commandId])) as StoredEntry | undefined;
     if (!entry) { await done; return false; }
-    if (entry.status !== "pending" || acknowledgedRevision !== entry.expectedRevision + 1) {
+    if (entry.status !== "pending" || (leaseOwner && entry.leaseOwner !== leaseOwner) || acknowledgedRevision !== entry.expectedRevision + 1) {
       tx.abort();
       try { await done; } catch { /* Expected rollback for an invalid acknowledgement. */ }
       throw new Error("تأكيد الخادم لا يطابق الإصدار التالي المتوقع لهذا الأمر.");
