@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+const engine=await loadTypeScriptModule(new URL("../src/lib/adaptive-teaching-engine.ts",import.meta.url));
+const sourceBlocks=[
+ {id:"explain",kind:"explanation",citationKeys:["book:p12"]},
+ {id:"diagram",kind:"diagram",citationKeys:["book:p13"]},
+ {id:"example",kind:"worked-example",citationKeys:["book:p14"]},
+ {id:"exercise",kind:"exercise",citationKeys:["book:p15"]},
+];
+const base={lessonId:"lesson-1",lessonStatus:"approved",officialCurriculum:true,sourceBlocks,attempts:[]};
+const attempt=(overrides={})=>({id:"a1",itemId:"q1",occurredAt:"2026-12-27T08:00:00Z",result:"correct",assistance:"none",sourceBlockIds:["exercise"],...overrides});
+test("starts with a source-linked independent check",()=>{const p=engine.createAdaptiveTeachingPlan(base);assert.equal(p.action,"independent-check");assert.deepEqual(p.sourceBlockIds,["exercise"]);});
+test("hint-assisted success is not mastery",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({assistance:"hint"})]});assert.equal(p.action,"independent-recheck");assert.equal(p.masteryEstablished,false);assert.equal(p.assistedSuccessCount,1);});
+test("requires repeated independent success",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),attempt({id:"a2",itemId:"q2",occurredAt:"2026-12-27T08:05:00Z"})]});assert.equal(p.action,"mastered");assert.equal(engine.isAdaptiveTeachingPlanSafe(p,sourceBlocks.map(b=>b.id)),true);});
+test("explicit representation diagnosis selects visual revisit",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({result:"incorrect",diagnosedError:"representation",sourceBlockIds:["diagram"]})]});assert.equal(p.action,"visual-revisit");assert.deepEqual(p.sourceBlockIds,["diagram"]);});
+test("unknown error is not mislabeled as a misconception",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({result:"incorrect"})]});assert.equal(p.action,"targeted-practice");assert.equal(p.reasonCode,"error-without-reliable-diagnosis");});
+test("unapproved lesson fails closed",()=>{const p=engine.createAdaptiveTeachingPlan({...base,lessonStatus:"draft"});assert.equal(p.action,"teacher-review");assert.equal(p.requiresTeacherReview,true);});
+test("rejects attempts pointing outside this lesson",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({sourceBlockIds:["external"]})]});assert.equal(p.action,"teacher-review");});
+test("rejects uncited blocks and duplicate attempt IDs",()=>{const p=engine.createAdaptiveTeachingPlan({...base,sourceBlocks:[{id:"x",kind:"exercise",citationKeys:[]}]});assert.equal(p.action,"teacher-review");const d=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),attempt({itemId:"q2",occurredAt:"2026-12-27T08:05:00Z"})]});assert.equal(d.action,"teacher-review");});
+test("assisted and incorrect attempts do not count as independent successes",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({result:"incorrect"}),attempt({id:"a2",itemId:"q2",assistance:"guided",occurredAt:"2026-12-27T08:05:00Z"})]});assert.equal(p.independentSuccessCount,0);assert.equal(p.assistedSuccessCount,1);assert.notEqual(p.action,"mastered");});
