@@ -59,7 +59,9 @@ export type SourceGroundingIssueCode =
   | "invalid-evidence"
   | "evidence-not-verbatim"
   | "external-content-not-analogy"
-  | "analogy-used-as-assessment";
+  | "analogy-used-as-assessment"
+  | "invalid-reviewed-page"
+  | "duplicate-reviewed-page";
 
 export type SourceGroundingIssue = {
   code: SourceGroundingIssueCode;
@@ -113,11 +115,32 @@ export function inspectSourceGrounding(
   }
 
   const pageIndex = new Map<string, SourcePage>();
-  for (const page of reviewedPages) {
-    if (isText(page.sourceId) && Number.isSafeInteger(page.pageNumber) &&
-        page.pageNumber > 0 && typeof page.text === "string") {
-      pageIndex.set(page.sourceId + "#" + page.pageNumber, page);
+  const ambiguousPageKeys = new Set<string>();
+  for (const rawPage of reviewedPages as unknown[]) {
+    if (!isRecord(rawPage) || !isText(rawPage.sourceId) ||
+        !Number.isSafeInteger(rawPage.pageNumber) || Number(rawPage.pageNumber) < 1 ||
+        typeof rawPage.text !== "string") {
+      issues.push({
+        code: "invalid-reviewed-page",
+        unitId: "*",
+        message: "توجد صفحة مصدر غير صالحة؛ يجب إيقاف التحقق حتى تصحيح معرّف المصدر ورقم الصفحة والنص.",
+      });
+      continue;
     }
+    const page = rawPage as unknown as SourcePage;
+    const key = page.sourceId + "#" + page.pageNumber;
+    if (pageIndex.has(key)) {
+      ambiguousPageKeys.add(key);
+      issues.push({
+        code: "duplicate-reviewed-page",
+        unitId: "*",
+        sourceId: page.sourceId,
+        pageNumber: page.pageNumber,
+        message: "تكرر معرّف المصدر ورقم الصفحة؛ لا يمكن اختيار نسخة موثوقة تلقائياً.",
+      });
+      continue;
+    }
+    pageIndex.set(key, page);
   }
 
   for (const raw of units) {
@@ -135,8 +158,8 @@ export function inspectSourceGrounding(
       if (raw.kind !== "analogy") {
         issues.push({ code: "external-content-not-analogy", unitId, message: "المحتوى الخارجي مسموح فقط إذا صُنّف تشبيهاً توضيحياً." });
       }
-      if (raw.assessed === true) {
-        issues.push({ code: "analogy-used-as-assessment", unitId, message: "لا يجوز تحويل التشبيه الخارجي إلى سؤال أو تمرين أو عنصر تقييم." });
+      if (raw.assessed !== false) {
+        issues.push({ code: "analogy-used-as-assessment", unitId, message: "يجب التصريح بأن التشبيه الخارجي غير مُقيَّم؛ لا يُقبل غياب حالة التقييم أو تحويله إلى سؤال أو تمرين." });
       }
       continue;
     }
@@ -159,6 +182,16 @@ export function inspectSourceGrounding(
       }
       const key = rawEvidence.sourceId + "#" + rawEvidence.pageNumber;
       const page = pageIndex.get(key);
+      if (ambiguousPageKeys.has(key)) {
+        issues.push({
+          code: "duplicate-reviewed-page",
+          unitId,
+          sourceId: rawEvidence.sourceId,
+          pageNumber: Number(rawEvidence.pageNumber),
+          message: "لا يمكن التحقق من الدليل لأن صفحة المصدر مكررة في مجموعة الصفحات المعتمدة.",
+        });
+        continue;
+      }
       if (!page) {
         issues.push({
           code: reviewedPages.some((candidate) => candidate.sourceId === rawEvidence.sourceId)
