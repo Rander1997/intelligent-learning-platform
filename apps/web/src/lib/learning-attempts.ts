@@ -27,6 +27,10 @@ export type LearningAttempt = {
   exerciseId: string;
   subjectId: string;
   skillIds: string[];
+  /** Exact lesson block IDs attached by the trusted assessment pipeline. */
+  sourceBlockIds?: string[];
+  /** Authored activity type; never inferred from learner response. */
+  learningMode?: "retrieval" | "practice" | "transfer";
   response: { kind: AttemptResponseKind; value: string; artifactRef?: string };
   assistance: { hintLevel: 0 | 1 | 2 | 3; usedWorkedExample: boolean; revealedAnswer: boolean };
   assessment: {
@@ -90,6 +94,9 @@ export function validateLearningAttempt(value: unknown): value is LearningAttemp
       !isText(value.lessonId) || !isText(value.exerciseId) || !isText(value.subjectId) ||
       !Array.isArray(value.skillIds) || value.skillIds.length === 0 ||
       !value.skillIds.every(isText) || new Set(value.skillIds).size !== value.skillIds.length ||
+      (value.sourceBlockIds !== undefined && (!Array.isArray(value.sourceBlockIds) || value.sourceBlockIds.length === 0 ||
+        !value.sourceBlockIds.every(isText) || new Set(value.sourceBlockIds).size !== value.sourceBlockIds.length)) ||
+      (value.learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(value.learningMode)) ||
       !isRecord(value.response) || !responseKinds.includes(value.response.kind as AttemptResponseKind) ||
       typeof value.response.value !== "string" || value.response.value.length > 20000 ||
       (value.response.artifactRef !== undefined && !isText(value.response.artifactRef)) ||
