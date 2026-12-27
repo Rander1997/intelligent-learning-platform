@@ -7,7 +7,7 @@
 export type DiagramPoint = { x: number; y: number };
 export type DiagramRegion = { x: number; y: number; width: number; height: number };
 export type DiagramKind = "anatomical" | "geographical-map" | "electrical-circuit" | "chemical-structure" | "physical-model" | "process" | "graph" | "geometry" | "general";
-export type DiagramEvidence = { sourceId: string; pageNumber: number; quote: string; region: DiagramRegion };
+export type DiagramEvidence = { sourceId: string; pageNumber: number; modality: "text" | "visual"; quote?: string; region: DiagramRegion };
 export type TextbookDiagramNode = {
   id: string; kind: "part" | "landmark" | "symbol" | "stage" | "label"; label: string;
   evidence: DiagramEvidence[]; confidence: number; explanationBlockIds: string[]; shape?: DiagramPoint[]; cropAssetRef?: string;
@@ -52,13 +52,13 @@ const validPolygon = (v: unknown): v is DiagramPoint[] =>
 const validEvidence = (v: unknown): v is DiagramEvidence[] =>
   Array.isArray(v) && v.length > 0 && v.length <= 12 && v.every((e) =>
     isRecord(e) && isText(e.sourceId) && Number.isSafeInteger(e.pageNumber) && (e.pageNumber as number) > 0 &&
-    isText(e.quote) && validRegion(e.region));
+    (e.modality === "text" ? isText(e.quote) : e.modality === "visual" && (e.quote === undefined || typeof e.quote === "string")) && validRegion(e.region));
 
 function inspectEvidence(evidence: DiagramEvidence[], page: DiagramSourcePage, itemId: string, issues: DiagramIssue[]): void {
   for (const item of evidence) {
     if (item.sourceId !== page.sourceId || item.pageNumber !== page.pageNumber) {
       issues.push(issue("evidence-page-mismatch", "يجب أن يعود دليل الرسم إلى صفحة الكتاب المحددة نفسها.", itemId));
-    } else if (!page.text.includes(item.quote)) {
+    } else if (item.modality === "text" && (!item.quote || !page.text.includes(item.quote))) {
       issues.push(issue("evidence-quote-not-found", "النص المستشهد به غير موجود حرفياً في نص الصفحة؛ يجب إعادة التحقق من OCR أو موضع الدليل.", itemId));
     }
   }
@@ -99,7 +99,7 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
     nodeIds.add(raw.id); nodes.set(raw.id, raw);
     inspectEvidence(raw.evidence as DiagramEvidence[], page, raw.id, issues);
     if ((raw.confidence as number) < 0.75) issues.push(issue("low-confidence-node", "ثقة استخراج هذا الجزء منخفضة؛ يجب الامتناع عن تدريسه حتى تتم مراجعة الصورة.", raw.id));
-    if (!(raw.evidence as DiagramEvidence[]).some((e) => e.quote.includes(raw.label as string))) {
+    if (!(raw.evidence as DiagramEvidence[]).some((e) => e.modality === "text" && Boolean(e.quote?.includes(raw.label as string)))) {
       issues.push(issue("node-label-not-grounded", "اسم العنصر لا يظهر حرفياً في أدلته؛ لا يجوز اختراع تسمية للرسم.", raw.id));
     }
   }
