@@ -7,6 +7,7 @@ export type AssessmentResultReleasePolicy = {
 };
 export type AssessmentResultItem = {
   questionId: string; questionText: string; studentResponse?: string; isCorrect?: boolean;
+  correctness?: "correct" | "partially-correct" | "incorrect" | "needs-review";
   correctAnswer?: string; feedback?: string; pointsAwarded?: number; pointsPossible?: number;
 };
 export type AssessmentResultPayload = {
@@ -14,12 +15,12 @@ export type AssessmentResultPayload = {
   generalFeedback?: string; items: AssessmentResultItem[];
 };
 export type AssessmentResultReleaseContext = {
-  attemptNumber: number; isFinalAttempt: boolean; submittedAt: string; now: string;
+  attemptNumber: number; isFinalAttempt: boolean; isGradeFinal?: boolean; submittedAt: string; now: string;
 };
 export type StudentVisibleAssessmentResult = {
   attemptId: string; submittedAt: string; score?: { awarded: number; possible: number };
   items: Array<{ questionId: string; questionText?: string; studentResponse?: string;
-    correctness?: "correct" | "incorrect"; correctAnswer?: string; feedback?: string;
+    correctness?: "correct" | "partially-correct" | "incorrect" | "pending-review"; correctAnswer?: string; feedback?: string;
     points?: { awarded: number; possible: number } }>;
   generalFeedback?: string;
   visibility: { score: boolean; questions: boolean; studentResponses: boolean;
@@ -75,12 +76,15 @@ export function projectStudentAssessmentResult(payload: unknown, policy: unknown
   if (!payload.items.every((item) => isRecord(item) && isText(item.questionId) && isText(item.questionText) &&
       (item.studentResponse === undefined || typeof item.studentResponse === "string") &&
       (item.isCorrect === undefined || typeof item.isCorrect === "boolean") &&
+      (item.correctness === undefined || ["correct","partially-correct","incorrect","needs-review"].includes(String(item.correctness))) &&
+      !(item.isCorrect !== undefined && item.correctness !== undefined) &&
       (item.correctAnswer === undefined || typeof item.correctAnswer === "string") &&
       (item.feedback === undefined || typeof item.feedback === "string") &&
       (item.pointsAwarded === undefined || (typeof item.pointsAwarded === "number" && Number.isFinite(item.pointsAwarded))) &&
       (item.pointsPossible === undefined || (typeof item.pointsPossible === "number" && Number.isFinite(item.pointsPossible))))) return null;
   if (!Number.isInteger(context.attemptNumber) || (context.attemptNumber as number) < 1 ||
-      typeof context.isFinalAttempt !== "boolean" || !isUtc(context.submittedAt) || !isUtc(context.now) ||
+      typeof context.isFinalAttempt !== "boolean" ||
+      (context.isGradeFinal !== undefined && typeof context.isGradeFinal !== "boolean") || !isUtc(context.submittedAt) || !isUtc(context.now) ||
       payload.attemptNumber !== context.attemptNumber || (payload.totalScore !== undefined &&
       (typeof payload.totalScore !== "number" || !Number.isFinite(payload.totalScore))) ||
       (payload.totalPointsPossible !== undefined && (typeof payload.totalPointsPossible !== "number" ||
@@ -88,8 +92,9 @@ export function projectStudentAssessmentResult(payload: unknown, policy: unknown
       (payload.generalFeedback !== undefined && typeof payload.generalFeedback !== "string")) return null;
 
   const p = policy as AssessmentResultReleasePolicy, c = context as AssessmentResultReleaseContext;
-  const v = { score: visible(p.score,c), questions: visible(p.questions,c), studentResponses: visible(p.studentResponses,c),
-    correctness: visible(p.correctness,c), correctAnswers: visible(p.correctAnswers,c), feedback: visible(p.feedback,c) };
+  const gradeFinal = c.isGradeFinal !== false;
+  const v = { score: gradeFinal && visible(p.score,c), questions: visible(p.questions,c), studentResponses: visible(p.studentResponses,c),
+    correctness: visible(p.correctness,c), correctAnswers: gradeFinal && visible(p.correctAnswers,c), feedback: gradeFinal && visible(p.feedback,c) };
   return {
     attemptId: payload.attemptId, submittedAt: context.submittedAt,
     ...(v.score && typeof payload.totalScore === "number" && typeof payload.totalPointsPossible === "number"
@@ -99,10 +104,13 @@ export function projectStudentAssessmentResult(payload: unknown, policy: unknown
       return { questionId: item.questionId as string,
         ...(v.questions ? { questionText: item.questionText as string } : {}),
         ...(v.studentResponses && typeof item.studentResponse === "string" ? { studentResponse: item.studentResponse } : {}),
-        ...(v.correctness && typeof item.isCorrect === "boolean" ? { correctness: item.isCorrect ? "correct" as const : "incorrect" as const } : {}),
+        ...(v.correctness && gradeFinal && typeof item.correctness === "string" ?
+          { correctness: item.correctness === "needs-review" ? "pending-review" as const : item.correctness as "correct" | "partially-correct" | "incorrect" } : {}),
+        ...(v.correctness && gradeFinal && typeof item.isCorrect === "boolean" ? { correctness: item.isCorrect ? "correct" as const : "incorrect" as const } : {}),
+        ...(v.correctness && !gradeFinal && item.correctness === "needs-review" ? { correctness: "pending-review" as const } : {}),
         ...(v.correctAnswers && typeof item.correctAnswer === "string" ? { correctAnswer: item.correctAnswer } : {}),
         ...(v.feedback && typeof item.feedback === "string" ? { feedback: item.feedback } : {}),
-        ...(v.score && typeof item.pointsAwarded === "number" && typeof item.pointsPossible === "number"
+        ...(v.score && gradeFinal && typeof item.pointsAwarded === "number" && typeof item.pointsPossible === "number"
           ? { points: { awarded: item.pointsAwarded, possible: item.pointsPossible } } : {}) };
     }),
     ...(v.feedback && typeof payload.generalFeedback === "string" ? { generalFeedback: payload.generalFeedback } : {}),
