@@ -38,6 +38,7 @@ export type CurriculumPipelineIssueCode =
   | "citation-section-ambiguous"
   | "block-content-unit-missing"
   | "block-content-unit-not-textbook"
+  | "block-evidence-citation-mismatch"
   | "duplicate-content-unit"
   | "orphan-content-unit";
 
@@ -181,6 +182,7 @@ export function createCurriculumLessonPipelineReport(
   }
 
   const pageMap = new Map<string, OfficialTextbookPage>();
+  const blockCitationPageKeys = new Map<string, Set<string>>();
   for (const page of input.officialPages) {
     if (!page || typeof page.sourceId !== "string" || !page.sourceId.trim() ||
         !Number.isSafeInteger(page.pageNumber) || page.pageNumber < 1 ||
@@ -233,9 +235,12 @@ export function createCurriculumLessonPipelineReport(
   }
 
   for (const block of lesson.blocks) {
+    const citedPageKeys = new Set<string>();
     for (const citation of block.citations ?? []) {
-      addCitationIssues(citation, block.id, scope, lesson, [...pageMap.values()], issues);
+      const page = addCitationIssues(citation, block.id, scope, lesson, [...pageMap.values()], issues);
+      if (page) citedPageKeys.add(pageKey(page.sourceId, page.pageNumber));
     }
+    blockCitationPageKeys.set(block.id, citedPageKeys);
   }
 
   const questions = input.questions ?? generateCurriculumQuestionCandidates(lesson.blocks);
@@ -275,6 +280,15 @@ export function createCurriculumLessonPipelineReport(
         itemId: block.id,
         message: "لا يجوز تمثيل التشبيه الخارجي على أنه كتلة من محتوى المنهج.",
       });
+    } else {
+      const allowedPages = blockCitationPageKeys.get(block.id) ?? new Set<string>();
+      if (unit.evidence.some((evidence) => !allowedPages.has(pageKey(evidence.sourceId, evidence.pageNumber)))) {
+        issues.push({
+          code: "block-evidence-citation-mismatch",
+          itemId: block.id,
+          message: "أدلة كتلة المحتوى يجب أن تطابق الصفحات المستشهد بها في الكتلة نفسها.",
+        });
+      }
     }
   }
   for (const unit of contentUnitIds.values()) {
