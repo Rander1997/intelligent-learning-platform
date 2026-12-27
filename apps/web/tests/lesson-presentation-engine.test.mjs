@@ -250,3 +250,10 @@ test("enforces the required point count for triangle and line primitives", () =>
   assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [triangle] })]))
     .some((issue) => issue.code === "invalid-scene"));
 });
+
+test("compilation fails closed for a missing lesson object", () => {
+  const compiled = engine.compileLessonPresentation(null, presentation());
+  assert.equal(compiled.durationMs, 0);
+  assert.equal(compiled.scenes.length, 0);
+  assert.ok(compiled.issues.some((issue) => issue.code === "invalid-lesson"));
+});
