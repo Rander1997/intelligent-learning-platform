@@ -1222,3 +1222,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added apps/web/tests/curriculum-learning-pipeline.test.mjs for successful end-to-end domain gating, teacher-review submission, edition mismatch, non-verbatim evidence, external-analogy misuse, missing block evidence, scope mismatch and unlinked textbooks.
 - Boundary: the pipeline is pure domain logic. No UI, AI provider orchestration, server authorization, database persistence or immutable audit log is connected.
 - Verification: the preceding revision passed all 434 regression tests. TypeScript checking exposed issues in existing modules and the OCR changes; strict-type fixes are committed, but the current full CI run has not yet completed. Lint and production build remain unverified.
+
+
+## Time-budgeted review-session planning — December 27, 2026
+
+- Added `apps/web/src/lib/pdf-learning-review-plan.ts` to convert the approved personal-PDF activity queue into a bounded review session.
+- Added a hard time budget, maximum activity count, transparent per-activity estimates, overdue-first priority, deterministic tie-breaking, and explicit deferred queue reporting.
+- Future and unapproved activities are excluded; malformed records are counted and excluded; the planner does not mutate the source queue or claim that an item was reviewed.
+- Added `apps/web/tests/pdf-learning-review-plan.test.mjs` for due filtering, budget enforcement, priority, count caps, malformed records, immutability, invalid settings and empty queues.
+- Default time estimates are provisional heuristics and require calibration from real usage.
+- Competitor research refreshed for Khanmigo teacher tools, Quizlet AI practice tests and Anki FSRS workload trade-offs.
+- GitHub Actions were intentionally not used. Current changes have not yet been verified by a local test/typecheck/lint/build run in this environment.
