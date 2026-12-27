@@ -11,7 +11,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, updateLocalPdfFolder, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
 import type { PdfInkStroke, PdfPageAnnotation, PdfPageSnapshot, PdfOcrWordBox } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
@@ -182,6 +182,13 @@ export default function PdfReaderPage() {
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not open the book."); }
     finally { setBusy(false); }
   }, []);
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("document");
+    if (requested && documents.some((item) => item.id === requested) && activeId !== requested && !busy) {
+      void openDocument(requested);
+    }
+  }, [documents, activeId, busy, openDocument]);
 
   async function exportEditableBackup() {
     if (!activeId || busy) return;
