@@ -486,3 +486,16 @@ Added `/admin/ocr-review` with an Arabic RTL responsive workspace and a link fro
 - The UI does not authenticate teacher identity, store the session on a server, prove PDF identity cryptographically, or approve lesson publication. The curriculum provenance gate remains separate and returns `publishable: false`.
 
 Regression declarations now total 58 across the four relevant suites: OCR review ledger 23, workbench and audit timeline 6, curriculum OCR gate 9, and curriculum pipeline integration 20. These are authored tests; none were executed in this development session.
+
+## Local PDF extraction handoff
+
+Added `tesseract-pdf-evidence-adapter.ts` and connected it to the textbook ingestion page.
+
+- The ingestion page can export the selected page directly as provider-neutral OCR evidence for the review workbench.
+- Tesseract line records preserve line text, normalized page-relative bounding boxes and line confidence only when supplied and valid.
+- Page-level text confidence remains separate from line-level confidence. Layout and combined confidence remain unknown because this local Tesseract path does not provide those independent calibrated components.
+- If no line geometry is available, the adapter retains each text line with a null bounding box; if the page has no text, it creates one explicit unknown region so the teacher must inspect and disposition the page rather than confirming an empty checklist.
+- Invalid confidence remains unknown, invalid geometry is dropped without dropping its text, and the page source reference is preserved for the manual source-PDF match step.
+- Added 8 adapter regression test declarations covering geometry, line/page confidence separation, unknown confidence, native text fallback, empty pages and malformed evidence.
+
+The relevant test declarations now total 66: OCR review ledger 23, workbench/audit timeline 6, curriculum OCR gate 9, curriculum pipeline 20, and Tesseract evidence adapter 8. These are authored declarations, not executed results.
