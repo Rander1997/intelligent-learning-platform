@@ -56,3 +56,13 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Never infer header semantics, merged/empty cells, wrapped-cell joins or cross-page table continuation from geometry alone.
 - Keep public OCR page-structure analysis bounded to 20,000 words and provisional table detection to 4,000; reject oversized inputs explicitly.
 - Flag short algebraic expressions as formula-review candidates even when they contain no equals sign. OCR confidence does not validate mathematical symbols or relationships.
+
+
+## Provider-neutral OCR evidence contract
+
+- Route provider page output through `normalizePdfOcrProviderPageEvidence` before downstream semantic use.
+- Preserve independent nullable text, layout and combined confidence; never calculate a missing component from another score.
+- Keep region identity, page, geometry, parse status, fallback reason and source-image reference attached to each region.
+- Retain figure-caption, footnote, heading and containment edges only when explicitly present in provider data. Do not infer semantic relationships from proximity.
+- Reject duplicate identifiers, invalid relationship endpoints, malformed confidence and unbounded payloads; expose rejection counts and review warnings.
+- Do not claim a provider adapter is integrated until a real provider-specific mapping and its fixtures are implemented.
