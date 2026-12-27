@@ -236,7 +236,16 @@ export function submitLearningExercise(
   context: ExerciseAttemptContext,
   attemptId: string,
 ): ExerciseSubmissionResult {
-  const grading = gradeLearningExercise(exercise, response);
+  if (typeof attemptId !== "string" || !attemptId.trim()) {
+    throw new Error("معرّف المحاولة مطلوب قبل التصحيح والحفظ.");
+  }
+  const rawGrading = gradeLearningExercise(exercise, response);
+  // Replace the placeholder used by the pure grader with the stable attempt
+  // identity before exposing feedback or handing it to the ledger bridge.
+  const grading: ExerciseGradingResult = {
+    ...rawGrading,
+    feedback: { ...rawGrading.feedback, attemptId },
+  };
   const attempt = createLearningAttemptFromExercise(exercise, response, grading, context, attemptId);
   const saved = appendLocalLearningAttempt(attempt);
   return { grading, attempt, persistence: saved.status };
