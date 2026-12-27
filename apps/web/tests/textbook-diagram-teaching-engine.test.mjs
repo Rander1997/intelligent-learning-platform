@@ -222,3 +222,22 @@ test("keeps maximum-size diagram teaching plans within the validated step limit"
   assert.deepEqual(compiled.issues, []);
   assert.ok(compiled.steps.length <= 500);
 });
+
+
+test("uses one canonical polygon validator even when diagram compilation bypasses OCR extraction", () => {
+  const invalid = diagram({ nodes: diagram().nodes.map((node, index) => index === 0 ? {
+    ...node,
+    shape: [{x:0.1,y:0.1},{x:0.3,y:0.3},{x:0.1,y:0.3},{x:0.3,y:0.1}],
+  } : node) });
+  assert.equal(engine.isSimpleDiagramPolygon(invalid.nodes[0].shape), false);
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
+    .some((item) => item.code === "invalid-diagram-node"));
+  assert.ok(engine.compileTextbookDiagram("lesson-1", ["block-1"], page, invalid).issues.length > 0);
+});
+
+test("accepts a valid concave simple polygon without requiring convexity", () => {
+  const concave = [
+    {x:0.1,y:0.1},{x:0.4,y:0.1},{x:0.25,y:0.2},{x:0.4,y:0.4},{x:0.1,y:0.4},
+  ];
+  assert.equal(engine.isSimpleDiagramPolygon(concave), true);
+});
