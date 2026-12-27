@@ -184,3 +184,19 @@ test("rejects block evidence that points to a different official page than its c
   assert.equal(report.readyForReview, false);
   assert.ok(report.issues.some((issue) => issue.code === "block-evidence-citation-mismatch"));
 });
+
+
+test("rejects malformed lesson and scope objects before dereferencing untrusted data", () => {
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...makeInput(), lesson: null,
+  }), /التحقق البنيوي/);
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...makeInput(), scope: null,
+  }), /تحديد المادة/);
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...makeInput(), officialPages: {},
+  }), /قوائم صالحة/);
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...makeInput(), contentUnits: null,
+  }), /قوائم صالحة/);
+});
