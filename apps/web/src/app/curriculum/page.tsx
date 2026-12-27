@@ -86,7 +86,7 @@ export default function CurriculumPage() {
   const structureLabel = unit?.kind ? structureLabels[unit.kind] ?? "القسم" : "الوحدة أو الفصل";
   const structurePath = unit?.path?.length ? unit.path : unit?.title ? [unit.title] : [];
   const path = [system?.title, grade?.title, subject?.title, book?.title, ...structurePath, lesson?.title].filter(Boolean);
-  const selectedCount = path.length;
+  const selectedCount = [system, grade, subject, book, unit, lesson].filter(Boolean).length;
 
   return (
     <main className="catalog-page" dir="rtl">
