@@ -1257,3 +1257,8 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added tests for next-step selection, teacher-review priority, latest-vs-historical evidence, assisted success, provisional mastery, due review, source lineage, duplicate identifiers, curriculum scope and cross-learner isolation.
 - Refreshed research on Khan Academy Learning Paths, Quizlet Practice Tests and spaced repetition, Anki FSRS workload, and Google Classroom teacher feedback.
 - No UI/database/server integration is implied; current-head local tests and typecheck remain unverified, and GitHub Actions remain unused.
+
+
+- Hardened `curriculum-learning-pipeline.ts` to validate the complete lesson envelope, scope, and input collections before dereferencing untrusted generated/imported data.
+- Hardened `lesson-evidence-review.ts` so malformed lesson structures and malformed question/citation payloads produce blocking review findings instead of runtime crashes; approval and publication transitions now validate the lesson envelope before reading its status.
+- Added regression cases for malformed pipeline and editorial-review payloads.
