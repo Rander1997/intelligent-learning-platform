@@ -42,3 +42,13 @@ The shared question-bank validator now rejects non-string or blank numeric unit 
 ## Result-release integration safeguard
 
 The existing result-release projection now accepts explicit partially-correct and needs-review states while preserving legacy boolean correctness payloads. A provisional grade automatically suppresses totals, per-item points, correctness for already-scored items, answer keys and feedback—even if the ordinary visibility policy says immediate. It may show a pending-review status for unresolved items and still show question text/student responses according to their independent visibility rules. A payload cannot claim to be final while any item remains marked needs-review.
+
+## Additional comparison: Khan Academy
+
+Khan Academy's current mastery documentation describes skill levels that can move up or down based on performance across exercises, quizzes, unit tests and challenges, with recommended lessons following activity summaries. Rander adopts the useful separation between item-level grading and skill-level learning decisions: this grader reports only evidence-backed item outcomes and does not itself promote/demote skills. Mastery remains the responsibility of the separate learner-skill evidence and adaptive-teaching systems, where independent unaided evidence and review requirements can be applied.
+
+References:
+- Course and Unit Mastery (updated 25 August 2026): https://support.khanacademy.org/hc/en-us/articles/115002552631-What-are-Course-and-Unit-Mastery
+- Mastery Challenges (updated 30 November 2026): https://support.khanacademy.org/hc/en-us/articles/360037127892-What-are-Mastery-Challenges
+
+The competitor comparison is about documented learner-facing behaviour, not a claim about either platform's internal grading implementation.
