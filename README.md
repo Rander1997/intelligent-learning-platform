@@ -42,6 +42,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Lesson presentation and motion engine](docs/LESSON_PRESENTATION_ENGINE.md)
 - [Lesson teaching flow quality gate](docs/LESSON_TEACHING_FLOW_QUALITY_GATE.md)
 - [Curriculum source integrity gate](docs/CURRICULUM_SOURCE_INTEGRITY_GATE.md)
+- [Semantic evidence verification](docs/SEMANTIC_EVIDENCE_VERIFICATION.md)
 - [Competitive research update — 27 December 2026](docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md)
 - [Unified lesson readiness pipeline](docs/LESSON_READINESS_PIPELINE.md)
 - [Explainable learner skill model](docs/LEARNER_SKILL_MODEL.md)
