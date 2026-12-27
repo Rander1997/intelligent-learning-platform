@@ -244,3 +244,9 @@ test("reduced motion settles element animation tracks without playing movement",
   assert.equal(state.x, 0.8);
   assert.equal(state.reveal, 1);
 });
+
+test("enforces the required point count for triangle and line primitives", () => {
+  const triangle = baseVisual({ type: "shape", shape: "triangle", points: [{ x: 0.1, y: 0.1 }, { x: 0.8, y: 0.1 }] });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [triangle] })]))
+    .some((issue) => issue.code === "invalid-scene"));
+});
