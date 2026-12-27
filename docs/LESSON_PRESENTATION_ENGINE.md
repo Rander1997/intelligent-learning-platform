@@ -59,7 +59,6 @@ The `UniversalLesson` contract now allows an optional typed `presentation` field
 ## Current limits and next engineering stages
 
 Not implemented in this slice:
-- Teacher scene authoring/editor and visual layout tools.
 - Real asset storage/resolution, upload validation, copyright metadata and image optimization.
 - Interactive graph sliders, drag handles, 3D scenes, simulations and real-time physics. The plane-geometry renderer now supports authored construction primitives and their final snapshot; the separate construction engine supports step snapshots but the lesson player does not yet synchronize its construction-step timeline with the main scene clock. Progress tracks animate authored data but do not turn charts into editable mathematical simulations.
 - Audio playback, generated narration, phoneme/word-level synchronization or captions generated from audio.
@@ -68,11 +67,12 @@ Not implemented in this slice:
 - Export to MP4/PDF or offline presentation bundles.
 
 Recommended sequence:
-1. Add a teacher scene editor with preview, snapping, layer order, timing tracks, progressive-reveal authoring and source-evidence inspection.
+1. Connect the reusable player to an authenticated student lesson route and durable, resumable playback progress.
+2. Add responsive text reflow, collision-aware layout, and reviewed scene variants for small screens and Arabic/English/math mixtures.
 3. Add a versioned asset registry with image rights, checksums, dimensions and responsive variants.
 4. Add interactive domain renderers (math graph, geometry, scientific process, timeline/map) as separate typed modules.
-5. Add audio track/caption alignment and keyboard/touch accessible playback controls.
-6. Connect teacher approval and published lesson versions only after the existing authorization and persistence architecture is designed.
+5. Add audio track/caption alignment and expand keyboard/touch accessibility testing.
+6. Connect teacher approval and published lesson versions only after server authorization, durable persistence and immutable audit architecture are designed.
 
 ## Geometry integration
 
