@@ -263,3 +263,6 @@ These are test declarations, not execution results. No CI or Actions run is impl
 - Add visual region-to-caption association and figure numbering as explicit source-linked relationships.
 - Add human-review UI for low-confidence labels, uncertain relation edges and OCR regions that have no reliable text.
 - Add screen-reader and keyboard traversal for the compiled diagram steps, including ordered descriptions that remain faithful to the source.
+
+
+The extraction result now exposes an `ocrQuality` snapshot for downstream review interfaces: conservative confidence, a `high | review | low | unknown` band, recognized line count, and number of lines marked for review. This snapshot is returned for successful, abstained and review-required outcomes, so a UI can explain why extraction stopped without trying to reconstruct confidence from the source words.
