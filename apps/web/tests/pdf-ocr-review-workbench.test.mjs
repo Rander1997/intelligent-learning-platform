@@ -84,3 +84,17 @@ test("does not mistake a completed review for permission to confirm again", () =
   assert.equal(model.canConfirm, false);
   assert.equal(model.pendingCount, 0);
 });
+
+test("keeps confirmation disabled when OCR provider regions were rejected", () => {
+  const raw = { ...evidence, regions: [...evidence.regions, { ...evidence.regions[0] }] };
+  let session = review.createPdfOcrReviewSession(raw, "workbench-rejected", "2026-12-27T09:00:00.000Z");
+  for (const region of session.original.regions) {
+    session = decide(session, `review-${region.id}`, {
+      type: "review-region", regionId: region.id, disposition: "verified",
+    });
+  }
+  const model = workbench.buildPdfOcrReviewWorkbenchModel(session);
+  assert.equal(model.pendingCount, 0);
+  assert.equal(model.unresolvedProviderRegionCount, 1);
+  assert.equal(model.canConfirm, false);
+});
