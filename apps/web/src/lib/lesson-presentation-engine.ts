@@ -304,7 +304,7 @@ export function getSemanticMathAccessibleDescription(
   language: "ar" | "en" = "ar",
 ): string | undefined {
   const segments = getSemanticMathSpeechSegments(value, language);
-  return segments.length ? segments[0].spokenText : undefined;
+  return segments.find((segment) => segment.path === "root")?.spokenText;
 }
 
 function validVisual(value: unknown, sceneDurationMs: number): value is PresentationVisual {
