@@ -33,7 +33,7 @@ test("duplicate, future, mismatched and source-less attempts are excluded", () =
   assert.ok(r.issues.some(x=>x.code==="invalid-attempt"));
 });
 test("misconception labels are aggregated, not generated", () => {
-  const r=engine.assessLearnerSkill(evidence([attempt("a1",5,{outcome:"incorrect",misconceptionCodes:["sign-error","sign-error"]}),attempt("a2",2,{outcome:"partially-correct",misconceptionCodes:["sign-error"]})]),{now});
+  const r=engine.assessLearnerSkill(evidence([attempt("a1",5,{outcome:"incorrect",misconceptionCodes:["sign-error","sign-error"]}),attempt("a2",2,{outcome:"partially-correct",misconceptionCodes:["sign-error"]})]),{now,approvedMisconceptionCodes:["sign-error"]});
   assert.deepEqual(r.misconceptionSignals,[{code:"sign-error",occurrences:3}]);
 });
 test("self-confidence mismatch is a warning and does not change correctness score", () => {
