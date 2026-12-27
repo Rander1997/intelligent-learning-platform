@@ -224,7 +224,7 @@ export default function TextbookIngestionPage() {
     <main className="ingest-page" dir="rtl">
       <header className="ingest-header">
         <Link href="/" className="ingest-brand">راندَر <span>إدارة المحتوى التعليمي</span></Link>
-        <div className="ingest-header-links"><Link href="/admin/curriculum-library" className="ingest-back"><Icon name="library" size={14} /> مدير مكتبة المناهج</Link><Link href="/curriculum" className="ingest-back"><Icon name="arrow-left" size={14} /> العودة إلى مكتبة المناهج</Link></div>
+        <div className="ingest-header-links"><Link href="/admin/curriculum-library" className="ingest-back"><Icon name="library" size={14} /> مدير مكتبة المناهج</Link><Link href="/admin/ocr-review" className="ingest-back"><Icon name="scan-search" size={14} /> مراجعة OCR</Link><Link href="/curriculum" className="ingest-back"><Icon name="arrow-left" size={14} /> العودة إلى مكتبة المناهج</Link></div>
       </header>
       <section className="ingest-intro">
         <span className="ingest-eyebrow">مصنع الدروس الذكي · المرحلة الأولى</span>
