@@ -261,3 +261,20 @@ test("rejects semantically duplicate accepted answers, tags and numeric scoring 
   scoring:{mode:"numeric",acceptedValues:[2,2]}});
  assert.equal(bank.validateQuestionBankItem(numeric),false);
 });
+
+
+test("item analysis fails safely on malformed batches and normalizes learner identity",()=>{
+ const invalid=bank.analyzeQuestionResponses(null);
+ assert.equal(invalid.responseCount,0);
+ assert.equal(invalid.difficultyIndex,null);
+ assert.ok(invalid.warnings.includes("invalid-observations"));
+ const duplicate=bank.analyzeQuestionResponses([
+  {learnerId:"learner-1",isCorrect:true,totalScore:8},
+  {learnerId:" learner-1 ",isCorrect:false,totalScore:2},
+  {learnerId:"learner-2",isCorrect:false,totalScore:1},
+  {learnerId:"",isCorrect:true,totalScore:5}
+ ]);
+ assert.equal(duplicate.responseCount,2);
+ assert.ok(duplicate.warnings.includes("duplicate-learner"));
+ assert.ok(duplicate.warnings.includes("invalid-observations"));
+});
