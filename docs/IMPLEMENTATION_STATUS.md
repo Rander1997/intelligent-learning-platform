@@ -1619,3 +1619,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Grade evidence retains question ID/version and source references. No answer key or feedback text is returned; existing disclosure policies remain separate.
 - Added 20 focused test declarations in assessment-response-grader.test.mjs and documented Moodle comparison in ASSESSMENT_RESPONSE_GRADER.md.
 - This is a pure grading engine, not an authorization boundary, database transaction, teacher review UI, rubric grader or psychometric calibration. Tests are authored but not executed.
+
+- Follow-up schema hardening: the shared question-bank validator now rejects malformed numeric unit labels and non-boolean accepted-text case-sensitivity flags. Added two regression tests to the existing question-bank suite (23 declarations currently present).
+- The grader's gradedCount counts machine-scored correct/incorrect responses only; unanswered and needs-review counts remain separate.
