@@ -309,6 +309,7 @@ function SceneLayer({
   isEntering: boolean;
 }) {
   const state = getSceneState(compiled, entry, timeMs);
+  const visualStates = new Map(state.visuals.map((item) => [item.elementId, item]));
   let opacity = 1;
   let transform = "none";
   let clipPath = "none";
@@ -319,7 +320,7 @@ function SceneLayer({
   return (
     <section className={styles.sceneLayer} aria-label={entry.title} style={{ opacity, transform, clipPath, zIndex }}>
       {entry.scene.visuals.map((visual) => {
-        const visualState = state.visuals.find((item) => item.elementId === visual.id);
+        const visualState = visualStates.get(visual.id);
         return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} reducedMotion={compiled.reducedMotion === true} /> : null;
       })}
     </section>
@@ -409,6 +410,7 @@ export default function LessonPresentationPlayer({
     timeMs >= entry.startMs && (timeMs < entry.endMs || timeMs === compiled.durationMs && entry.endMs === compiled.durationMs));
   const visible = active;
   const current = visible[visible.length - 1];
+  const currentSceneIndex = current ? compiled.scenes.findIndex((entry) => entry.id === current.id) : -1;
   const cue = current ? current.scene.narration?.find((item) => {
     const local = timeMs - current.startMs;
     return local >= item.startMs && local < item.endMs;
@@ -486,9 +488,19 @@ export default function LessonPresentationPlayer({
           <span>{Math.ceil(compiled.durationMs / 1000)} ث</span>
         </div>
         <div className={styles.sceneMeta}>
-          <span aria-live="polite" aria-atomic="true">{current?.title ?? "بداية الدرس"} · مشهد {current ? compiled.scenes.findIndex((entry) => entry.id === current.id) + 1 : 0} من {compiled.scenes.length}</span>
+          <span aria-live="polite" aria-atomic="true">{current?.title ?? "بداية الدرس"} · مشهد {current ? currentSceneIndex + 1 : 0} من {compiled.scenes.length}</span>
           <span>{Math.round(progress * 100)}%</span>
         </div>
+        <nav className={styles.sceneNavigator} aria-label="التنقل بين مشاهد الدرس">
+          {compiled.scenes.map((scene, index) => (
+            <button key={scene.id} type="button" className={index === currentSceneIndex ? styles.sceneActive : index < currentSceneIndex ? styles.sceneCompleted : styles.sceneUpcoming}
+              aria-current={index === currentSceneIndex ? "step" : undefined}
+              aria-label={`الانتقال إلى المشهد ${index + 1}: ${scene.title}`}
+              onClick={() => { seek(scene.startMs); setPlaying(false); }}>
+              <span>{index + 1}</span><small>{scene.title}</small>
+            </button>
+          ))}
+        </nav>
         <p className={styles.keyboardHint}>اختصارات لوحة المفاتيح: المسافة تشغيل/إيقاف · ← و→ خمس ثوانٍ · Home البداية · End النهاية</p>
         <div className={styles.preferenceRow}>
           <label>سرعة الشرح
