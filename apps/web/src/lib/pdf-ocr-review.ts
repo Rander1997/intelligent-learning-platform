@@ -213,6 +213,9 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
         if (pending.length) {
           throw new TypeError("Every OCR region must be explicitly reviewed before page confirmation.");
         }
+        if (evidence.rejectedRegionCount > 0 || evidence.rejectedRelationshipCount > 0) {
+          throw new TypeError("Provider evidence contains rejected regions or relationships that must be resolved before page confirmation.");
+        }
         reviewConfirmed = true;
       } else if (event.change?.type === "review-region") {
         evidence = applyChange(evidence, event);
