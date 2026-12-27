@@ -387,3 +387,9 @@ A follow-up schema review against the current Mathpix API reference tightened th
 
 This correction is important because page confidence summarizes page-wide structure and is not interchangeable with a region score. Mathpix documents missing/inapplicable components as null, and warns that confidence estimates can miss omissions, repetitions and reading-order errors. See https://docs.mathpix.com/reference/post-v3-pdf and https://mathpix.com/blog/supernet-2.1.
 
+## Teacher correction of OCR region geometry
+
+The immutable review ledger now supports a `set-bbox` event in addition to text, kind and hierarchy corrections. The reviewer can correct a region rectangle using normalized page coordinates or explicitly clear an unverified rectangle. All coordinates must have positive dimensions and remain fully inside the page. The original provider geometry is retained in the immutable snapshot, and confidence values cannot be edited as a shortcut for fixing a bad crop.
+
+The review regression suite now contains 13 declared cases, including valid geometry correction, source-box preservation and rejection of out-of-page rectangles. Tests are authored, not executed.
+
