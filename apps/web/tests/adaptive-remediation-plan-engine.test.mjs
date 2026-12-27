@@ -22,3 +22,32 @@ test("supports published approved assets and checks",()=>{const i=input();i.asse
 
 test("safety check rejects forged actions, teacher-review status and summaries",()=>{const i=input(),p=api.createAdaptiveRemediationPlan(i);assert.equal(api.isAdaptiveRemediationPlanSafe(p,i),true);const wrongAction={...p,steps:p.steps.map((s,n)=>n===0?{...s,action:"practice-approved-exercise"}:s)};assert.equal(api.isAdaptiveRemediationPlanSafe(wrongAction,i),false);assert.equal(api.isAdaptiveRemediationPlanSafe({...p,status:"blocked"},i),false);assert.equal(api.isAdaptiveRemediationPlanSafe({...p,summary:{...p.summary,teacherReviewsRequired:1}},i),false);});
 test("safety check fails closed when inputs are absent",()=>{assert.equal(api.isAdaptiveRemediationPlanSafe(null,input()),false);assert.equal(api.isAdaptiveRemediationPlanSafe(api.createAdaptiveRemediationPlan(input()),null),false);});
+
+
+test("fails closed for malformed or incomplete recommendation paths",()=>{
+ for(const patch of [
+  analysis=>({...analysis,summary:{}}),
+  analysis=>({...analysis,recommendations:[{...analysis.recommendations[0],recommendedPath:[null]}]}),
+  analysis=>({...analysis,recommendations:[{...analysis.recommendations[0],recommendedPath:[{...analysis.recommendations[0].recommendedPath[0],title:"مهارة مزيفة"}]}]}),
+  analysis=>({...analysis,recommendations:[{...analysis.recommendations[0],recommendedPath:[...analysis.recommendations[0].recommendedPath,{...analysis.recommendations[0].recommendedPath.at(-1)}]}]}),
+  analysis=>({...analysis,recommendations:[{...analysis.recommendations[0],recommendedPath:[...analysis.recommendations[0].recommendedPath.slice(0,-1),{...analysis.recommendations[0].recommendedPath.at(-1),sourceBlockIds:["foreign"]}]}]}),
+ ]){
+  const i=input();i.analysis=patch(i.analysis);
+  assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
+ }
+});
+
+test("requires unique citation keys and non-negative asset sequence values",()=>{
+ for(const patch of [{citationKeys:["book:p1","book:p1"]},{sequence:-1}]){
+  const i=input();i.assets=[{...assets[0],...patch}];
+  assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
+ }
+ const i=input();i.independentChecks=[{...checks[0],citationKeys:["book:p1","book:p1"]}];
+ assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
+});
+
+test("rejects recommendation paths that omit the target or change curriculum node lineage",()=>{
+ const i=input(),rec=i.analysis.recommendations[0];
+ i.analysis={...i.analysis,recommendations:[{...rec,recommendedPath:rec.recommendedPath.slice(0,-1)}]};
+ assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
+});
