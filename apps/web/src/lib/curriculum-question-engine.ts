@@ -282,34 +282,59 @@ export function generateCurriculumQuestionCandidates(
 
 /** Rechecks candidate integrity before it can enter an editorial review queue. */
 export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQualityIssue[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return ["missing-answer-evidence"];
+  if (!isRecord(value)) return ["missing-answer-evidence"];
   const item = value as Partial<CurriculumQuestionCandidate>;
   const issues: QuestionQualityIssue[] = [];
-  if (!clean(item.sourceBlockId) || !clean(item.prompt) || !clean(item.evidenceExcerpt)) issues.push("missing-answer-evidence");
-  const citations = Array.isArray(item.citations) && item.citations.length ? item.citations : [item.citation];
+  const knownKinds = new Set<QuestionKind>([
+    "short-answer", "numeric", "choice", "ordering", "table-lookup", "teacher-authored",
+  ]);
+  const knownIssues = new Set<QuestionQualityIssue>([
+    "missing-source", "missing-page-or-section", "low-ocr-confidence", "missing-answer-evidence",
+    "ambiguous-table", "ambiguous-choice-set", "insufficient-items", "unsupported-block-type",
+    "duplicate-question", "oversized-content",
+  ]);
+  if (!clean(item.id) || !clean(item.sourceBlockId) || !clean(item.prompt) ||
+      !clean(item.evidenceExcerpt) || !clean(item.generationRule) || !knownKinds.has(item.kind as QuestionKind) ||
+      !["review-required", "blocked"].includes(String(item.reviewState))) {
+    issues.push("missing-answer-evidence");
+  }
+  const citations = Array.isArray(item.citations) ? item.citations :
+    item.citation ? [item.citation] : [];
   if (!citations.length) {
-    issues.push("missing-source");
+    issues.push("missing-source", "missing-page-or-section");
   } else {
-    for (const citation of citations) {
-      issues.push(...sourceIssues(citation, DEFAULTS.minimumOcrConfidence));
+    const validCitations = citations.filter((citation) => isRecord(citation));
+    if (validCitations.length !== citations.length) {
+      issues.push("missing-source", "missing-page-or-section");
+    }
+    for (const citation of validCitations) {
+      issues.push(...sourceIssues(citation as LearningCitation, DEFAULTS.minimumOcrConfidence));
+    }
+    const identities = validCitations.map((citation) => citationIdentity(citation as LearningCitation));
+    if (new Set(identities).size !== identities.length) issues.push("missing-source");
+    if (item.citation && isRecord(item.citation) && item.citations &&
+        !item.citations.some((citation) => isRecord(citation) &&
+          citationIdentity(citation as LearningCitation) === citationIdentity(item.citation as LearningCitation))) {
+      issues.push("missing-source");
     }
   }
-  if (!item.answerKey || (Array.isArray(item.answerKey) && !item.answerKey.length)) issues.push("missing-answer-evidence");
+  const answers = Array.isArray(item.answerKey) ? item.answerKey.map(clean).filter(Boolean) :
+    clean(item.answerKey) ? [clean(item.answerKey)] : [];
+  if (!answers.length) issues.push("missing-answer-evidence");
   if (item.kind === "choice") {
     const choices = Array.isArray(item.choices) ? item.choices.map(clean).filter(Boolean) : [];
-    const answer = clean(item.answerKey);
-    if (choices.length < 2 || new Set(choices).size !== choices.length ||
-        !answer || !choices.includes(answer)) {
+    const normalizedChoices = choices.map((choice) => choice.toLocaleLowerCase());
+    if (choices.length < 2 || new Set(normalizedChoices).size !== normalizedChoices.length ||
+        !answers.length || answers.some((answer) =>
+          !normalizedChoices.includes(answer.toLocaleLowerCase()))) {
       issues.push("ambiguous-choice-set");
     }
   }
   if (Array.isArray(item.issues)) {
-    const knownIssues = new Set<QuestionQualityIssue>([
-      "missing-source", "missing-page-or-section", "low-ocr-confidence", "missing-answer-evidence",
-      "ambiguous-table", "ambiguous-choice-set", "insufficient-items", "unsupported-block-type",
-      "duplicate-question", "oversized-content",
-    ]);
     for (const issue of item.issues) if (knownIssues.has(issue)) issues.push(issue);
+    if (item.issues.some((issue) => !knownIssues.has(issue))) issues.push("missing-answer-evidence");
+  } else {
+    issues.push("missing-answer-evidence");
   }
   return [...new Set(issues)];
 }
