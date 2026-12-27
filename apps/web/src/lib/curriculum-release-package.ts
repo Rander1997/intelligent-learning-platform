@@ -1,5 +1,5 @@
 import type { UniversalLesson } from "./learning-content";
-import { validateUniversalLesson } from "./lesson-validation";
+import { getLessonApprovalBlockers, validateUniversalLesson } from "./lesson-validation";
 import type { SpeechAssetManifest } from "./lesson-speech-manifest";
 
 export type ReleaseBookRole = "student" | "activity" | "workbook" | "reference";
@@ -11,6 +11,7 @@ export type ReleaseSourceRecord = {
   rightsStatus: "pending" | "approved" | "restricted";
   pageNumbers: number[];
   contentFingerprint: string;
+  activityItems?: Array<{ itemId: string; title: string; pageStart: number; pageEnd: number }>;
 };
 export type ApprovedActivityLink = {
   id: string;
@@ -29,7 +30,7 @@ export type CurriculumReleaseIssueCode =
   | "missing-source-record" | "source-rights-not-approved" | "duplicate-source"
   | "citation-source-missing" | "citation-page-missing" | "citation-edition-mismatch"
   | "citation-role-mismatch" | "invalid-activity-link" | "activity-source-mismatch"
-  | "activity-rights-not-approved" | "invalid-speech-manifest";
+  | "activity-rights-not-approved" | "activity-item-not-in-source" | "lesson-quality-blocker" | "invalid-speech-manifest";
 export type CurriculumReleaseIssue = { code: CurriculumReleaseIssueCode; message: string; itemId?: string; sourceId?: string; pageNumber?: number };
 export type CurriculumReleasePackage = {
   schemaVersion: "rander-curriculum-release/1.0";
@@ -93,6 +94,9 @@ export function buildCurriculumReleasePackage(input: {
     return { ok: false, package: null, issues };
   }
   const lesson = input.lesson;
+  for (const blocker of getLessonApprovalBlockers(lesson)) {
+    issue(issues, "lesson-quality-blocker", blocker.message, { itemId: blocker.blockId });
+  }
   if (lesson.status !== "published") issue(issues, "lesson-not-published", "لا يمكن تجهيز حزمة الطالب قبل اكتمال الاعتماد والنشر التحريري.");
   if (lesson.review.required && (!isNonEmpty(lesson.review.reviewedBy) || !isDate(lesson.review.reviewedAt))) {
     issue(issues, "missing-owner-review", "بيانات اعتماد المراجع غير مكتملة.");
@@ -109,7 +113,11 @@ export function buildCurriculumReleasePackage(input: {
         !isNonEmpty(source.edition) || !isNonEmpty(source.contentFingerprint) ||
         !["student", "activity", "workbook", "reference"].includes(source.role) ||
         !["pending", "approved", "restricted"].includes(source.rightsStatus) ||
-        !Array.isArray(source.pageNumbers) || !source.pageNumbers.every((page) => Number.isSafeInteger(page) && page > 0)) {
+        !Array.isArray(source.pageNumbers) || !source.pageNumbers.every((page) => Number.isSafeInteger(page) && page > 0) ||
+        (source.activityItems !== undefined && (!Array.isArray(source.activityItems) || !source.activityItems.every((item) =>
+          item && isNonEmpty(item.itemId) && isNonEmpty(item.title) &&
+          Number.isSafeInteger(item.pageStart) && Number.isSafeInteger(item.pageEnd) &&
+          item.pageStart > 0 && item.pageEnd >= item.pageStart)))) {
       issue(issues, "missing-source-record", "سجل مصدر الكتاب غير مكتمل أو غير صالح.", { sourceId: source?.sourceId });
       continue;
     }
@@ -163,6 +171,9 @@ export function buildCurriculumReleasePackage(input: {
       issue(issues, "activity-source-mismatch", "التمرين لا يطابق كتاب النشاط وصفحاته المعتمدة.", { itemId: link.id, sourceId: link.sourceId });
     } else if (source.rightsStatus !== "approved") {
       issue(issues, "activity-rights-not-approved", "حقوق كتاب النشاط غير معتمدة للنشر.", { itemId: link.id, sourceId: link.sourceId });
+    } else if (!source.activityItems?.some((item) => item.itemId === link.itemId &&
+      item.title === link.title && item.pageStart === link.pageStart && item.pageEnd === link.pageEnd)) {
+      issue(issues, "activity-item-not-in-source", "عنصر النشاط لا يطابق سجل العناصر المستخرج من كتاب النشاط.", { itemId: link.id, sourceId: link.sourceId });
     }
   }
   const speech = input.speechManifest;
