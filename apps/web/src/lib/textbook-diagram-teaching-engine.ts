@@ -31,8 +31,8 @@ export type DiagramTeachingStep = {
 };
 export type CompiledDiagramMark =
   | { id: string; kind: "region"; points: DiagramPoint[]; nodeId: string; label: string }
-  | { id: string; kind: "connector"; fromNodeId: string; toNodeId: string; relationId: string; relationKind: TextbookDiagramRelation["kind"] }
-  | { id: string; kind: "label"; nodeId: string; text: string };
+  | { id: string; kind: "connector"; fromNodeId: string; toNodeId: string; from: DiagramPoint; to: DiagramPoint; relationId: string; relationKind: TextbookDiagramRelation["kind"] }
+  | { id: string; kind: "label"; nodeId: string; text: string; at: DiagramPoint };
 export type CompiledDiagramTeaching = {
   diagramId: string; lessonId: string; kind: DiagramKind; title: string;
   sourceId: string; pageNumber: number; steps: DiagramTeachingStep[];
@@ -121,7 +121,7 @@ export function createDiagramTeachingPlan(document: TextbookDiagramDocument, exp
   const ids = [...new Set(explanationBlockIds.filter(isText))];
   const steps: DiagramTeachingStep[] = [{
     id: "overview", kind: "overview", focusNodeIds: document.nodes.map((n) => n.id),
-    focusRelationIds: [], explanationBlockIds: ids.slice(0, 1),
+    focusRelationIds: document.relations.map((r) => r.id), explanationBlockIds: ids.slice(0, 1),
   }];
   for (const node of document.nodes) steps.push({
     id: "focus-" + node.id, kind: "part-focus", focusNodeIds: [node.id],
@@ -180,13 +180,25 @@ export function compileTextbookDiagramTeaching(
   if (issues.length) return { diagramId: document.id, lessonId, kind: document.kind, title: document.title,
     sourceId: document.sourceId, pageNumber: document.pageNumber, steps: [], marks: [], issues };
   const marks: CompiledDiagramMark[] = [];
+  const anchors = new Map(document.nodes.map((node) => {
+    const region = node.evidence[0].region;
+    return [node.id, { x: region.x + region.width / 2, y: region.y + region.height / 2 }] as const;
+  }));
   for (const node of document.nodes) {
-    if (node.shape) marks.push({ id: "region-" + node.id, kind: "region", points: node.shape, nodeId: node.id, label: node.label });
-    marks.push({ id: "label-" + node.id, kind: "label", nodeId: node.id, text: node.label });
+    const evidenceRegion = node.evidence[0].region;
+    const points = node.shape ?? [
+      { x: evidenceRegion.x, y: evidenceRegion.y },
+      { x: evidenceRegion.x + evidenceRegion.width, y: evidenceRegion.y },
+      { x: evidenceRegion.x + evidenceRegion.width, y: evidenceRegion.y + evidenceRegion.height },
+      { x: evidenceRegion.x, y: evidenceRegion.y + evidenceRegion.height },
+    ];
+    marks.push({ id: "region-" + node.id, kind: "region", points, nodeId: node.id, label: node.label });
+    marks.push({ id: "label-" + node.id, kind: "label", nodeId: node.id, text: node.label, at: anchors.get(node.id)! });
   }
   for (const relation of document.relations) marks.push({
     id: "relation-" + relation.id, kind: "connector", fromNodeId: relation.fromNodeId,
-    toNodeId: relation.toNodeId, relationId: relation.id, relationKind: relation.kind,
+    toNodeId: relation.toNodeId, from: anchors.get(relation.fromNodeId)!,
+    to: anchors.get(relation.toNodeId)!, relationId: relation.id, relationKind: relation.kind,
   });
   return { diagramId: document.id, lessonId, kind: document.kind, title: document.title,
     sourceId: document.sourceId, pageNumber: document.pageNumber, steps: plan as DiagramTeachingStep[], marks, issues: [] };
@@ -197,9 +209,18 @@ export function getDiagramTeachingStepState(compiled: CompiledDiagramTeaching, s
   if (compiled.issues.length || !Number.isFinite(stepIndex) || !compiled.steps.length) return null;
   const index = Math.max(0, Math.min(compiled.steps.length - 1, Math.floor(stepIndex))), step = compiled.steps[index];
   const focused = new Set(step.focusNodeIds);
-  const visibleMarks = compiled.marks.filter((mark) =>
-    mark.kind === "connector" ? step.focusRelationIds.includes(mark.relationId) :
-      focused.has(mark.nodeId) && !(step.kind === "active-recall" && mark.kind === "label"));
+  const visibleMarks = compiled.marks.filter((mark) => {
+    if (mark.kind === "region") return true;
+    if (mark.kind === "connector") {
+      if (step.kind === "overview" || step.kind === "reconstruction" || step.kind === "active-recall") return true;
+      if (step.kind === "part-focus") return focused.has(mark.fromNodeId) || focused.has(mark.toNodeId);
+      return step.focusRelationIds.includes(mark.relationId);
+    }
+    if (step.kind === "active-recall") return false;
+    if (step.kind === "overview" || step.kind === "reconstruction") return true;
+    return focused.has(mark.nodeId);
+  });
   void reducedMotion;
-  return { step, visibleMarks, hiddenNodeIds: step.kind === "active-recall" ? step.focusNodeIds : [] };
+  return { step, visibleMarks, focusedNodeIds: step.focusNodeIds,
+    hiddenNodeIds: step.kind === "active-recall" ? step.focusNodeIds : [] };
 }
