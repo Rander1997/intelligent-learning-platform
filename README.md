@@ -265,3 +265,8 @@ The owner-facing Book Development Studio foundation plans the transformation of 
 ## Resumable Book Studio production queue
 
 Confirmed, source-reviewed lessons can now be mapped into independent job records through `book-studio-job-queue.ts`. The pure transition engine supports deterministic claiming, expiring worker leases, bounded retries, terminal failure, cancellation, idempotency keys and durable-result references. It is not a database-backed queue or worker runtime; production persistence and server-side lease authorization remain required. See [Book Studio Job Queue](docs/BOOK_STUDIO_JOB_QUEUE.md).
+
+
+## Curriculum structure proposal engine
+
+The Book Development Studio now includes a deterministic Arabic/English curriculum-structure proposal engine. It detects candidate units, chapters, lessons, sections, exercises and reviews while preserving exact page/line evidence, provisional hierarchy, confidence and review warnings. Proposals remain unconfirmed and cannot enter lesson drafting until an editor verifies them. See [Curriculum Structure Proposal Engine](docs/CURRICULUM_STRUCTURE_PROPOSAL_ENGINE.md).
