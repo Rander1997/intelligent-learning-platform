@@ -13,6 +13,7 @@ export type CurriculumOcrReviewIssueCode =
   | "stale-review-revision"
   | "review-page-mismatch"
   | "review-region-missing"
+  | "review-region-excluded"
   | "duplicate-review-session"
   | "duplicate-ocr-citation";
 
@@ -147,6 +148,15 @@ export function inspectCurriculumOcrReviewEvidence(
       if (regionIds.some((id) => !id) || new Set(regionIds).size !== regionIds.length ||
           regionIds.some((id) => !projection.evidence.regions.some((region) => region.id === id))) {
         add("review-region-missing", "يجب أن تشير إحالة OCR إلى مناطق موجودة وفريدة في الصفحة التي راجعها المدرّس.", sessionId);
+        continue;
+      }
+      const excludedRegionIds = regionIds.filter((id) =>
+        projection.reviewedRegions.some((region) =>
+          region.regionId === id && region.disposition === "excluded"));
+      if (excludedRegionIds.length) {
+        add("review-region-excluded",
+          "الاستشهاد يشير إلى منطقة استبعدها المدرّس من المحتوى التعليمي؛ لا يجوز استخدامها مصدرًا لشرح أو سؤال.",
+          sessionId);
         continue;
       }
       verifiedCitationCount += 1;
