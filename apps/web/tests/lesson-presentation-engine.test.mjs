@@ -495,11 +495,10 @@ test("keeps formula visuals tied to exact lesson evidence blocks",()=>{
 
 test("describes subscripts and indexed roots for scientific and chemistry notation",()=>{
  const chemical={type:"row",children:[
-  {type:"identifier",text:"H"},
-  {type:"subscript",base:{type:"identifier",text:"₂"},script:{type:"number",text:"2"}},
+  {type:"subscript",base:{type:"identifier",text:"H"},script:{type:"number",text:"2"}},
   {type:"identifier",text:"O"}
  ]};
- assert.equal(engine.getSemanticMathAccessibleDescription(chemical,"ar"),"H، ₂ مؤشر 2، O");
+ assert.equal(engine.getSemanticMathAccessibleDescription(chemical,"ar"),"H مؤشر 2، O");
  const radical={type:"root",index:{type:"number",text:"3"},radicand:{type:"identifier",text:"x"}};
  assert.equal(engine.getSemanticMathAccessibleDescription(radical,"ar"),"الجذر من الرتبة 3 لـ x");
  assert.equal(engine.isValidSemanticMath(chemical),true);
