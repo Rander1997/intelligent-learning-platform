@@ -1627,3 +1627,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added four regression tests to assessment-result-release.test.mjs for partial correctness, provisional secrecy, contradictory verdicts and unresolved-final rejection.
 
 - Competitive research expanded: documented Khan Academy's performance-driven skill-level movement and lesson recommendations. Rander intentionally keeps item grading separate from mastery promotion/demotion; learner-skill intelligence remains responsible for interpreting independent, unaided evidence.
+
+
+## Lesson teaching flow quality gate — 27 December 2026
+
+- Added `apps/web/src/lib/lesson-teaching-flow.ts`, a subject-neutral editorial gate for the instructional narrative layered over the timed lesson presentation.
+- Requires every presentation scene to have one teaching purpose; verifies source-block IDs, keeps each visual inside its beat's evidence scope, and checks that every learning objective is represented.
+- Requires worked-example beats to reference a worked-example or experiment block, practice/check beats to reference an exercise block, and visual-demonstration beats to contain a visual. A recap must be last when present.
+- Missing recap or comprehension-check beats are warnings, not blockers, so legitimate lesson formats are not forced into one rigid template.
+- Added focused Node test declarations in `apps/web/tests/lesson-teaching-flow.test.mjs` and documentation in `docs/LESSON_TEACHING_FLOW_QUALITY_GATE.md`.
+- The report always sets `publishable: false`; it does not prove semantic entailment, content correctness, teaching quality, teacher approval, or publication authorization.
+- Tests, TypeScript, lint and production build have **not** been executed locally: this environment has no checked-out repository or pnpm installation. No GitHub Actions or deployment was triggered.
