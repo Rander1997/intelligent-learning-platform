@@ -211,7 +211,9 @@ export default function TextbookIngestionPage() {
             id: `page-${target.pageNumber}-line-${index + 1}`,
             text,
             bbox,
-            confidence: normalizeOcrConfidence(line.confidence),
+            confidence: typeof line.confidence === "number" && Number.isFinite(line.confidence) &&
+              line.confidence >= 0 && line.confidence <= 100
+              ? normalizeOcrConfidence(line.confidence) : null,
           }];
         });
         setPages((current) => current.map((item) =>
@@ -262,7 +264,7 @@ export default function TextbookIngestionPage() {
     if (!page || !sourceDocumentRef) return;
     const lines = page.ocrRegions?.length ? page.ocrRegions : page.text.split(/\\r?\\n/).map((text, index) => ({
       id: `page-${page.pageNumber}-text-${index + 1}`,
-      text: text.trim(), bbox: null, confidence: page.ocrConfidence ?? null,
+      text: text.trim(), bbox: null, confidence: null,
     })).filter((line) => line.text);
     const regions = (lines.length ? lines : [{
       id: `page-${page.pageNumber}-empty`, text: "", bbox: null, confidence: null,
