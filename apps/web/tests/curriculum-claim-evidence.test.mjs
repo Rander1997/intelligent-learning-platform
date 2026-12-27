@@ -111,3 +111,12 @@ test("counts duplicate identifiers as separate blocked records", () => {
   assert.equal(report.blockedClaimCount, 2);
   assert.equal(report.supportedClaimCount, 0);
 });
+
+
+test("fails closed when audit options are malformed or omit the source allow-list", () => {
+  const noOptions = audit.inspectCurriculumClaims([claim()], null);
+  assert.equal(noOptions.readyForSemanticReview, false);
+  assert.ok(noOptions.issues.some(issue => issue.code === "unknown-source"));
+  const missingAllowList = audit.inspectCurriculumClaims([claim()], {});
+  assert.equal(missingAllowList.readyForSemanticReview, false);
+});
