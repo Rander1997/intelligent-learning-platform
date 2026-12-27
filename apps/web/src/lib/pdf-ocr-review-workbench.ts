@@ -23,6 +23,7 @@ export type PdfOcrWorkbenchRegion = {
   fallbackReason: string | null;
   sourceImageRef: string | null;
   parentRegionId: string | null;
+  sourceOrder: number;
   status: PdfOcrWorkbenchRegionStatus;
   priority: PdfOcrWorkbenchRegionPriority;
 };
@@ -128,15 +129,15 @@ export function buildPdfOcrReviewWorkbenchModel(
       fallbackReason: region.fallbackReason,
       sourceImageRef: region.sourceImageRef,
       parentRegionId: region.parentRegionId,
+      sourceOrder: index,
       status: disposition ?? "pending",
       priority: priorityFor(region),
-      sourceOrder: index,
     };
   }).sort((a, b) =>
     (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1) ||
     priorityRank[a.priority] - priorityRank[b.priority] ||
     a.sourceOrder - b.sourceOrder
-  ).map(({ sourceOrder: _sourceOrder, ...region }) => region);
+  );
 
   const pendingCount = regions.filter((region) => region.status === "pending").length;
   const verifiedCount = regions.filter((region) => region.status === "verified").length;
