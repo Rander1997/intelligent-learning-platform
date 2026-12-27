@@ -105,3 +105,10 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - This is a provenance/human-review gate only; it does not prove semantic entailment or authorize publication.
 
 - OCR citations must also retain the exact official page image `sourcePageRef`; the pipeline checks that this matches both the official page record and the reviewed OCR session, not merely the page number.
+
+## Region-complete OCR review workflow
+
+- A page may be confirmed only after every source OCR region has an accepted `review-region` event (`verified` or `excluded`). Page confirmation must fail while any region is pending.
+- Rejected review-region events never count. Accepted edits to a region or its structural relationships invalidate the affected region's prior review marker.
+- Excluded regions are explicitly reviewed but must never support curriculum lesson citations or generated questions. Keep this restriction in the curriculum OCR gate.
+- Expose reviewed-region dispositions and pending IDs from the deterministic review projection for a future teacher-facing workbench.
