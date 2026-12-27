@@ -17,7 +17,7 @@ export type FeedbackPolicy = {
 };
 export type ApprovedFeedbackAsset = {
   id: string; itemId: string; lessonId: string; sourceBlockId: string; citationKeys: string[];
-  kind: "hint" | "explanation" | "answer-key" | "correctness"; stage?: number; outcome?: "correct" | "incorrect"; approved: boolean;
+  kind: "hint" | "explanation" | "answer-key" | "correctness"; stage?: number; outcome?: "correct" | "partially-correct" | "incorrect"; approved: boolean;
 };
 export type FeedbackAssessmentItem = {
   id: string; lessonId: string; sourceBlockId: string; citationKeys: string[];
@@ -29,7 +29,7 @@ export type FeedbackDisclosureInput = {
 };
 export type FeedbackDisclosure = {
   itemId: string; attemptId?: string; state: "not-attempted" | "awaiting-review" | "feedback-available";
-  correctness: "hidden" | "show-correct" | "show-incorrect" | "await-teacher";
+  correctness: "hidden" | "show-correct" | "show-partial" | "show-incorrect" | "await-teacher";
   hintAssetIds: string[]; nextHintAssetId?: string; correctnessAssetId?: string; explanationAssetId?: string; answerKeyAssetId?: string;
   answerKeyState: "locked" | "available" | "not-provided" | "never"; reasons: string[];
 };
@@ -68,7 +68,7 @@ export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):Feed
     !["hint","explanation","answer-key","correctness"].includes(x.kind)||
     (x.kind==="hint"&&(!Number.isInteger(x.stage)||(x.stage as number)<1||(x.stage as number)>5))||
     (x.kind!=="hint"&&x.stage!==undefined)||
-    (x.kind==="correctness"&&!["correct","incorrect"].includes(x.outcome??""))||
+    (x.kind==="correctness"&&!["correct","partially-correct","incorrect"].includes(x.outcome??""))||
     (x.kind!=="correctness"&&x.outcome!==undefined))||new Set(assetIds).size!==assetIds.length)
     return fail(input.learnerId,input.lessonId,"سجل أصول التغذية الراجعة يحتوي بيانات مكررة أو غير صالحة.");
   const attemptIds=input.attempts.map(x=>x?.id);
@@ -112,7 +112,7 @@ export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):Feed
         hintAssetIds:[],answerKeyState:"locked",reasons:["النتيجة غير محسومة؛ تم إيقاف الإفصاح الآلي حتى مراجعة المعلم."]});continue;
     }
     const correct=latest.outcome==="correct";
-    const correctness=item.policy.correctness==="after-submit"?(correct?"show-correct":"show-incorrect"):"await-teacher";
+    const correctness=item.policy.correctness==="after-submit"?(latest.outcome==="correct"?"show-correct":latest.outcome==="partially-correct"?"show-partial":"show-incorrect"):"await-teacher";
     const eligibleHints=item.policy.hints==="staged"&&!correct?hints.filter(h=>(h.stage??0)<=latest.hintsUsed+1):[];
     const nextHint=eligibleHints.find(h=>(h.stage??0)>latest.hintsUsed);
     const answerAllowed=item.policy.answerKey==="after-attempt-limit"?
