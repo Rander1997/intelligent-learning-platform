@@ -345,7 +345,7 @@ test("prevents appending beyond the bounded audit ledger limit", () => {
     occurredAt: "2026-12-27T10:00:00.000Z",
     reason: "placeholder",
     decision: "rejected",
-    change: { type: "review-region", regionId: "region-1", disposition: "verified" },
+    change: { type: "review-region", regionId: "heading", disposition: "verified" },
   }));
   assert.throws(() => review.appendPdfOcrReviewDecision(session, {
     eventId: "overflow",
