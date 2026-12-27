@@ -110,3 +110,32 @@ test("fails closed for malformed storyboard objects instead of throwing", () => 
   assert.equal(engine.isLessonStoryboardReady(null), false);
   assert.equal(engine.isLessonStoryboardReady({ schemaVersion: "lesson-storyboard/1.0", lessonId: "x" }), false);
 });
+
+test("rejects forged pacing, learner-action flags, and transition order", () => {
+  const valid = engine.createLessonStoryboardPlan(lesson);
+  const badDuration = { ...valid, scenes: valid.scenes.map((scene, index) =>
+    index === 1 ? { ...scene, suggestedDurationMs: 1 } : scene) };
+  assert.equal(engine.isLessonStoryboardReady(badDuration), false);
+
+  const missingAction = { ...valid, scenes: valid.scenes.map((scene) =>
+    scene.kind === "practice" ? { ...scene, requiresLearnerAction: false } : scene) };
+  assert.equal(engine.isLessonStoryboardReady(missingAction), false);
+
+  const wrongTransition = { ...valid, scenes: valid.scenes.map((scene) =>
+    scene.kind === "practice" ? { ...scene, transition: "direct" } : scene) };
+  assert.equal(engine.isLessonStoryboardReady(wrongTransition), false);
+
+  const displacedOrientation = { ...valid, scenes: [
+    ...valid.scenes.slice(1), valid.scenes[0],
+  ] };
+  assert.equal(engine.isLessonStoryboardReady(displacedOrientation), false);
+});
+
+test("bounds storyboard registries and rejects oversized scene metadata", () => {
+  const valid = engine.createLessonStoryboardPlan(lesson);
+  assert.equal(engine.isLessonStoryboardReady({ ...valid, sourceBlockCount: 1001, coveredBlockCount: 1001 }), false);
+  const oversizedTitle = { ...valid, scenes: valid.scenes.map((scene, index) =>
+    index === 1 ? { ...scene, title: "x".repeat(301) } : scene) };
+  assert.equal(engine.isLessonStoryboardReady(oversizedTitle), false);
+});
+
