@@ -27,7 +27,7 @@ test("starts with an independent assessment selected only from the approved item
   assert.equal(plan.adaptivePlan.action, "independent-check");
 });
 test("uses the visual storyboard for an explicitly diagnosed representation difficulty", () => {
-  const plan = engine.createAdaptiveLearningRuntime({ ...base, attempts: [attempt({ diagnosedError: "representation", sourceBlockIds: ["diagram"] })] });
+  const plan = engine.createAdaptiveLearningRuntime({ ...base, attempts: [attempt({ diagnosedError: "representation", sourceBlockIds: ["exercise", "diagram"] })] });
   assert.equal(plan.stepKind, "teach-source-scenes");
   assert.ok(plan.selectedScenes.some((scene) => scene.sourceBlockIds.includes("diagram")));
   assert.equal(plan.adaptivePlan.action, "visual-revisit");
@@ -82,4 +82,11 @@ test("keeps uploaded-PDF scope explicit and separate from official curriculum sc
   const plan = engine.createAdaptiveLearningRuntime({ ...base, contentScope: "learner-upload" });
   assert.equal(plan.contentScope, "learner-upload");
   assert.equal(plan.stepKind, "practice");
+});
+
+test("rejects malformed attempt payloads without throwing", () => {
+  const malformed = { ...attempt(), sourceBlockIds: null };
+  const plan = engine.createAdaptiveLearningRuntime({ ...base, attempts: [malformed] });
+  assert.equal(plan.stepKind, "teacher-review");
+  assert.ok(plan.issues.length);
 });
