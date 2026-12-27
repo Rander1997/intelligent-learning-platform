@@ -66,8 +66,8 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
  const issues:StructureProposalIssue[]=[];const pageMap=new Map<number,StructurePage>();
  if(!Array.isArray(input)) input=[];
  for(const rawPage of input){
-  if(!isRecord(rawPage)||!Number.isSafeInteger(rawPage.pageNumber)||Number(rawPage.pageNumber)<1||typeof rawPage.text!=="string"){
-   issues.push({code:"invalid-page",...(isRecord(rawPage)&&Number.isSafeInteger(rawPage.pageNumber)?{pageNumber:Number(rawPage.pageNumber)}:{}),detail:"سجل الصفحة غير صالح."});continue;
+  if(!isRecord(rawPage)||typeof rawPage.pageNumber!=="number"||!Number.isSafeInteger(rawPage.pageNumber)||rawPage.pageNumber<1||typeof rawPage.text!=="string"){
+   issues.push({code:"invalid-page",...(isRecord(rawPage)&&typeof rawPage.pageNumber==="number"&&Number.isSafeInteger(rawPage.pageNumber)?{pageNumber:rawPage.pageNumber}:{}),detail:"سجل الصفحة غير صالح."});continue;
   }
   const p=rawPage as unknown as StructurePage;
   if(pageMap.has(p.pageNumber)){issues.push({code:"duplicate-page",pageNumber:p.pageNumber,detail:"تكرر رقم الصفحة؛ استُخدمت النسخة الأولى فقط."});continue;}
