@@ -175,12 +175,12 @@ export default function HomePage() {
       setBackupRaw(getLocalWorkspaceBackup());
       setLearnerId(saved.learnerId);
       const params = new URLSearchParams(window.location.search);
-      const requested = params.get("notebook");
+      const requested = params.get("notebook");\n      const requestedFolderId = params.get("folderId");\n      const targetFolderId = requestedFolderId && saved.folders.some((folder) => folder.id === requestedFolderId) ? requestedFolderId : null;
       const requestedTemplate = params.get("new");
       const template = ["blank", "ruled", "english", "grid", "lesson"].includes(requestedTemplate ?? "") ? requestedTemplate as NonNullable<Notebook["template"]> : null;
       const requestedSubject = params.get("subject") || (template === "english" ? "English" : template === "grid" ? "Science" : "Personal notes");
       const requestedTitle = params.get("title") || (template === "english" ? "English notebook" : template === "ruled" ? "Ruled notebook" : template === "grid" ? "Grid notebook" : template === "lesson" ? "Lesson notes" : "New notebook");
-      const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 1, folderId: null } satisfies Notebook : null;
+      const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 1, folderId: targetFolderId, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() } satisfies Notebook : null;
       const loadedNotebooks = created ? [...saved.notebooks, created] : saved.notebooks;
       setNotebooks(loadedNotebooks);
       setFolders(saved.folders ?? []);
@@ -1268,7 +1268,7 @@ export default function HomePage() {
             <button type="button" className="workspace-recovery-secondary" onClick={() => downloadWorkspaceSnapshot(backupRaw, `rander-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`)}>Export backup copy</button>
           </div>}
         </section>}
-        <button className="new-note" onClick={() => { const title = window.prompt("New notebook name?", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "Now", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
+        <button className="new-note" onClick={() => { const title = window.prompt("New notebook name?", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "Now", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
         <nav className="workspace-nav" aria-label="Main navigation">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> Home</Link>
           <Link className="workspace-nav-link active" href="/"><Icon name="pen" size={17} /> Notebooks</Link>
