@@ -21,6 +21,8 @@ export type CurriculumStructureNode = {
   id: string;
   kind: CurriculumNodeKind;
   title: string;
+  /** Optional extracted lesson/exercise text used as additional matching evidence. */
+  contentText?: string;
   order: number;
   parentId?: string;
   source: CurriculumSourceRef;
@@ -165,6 +167,7 @@ function scorePair(
   const lessonTitle = tokens(lesson.title);
   const activityTitle = tokens(activity.title);
   const title = overlap(lessonTitle, activityTitle);
+  const content = overlap(tokens(lesson.contentText ?? ""), tokens(activity.contentText ?? ""));
   const lessonParent = tokens(parentContext(lesson, studentNodes));
   const activityParent = tokens(parentContext(activity, activityNodes));
   const parent = overlap(lessonParent, activityParent);
@@ -174,79 +177,18 @@ function scorePair(
   const rationale: string[] = [];
   let score = 0;
   if (title.shared.length) {
-    score += Math.round(title.containment * 58);
+    score += Math.round(title.containment * 45);
     rationale.push("تطابق في مفردات عنوان الدرس والنشاط.");
   }
+  if (content.shared.length) {
+    score += Math.round(content.containment * 30);
+    rationale.push("تطابق في مفردات المحتوى المستخرج من الدرس والنشاط.");
+  }
   if (parent.shared.length) {
-    score += Math.round(parent.containment * 24);
+    score += Math.round(parent.containment * 17);
     rationale.push("تطابق في سياق الوحدة أو الفصل أو الموضوع.");
   }
-  if (sameOrderWithinParent && title.shared.length) {
+  if (sameOrderWithinParent && (title.shared.length || content.shared.length)) {
     score += 8;
     rationale.push("توافق ترتيب العنصرين داخل أبويهما؛ إشارة مساعدة وليست دليلاً مستقلاً.");
   }
-  const content = overlap(tokens(lesson.title + " " + lesson.title), tokens(activity.title));
-  return {
-    lessonId: lesson.id, activityNodeId: activity.id, score: Math.min(100, score),
-    evidence: {
-      sharedTitleTerms: title.shared,
-      sharedContentTerms: content.shared,
-      sameNamedParent,
-      sameOrderWithinParent,
-      rationale
-    },
-    lessonSource: lesson.source, activitySource: activity.source
-  };
-}
-
-/**
- * Suggests Activity Book ↔ Student Book lesson links. It uses confirmed
- * structural nodes only; uncertain/ambiguous links remain unapproved.
- */
-export function buildCurriculumRelationshipMap(
-  studentBook: CurriculumBook, activityBook: CurriculumBook,
-  options: { minimumSuggestionScore?: number; ambiguityMargin?: number; maximumCandidates?: number } = {}
-): CurriculumRelationshipMap {
-  const issues: RelationshipIssue[] = [];
-  if (studentBook?.role !== "student" || !["activity","workbook"].includes(activityBook?.role)) {
-    issues.push({ code: "book-role-mismatch", message: "يلزم كتاب طالب وكتاب نشاط أو تمارين منفصل." });
-  }
-  const studentNodes = validateBook(studentBook, issues);
-  const activityNodes = validateBook(activityBook, issues);
-  const lessons = [...studentNodes.values()].filter((node) => node.kind === "lesson" && node.confirmed);
-  const activities = [...activityNodes.values()].filter((node) =>
-    ["exercise","section","lesson","topic"].includes(node.kind) && node.confirmed);
-  if (!lessons.length) issues.push({ code: "no-lesson-nodes", bookId: studentBook?.id, message: "لا توجد دروس مؤكدة في كتاب الطالب." });
-  if (!activities.length) issues.push({ code: "no-activity-nodes", bookId: activityBook?.id, message: "لا توجد عناصر نشاط مؤكدة في كتاب النشاط." });
-  const threshold = Math.max(1, Math.min(100, options.minimumSuggestionScore ?? 45));
-  const margin = Math.max(0, Math.min(50, options.ambiguityMargin ?? 8));
-  const limit = Math.max(1, Math.min(10, options.maximumCandidates ?? 3));
-  const relationships = activities.map((activity): ActivityLessonRelationship => {
-    const candidates = lessons.map((lesson) => scorePair(lesson, activity, studentNodes, activityNodes))
-      .filter((candidate) => candidate.score >= threshold)
-      .sort((a, b) => b.score - a.score || a.lessonId.localeCompare(b.lessonId))
-      .slice(0, limit);
-    const ambiguous = candidates.length > 1 && candidates[0].score - candidates[1].score < margin;
-    return {
-      activityNodeId: activity.id,
-      status: !candidates.length ? "unmatched" : ambiguous ? "ambiguous" : "suggested",
-      candidates,
-      requiresHumanApproval: true
-    };
-  });
-  const count = (status: ActivityLessonRelationship["status"]) => relationships.filter((item) => item.status === status).length;
-  return {
-    schemaVersion: "rander-curriculum-relationship-map/1.0",
-    status: "review-required",
-    studentBookId: studentBook?.id ?? "",
-    activityBookId: activityBook?.id ?? "",
-    relationships,
-    issues,
-    summary: {
-      lessons: lessons.length, activityNodes: activities.length,
-      suggested: count("suggested"), ambiguous: count("ambiguous"),
-      unmatched: count("unmatched"), requiringApproval: relationships.length
-    },
-    publication: { publishable: false, requiresOwnerApproval: true }
-  };
-}
