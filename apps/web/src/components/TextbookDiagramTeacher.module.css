@@ -1,0 +1,84 @@
+.root {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  color: var(--foreground, #172033);
+  font-family: inherit;
+}
+.header, .stepHeader, .controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.eyebrow, .source, .stepNumber {
+  margin: 0;
+  color: var(--muted-foreground, #667085);
+  font-size: .82rem;
+}
+.header h2 { margin: .2rem 0; font-size: 1.2rem; }
+.counter {
+  border: 1px solid var(--border, #d7dce5);
+  border-radius: 999px;
+  padding: .35rem .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 260px;
+  border: 1px solid var(--border, #d7dce5);
+  border-radius: 1rem;
+  background: var(--card, #fff);
+}
+.stage svg { display: block; width: 100%; max-height: 640px; aspect-ratio: 1 / 1; }
+.canvas { fill: #fbfcfe; }
+.region { fill: rgba(65, 111, 180, .08); stroke: rgba(65, 111, 180, .55); stroke-width: .003; }
+.focusedRegion { fill: rgba(35, 112, 198, .18); stroke: #236fc2; stroke-width: .006; }
+.selectedRegion { fill: rgba(22, 132, 104, .2); stroke: #168468; stroke-width: .008; cursor: pointer; outline: none; }
+.region[role="button"], .focusedRegion[role="button"] { cursor: pointer; }
+.region[role="button"]:focus-visible, .focusedRegion[role="button"]:focus-visible, .selectedRegion:focus-visible { stroke: #0b6b53; stroke-width: .012; }
+.connector { stroke: #b65b28; stroke-width: .003; stroke-dasharray: .012 .008; }
+.arrowHead { fill: #b65b28; }
+.diagramLabel { fill: #14243a; font-weight: 650; paint-order: stroke; stroke: white; stroke-width: .004; stroke-linejoin: round; }
+.recallPrompt {
+  position: absolute;
+  inset-inline: .75rem;
+  bottom: .75rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--border, #d7dce5);
+  border-radius: .7rem;
+  background: rgba(255,255,255,.94);
+  color: #172033;
+  font-size: .9rem;
+}
+.stepHeader { justify-content: flex-start; }
+.stepType { font-weight: 700; }
+.selectedExplanation { padding: .8rem 1rem; border-inline-start: 3px solid #168468; border-radius: .65rem; background: var(--card, #fff); }
+.selectedExplanation h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.selectedExplanation p { margin: .3rem 0; line-height: 1.65; }
+.explanations { display: grid; gap: .6rem; }
+.explanation { padding: .8rem 1rem; border: 1px solid var(--border, #d7dce5); border-radius: .8rem; }
+.explanation h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.explanation p { margin: 0; line-height: 1.7; }
+.missingExplanation, .unavailable { color: var(--muted-foreground, #667085); }
+.controls { justify-content: space-between; flex-wrap: wrap; }
+.controls button {
+  min-height: 42px;
+  border: 1px solid var(--border, #cbd2de);
+  border-radius: .7rem;
+  padding: .55rem 1rem;
+  background: var(--card, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.controls button:disabled { opacity: .45; cursor: not-allowed; }
+.unavailable { padding: 1rem; border: 1px solid var(--border, #d7dce5); border-radius: .8rem; }
+@media (max-width: 560px) {
+  .stage { min-height: 210px; }
+  .controls button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root * { scroll-behavior: auto; transition: none !important; animation: none !important; }
+}

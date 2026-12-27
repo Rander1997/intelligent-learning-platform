@@ -30,6 +30,8 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Educational methodology](docs/EDUCATIONAL_METHODOLOGY.md)
 - [AI Lesson Factory](docs/AI_LESSON_FACTORY.md)
 - [Curriculum Question Quality Engine](docs/CURRICULUM_QUESTION_QUALITY_ENGINE.md)
+- [Curriculum Question Evidence Audit](docs/CURRICULUM_QUESTION_EVIDENCE_AUDIT.md)
+- [Assessment Blueprint Engine](docs/ASSESSMENT_BLUEPRINT_ENGINE.md)
 - [MVP roadmap](docs/MVP_ROADMAP.md)
 - [Initial data model](docs/DATA_MODEL.md)
 - [Safety, privacy, and intellectual property](docs/SAFETY_AND_IP.md)
@@ -37,6 +39,17 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md)
 - [Competitive UX reliability backlog](docs/COMPETITIVE_UX_RELIABILITY_BACKLOG.md)
 - [AI tutor quality standard](docs/AI_TUTOR_QUALITY_STANDARD.md)
+- [Lesson presentation and motion engine](docs/LESSON_PRESENTATION_ENGINE.md)
+- [Lesson teaching flow quality gate](docs/LESSON_TEACHING_FLOW_QUALITY_GATE.md)
+- [Curriculum source integrity gate](docs/CURRICULUM_SOURCE_INTEGRITY_GATE.md)
+- [Competitive research update — 27 December 2026](docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md)
+- [Unified lesson readiness pipeline](docs/LESSON_READINESS_PIPELINE.md)
+- [Explainable learner skill model](docs/LEARNER_SKILL_MODEL.md)
+- [Assessment-to-learner evidence adapter](docs/LEARNER_ASSESSMENT_ADAPTER.md)
+- [Prerequisite-aware learner path planner](docs/LEARNER_PATH_PLANNER.md)
+- [Learner progress summary](docs/LEARNER_PROGRESS_SUMMARY.md)
+- [Learner evidence event ledger](docs/LEARNER_EVIDENCE_LEDGER.md)
+- [Lesson presentation authoring studio](docs/LESSON_PRESENTATION_AUTHORING.md)
 - [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
 - [Personal PDF Study Workspace](docs/PERSONAL_PDF_STUDY_WORKSPACE.md)
@@ -161,3 +174,108 @@ Personal PDF OCR now includes a conservative page-structure navigator derived fr
 ## Network-aware experience
 
 The global app shell now displays an accessible offline notice based on the browser's online/offline hint. It does not claim backend availability or cloud synchronization. See [Network-aware learner experience](docs/NETWORK_AWARE_UX.md) for limitations and acceptance criteria for future reliable uploads and synchronization.
+
+
+## Lesson quality and review workflow
+
+- [Global product research and Rander lesson quality bar](docs/GLOBAL_PRODUCT_RESEARCH_AND_LESSON_QUALITY.md)
+- [Competitive research refresh: visual teaching and AI tutoring](docs/COMPETITIVE_RESEARCH_REFRESH_DEC_2026.md)
+- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+
+
+## Curriculum evidence pipeline
+
+The curriculum workflow is designed as a strict chain: selected curriculum scope → official textbook pages → typed lesson blocks → source-grounded question candidates → teacher review → approval → publication. Every generated question is linked to its originating lesson block and checked against the same official page evidence. External analogies are explicitly labelled and cannot be assessed as curriculum content. Student-owned PDFs remain a separate personal workspace and are not promoted into the official curriculum catalogue.
+
+
+## Personal study review planning
+
+Personal-PDF activities can be organized into review sessions bounded by a learner-selected time budget and activity count. The planner prioritizes overdue approved activities, excludes future or unapproved material, estimates session duration transparently, and reports what remains due without mutating review history.
+
+
+The platform also provides a cross-subject review-session planner that groups due skills into a learner-selected time budget, prioritizes human-review cases and older due work, and reports deferred skills without altering learning history.
+
+
+Duplicate review-task identifiers are excluded rather than arbitrarily selected, and the planner reports how many duplicate records were found.
+
+
+## Evidence-driven learner study plans
+
+The learner study-plan engine scopes attempts to the selected learner and optional curriculum before deriving progress, recommended next actions, and a time-budgeted cross-subject review session. Recommendations retain existing lesson, exercise, attempt, curriculum and textbook-edition references; they do not invent curriculum content. Human-review cases are escalated, resolved historical errors do not cause permanent reteaching, and malformed evidence is counted separately from valid records outside the selected learner/curriculum scope.
+
+
+The curriculum and teacher-review gates validate imported/generated lesson structures and malformed question/citation records before inspecting nested data, failing closed rather than relying on trusted AI output.
+
+
+Duplicate attempt IDs are excluded from learner progress aggregation so repeated records cannot falsely increase mastery evidence.
+
+
+Teacher approval payloads and timestamps are validated before state changes; duplicate attempt IDs are excluded from mastery aggregation and reported separately.
+
+
+Malformed question candidate and block-evidence payloads are rejected or reported as blocking provenance issues before review processing.
+
+
+## Curriculum-aware learning paths
+
+Rander can evaluate a curriculum-authored prerequisite graph against one learner's evidence-derived progress. A lesson is unlocked only when its explicitly declared prerequisites are mastered in the same subject, curriculum and textbook edition. The planner preserves existing official lesson references, rejects duplicate or cyclic graph data, and does not invent prerequisite relationships or curriculum content.
+
+
+## Source-grounded lesson presentation and motion
+
+Universal lessons can now carry an optional typed presentation sequence. The domain engine validates source-linked visual elements, timed narration cues, bounded animation tracks, connectors, and scene transitions, then compiles a deterministic seekable timeline with reduced-motion support. Current visual primitives include text, image references, formulas, geometric shapes, connectors, charts, tables and timelines. This now includes a responsive React player with scene transitions, timed visual animation, semantic progress reveals for charts/tables/timelines, source-block caption fallback, pause/play, seeking, scene navigation and reduced-motion support. The teacher authoring UI, audio playback, asset registry and persisted publication workflow remain future work. See [Lesson Presentation and Motion Engine](docs/LESSON_PRESENTATION_ENGINE.md).
+
+
+## Deterministic lesson storyboard planning
+
+Rander now includes a subject-neutral storyboard planner that maps existing lesson blocks into a pedagogical scene sequence while preserving exact source-block and citation references. It never invents explanations, examples, exercises or answer keys. See [Lesson storyboard planner](docs/LESSON_STORYBOARD_ENGINE.md).
+
+
+## Evidence-led adaptive teaching
+
+The adaptive teaching planner selects the next instructional action from approved, cited lesson blocks and recorded assessment evidence. It separates assisted success from independent success, requires repeated unaided correctness before marking mastery, uses explicit rubric diagnoses rather than guessing misconceptions, and fails closed when an attempt references content outside the lesson. See [Adaptive Teaching Engine](docs/ADAPTIVE_TEACHING_ENGINE.md).
+
+
+## Adaptive practice and spaced retrieval
+
+The adaptive practice sequence engine selects existing approved assessment items for one learner and one lesson. It prioritizes recovery after errors or assisted answers, then due spaced retrieval, then unseen items; balances skills within priority tiers; and preserves source block/citation references. Its 1/3/7/14/30-day intervals are transparent initial heuristics, not calibrated memory predictions. See [Adaptive Practice Sequence Engine](docs/ADAPTIVE_PRACTICE_SEQUENCE_ENGINE.md).
+
+
+## Adaptive learning runtime orchestration
+
+Rander now has a pure adaptive-learning runtime that composes the cited lesson storyboard, evidence-led next-teaching decision, and approved-question practice scheduler for one learner and one lesson. It routes explicit diagnosed visual difficulties back to source-linked scenes, selects independent checks only from the lesson's approved item bank, rejects cross-learner/future/out-of-scope evidence, and keeps official-curriculum and learner-upload scopes explicit. It does not generate content or claim persistence/server authorization. See [Adaptive Learning Runtime](docs/ADAPTIVE_LEARNING_RUNTIME.md).
+
+
+## Learner progress event ledger
+
+Rander now includes a pure append-only learning-progress event ledger for learner-scoped lesson activity, assessment attempts, hint usage, scene views, completed steps and teacher review decisions. It supports idempotent retries, sequence validation, explicit teacher grading outcomes, and projection of assessment evidence into the adaptive teaching engine. It does not provide database persistence, authentication or concurrent-write guarantees. See [Learning Progress Event Ledger](docs/LEARNING_PROGRESS_EVENT_LEDGER.md).
+
+
+## Evidence-based learner skill intelligence
+
+A pure learner-skill projection now derives per-skill progress from validated append-only learning events and a trusted registry of approved, source-linked assessment items. It separates independent from assisted answers, escalates unresolved teacher reviews, rejects unregistered questions and mismatched source blocks, and keeps subject, curriculum, textbook edition and official-vs-personal content scope distinct. It deliberately reports evidence counts and statuses instead of an uncalibrated mastery percentage. This is a domain engine only; it is not yet connected to an authenticated API, persistent storage or student dashboard UI. See [Learner Skill Intelligence](docs/LEARNER_SKILL_INTELLIGENCE.md).
+
+
+## Curriculum-grounded skill gap diagnosis
+
+The skill dependency and gap diagnosis engine validates curriculum-owner-authored prerequisite graphs, rejects cycles and unapproved/dangling relationships, and derives source-linked remediation paths from learner skill evidence. Required prerequisites are distinguished from supporting knowledge; missing prerequisites are risk signals, not causal diagnoses. No lessons, questions or external content are generated. See [Skill Gap Diagnosis Engine](docs/SKILL_GAP_DIAGNOSIS_ENGINE.md).
+
+
+## Adaptive remedial teaching plans
+
+The skill-gap analysis can be compiled into a prerequisite-first remediation plan. It selects only curriculum-owner-approved explanations, worked examples, diagrams, vocabulary supports and exercises, then appends registered independent-check IDs. Missing assets are reported rather than replaced with generated content. See [Adaptive Remediation Plan Engine](docs/ADAPTIVE_REMEDIATION_PLAN_ENGINE.md). This is a pure planner, not yet a persisted or student-facing workflow.
+
+
+## Book Development Studio
+
+The owner-facing Book Development Studio foundation plans the transformation of a complete PDF or selected page range into a reviewed curriculum structure and lesson-by-lesson preparation queue. It tracks page extraction/review gaps, confirmed lesson boundaries, rights blockers and stable per-lesson generation keys. Audio is deliberately deferred to a separate future factory and does not gate lesson readiness. See [Book Development Studio](docs/BOOK_DEVELOPMENT_STUDIO.md). The current browser-only `/admin/ingest` prototype is not yet persistent or cloud-backed; the new planner does not claim to upload, generate or publish books.
+
+
+## Resumable Book Studio production queue
+
+Confirmed, source-reviewed lessons can now be mapped into independent job records through `book-studio-job-queue.ts`. The pure transition engine supports deterministic claiming, expiring worker leases, bounded retries, terminal failure, cancellation, idempotency keys and durable-result references. It is not a database-backed queue or worker runtime; production persistence and server-side lease authorization remain required. See [Book Studio Job Queue](docs/BOOK_STUDIO_JOB_QUEUE.md).
+
+
+## Curriculum structure proposal engine
+
+The Book Development Studio now includes a deterministic Arabic/English curriculum-structure proposal engine. It detects candidate units, chapters, lessons, sections, exercises and reviews while preserving exact page/line evidence, provisional hierarchy, confidence and review warnings. Proposals remain unconfirmed and cannot enter lesson drafting until an editor verifies them. See [Curriculum Structure Proposal Engine](docs/CURRICULUM_STRUCTURE_PROPOSAL_ENGINE.md).

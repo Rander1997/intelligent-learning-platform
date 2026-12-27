@@ -119,12 +119,13 @@ export function generateCurriculumQuestionCandidates(
   const add = (item: CurriculumQuestionCandidate) => {
     if (results.length >= maximumCandidates) return;
     if (item.prompt.length > maximumTextLength || item.evidenceExcerpt.length > maximumTextLength) {
-      item.issues = [...new Set([...item.issues, "oversized-content"])];
+      item.issues = [...new Set<QuestionQualityIssue>([...item.issues, "oversized-content"])];
       item.reviewState = "blocked";
     }
     const key = clean(item.prompt).toLocaleLowerCase();
     const sameBlockDuplicate = key
-      ? results.find((existing) => existing.sourceBlockId === item.sourceBlockId &&
+      ? results.find((existing) => existing.id === item.id &&
+          existing.sourceBlockId === item.sourceBlockId &&
           clean(existing.prompt).toLocaleLowerCase() === key)
       : undefined;
     if (sameBlockDuplicate) {
@@ -139,7 +140,7 @@ export function generateCurriculumQuestionCandidates(
       return;
     }
     if (key && seenPrompts.has(key)) {
-      item.issues = [...new Set([...item.issues, "duplicate-question"])];
+      item.issues = [...new Set<QuestionQualityIssue>([...item.issues, "duplicate-question"])];
       item.reviewState = "blocked";
     }
     if (key) seenPrompts.add(key);

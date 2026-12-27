@@ -8,6 +8,7 @@ import {
   type LearningAttemptScope,
   type SkillProgress,
 } from "./learning-attempts";
+import { assessLearnerSkill, type LearnerSkillAssessment } from "./learner-skill-model";
 
 export type SkillProgressCard = {
   key: string;
@@ -20,6 +21,8 @@ export type SkillProgressCard = {
   latestAttempt: LearningAttempt;
   nextReviewAt: string;
   reviewDue: boolean;
+  longTermMastery: LearnerSkillAssessment | null;
+  longTermMasteryStatus: "available" | "missing-learning-mode" | "missing-source-evidence" | "pending-review" | "insufficient-question-diversity";
 };
 export type LearningProgressOverview = {
   totalAttempts: number;
@@ -87,6 +90,31 @@ export function buildLearningProgressOverview(
       consecutiveIndependentCorrect++;
     }
     const nextReviewAt = getNextReviewAt(latestAttempt, consecutiveIndependentCorrect);
+    const pendingLongTermReview = related.some((attempt) => attempt.assessment.reviewRequired ||
+      attempt.assessment.verdict === "needs-review");
+    const distinctIndependentQuestions = new Set(related.filter((attempt) =>
+      isIndependentAttempt(attempt) && attempt.assessment.verdict === "correct").map((attempt) => JSON.stringify([attempt.lessonId, attempt.exerciseId]))).size;
+    const longTermMasteryStatus = pendingLongTermReview ? "pending-review"
+      : distinctIndependentQuestions < 2 ? "insufficient-question-diversity"
+      : related.some((attempt) => !attempt.learningMode) ? "missing-learning-mode"
+      : related.some((attempt) => !attempt.sourceBlockIds?.length) ? "missing-source-evidence"
+      : "available";
+    const longTermMastery = longTermMasteryStatus === "available"
+      ? assessLearnerSkill({
+          schemaVersion: "rander-skill-evidence/1.0",
+          learnerId: group.scope.learnerId ?? latestAttempt.learnerId,
+          skillId: group.skillId,
+          attempts: related.map((attempt) => ({
+            id: attempt.attemptId, skillId: group.skillId, lessonId: attempt.lessonId,
+            sourceBlockIds: attempt.sourceBlockIds!,
+            occurredAt: attempt.submittedAt,
+            outcome: attempt.assessment.verdict as "correct" | "partially-correct" | "incorrect",
+            assistance: attempt.assistance.revealedAnswer ? "solution"
+              : isIndependentAttempt(attempt) ? "none" : "hint",
+            mode: attempt.learningMode!,
+          })),
+        }, { now })
+      : null;
     return {
       key,
       skillId: group.skillId,
@@ -98,6 +126,7 @@ export function buildLearningProgressOverview(
       latestAttempt,
       nextReviewAt,
       reviewDue: Date.parse(nextReviewAt) <= Date.parse(now),
+      longTermMastery, longTermMasteryStatus,
     };
   }).sort((a, b) => {
     const priority = (card: SkillProgressCard) =>

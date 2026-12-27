@@ -1,0 +1,471 @@
+.player {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  color: var(--foreground, #202533);
+}
+.stage {
+  position: relative;
+  width: 100%;
+  min-height: 340px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  isolation: isolate;
+}
+.sceneLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--surface, #fff);
+  transform-origin: center;
+}
+.visual {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transform-origin: center;
+}
+.textVisual {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: clamp(14px, 2.1vw, 30px);
+  line-height: 1.55;
+}
+.textVisual[data-role="title"] {
+  font-weight: 750;
+  font-size: clamp(22px, 3.2vw, 46px);
+}
+.textVisual[data-role="caption"] {
+  font-size: clamp(12px, 1.5vw, 19px);
+  color: var(--muted-foreground, #657084);
+}
+.imageVisual {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.missingAsset {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  border: 1px dashed var(--border, #cbd2de);
+  border-radius: 8px;
+  color: var(--muted-foreground, #657084);
+  text-align: center;
+  font-size: 13px;
+}
+.formulaVisual {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(18px, 3vw, 36px);
+  font-weight: 650;
+}
+.formulaVisual small {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground, #657084);
+}
+.shape, .chartSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.connectorSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chartRows {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  font-size: clamp(11px, 1.3vw, 16px);
+}
+.chartRow {
+  display: grid;
+  grid-template-columns: minmax(50px, 22%) 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.chartBars, .chartBarTrack {
+  display: grid;
+  gap: 3px;
+}
+.chartBarTrack small {
+  color: var(--muted-foreground, #657084);
+  font-size: 10px;
+}
+.chartBar {
+  min-width: 2px;
+  height: 9px;
+  border-radius: 8px;
+  background: var(--accent, #315de8);
+}
+.pieWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+.pieSvg {
+  width: min(70%, 360px);
+  max-height: 100%;
+}
+.pieSegment { stroke-linecap: butt; }
+.pieSegment:nth-child(4n + 1) { stroke: var(--accent, #315de8); }
+.pieSegment:nth-child(4n + 2) { stroke: #1f8a70; }
+.pieSegment:nth-child(4n + 3) { stroke: #d18b35; }
+.pieSegment:nth-child(4n + 4) { stroke: #8b68c9; }
+.pieWrap ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: clamp(10px, 1.2vw, 14px);
+}
+.tableWrap {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(11px, 1.3vw, 16px);
+}
+.tableWrap th, .tableWrap td {
+  padding: 7px 9px;
+  border: 1px solid var(--border, #dce1e9);
+  text-align: start;
+}
+.tableWrap th {
+  background: var(--surface-muted, #f3f5f8);
+}
+.timeline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 2px solid var(--accent, #315de8);
+}
+.timeline li {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 28%;
+  transform: translate(-50%, -50%);
+  padding: 8px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  font-size: clamp(10px, 1.2vw, 15px);
+}
+.timeline small {
+  color: var(--muted-foreground, #657084);
+}
+.caption {
+  position: absolute;
+  display: grid;
+  gap: 4px;
+  inset-inline: 5%;
+  bottom: 4%;
+  z-index: 1000;
+  max-height: 34%;
+  overflow: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgb(18 24 36 / 86%);
+  color: #fff;
+  text-align: center;
+  font-size: clamp(12px, 1.5vw, 18px);
+}
+.caption small {
+  color: rgb(255 255 255 / 76%);
+  font-size: clamp(9px, 1vw, 12px);
+}
+
+.controls {
+  display: grid;
+  gap: 10px;
+}
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+.transport button {
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  color: inherit;
+  cursor: pointer;
+}
+.transport button:focus-visible, .seekRow input:focus-visible {
+  outline: 3px solid var(--focus, #315de8);
+  outline-offset: 2px;
+}
+.transport .primaryControl {
+  border-color: var(--accent, #315de8);
+  background: var(--accent, #315de8);
+  color: white;
+}
+.seekRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted-foreground, #657084);
+  font-variant-numeric: tabular-nums;
+}
+.seekRow input {
+  width: 100%;
+  accent-color: var(--accent, #315de8);
+  cursor: pointer;
+}
+.sceneMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.progressTrack {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--surface-muted, #e9edf3);
+}
+.progressTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent, #315de8);
+}
+.emptyState, .errorState {
+  padding: 18px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 12px;
+  color: var(--muted-foreground, #657084);
+}
+.errorState {
+  border-color: #d97777;
+  color: #a52d2d;
+}
+@media (max-width: 600px) {
+  .stage { min-height: 230px; border-radius: 12px; }
+  .transport button { flex: 1 1 28%; padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player *, .player *::before, .player *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+.geometrySvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--foreground, #202938);
+}
+.geometrySvg text {
+  fill: currentColor;
+  font-size: 34px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface, #fff);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+
+.preferenceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 2px;
+}
+.preferenceRow label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted-foreground, #657084);
+  font-size: 12px;
+}
+.preferenceRow select, .motionControl {
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+.motionControl[aria-pressed="true"] {
+  border-color: var(--accent, #315de8);
+  background: color-mix(in srgb, var(--accent, #315de8) 9%, white);
+  color: var(--accent, #315de8);
+}
+.preferenceRow select:focus-visible, .motionControl:focus-visible {
+  outline: 3px solid var(--focus, #315de8);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .preferenceRow { justify-content: stretch; }
+  .preferenceRow label, .motionControl { flex: 1 1 45%; justify-content: center; }
+}
+
+
+.player:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 28px);
+  overflow: hidden;
+  background: #101827;
+  color: #f5f7fb;
+}
+.player:fullscreen .stage {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-color: rgb(255 255 255 / 14%);
+  border-radius: 16px;
+  background: #fdfdfd;
+  color: #202533;
+}
+.player:fullscreen .transport button,
+.player:fullscreen .preferenceRow select,
+.player:fullscreen .motionControl {
+  border-color: rgb(255 255 255 / 20%);
+  background: #202c40;
+  color: #f5f7fb;
+}
+.player:fullscreen .transport .primaryControl {
+  border-color: var(--accent, #315de8);
+  background: var(--accent, #315de8);
+}
+.player:fullscreen .progressTrack {
+  background: rgb(255 255 255 / 20%);
+}
+
+
+.keyboardHint {
+  margin: 0;
+  color: var(--muted-foreground, #657084);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+.player:focus-visible {
+  outline: 3px solid var(--focus, #315de8);
+  outline-offset: 3px;
+}
+
+
+.sceneNavigator {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  padding: 3px 1px 8px;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+}
+.sceneNavigator button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 112px;
+  max-width: 220px;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--foreground, #202533);
+  text-align: start;
+  scroll-snap-align: start;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.sceneNavigator button > span {
+  display: grid;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-muted, #eef1f6);
+  font-size: 11px;
+  font-weight: 700;
+}
+.sceneNavigator button small {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sceneNavigator .sceneActive {
+  border-color: var(--accent, #315de8);
+  background: color-mix(in srgb, var(--accent, #315de8) 8%, white);
+  box-shadow: 0 0 0 1px var(--accent, #315de8) inset;
+}
+.sceneNavigator .sceneActive > span {
+  background: var(--accent, #315de8);
+  color: white;
+}
+.sceneNavigator .sceneCompleted > span {
+  background: color-mix(in srgb, var(--accent, #315de8) 14%, white);
+  color: var(--accent, #315de8);
+}
+.sceneNavigator button:focus-visible {
+  outline: 3px solid var(--focus, #315de8);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sceneNavigator button { transition: none; }
+}

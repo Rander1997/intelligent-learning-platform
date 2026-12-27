@@ -160,16 +160,17 @@ export function detectPdfOcrTableCandidates(
     const rowCells = cellsByRow[sourceRow];
     const assigned = new Set<number>();
     for (const cell of rowCells) {
+      // Clustering already assigned this exact cell to a recurring column.
+      // Looking for a column that does NOT yet contain the row inverted the
+      // condition and rejected every valid table cell.
       const matches = orderedColumns
         .map((column, columnIndex) => ({
           columnIndex,
-          distance: Math.abs(column.centerX - cell.centerX),
-          exists: column.samples.some((sample) => sample.rowIndex === sourceRow),
+          containsCell: column.samples.some((sample) =>
+            sample.rowIndex === sourceRow && sample.cell === cell),
         }))
-        .filter((item) => item.distance <= columnTolerance && !item.exists)
-        .sort((a, b) => a.distance - b.distance);
-      if (!matches.length) return [];
-      if (matches.length > 1 && Math.abs(matches[0].distance - matches[1].distance) < 0.006) return [];
+        .filter((item) => item.containsCell);
+      if (matches.length !== 1) return [];
       const columnIndex = matches[0].columnIndex;
       if (assigned.has(columnIndex)) return [];
       assigned.add(columnIndex);
@@ -182,6 +183,7 @@ export function detectPdfOcrTableCandidates(
     }
   }
 
+  cells.sort((a, b) => a.rowIndex - b.rowIndex || a.columnIndex - b.columnIndex);
   const usedRows = new Set(cells.map((cell) => cell.rowIndex));
   const usedColumns = new Set(cells.map((cell) => cell.columnIndex));
   if (usedRows.size < 2 || usedColumns.size < 2) return [];

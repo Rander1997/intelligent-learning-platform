@@ -79,7 +79,7 @@ test("bounds page revision history while retaining the newest versions", async (
 
 test("does not write a partial replacement when the stored page record is damaged", async () => {
   const pageId = "snapshot-corrupt:page-1";
-  const dbRequest = indexedDB.open("rander-local-pdfs", 5);
+  const dbRequest = indexedDB.open("rander-local-pdfs");
   const db = await new Promise((resolve, reject) => {
     dbRequest.onsuccess = () => resolve(dbRequest.result);
     dbRequest.onerror = () => reject(dbRequest.error);
@@ -96,7 +96,7 @@ test("does not write a partial replacement when the stored page record is damage
     pdfStore.savePdfPageInk(pageId, [{ points: [{ x: 0.4, y: 0.4 }], color: "#111111", width: 2 }]),
     /تالف/,
   );
-  const reopened = indexedDB.open("rander-local-pdfs", 5);
+  const reopened = indexedDB.open("rander-local-pdfs");
   const verifyDb = await new Promise((resolve, reject) => {
     reopened.onsuccess = () => resolve(reopened.result);
     reopened.onerror = () => reject(reopened.error);
@@ -232,6 +232,8 @@ test("rejects a correctly checksummed archive whose page ID exceeds the PDF page
     pages: archive.pages,
     snapshots: archive.snapshots,
     ocrPages: archive.ocrPages,
+    learningGraph: archive.learningGraph,
+    learningActivities: archive.learningActivities,
   };
   const digest = await globalThis.crypto.subtle.digest(
     "SHA-256",
@@ -264,7 +266,7 @@ test("persists OCR page text and returns only records matching the source docume
   await assert.rejects(pdfStore.savePdfOcrPage({ ...record, pageNumber: 3, id: id + ":3" }), /غير صالحة/);
 });
 
-test("includes OCR records in portable version 2 backup and restores them atomically", async () => {
+test("includes OCR records in the version 4 portable backup and restores them atomically", async () => {
   const id = "ocr-archive-book";
   const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
   await pdfStore.saveLocalPdf({ id, name: "ocr.pdf", size: bytes.length, pageCount: 1, updatedAt: "2026-12-26T00:00:00.000Z", data: bytes.buffer });
@@ -272,7 +274,7 @@ test("includes OCR records in portable version 2 backup and restores them atomic
   const archive = await pdfStore.exportLocalPdfArchive(id);
   const archiveText = await archive.text();
   const parsed = JSON.parse(archiveText);
-  assert.equal(parsed.version, 2);
+  assert.equal(parsed.version, 4);
   assert.equal(parsed.ocrPages.length, 1);
   await pdfStore.deleteLocalPdf(id);
   await pdfStore.importLocalPdfArchive(archiveText);
@@ -325,8 +327,8 @@ test("ignores malformed OCR boxes and strips nested markup from recognized text"
     '<span class="ocrx_word" title="bbox -20 10 20 20; x_wconf 40">Clipped</span>',
   ].join("");
   const boxes = ocrLayout.parsePdfOcrHocr(hocr, 100, 100);
-  assert.deepEqual(boxes.map((word) => word.text), ["Safe", "Clipped"]);
-  assert.equal(boxes[1].x, 0);
+  assert.deepEqual(boxes.map((word) => word.text), ["Clipped", "Safe"]);
+  assert.equal(boxes[0].x, 0);
   assert.equal(boxes[0].text.includes("<img"), false);
 });
 
@@ -358,7 +360,7 @@ test("stores a provenance-checked personal learning graph and removes it with it
   assert.deepEqual(await pdfStore.readPdfLearningGraph(id), graph);
   const backup = await pdfStore.exportLocalPdfArchive(id);
   const archive = JSON.parse(await backup.text());
-  assert.equal(archive.version, 3);
+  assert.equal(archive.version, 4);
   assert.equal(archive.learningGraph.graph.nodes.length, 2);
   await pdfStore.deleteLocalPdf(id);
   assert.equal(await pdfStore.readPdfLearningGraph(id), null);

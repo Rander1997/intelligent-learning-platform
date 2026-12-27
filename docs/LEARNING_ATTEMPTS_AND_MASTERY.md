@@ -109,3 +109,18 @@ This is a data-integrity boundary, not merely a display grouping. The lower-leve
 
 
 Scope matching is exact for curriculum and textbook edition when the projection supplies those fields: an older attempt with no edition metadata is kept separate from a named edition. Learner identity is also part of every progress-record key, preventing data from separate learner profiles from being pooled even when their skill identifiers match. Regression coverage includes cross-learner and versioned-versus-unversioned records.
+
+
+## Explicit learning-mode evidence
+
+The event ledger and adaptive attempt contract support optional activity metadata:
+
+- `retrieval`: an authored task designed to require recall without immediately presenting the answer;
+- `practice`: an authored task designed for skill rehearsal;
+- `transfer`: an authored task designed to apply a skill in a meaningfully different context.
+
+The trusted assessment/activity blueprint must assign this field. It must never be inferred from a student's wording, response time, confidence, or the fact that a question happened later. Legacy events without this field remain valid for the older evidence projection, but are not eligible for the delayed-retrieval/transfer mastery model.
+
+Optional response time and self-confidence are range-validated metadata. They are descriptive signals only: neither can turn an incorrect answer into a correct one or independently award mastery.
+
+The learner-intelligence projection now invokes the long-term skill model only when every relevant attempt has explicit mode metadata, no attempt is waiting for teacher review, and at least two distinct approved questions have independent correct evidence. Otherwise the long-term model is marked unavailable with a reason rather than guessing.

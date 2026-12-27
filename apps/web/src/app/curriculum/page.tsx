@@ -12,7 +12,7 @@ const steps = [
   ["02", "الصف", "المرحلة والصف"],
   ["03", "المادة", "المادة التي تدرسها"],
   ["04", "الكتاب", "كتاب الطالب أو النشاط"],
-  ["05", "الوحدة", "الفصل أو الوحدة"],
+  ["05", "بنية الكتاب", "الفصل أو الوحدة أو الموضوع"],
   ["06", "الدرس", "موضوع التعلّم"],
 ];
 
@@ -82,15 +82,18 @@ export default function CurriculumPage() {
     setUnitId(id);
     setLessonId(next?.lessons[0]?.id ?? "");
   };
-  const path = [system?.title, grade?.title, subject?.title, book?.title, unit?.title, lesson?.title].filter(Boolean);
-  const selectedCount = path.length;
+  const structureLabels: Record<string, string> = { part: "الجزء", unit: "الوحدة", chapter: "الفصل", topic: "الموضوع", section: "القسم" };
+  const structureLabel = unit?.kind ? structureLabels[unit.kind] ?? "القسم" : "الوحدة أو الفصل";
+  const structurePath = unit?.path?.length ? unit.path : unit?.title ? [unit.title] : [];
+  const path = [system?.title, grade?.title, subject?.title, book?.title, ...structurePath, lesson?.title].filter(Boolean);
+  const selectedCount = [system, grade, subject, book, unit, lesson].filter(Boolean).length;
 
   return (
     <main className="catalog-page" dir="rtl">
       <header className="catalog-header">
         <Link className="catalog-brand" href="/dashboard"><span className="catalog-brand-mark"><Icon name="brand" size={23} /></span><span>راندَر<small>منصة التعلّم الذكي</small></span></Link>
         <nav className="catalog-header-links" aria-label="التنقل">
-          <Link className="catalog-header-link" href="/admin/curriculum-library"><Icon name="library" size={15} /> إدارة المناهج</Link>
+           
           <Link className="catalog-header-link" href="/reader"><Icon name="book" size={15} /> الكتب</Link>
           <Link className="catalog-header-link" href="/"><Icon name="pen" size={15} /> مساحة الدراسة</Link>
           <Link className="catalog-back" href="/dashboard"><Icon name="arrow-left" size={14} /> الرئيسية</Link>
@@ -117,7 +120,7 @@ export default function CurriculumPage() {
               <label><span><b>2</b> الصف الدراسي</span><div className="catalog-input-wrap"><Icon name="graduation-cap" size={16} /><select value={gradeId} onChange={(event) => chooseGrade(event.target.value)}>{system?.grades.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>3</b> المادة</span><div className="catalog-input-wrap"><Icon name="book-open" size={16} /><select value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>{grade?.subjects.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>4</b> الكتاب</span><div className="catalog-input-wrap"><Icon name="book" size={16} /><select value={bookId} onChange={(event) => chooseBook(event.target.value)}>{subject?.books.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
-              <label><span><b>5</b> الوحدة أو الفصل</span><div className="catalog-input-wrap"><Icon name="layers" size={16} /><select value={unitId} onChange={(event) => chooseUnit(event.target.value)}>{book?.units.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
+              <label><span><b>5</b> {structureLabel}</span><div className="catalog-input-wrap"><Icon name="layers" size={16} /><select value={unitId} onChange={(event) => chooseUnit(event.target.value)}>{book?.units.map((item) => <option key={item.id} value={item.id}>{item.path?.join(" › ") ?? item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
               <label><span><b>6</b> الدرس</span><div className="catalog-input-wrap"><Icon name="file-text" size={16} /><select value={lessonId} onChange={(event) => setLessonId(event.target.value)}>{unit?.lessons.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select><Icon name="chevron-down" size={15} /></div></label>
             </div>
             {!managedRegistryLoaded && <div className="catalog-demo-note"><Icon name="info" size={15} /><span>المحتوى المعروض حالياً تجريبي، وليس قائمة رسمية مكتملة للمناهج.</span></div>}
@@ -128,10 +131,10 @@ export default function CurriculumPage() {
             <p className="catalog-summary-subject">{subject?.title ?? "المادة"} · {grade?.title ?? "الصف"}</p>
             <div className="catalog-breadcrumb">{path.map((part, index) => <span key={part + index}>{index > 0 && <Icon name="chevron-left" size={12} />}{part}</span>)}</div>
             <div className="catalog-summary-divider" />
-            <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>كتاب النشاط المرتبط</small><strong>{linkedBook?.title ?? "لا يوجد كتاب مرتبط"}</strong><p>{linkedBook ? "مرشح كمصدر للتمارين والتطبيقات." : "يمكن ربط كتاب نشاط من إدارة المحتوى."}</p></div></div>
+            <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>الكتاب المرافق</small><strong>{linkedBook?.title ?? "لا يوجد كتاب مرتبط"}</strong><p>{linkedBook ? "تُعرض تمارينه للدرس بعد ربطها واعتمادها تحريرياً." : "لا يوجد كتاب مرافق معتمد لهذا الكتاب."}</p></div></div>
             <div className="catalog-summary-foot"><Icon name="shield-check" size={15} /><span>لن يُعتمد أي شرح قبل مراجعته وربطه بمصدره.</span></div>
           </aside>
-        </div> : <section className="catalog-picker"><h2>لا توجد دروس منشورة بعد</h2><p>توجد بيانات في إدارة المناهج، لكنها لم تجتز بعد مراجعة المحتوى واعتماد حقوق المصادر وتوثيق صفحات الدروس.</p><Link className="catalog-back" href="/admin/curriculum-library">فتح إدارة المناهج</Link></section>}
+        </div> : <section className="catalog-picker"><h2>لا توجد دروس منشورة بعد</h2><p>توجد بيانات في إدارة المناهج، لكنها لم تجتز بعد مراجعة المحتوى واعتماد حقوق المصادر وتوثيق صفحات الدروس.</p></section>}
         <footer className="catalog-footer"><span>راندَر — تعلّم منظّم لكل مادة ومنهج.</span><span>البيانات التجريبية لا تمثل إصداراً رسمياً للكتاب.</span></footer>
       </div>
     </main>
