@@ -34,12 +34,12 @@ File: `apps/web/src/lib/lesson-presentation-engine.ts`
 - A presentation is versioned and explicitly bound to one `UniversalLesson.id`.
 - Scenes have bounded durations, titles, typed visual elements and incoming transitions.
 - Visual coordinates use normalized 0..1 geometry, so a renderer can scale the same composition across phone/tablet/desktop.
-- Visual types currently include text, image references, formulas, geometric primitives, connectors, charts, tables and timelines.
+- Visual types currently include text, image references, formulas, geometric primitives, source-linked construction geometry, connectors, charts, tables and timelines.
 - Every visual carries non-empty `sourceBlockIds`; those IDs must exist in the selected lesson.
 - Narration cues are timed within their scene and must point to existing lesson blocks. When a cue has no authored caption text, the player can display a safe text representation derived from its linked lesson block.
 - Animation tracks support opacity, x/y position, scale, rotation, reveal and semantic progress, with bounded duration and deterministic easing. Progress tracks can draw line charts and pie slices, grow bars, reveal table rows and disclose timeline events in sync with the scene clock.
 - Connectors must point to visual IDs in the same scene.
-- Arbitrary HTML, JavaScript, CSS and SVG markup are not accepted as visual payloads.
+- Arbitrary HTML, JavaScript, CSS and SVG markup are not accepted as visual payloads. A dedicated geometry construction document is compiled through typed primitives (points, segments, lines, rays, circles, angles, polygons, parallel/perpendicular lines, labels and authored measurements); its dependencies and source evidence are validated before the player renders it as controlled SVG.
 - The compiler creates a seekable scene timeline with overlapping transitions. Reduced-motion mode removes transition motion while preserving the same scenes and lesson content.
 - Playback-state evaluation is deterministic for any seek time and sorts visual elements by layer.
 
@@ -61,7 +61,7 @@ The `UniversalLesson` contract now allows an optional typed `presentation` field
 Not implemented in this slice:
 - Teacher scene authoring/editor and visual layout tools.
 - Real asset storage/resolution, upload validation, copyright metadata and image optimization.
-- Interactive graph sliders, drag handles, 3D scenes, simulations and real-time physics. Progress tracks animate authored data but do not turn charts into editable mathematical simulations.
+- Interactive graph sliders, drag handles, 3D scenes, simulations and real-time physics. The plane-geometry renderer now supports authored construction primitives and their final snapshot; the separate construction engine supports step snapshots but the lesson player does not yet synchronize its construction-step timeline with the main scene clock. Progress tracks animate authored data but do not turn charts into editable mathematical simulations.
 - Audio playback, generated narration, phoneme/word-level synchronization or captions generated from audio.
 - Presentation storage/version history, teacher review UI, server-side authorization and immutable audit events.
 - Automatic layout, collision avoidance, Arabic/English mixed-direction typography and mathematical typesetting integration.
@@ -76,6 +76,6 @@ Recommended sequence:
 
 ## Verification
 
-A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 32 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
+A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 34 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families, geometry provenance, construction dependencies and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
 
 These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
