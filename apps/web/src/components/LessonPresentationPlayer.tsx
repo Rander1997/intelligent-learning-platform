@@ -425,9 +425,34 @@ export default function LessonPresentationPlayer({
     seek(target.startMs);
   };
   const progress = compiled.durationMs ? timeMs / compiled.durationMs : 0;
+  const handlePlayerKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest("button, input, select, textarea, a, [contenteditable='true']")) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === " ") {
+      event.preventDefault();
+      if (timeMs >= compiled.durationMs) seek(0);
+      setPlaying((value) => !value);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      seek(timeMs + 5000);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      seek(timeMs - 5000);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      seek(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      seek(compiled.durationMs);
+      setPlaying(false);
+    }
+  };
 
   return (
-    <div ref={playerRef} className={`${styles.player} ${className ?? ""}`} dir="rtl">
+    <div ref={playerRef} tabIndex={0} onKeyDown={handlePlayerKeyDown}
+      aria-label="مشغل شرح الدرس. استخدم المسافة للتشغيل والإيقاف، والأسهم للتقديم والترجيع، وHome للبداية وEnd للنهاية."
+      className={`${styles.player} ${className ?? ""}`} dir="rtl">
       <div className={styles.stage} aria-label={lesson.title}>
         {visible.map((entry, index) => {
           const entering = index === visible.length - 1 && entry.transitionEndMs > entry.transitionStartMs &&
