@@ -1847,3 +1847,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression coverage for lease reclamation during a successful-but-late response and during a failed network request. Both cases assert that later commands are not sent and the new lease owner remains intact.
 - The transport still requires server idempotency because two tabs may have already sent the same command before one observes lease loss.
 - No authenticated HTTP transport or live server endpoint is connected. The component-level learning exercise continues to state local-only persistence honestly.
+
+
+## Latest verification boundary — 27 December 2026
+
+- Added tests for outbox lease reclamation during in-flight successful and failed requests, and for the exact PostgreSQL NOT VALID migration contract.
+- Reviewed the migration/test file contents after writing and checked the migration regex assertions against the SQL text. This is source-level inspection only, not execution of the Node test suite or PostgreSQL.
+- The assessment sync adapter is still not wired into LearningExercise or an authenticated HTTP API. Do not present the new busy handling as cloud sync.
+- Full local Node tests, TypeScript typecheck, ESLint, build, and PostgreSQL migration execution remain unverified in this session.
