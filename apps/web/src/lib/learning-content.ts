@@ -43,6 +43,7 @@ export type LearningCitation = {
   /** Exact teacher-reviewed OCR page/session and the regions supporting this citation. */
   ocrReview?: {
     sessionId: string;
+    sourcePageRef: string;
     revision: number;
     regionIds: string[];
   };
