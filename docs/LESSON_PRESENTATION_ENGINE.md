@@ -302,8 +302,30 @@ These are declarations in source files, not executed test results. The repositor
 
 ### Next engineering priorities
 
-- Add provider-neutral region records with separate text and layout confidence, parse status, and source image fallback references.
-- Preserve figure/caption/footnote relationships and heading ancestry as explicit typed links.
+- Add native provider adapters and fixtures that map real OCR responses into the new provider-neutral evidence contract.
 - Add reviewed table structures for merged cells, wrapped cells, empty cells and cross-page continuation without guessing from geometry.
 - Build the source-image review surface for unknown or weak cells and figure labels.
 - Implement keyboard and screen-reader traversal for tables and diagrams, with reading order derived from page evidence.
+
+
+## Provider-neutral OCR region evidence — December 27, 2026
+
+A new typed boundary, `pdf-ocr-provider-evidence.ts`, now normalizes adapter-produced OCR page records into a provider-neutral evidence envelope. It retains:
+
+- Separate nullable text, layout and combined confidence. Missing or malformed values stay unknown; no component is inferred from another.
+- Stable region IDs, page numbers, optional normalized bounding boxes, text, and explicit parent-region references.
+- Per-region parse status, fallback reason and source-image reference, including `image_fallback` and failed parse states.
+- Explicit `caption-of`, `footnote-of`, `belongs-to-heading`, `contains` and `continues` relationships, each tagged as provider-explicit evidence.
+- Rejected region/relation counts and warnings for invalid identifiers, duplicate IDs, missing endpoints, invalid geometry, malformed confidence and unresolved parents.
+
+The normalizer is deliberately not a Mathpix or Google adapter and does not call an OCR provider. A provider-specific integration must map its native fields into this contract and preserve the source page/crop references. The contract will not invent figure-caption links from nearby bounding boxes. All normalized pages remain `review-required` until a later evidence and semantic review workflow explicitly approves them.
+
+The design follows Mathpix SuperNet-201's separate text/layout confidence, nullable unknowns and image fallback behavior, and Google Document AI's preservation of document hierarchy. Mathpix's public OCR documentation also describes explicit caption and footnote structures and merged-cell annotations; Rander's geometry-only table detector intentionally does not claim those features yet. References: https://mathpix.com/blog/supernet-2.1, https://mathpix.com/blog/supernet-202, https://mathpix.com/ocr, and https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk.
+
+### Regression coverage
+
+- Provider-neutral OCR evidence contract: 8 test declarations.
+- PDF OCR structure and provisional table detection: 18 test declarations.
+- PDF OCR quality: 11 test declarations.
+
+These declarations have not been executed in this environment. Provider-native fixture compatibility and UI consumption remain subsequent work.
