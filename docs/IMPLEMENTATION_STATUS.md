@@ -1559,3 +1559,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added focused Node test files for cross-book matching and expanded structure detection. These tests have been authored but **not executed**.
 - The cross-book matcher is a deterministic lexical baseline, not semantic AI. It does not yet understand diagrams, layout, synonyms, or full educational meaning. It must remain review-only until validated against representative textbooks.
 - Corrected a literal escaped-newline defect in the admin ingestion structure-proposal mapping.
+
+
+## Structure-aware learner catalogue and internal tool boundary
+
+- Extended the managed registry with optional `structureNodes` for part/unit/chapter/topic/section/lesson hierarchies. Legacy `units[].lessons[]` remains valid and is used as a fallback for older registry data.
+- Registry validation checks node kinds, global IDs, parent existence, parent rank, page ranges, review state and hierarchy cycles.
+- The learner catalogue projects only approved, source-located lessons under their real structural ancestors. The learner can see meaningful publisher headings and their hierarchy path instead of invented generic unit labels.
+- Removed the curriculum-management link and admin shortcut from the learner-facing catalogue navigation. This is a navigation separation only: **the current application has no server-side authentication/authorization layer for these admin routes**, so direct URL access is not yet secure. Do not deploy admin tools to an untrusted public environment until server-side owner authentication and authorization are implemented.
+- Current registry and lesson review records are browser-local storage. They are prototypes, not shared durable owner-controlled publishing. A later release service must persist approved, versioned content on the server before it can safely serve all students.
