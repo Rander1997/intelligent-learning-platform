@@ -29,7 +29,7 @@ The current estimate uses a transparent Beta(1,1)-prior weighted score. It is **
 - proficient: transfer check or spaced retrieval.
 - mastered: maintain with less frequent retrieval, not endless repetitive drills.
 
-Misconception codes are accepted only as structured rubric labels from an assessment workflow. This module aggregates supplied codes; it does not invent diagnoses from free-form text.
+Misconception codes are aggregated only when they appear in an explicit approvedMisconceptionCodes allowlist. Unapproved codes are ignored and reported. The list must come from a teacher-reviewed assessment rubric; this module never invents diagnoses from free-form text.
 
 ## Curriculum fidelity and safety
 
