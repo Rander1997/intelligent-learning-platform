@@ -65,3 +65,25 @@ test("requires an explicit boolean approval and unique source references",()=>{
  assert.equal(duplicateRefs.selected.length,0);
  assert.ok(duplicateRefs.issues.length>0);
 });
+
+
+test("same-day retries do not accelerate the spaced-review interval",()=>{
+ const p=engine.createAdaptivePracticeSequence({...base,now:"2026-12-28T12:00:00Z",attempts:[
+  attempt("a1","q1",{occurredAt:"2026-12-27T08:00:00Z"}),
+  attempt("a2","q1",{occurredAt:"2026-12-27T09:00:00Z"}),
+  attempt("a3","q1",{occurredAt:"2026-12-27T10:00:00Z"})
+ ]});
+ const selected=p.selected.find(x=>x.itemId==="q1");
+ assert.equal(selected?.priority,"overdue-review");
+ assert.equal(selected?.dueAt,"2026-12-28T08:00:00.000Z");
+});
+
+test("successes on distinct days advance the transparent review interval",()=>{
+ const p=engine.createAdaptivePracticeSequence({...base,now:"2026-12-30T12:00:00Z",attempts:[
+  attempt("a1","q1",{occurredAt:"2026-12-20T08:00:00Z"}),
+  attempt("a2","q1",{occurredAt:"2026-12-21T08:00:00Z"})
+ ]});
+ const selected=p.selected.find(x=>x.itemId==="q1");
+ assert.equal(selected?.priority,"overdue-review");
+ assert.equal(selected?.dueAt,"2026-12-24T08:00:00.000Z");
+});
