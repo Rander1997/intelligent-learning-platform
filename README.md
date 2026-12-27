@@ -260,3 +260,8 @@ The skill-gap analysis can be compiled into a prerequisite-first remediation pla
 ## Book Development Studio
 
 The owner-facing Book Development Studio foundation plans the transformation of a complete PDF or selected page range into a reviewed curriculum structure and lesson-by-lesson preparation queue. It tracks page extraction/review gaps, confirmed lesson boundaries, rights blockers and stable per-lesson generation keys. Audio is deliberately deferred to a separate future factory and does not gate lesson readiness. See [Book Development Studio](docs/BOOK_DEVELOPMENT_STUDIO.md). The current browser-only `/admin/ingest` prototype is not yet persistent or cloud-backed; the new planner does not claim to upload, generate or publish books.
+
+
+## Resumable Book Studio production queue
+
+Confirmed, source-reviewed lessons can now be mapped into independent job records through `book-studio-job-queue.ts`. The pure transition engine supports deterministic claiming, expiring worker leases, bounded retries, terminal failure, cancellation, idempotency keys and durable-result references. It is not a database-backed queue or worker runtime; production persistence and server-side lease authorization remain required. See [Book Studio Job Queue](docs/BOOK_STUDIO_JOB_QUEUE.md).
