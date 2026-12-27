@@ -45,3 +45,17 @@ test("preserves partially-correct as a distinct feedback state",()=>{
  const d=disclosure(api.createFeedbackDisclosurePlan({...base,attempts:[attempt("a1",{outcome:"partially-correct"})]}));
  assert.equal(d.correctness,"show-partial");
 });
+
+test("rejects gaps or duplicate stages in approved hint sequences",()=>{
+ const gap={...assets[0],id:"hint-stage-2-only",stage:2};
+ const p=api.createFeedbackDisclosurePlan({...base,assets:[gap]});
+ assert.ok(p.issues.length);
+ const duplicate={...assets[0],id:"hint-1-duplicate"};
+ const q=api.createFeedbackDisclosurePlan({...base,assets:[...assets,duplicate]});
+ assert.ok(q.issues.length);
+});
+test("rejects conflicting answer-key and explanation assets instead of choosing arbitrarily",()=>{
+ const duplicate={...assets[3],id:"answer-2"};
+ const p=api.createFeedbackDisclosurePlan({...base,assets:[...assets,duplicate]});
+ assert.ok(p.issues.length);
+});
