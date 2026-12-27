@@ -27,6 +27,11 @@ test("rejects future events and malformed evidence references",()=>{
  assert.equal(ledgerModule.appendLearnerEvidenceEvent(empty,event(),{now:"2020-01-01T00:00:00.000Z"}).issue.code,"future-event");
  assert.equal(ledgerModule.appendLearnerEvidenceEvent(empty,event({sourceBlockIds:[]}),{now:"2026-12-27T10:00:00.000Z"}).issue.code,"invalid-event");
 });
+test("rejects malformed stored events before idempotency comparison",()=>{
+ const corrupt={...empty,events:[{id:"event-1",skillId:"fractions",sourceBlockIds:null}]};
+ const r=ledgerModule.appendLearnerEvidenceEvent(corrupt,event(),{now:"2026-12-27T10:00:00.000Z"});
+ assert.equal(r.accepted,false); assert.equal(r.issue.code,"invalid-ledger");
+});
 test("orders events chronologically and applies an explicit ledger limit",()=>{
  const later=ledgerModule.appendLearnerEvidenceEvent(empty,event({id:"later",occurredAt:"2026-12-21T10:00:00.000Z"}),{now:"2026-12-27T10:00:00.000Z"});
  const earlier=ledgerModule.appendLearnerEvidenceEvent(later.ledger,event({id:"earlier",occurredAt:"2026-12-19T10:00:00.000Z"}),{now:"2026-12-27T10:00:00.000Z"});
