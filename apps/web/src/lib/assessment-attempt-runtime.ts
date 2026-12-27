@@ -57,10 +57,12 @@ function jsonValue(v: unknown, depth = 0): v is AttemptJsonValue {
   if (!record(v) || (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null)) return false;
   const keys = Reflect.ownKeys(v);
   if (keys.length > 1000 || keys.length !== Object.keys(v).length) return false;
-  return Object.entries(v).every(([k, x]) => {
-    const descriptor = Object.getOwnPropertyDescriptor(v, k);
-    return k.length <= 200 && Boolean(descriptor?.enumerable && "value" in descriptor) && jsonValue(x, depth + 1);
-  });
+  for (const key of keys) {
+    if (typeof key !== "string" || key.length > 200) return false;
+    const descriptor = Object.getOwnPropertyDescriptor(v, key);
+    if (!descriptor?.enumerable || !("value" in descriptor) || !jsonValue(descriptor.value, depth + 1)) return false;
+  }
+  return true;
 }
 function canonical(v: unknown): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
