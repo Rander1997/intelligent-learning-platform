@@ -137,3 +137,13 @@ test("blocks duplicate visual identifiers within a scene", () => {
   assert.ok(report.issues.some((issue) => issue.code === "invalid-visual-evidence"));
 });
 
+
+
+test("unknown scene assignments do not inflate scene coverage", () => {
+  const changed = structuredClone(flow);
+  changed.beats[0].sceneId = "missing-scene";
+  const report = gate.inspectLessonTeachingFlow(lesson, presentation, changed);
+  assert.ok(report.issues.some((issue) => issue.code === "unknown-scene"));
+  assert.equal(report.sceneCoverage, 4 / 5);
+  assert.ok(report.sceneCoverage <= 1);
+});
