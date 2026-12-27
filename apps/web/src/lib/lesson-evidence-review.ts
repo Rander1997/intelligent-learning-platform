@@ -268,7 +268,7 @@ export function approveLessonForPublication(
   if (hasDuplicateIds || hasUnknownIds || hasUnreviewedQuestions) {
     throw new Error("يجب على المعلم مراجعة كل سؤال واعتماده صراحةً قبل اعتماد الدرس.");
   }
-  const reviewedAt = Date.parse(decision.reviewedAt);
+  const reviewedAt = typeof decision.reviewedAt === "string" ? Date.parse(decision.reviewedAt) : Number.NaN;
   if (!Number.isFinite(reviewedAt)) throw new Error("وقت المراجعة غير صالح.");
   const report = createLessonReviewReport(lesson, questions, decision.reviewedAt);
   if (!report.readyForApproval) {
