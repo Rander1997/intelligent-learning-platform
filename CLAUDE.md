@@ -41,3 +41,10 @@ Before changing notebook, PDF, image, editor-shell, or toolbar code, inspect the
 - Never emit Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`) in UI text, generated lesson content, question numbering, dates, counts, identifiers shown to users, logs intended for product UI, or documentation examples.
 - This applies even when the surrounding interface and content are Arabic RTL.
 - Normalize numeric display at the presentation boundary and add tests that reject Arabic-Indic digits in user-visible strings. Do not alter source-book text when preserving a verbatim quotation; instead retain the original source separately and normalize only the rendered product copy where fidelity rules permit.
+
+
+## Numeral policy reference
+
+- Apply the shared implementation in `apps/web/src/lib/numeral-policy.ts` to newly authored learner-facing text.
+- Preserve verbatim textbook evidence and source identifiers; normalize only presentation copies.
+- See `docs/NUMERAL_POLICY.md` for the product invariant and test expectations.
