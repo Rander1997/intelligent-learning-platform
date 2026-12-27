@@ -183,3 +183,8 @@ Added `apps/web/src/lib/learning-next-steps.ts`:
 ### New implementation: unified learner study plan
 
 Added `apps/web/src/lib/learner-study-plan.ts`, an orchestration boundary that filters attempts to the explicitly selected learner (and optional curriculum) before deriving progress, next steps and a cross-subject time-budgeted review session. It reports invalid evidence separately from valid attempts belonging to another learner or curriculum, so out-of-scope data is not misreported as corruption.
+
+
+### Additional input-boundary hardening
+
+The curriculum pipeline now validates the lesson envelope and required collections before reading nested curriculum fields. The editorial review report similarly rejects malformed lesson structures and malformed question/citation records as blocking findings rather than assuming generated JSON is trustworthy. This is important because AI output, imported curriculum metadata and browser-submitted review payloads must all be treated as untrusted input until validated.
