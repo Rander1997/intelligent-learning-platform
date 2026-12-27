@@ -123,3 +123,15 @@ test("exposes accepted and rejected decisions in an ordered audit timeline", () 
   assert.equal(model.auditTimeline[1].actorId, "teacher-2");
   assert.equal(model.auditTimeline[1].reason, "The proposed type does not match the page.");
 });
+
+test("exposes source reading order separately from confidence-prioritized review order", () => {
+  let session = makeSession();
+  session = decide(session, "move-caption", {
+    type: "move-region", regionId: "caption", targetIndex: 0,
+  });
+  const model = workbench.buildPdfOcrReviewWorkbenchModel(session);
+  const caption = model.regions.find((region) => region.id === "caption");
+  const heading = model.regions.find((region) => region.id === "heading");
+  assert.equal(caption.sourceOrder, 0);
+  assert.equal(heading.sourceOrder, 1);
+});
