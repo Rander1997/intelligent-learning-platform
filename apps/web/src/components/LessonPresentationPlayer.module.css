@@ -389,3 +389,16 @@
 .player:fullscreen .progressTrack {
   background: rgb(255 255 255 / 20%);
 }
+
+
+.keyboardHint {
+  margin: 0;
+  color: var(--muted-foreground, #657084);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+.player:focus-visible {
+  outline: 3px solid var(--focus, #315de8);
+  outline-offset: 3px;
+}
