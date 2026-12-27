@@ -373,3 +373,25 @@ test("blocks generated questions that change or drop the source block's OCR revi
   });
   assert.ok(report.issues.some((issue) => issue.code === "question-ocr-review-mismatch"));
 });
+
+test("rejects malformed OCR review references on externally supplied question candidates", () => {
+  const malformed = {
+    ...citation,
+    ocrReview: { sessionId: "", revision: -1, regionIds: [] },
+  };
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport(makeInput({
+    questions: [{
+      id: "malformed-review-question",
+      sourceBlockId: "vocab-1",
+      kind: "short-answer",
+      prompt: "ما معنى usually؟",
+      answerKey: "عادةً",
+      evidenceExcerpt: "المصطلح: usually",
+      citation: malformed,
+      citations: [malformed],
+      reviewState: "review-required",
+      issues: [],
+      generationRule: "teacher-authored",
+    }],
+  })), /مراجع سليمة/);
+});
