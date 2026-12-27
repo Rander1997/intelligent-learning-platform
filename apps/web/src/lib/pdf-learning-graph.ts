@@ -83,6 +83,9 @@ function validateEvidence(evidence: PdfLearningEvidence, path: string, issues: P
     if (evidence && typeof evidence === "object" && typeof evidence.evidenceText === "string" && !evidence.evidenceText.trim()) issues.push({ code: "empty-evidence", path: path + ".evidenceText", message: "Evidence text must not be empty." });
     return;
   }
+  if (!evidence.evidenceText.trim()) {
+    issues.push({ code: "empty-evidence", path: path + ".evidenceText", message: "Evidence text must not be empty." });
+  }
   if (evidence.confidence !== null && (!Number.isFinite(evidence.confidence) ||
       evidence.confidence < 0 || evidence.confidence > 1)) {
     issues.push({ code: "invalid-confidence", path: path + ".confidence", message: "Confidence must be between 0 and 1, or null." });
