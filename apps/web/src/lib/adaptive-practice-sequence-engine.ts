@@ -55,7 +55,7 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
  let excludedItemCount=0;
  for(const item of input.items){
   if(!item.approved||item.lessonId!==input.lessonId){excludedItemCount++;continue;}
-  const history=(attemptsByItem.get(item.id)??[]).sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt));
+  const history=(attemptsByItem.get(item.id)??[]).sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)||a.id.localeCompare(b.id));
   const latest=history[history.length-1];
   if(!latest){
    candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
