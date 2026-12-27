@@ -198,7 +198,7 @@ export function buildLearnerSkillIntelligence(input: {
   const skills: SkillEvidenceSummary[] = [...groups.entries()].map(([skillKey, group]) => {
     const attempts = group.attempts.sort((a, b) => dateValue(a.occurredAt) - dateValue(b.occurredAt) || a.eventId.localeCompare(b.eventId));
     const latestByItem = new Map<string, (typeof attempts)[number]>();
-    for (const attempt of attempts) latestByItem.set(attempt.itemId, attempt);
+    for (const attempt of attempts) latestByItem.set(JSON.stringify([attempt.lessonId, attempt.itemId]), attempt);
     const currentAttempts = [...latestByItem.values()];
     // A pending human review is an unresolved event, not merely the latest answer for an item.
     // A later learner submission must never silently erase a teacher-review requirement.
@@ -208,7 +208,7 @@ export function buildLearnerSkillIntelligence(input: {
     const independentIncorrect = independent.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
     const incorrectAttempts = currentAttempts.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
     const assistedAttempts = currentAttempts.length - independent.length;
-    const distinctQuestionIds = new Set(independent.filter((attempt) => attempt.result === "correct").map((attempt) => attempt.itemId)).size;
+    const distinctQuestionIds = new Set(independent.filter((attempt) => attempt.result === "correct").map((attempt) => JSON.stringify([attempt.lessonId, attempt.itemId]))).size;
     let status: SkillEvidenceStatus = "not-started";
     if (unresolvedReviews > 0) status = "needs-teacher-review";
     else if (incorrectAttempts > 0) status = "practice-needed";
