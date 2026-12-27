@@ -238,7 +238,9 @@ export function inspectLessonTeachingFlow(
     schemaVersion: "rander-teaching-flow-report/1.0",
     lessonId: lesson.id,
     beatCount: flow.beats.length,
-    sceneCoverage: sceneMap.size ? assignedScenes.size / sceneMap.size : 0,
+    // Count only assignments that resolve to actual scenes. Unknown scene IDs
+    // must never inflate coverage above 100%.
+    sceneCoverage: sceneMap.size ? [...sceneMap.keys()].filter((id) => assignedScenes.has(id)).length / sceneMap.size : 0,
     objectiveCoverage: objectiveCount ? coveredObjectives.size / objectiveCount : 1,
     readyForTeacherReview: issues.length === 0,
     publishable: false,
