@@ -133,3 +133,38 @@ test("duplicate edges and duplicate target IDs fail closed", () => {
   const result = api.analyzeLearnerSkillGaps({ learner: learner(), graph, targetSkillIds: ["ratios", "ratios"] });
   assert.equal(result.summary.invalidGraph, true);
 });
+
+test("a required dependency remains required through a supporting-only intermediate edge", () => {
+  const chain = { ...graph, edges: [
+    { prerequisiteSkillId: "fractions", targetSkillId: "ratios", relationship: "supporting", status: "approved", authoredBy: "owner" },
+    { prerequisiteSkillId: "ratios", targetSkillId: "proportionality", relationship: "required", status: "approved", authoredBy: "owner" },
+  ] };
+  const result = api.analyzeLearnerSkillGaps({ learner: learner({ proportionality: "practice-needed" }),
+    graph: chain, targetSkillIds: ["proportionality"] });
+  assert.equal(result.recommendations[0].reason, "prerequisite-not-demonstrated");
+  assert.equal(result.recommendations[0].recommendedPath[0].role, "required-prerequisite");
+  assert.equal(result.recommendations[0].recommendedPath[1].role, "required-prerequisite");
+});
+
+test("shared prerequisite branches are emitted once with the strongest required classification", () => {
+  const diamond = { ...graph, edges: [
+    { prerequisiteSkillId: "fractions", targetSkillId: "ratios", relationship: "required", status: "approved", authoredBy: "owner" },
+    { prerequisiteSkillId: "fractions", targetSkillId: "motion", relationship: "supporting", status: "approved", authoredBy: "owner" },
+    { prerequisiteSkillId: "ratios", targetSkillId: "proportionality", relationship: "required", status: "approved", authoredBy: "owner" },
+    { prerequisiteSkillId: "motion", targetSkillId: "proportionality", relationship: "required", status: "approved", authoredBy: "owner" },
+  ] };
+  const result = api.analyzeLearnerSkillGaps({ learner: learner({ proportionality: "practice-needed" }),
+    graph: diamond, targetSkillIds: ["proportionality"] });
+  const path = result.recommendations[0].recommendedPath;
+  assert.equal(path.filter((step) => step.skillId === "fractions").length, 1);
+  assert.equal(path.find((step) => step.skillId === "fractions").role, "required-prerequisite");
+});
+
+test("supports multiple targets without blending their lesson source references", () => {
+  const result = api.analyzeLearnerSkillGaps({ learner: learner({
+    ratios: "practice-needed", motion: "practice-needed",
+  }), graph, targetSkillIds: ["ratios", "motion"] });
+  assert.equal(result.summary.targetsAnalyzed, 2);
+  assert.deepEqual(result.recommendations[0].recommendedPath.at(-1).lessonIds, ["lesson-r"]);
+  assert.deepEqual(result.recommendations[1].recommendedPath.at(-1).lessonIds, ["lesson-m"]);
+});
