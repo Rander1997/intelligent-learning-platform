@@ -8,6 +8,10 @@ export type AdaptiveAttempt = {
   id: string; itemId: string; occurredAt: string;
   result: "correct" | "partially-correct" | "incorrect" | "needs-review";
   assistance: "none" | "hint" | "guided";
+  /** Explicit activity design metadata; never inferred from the answer. */
+  learningMode?: "retrieval" | "practice" | "transfer";
+  responseTimeMs?: number;
+  selfConfidence?: number;
   /** Set only by a validated rubric or teacher; never inferred from raw text. */
   diagnosedError?: AdaptiveErrorCode;
   sourceBlockIds: string[];
