@@ -54,6 +54,30 @@ function hasMeaningfulValue(value: unknown, depth = 0): boolean {
   }
   return false;
 }
+function isSafeAnswerDraft(value: unknown, depth = 0): boolean {
+  if (depth > 12) return false;
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) {
+    if (value.length > 1000 || Reflect.ownKeys(value).length !== value.length + 1) return false;
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (!descriptor?.enumerable || !("value" in descriptor) ||
+          !isSafeAnswerDraft(descriptor.value, depth + 1)) return false;
+    }
+    return true;
+  }
+  if (!value || typeof value !== "object" ||
+      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) return false;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length > 1000 || keys.some((key) => typeof key !== "string")) return false;
+  for (const key of keys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor?.enumerable || !("value" in descriptor) ||
+        !isSafeAnswerDraft(descriptor.value, depth + 1)) return false;
+  }
+  return true;
+}
 function isAnswered(value: AssessmentNavigationAnswer | undefined): boolean {
   return hasMeaningfulValue(value);
 }
@@ -111,17 +135,9 @@ export function deriveAssessmentNavigation(input: {
   if (answerKeys.some((key) => typeof key !== "string")) throw new Error("مفاتيح الإجابات غير صالحة.");
   for (const key of answerKeys as string[]) {
     const descriptor = Object.getOwnPropertyDescriptor(input.answers, key);
-    if (!validQuestionIds.has(key)) throw new Error("توجد إجابة لسؤال خارج نسخة الاختبار المثبتة.");
-    if (!descriptor?.enumerable || !("value" in descriptor) ||
-        !hasMeaningfulValue(descriptor.value) && descriptor.value !== null) {
-      // Empty values are permitted as drafts; accessors and exotic values are not.
-      if (!descriptor?.enumerable || !("value" in descriptor) ||
-          (descriptor.value !== null && descriptor.value !== undefined &&
-            typeof descriptor.value !== "string" && typeof descriptor.value !== "boolean" &&
-            typeof descriptor.value !== "number" && !Array.isArray(descriptor.value) &&
-            (typeof descriptor.value !== "object" || descriptor.value === null))) {
-        throw new Error("خريطة الإجابات تحتوي قيمة غير صالحة.");
-      }
+    if (!validQuestionIds.has(key) || !descriptor?.enumerable || !("value" in descriptor) ||
+        !isSafeAnswerDraft(descriptor.value)) {
+      throw new Error("خريطة الإجابات تحتوي سؤالاً مجهولاً أو قيمة غير صالحة.");
     }
   }
   const flagged = new Set(input.flaggedQuestionIds ?? []);
