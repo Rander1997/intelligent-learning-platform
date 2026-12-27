@@ -40,6 +40,12 @@ export type LearningCitation = {
   bookRole?: "student" | "activity" | "workbook" | "reference";
   edition?: string;
   ocrConfidence?: number;
+  /** Exact teacher-reviewed OCR page/session and the regions supporting this citation. */
+  ocrReview?: {
+    sessionId: string;
+    revision: number;
+    regionIds: string[];
+  };
 };
 
 export type LearningBlock =
