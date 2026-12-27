@@ -138,3 +138,27 @@ test("restricted rights block the affected lesson rather than only warning", () 
   assert.equal(plan.lessons[0].readiness, "blocked");
   assert.ok(plan.lessons[0].blockers.includes("rights-restricted"));
 });
+
+test("rejects unknown page states and out-of-range OCR confidence", () => {
+  const sourcePages = pages();
+  sourcePages[0] = { ...sourcePages[0], reviewStatus: "approved-by-magic" };
+  sourcePages[1] = { ...sourcePages[1], extractionStatus: "ocr", ocrConfidence: 1.7 };
+  const plan = studio.createBookStudioPlan(base({ pages: sourcePages }));
+  assert.ok(plan.issues.some((issue) => issue.code === "invalid-page-record"));
+  assert.equal(studio.isBookStudioReadyForDrafting(plan), false);
+});
+
+test("book-wide readiness fails on structural issues even if lesson rows appear ready", () => {
+  const input = base({
+    structure: [base().structure[0], lesson(), lesson({ id: "lesson-2", title: "درس متداخل", startPage: 3, endPage: 6, order: 2 })],
+  });
+  const plan = studio.createBookStudioPlan(input);
+  assert.ok(plan.lessons.every((item) => item.readiness === "ready-for-drafting"));
+  assert.equal(studio.isBookStudioReadyForDrafting(plan), false);
+});
+
+test("does not count duplicate page records as successfully supplied pages", () => {
+  const sourcePages = [...pages(), pages()[0]];
+  const plan = studio.createBookStudioPlan(base({ pages: sourcePages }));
+  assert.equal(plan.extraction.suppliedPages, 5);
+});
