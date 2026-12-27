@@ -349,7 +349,7 @@ test("blocks generated questions that change or drop the source block's OCR revi
     ...citation,
     extractionMethod: "ocr",
     ocrConfidence: 0.96,
-    ocrReview: { sessionId: "review-page-12", revision: 1, regionIds: ["term", "meaning"] },
+    ocrReview: { sessionId: "review-page-12", sourcePageRef: "student-page-12", revision: 1, regionIds: ["term", "meaning"] },
   };
   const base = makeInput();
   const lesson = {
