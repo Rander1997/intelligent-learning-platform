@@ -18,7 +18,7 @@ The engine rejects a release that fails the release validator. The validator che
 1. The lesson release identifies the actual curriculum path.
 2. The pathway projects only the release's owner-approved activity links.
 3. Items are ordered by their original source page range, with stable ID as a tie-breaker.
-4. Each item retains its Activity Book ID, source ID, edition, page range and approver.
+4. Each item retains its exact Student Book ↔ Activity Book relationship, Activity Book ID, source ID, edition, page range and approver. The activity source's `linkedBookId` must point to the Student Book selected by the lesson; an exercise from a similarly named or unrelated book is rejected.
 5. The learner sees the next unfinished approved item. Completed items remain visible as completed; started items resume as in progress.
 6. When no approved links exist, the pathway returns `no-approved-activities`; it does not invent an exercise.
 7. The pathway is `all-completed` only when every approved link has an explicit completion record.
