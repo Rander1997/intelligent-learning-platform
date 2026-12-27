@@ -279,14 +279,32 @@ export default function OcrReviewPage() {
       </div>
     </section>
 
-    {model && <section className="ocr-review-overview">
-      <div><strong>{toAsciiDigits(model.provider)}</strong><span>المزوّد</span></div>
-      <div><strong>{model.pageNumber}</strong><span>صفحة المصدر</span></div>
-      <div><strong>{model.totalRegionCount}</strong><span>مناطق الصفحة</span></div>
-      <div><strong>{model.verifiedCount}</strong><span>مؤكدة</span></div>
-      <div><strong>{model.excludedCount}</strong><span>مستبعدة</span></div>
-      <div><strong>{model.pendingCount}</strong><span>بانتظار الفحص</span></div>
-    </section>}
+    {model && <>
+      <section className="ocr-review-overview">
+        <div><strong>{toAsciiDigits(model.provider)}</strong><span>المزوّد</span></div>
+        <div><strong>{model.pageNumber}</strong><span>صفحة المصدر</span></div>
+        <div><strong>{model.totalRegionCount}</strong><span>مناطق الصفحة</span></div>
+        <div><strong>{model.verifiedCount}</strong><span>مؤكدة</span></div>
+        <div><strong>{model.excludedCount}</strong><span>مستبعدة</span></div>
+        <div><strong>{model.pendingCount}</strong><span>بانتظار الفحص</span></div>
+      </section>
+      <section className="ocr-review-quality-strip" aria-label="مؤشرات جودة الاستخراج">
+        <span>أولوية حرجة: <strong>{model.priorityCounts.critical}</strong></span>
+        <span>أولوية عالية: <strong>{model.priorityCounts.high}</strong></span>
+        <span>بلا حدود هندسية: <strong>{model.missingGeometryCount}</strong></span>
+        <span>ثقة غير معروفة: <strong>{model.unknownConfidenceCount}</strong></span>
+        <span>تحويل إلى صورة: <strong>{model.fallbackCount}</strong></span>
+      </section>
+      {(model.warnings.length > 0 || model.rejectedRegionCount > 0 || model.rejectedRelationshipCount > 0) &&
+        <section className="ocr-review-warnings" role="status">
+          <strong>تنبيهات تتطلب الانتباه قبل اعتماد الصفحة</strong>
+          {(model.rejectedRegionCount > 0 || model.rejectedRelationshipCount > 0) &&
+            <p>رفض المصدر {model.rejectedRegionCount} منطقة و{model.rejectedRelationshipCount} علاقة. لا يمكن تأكيد الصفحة قبل إعادة معالجة هذه الأدلة.</p>}
+          {model.warnings.length > 0 && <ul>{model.warnings.map((warning, index) =>
+            <li key={String(index) + warning}>{toAsciiDigits(warning)}</li>)}</ul>}
+        </section>
+      }
+    </>}
 
     {!model ? <section className="ocr-review-empty">
       <Icon name="file-search" size={34}/>
@@ -319,14 +337,29 @@ export default function OcrReviewPage() {
 
         <aside className="ocr-review-regions panel">
           <div className="panel-heading"><div><span>02 · قائمة المراجعة</span><h2>مناطق الصفحة</h2></div><small>{model.regions.length} منطقة</small></div>
+          <div className="ocr-region-controls">
+            <input type="search" value={regionQuery} onChange={(event) => setRegionQuery(toAsciiDigits(event.target.value))}
+              placeholder="ابحث في النص أو معرّف المنطقة..." aria-label="البحث في مناطق OCR"/>
+            <select value={regionFilter} onChange={(event) => setRegionFilter(event.target.value as typeof regionFilter)} aria-label="تصفية حالة المراجعة">
+              <option value="all">كل الحالات ({model.totalRegionCount})</option>
+              <option value="pending">بانتظار الفحص ({model.pendingCount})</option>
+              <option value="verified">مؤكدة ({model.verifiedCount})</option>
+              <option value="excluded">مستبعدة ({model.excludedCount})</option>
+            </select>
+            <select value={regionSort} onChange={(event) => setRegionSort(event.target.value as typeof regionSort)} aria-label="ترتيب مناطق OCR">
+              <option value="priority">ترتيب أولوية المراجعة</option>
+              <option value="source">ترتيب المصدر الأصلي</option>
+            </select>
+          </div>
           <div className="ocr-region-list">
-            {model.regions.map((region) => <button type="button" key={region.id}
+            {visibleRegions.map((region) => <button type="button" key={region.id}
               className={`ocr-region-item ${selectedRegionId === region.id ? "active" : ""}`}
               onClick={() => chooseRegion(region.id)}>
               <span className={`ocr-region-state ${region.status}`}/>
-              <span className="ocr-region-copy"><strong>{toAsciiDigits(regionLabel(region.kind))} · {toAsciiDigits(region.id)}</strong><small>ترتيب المصدر {region.sourceOrder + 1} · {region.currentText || "لا يوجد نص مستخرج"}</small></span>
-              <span className="ocr-region-confidence">{region.confidence.combined === null ? "غير معروفة" : `${Math.round(region.confidence.combined * 100)}%`}</span>
+              <span className="ocr-region-copy"><strong>{toAsciiDigits(regionLabel(region.kind))} · {toAsciiDigits(region.id)}</strong><small>ترتيب المصدر {region.sourceOrder + 1} · {region.currentText || "لا يوجد نص مستخرج"}</small><small>الأولوية {region.priority} · {region.bbox ? "حدود متاحة" : "بلا حدود هندسية"}</small></span>
+              <span className="ocr-region-confidence">{region.confidence.combined === null ? "غير معروفة" : Math.round(region.confidence.combined * 100) + "%"}</span>
             </button>)}
+            {visibleRegions.length === 0 && <p className="ocr-empty-note">لا توجد مناطق تطابق البحث والتصفية الحاليين.</p>}
           </div>
         </aside>
 
@@ -365,6 +398,7 @@ export default function OcrReviewPage() {
             <div className="ocr-region-details">
               <span>ثقة النص: {selectedRegion.confidence.text === null ? "—" : `${Math.round(selectedRegion.confidence.text * 100)}%`}</span>
               <span>ثقة التخطيط: {selectedRegion.confidence.layout === null ? "—" : `${Math.round(selectedRegion.confidence.layout * 100)}%`}</span>
+              <span>الهندسة: {selectedRegion.bbox ? "متاحة" : "غير متوفرة؛ لا تُنشأ حدود تقديرية"}</span>
               <span>مرجع الصورة: {selectedRegion.sourceImageRef ? toAsciiDigits(selectedRegion.sourceImageRef) : "غير متوفر"}</span>
               {selectedRegion.fallbackReason && <span>سبب التحويل: {toAsciiDigits(selectedRegion.fallbackReason)}</span>}
             </div>
@@ -397,7 +431,7 @@ export default function OcrReviewPage() {
       </section>
     </>}
 
-    <footer className="ocr-review-footer">
+    <footer className="ocr-review-footer" aria-live="polite">
       <div><Icon name="info" size={16}/><span>{status}</span></div>
       <div><span>جلسة محلية على هذا المتصفح فقط</span><button type="button" onClick={clearSession} disabled={!session}>حذف الجلسة</button></div>
     </footer>
