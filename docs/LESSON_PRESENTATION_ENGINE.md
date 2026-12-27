@@ -413,3 +413,12 @@ The OCR review ledger is now connected to typed curriculum citations and the off
 
 All listed counts are authored test declarations, not executed results.
 
+## Competitive review: OCR-to-curriculum workflow — December 27, 2026
+
+A focused review of the current official product documentation shaped this integration:
+
+- **Mathpix v3/pdf** provides page/region geometry, typed line structures, separate text/layout/combined confidence, page confidence, and image fallback when a table parser rejects the structure. Its own documentation warns that confidence estimates can miss omissions, repetitions and reading-order errors; a confident page is not a correctness guarantee. Rander therefore preserves the original image reference and confidence evidence and requires explicit teacher confirmation before OCR-derived curriculum citations can enter the lesson review pipeline. References: https://docs.mathpix.com/reference/post-v3-pdf and https://mathpix.com/blog/supernet-2.1.
+- **Google Document AI Gemini layout parser** identifies headings, paragraphs, tables, figures and lists while preserving heading/context relationships. This validates the need to preserve typed structure and explicit hierarchy rather than flattening a page into one text string. Rander additionally keeps provider-authored and teacher-authored relationships distinct and binds each cited region to an immutable review revision. Reference: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk.
+- **Adobe Acrobat Scan & OCR** offers a practical recognized-text correction workflow that shows the source image alongside suspect text and allows a reviewer to accept corrections. Rander adopts the image-versus-text review principle but adds an append-only, revisioned audit record and enforces the resulting review reference in downstream curriculum and question generation. References: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html and https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html.
+
+The resulting product distinction is not a claim that OCR is more accurate than these providers. It is a stricter educational safety workflow: preserve the scan, retain uncertainty and structure, record the human correction, require an explicit final review event, bind each lesson citation to exact regions/revision, and require generated questions to inherit that same provenance. Semantic entailment and official publication authorization remain separate gates.
