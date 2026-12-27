@@ -314,3 +314,24 @@ test("requires construction evidence to be included in the visual's own source l
   assert.ok(engine.inspectLessonPresentation(extendedLesson, presentation([scene({ visuals: [geometry] })]))
     .some((issue) => issue.code === "geometry-unknown-source-block"));
 });
+
+
+test("rejects connector self-loops and connector-to-connector routing dependencies", () => {
+  const self = baseVisual({ id: "self", type: "connector", fromElementId: "self", toElementId: "title" });
+  const selfIssues = engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [baseVisual(), self] })]));
+  assert.ok(selfIssues.some((issue) => issue.code === "invalid-connector-target"));
+
+  const first = baseVisual({ id: "first-arrow", type: "connector", fromElementId: "title", toElementId: "target" });
+  const second = baseVisual({ id: "second-arrow", type: "connector", fromElementId: "first-arrow", toElementId: "target" });
+  const target = baseVisual({ id: "target" });
+  const chainedIssues = engine.inspectLessonPresentation(lesson,
+    presentation([scene({ visuals: [baseVisual(), target, first, second] })]));
+  assert.ok(chainedIssues.some((issue) => issue.code === "invalid-connector-target"));
+});
+
+test("allows connectors between two distinct drawable elements", () => {
+  const target = baseVisual({ id: "target" });
+  const arrow = baseVisual({ id: "arrow", type: "connector", fromElementId: "title", toElementId: "target" });
+  assert.equal(engine.validateLessonPresentation(lesson,
+    presentation([scene({ visuals: [baseVisual(), target, arrow] })])), true);
+});
