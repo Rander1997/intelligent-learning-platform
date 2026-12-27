@@ -80,7 +80,7 @@ The presentation schema now accepts a typed `geometry` visual. Validation delega
 
 ## Verification
 
-A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 35 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families, geometry provenance, construction dependencies and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
+A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 40 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families, geometry provenance, construction dependencies and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
 
 These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
 
@@ -127,3 +127,28 @@ The student-facing presentation player now provides a horizontally scrollable sc
 The scene renderer also indexes visual playback states by element ID once per scene render, replacing repeated linear searches for every visual. This changes lookup work from a repeated visual-by-state scan to a single map construction plus constant-time lookups, reducing avoidable rendering work in scenes with many elements.
 
 The navigator does not generate, reorder or modify lesson content. It only navigates the already validated, source-linked scene sequence. It is not a substitute for a student progress persistence service.
+
+## Narration synchronization and timeline integrity — December 27, 2026
+
+The presentation validator now treats narration as a single timed teaching track within each scene:
+
+- Cue IDs must be unique across the entire presentation, not merely within one scene.
+- Two cues in the same scene may meet at a boundary, but may not overlap in time. This avoids two transcript/source highlights claiming to be the active spoken segment simultaneously.
+- When cues move between distinct lesson blocks in a scene, their chronological order must not move backwards relative to the lesson's authored block order. Repeated cues for the same block remain allowed.
+- An explicitly supplied transcript must contain non-whitespace text and stay within the bounded payload size.
+- `getActiveNarrationCues(compiled, timeMs)` exposes the active cue, scene identity, local scene time and normalized cue progress at any global playback timestamp. It fails closed for invalid compiled plans or out-of-range timestamps.
+- The React lesson player now uses this shared timeline function rather than maintaining a second, independent cue-time calculation. The displayed transcript and source attribution therefore use the same validated timing model as other playback consumers.
+
+### Research translation
+
+OECD's 2026 review describes multimodal tutoring as most useful when spoken and visual information are coordinated and not overwhelming. Rander therefore validates narration timing and exposes a deterministic synchronization API rather than assuming that the presence of a visual and a transcript means they are synchronized: https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
+
+W3C's MathML 4.0 Working Draft explains the value of preserving mathematical structure and semantics for machine readability and assistive technology. The current formula visual still uses a text expression and description; semantic MathML rendering remains a separate implementation requirement and is not claimed as delivered here: https://www.w3.org/TR/2026/WD-mathml4-20261026/
+
+Khan Academy's December 22, 2026 assessment article reinforces that new interaction styles still need validity, reliability and fairness evidence. The same principle applies to lesson presentation: synchronization checks establish timing integrity, not instructional effectiveness or accessibility conformance: https://blog.khanacademy.org/innovating-without-cutting-corners-when-new-kinds-of-assessment-still-have-to-meet-the-standard/
+
+### Regression coverage
+
+Added cases for overlapping cues, presentation-wide cue ID collisions, narration order reversing lesson-block order, synchronized cue progress at a global playback time, and fail-closed handling of invalid timestamps/compiled plans.
+
+These are structural timing checks. They do not verify audio waveform alignment, speech-to-text accuracy, pronunciation timing, cognitive load, or whether the spoken explanation is semantically entailed by the cited textbook. Those require an audio pipeline and human review.
