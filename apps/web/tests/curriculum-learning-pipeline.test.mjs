@@ -271,3 +271,29 @@ test("rejects assessment evidence borrowed from another page in the same officia
   assert.equal(report.readyForReview, false);
   assert.ok(report.issues.some((issue) => issue.code === "question-source-citation-mismatch"));
 });
+
+
+test("runs the independent typed-block evidence audit before allowing teacher review", () => {
+  const input = makeInput({
+    questions: [{
+      id: "fabricated-answer-question",
+      sourceBlockId: "vocab-1",
+      kind: "short-answer",
+      prompt: "ما حقيقة خارجية عن الفضاء؟",
+      answerKey: "المجرة الحلزونية",
+      evidenceExcerpt: "المجرات الحلزونية",
+      citation,
+      citations: [citation],
+      reviewState: "review-required",
+      issues: [],
+      generationRule: "teacher-authored",
+    }],
+  });
+  const report = pipeline.createCurriculumLessonPipelineReport(input);
+  assert.equal(report.questionEvidenceAudit.blocked, 1);
+  assert.equal(report.readyForReview, false);
+  assert.ok(report.issues.some((issue) => issue.code === "question-evidence-audit-blocked"));
+  assert.ok(report.questionEvidenceAudit.items[0].issues.some(
+    (issue) => issue.code === "answer-not-in-source" || issue.code === "evidence-excerpt-not-in-source",
+  ));
+});
