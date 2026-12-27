@@ -503,3 +503,42 @@ test("describes subscripts and indexed roots for scientific and chemistry notati
  assert.equal(engine.getSemanticMathAccessibleDescription(radical,"ar"),"الجذر من الرتبة 3 لـ x");
  assert.equal(engine.isValidSemanticMath(chemical),true);
 });
+
+
+test("binds geometry construction steps to source-matched narration cues",()=>{
+ const geometry=baseVisual({id:"diagram",type:"geometry",construction:{
+  schemaVersion:"lesson-geometry/1.0",lessonId:lesson.id,stepCount:3,
+  constructions:[
+   {id:"A",type:"point",at:{x:0.2,y:0.2},sourceBlockIds:["explain-1"],visibleFromStep:0},
+   {id:"B",type:"point",at:{x:0.8,y:0.2},sourceBlockIds:["explain-1"],visibleFromStep:0},
+   {id:"AB",type:"segment",from:"A",to:"B",sourceBlockIds:["explain-1"],visibleFromStep:1},
+   {id:"C",type:"point",at:{x:0.5,y:0.8},sourceBlockIds:["explain-1"],visibleFromStep:2},
+  ],
+ }});
+ const cues=[
+  {id:"step-a",blockId:"explain-1",startMs:500,endMs:1200,text:"تحديد النقطتين",geometryStep:{visualId:"diagram",stepIndex:0}},
+  {id:"step-b",blockId:"explain-1",startMs:1400,endMs:2200,text:"وصل النقطتين",geometryStep:{visualId:"diagram",stepIndex:1}},
+  {id:"step-c",blockId:"explain-1",startMs:2500,endMs:3500,text:"إضافة النقطة الثالثة",geometryStep:{visualId:"diagram",stepIndex:2}},
+ ];
+ const value=scene({visuals:[geometry],narration:cues});
+ assert.equal(engine.validateLessonPresentation(lesson,presentation([value])),true);
+ assert.equal(engine.getGeometryStepAtTime(value,"diagram",499),undefined);
+ assert.equal(engine.getGeometryStepAtTime(value,"diagram",500),0);
+ assert.equal(engine.getGeometryStepAtTime(value,"diagram",1800),1);
+ assert.equal(engine.getGeometryStepAtTime(value,"diagram",4000),2);
+ assert.equal(engine.getGeometryStepAtTime(value,"other",1800),undefined);
+});
+
+test("rejects geometry narration cues with missing visuals, foreign evidence or out-of-range steps",()=>{
+ const geometry=baseVisual({id:"diagram",type:"geometry",construction:{
+  schemaVersion:"lesson-geometry/1.0",lessonId:lesson.id,stepCount:2,
+  constructions:[{id:"A",type:"point",at:{x:0.2,y:0.2},sourceBlockIds:["explain-1"],visibleFromStep:0}],
+ }});
+ const cues=[
+  {id:"missing",blockId:"explain-1",startMs:0,endMs:500,geometryStep:{visualId:"missing",stepIndex:0}},
+  {id:"range",blockId:"explain-1",startMs:600,endMs:1000,geometryStep:{visualId:"diagram",stepIndex:2}},
+  {id:"evidence",blockId:"explain-2",startMs:1100,endMs:1500,geometryStep:{visualId:"diagram",stepIndex:1}},
+ ];
+ const value=presentation([scene({visuals:[geometry],narration:cues})]);
+ assert.ok(engine.inspectLessonPresentation(lesson,value).some(issue=>issue.code==="invalid-narration-cue"));
+});
