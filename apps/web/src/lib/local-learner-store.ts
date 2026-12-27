@@ -20,6 +20,7 @@ export type LocalNotebook = {
   subject: string;
   meta: string;
   date: string;
+  template?: "blank" | "ruled" | "english" | "grid" | "lesson";
   pageCount?: number;
   pageTitles?: Record<string, string>;
   folderId?: string | null;
@@ -137,6 +138,7 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
     return typeof item.title === "string" && typeof item.subject === "string" &&
       typeof item.meta === "string" && typeof item.date === "string" &&
       (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 500)) &&
+      (item.template === undefined || ["blank", "ruled", "english", "grid", "lesson"].includes(String(item.template))) &&
       (item.pageTitles === undefined || (isRecord(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
       (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
       (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= (item.pageCount ?? 500)))) &&
