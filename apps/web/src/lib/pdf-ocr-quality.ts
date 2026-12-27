@@ -16,12 +16,19 @@ export function normalizeOcrConfidence(value: unknown): number | null {
   return Math.round((value / 100) * 1000) / 1000;
 }
 
+/** Conservative aggregation: unknown evidence stays unknown; never average it away. */
+export function minimumKnownOcrConfidence(values: readonly unknown[]): number | null {
+  if (!values.length || !values.every((value) =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1)) return null;
+  return Math.min(...values as number[]);
+}
+
 export function assessPdfOcr(text: string, rawConfidence: unknown): PdfOcrQuality {
   const confidence = normalizeOcrConfidence(rawConfidence);
   const words = text.trim().match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}_-]*/gu) ?? [];
   const warnings: string[] = [];
   const formulaReviewReasons: string[] = [];
-  const formulaLike = /(?:[=<>≤≥≠±×÷√∑∫∞^_]|(?:\\b[A-Za-z]\\s*[=+*\\/-]\\s*[A-Za-z0-9])|(?:\\d\\s*\\/\\s*\\d))/u.test(text);
+  const formulaLike = /(?:[=<>≤≥≠±×÷√∑∫∞^_]|(?:\b[A-Za-z]\s*[=+*\/-]\s*[A-Za-z0-9])|(?:\d\s*\/\s*\d))/u.test(text);
 
   if (!text.trim()) warnings.push("لم يتعرف محرك OCR على نص في هذه الصفحة.");
   if (confidence === null) warnings.push("درجة ثقة OCR غير متاحة؛ لا يمكن اعتبار النص موثوقاً.");
