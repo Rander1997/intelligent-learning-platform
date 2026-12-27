@@ -11,7 +11,8 @@ export type PdfOcrReviewChange =
   | { type: "set-parent"; regionId: string; parentRegionId: string | null }
   | { type: "set-bbox"; regionId: string; bbox: { x: number; y: number; width: number; height: number } | null }
   | { type: "add-relationship"; relationship: Omit<PdfOcrExplicitRelationship, "evidence" | "pageNumber"> }
-  | { type: "remove-relationship"; relationshipId: string };
+  | { type: "remove-relationship"; relationshipId: string }
+  | { type: "confirm-review" };
 
 export type PdfOcrReviewEvent = {
   eventId: string;
@@ -36,6 +37,7 @@ export type PdfOcrReviewProjection = {
   revision: number;
   acceptedCount: number;
   rejectedCount: number;
+  reviewConfirmed: boolean;
   status: "review-required" | "reviewed-with-corrections" | "reviewed-no-change";
 };
 
@@ -112,6 +114,8 @@ function applyChange(
     return next;
   }
 
+  if (change.type === "confirm-review") return next;
+
   if (change.type === "add-relationship") {
     const relation = change.relationship;
     if (!isRecord(relation)) throw new TypeError("A reviewed relationship is required.");
@@ -172,7 +176,10 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
   const eventIds = new Set<string>();
   let acceptedCount = 0;
   let rejectedCount = 0;
+  let acceptedChangeCount = 0;
+  let reviewConfirmed = false;
   session.events.forEach((raw, index) => {
+    if (reviewConfirmed) throw new TypeError("A review confirmation must be the final event in the session.");
     if (!isRecord(raw)) throw new TypeError("Invalid OCR review event.");
     const event = raw as unknown as PdfOcrReviewEvent;
     if (!clean(event.eventId, 128) || eventIds.has(event.eventId) ||
@@ -196,8 +203,8 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
     revision: session.events.length,
     acceptedCount,
     rejectedCount,
-    status: acceptedCount ? "reviewed-with-corrections" :
-      rejectedCount ? "reviewed-no-change" : "review-required",
+    reviewConfirmed,
+    status: reviewConfirmed ? (acceptedChangeCount ? "reviewed-with-corrections" : "reviewed-no-change") : "review-required",
   };
 }
 
