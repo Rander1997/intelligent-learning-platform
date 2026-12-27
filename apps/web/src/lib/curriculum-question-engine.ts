@@ -300,6 +300,7 @@ export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQual
   }
   const citations = Array.isArray(item.citations) ? item.citations :
     item.citation ? [item.citation] : [];
+  if (!isRecord(item.citation)) issues.push("missing-source", "missing-page-or-section");
   if (!citations.length) {
     issues.push("missing-source", "missing-page-or-section");
   } else {
