@@ -25,15 +25,25 @@ const stepTitles: Record<string, string> = {
   "active-recall": "اختبر ذاكرتك",
 };
 
-function renderMark(mark: CompiledDiagramMark, focused: Set<string>, markerId: string) {
+function renderMark(mark: CompiledDiagramMark, focused: Set<string>, markerId: string,
+  selectedNodeId: string | null, onSelectNode: (nodeId: string) => void, interactive: boolean) {
   if (mark.kind === "region") {
     const isFocused = focused.has(mark.nodeId);
     return (
       <polygon
         key={mark.id}
         points={mark.points.map((point) => point.x + "," + point.y).join(" ")}
-        className={isFocused ? styles.focusedRegion : styles.region}
-        aria-label={mark.label}
+        className={selectedNodeId === mark.nodeId ? styles.selectedRegion : isFocused ? styles.focusedRegion : styles.region}
+        aria-label={mark.label + "، اضغط لعرض الشرح"}
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : -1}
+        onClick={interactive ? () => onSelectNode(mark.nodeId) : undefined}
+        onKeyDown={interactive ? (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onSelectNode(mark.nodeId);
+          }
+        } : undefined}
       />
     );
   }
@@ -61,6 +71,7 @@ function renderMark(mark: CompiledDiagramMark, focused: Set<string>, markerId: s
 /** A safe, source-grounded student-facing diagram teaching player. */
 export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePageImageUrl, diagramRegion }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const markerId = "diagram-arrow-" + useId().replace(/:/g, "");
   const activeStepIndex = Math.min(stepIndex, Math.max(0, diagram.steps.length - 1));
   const crop = diagramRegion ?? { x: 0, y: 0, width: 1, height: 1 };
@@ -76,6 +87,11 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
     .map((id) => explanationMap.get(id))
     .filter((block): block is LessonExplanation => Boolean(block));
   const focused = new Set(state.focusedNodeIds);
+  const interactive = state.step.kind !== "active-recall";
+  const selectedNode = interactive ? diagram.marks.find((mark) => mark.kind === "region" && mark.nodeId === selectedNodeId) : undefined;
+  const selectedExplanations = selectedNode?.kind === "region"
+    ? selectedNode.explanationBlockIds.map((id) => explanationMap.get(id)).filter((block): block is LessonExplanation => Boolean(block))
+    : [];
   const isFirst = activeStepIndex <= 0;
   const isLast = activeStepIndex >= diagram.steps.length - 1;
 
@@ -100,12 +116,21 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
           {sourcePageImageUrl ? (
             <image href={sourcePageImageUrl} x="0" y="0" width="1" height="1" preserveAspectRatio="none" />
           ) : <rect x="0" y="0" width="1" height="1" className={styles.canvas} />}
-          <g>{state.visibleMarks.map((mark) => renderMark(mark, focused, markerId))}</g>
+          <g>{state.visibleMarks.map((mark) => renderMark(mark, focused, markerId, selectedNodeId, setSelectedNodeId, interactive))}</g>
         </svg>
         {state.step.kind === "active-recall" && (
           <div className={styles.recallPrompt}>حاول تسمية الأجزاء وتحديد مواقعها قبل إظهار الإجابة.</div>
         )}
       </div>
+
+      {selectedNode?.kind === "region" && (
+        <aside className={styles.selectedExplanation} aria-live="polite">
+          <h3>شرح الجزء: {selectedNode.label}</h3>
+          {selectedExplanations.length ? selectedExplanations.map((block) => (
+            <p key={block.id}>{block.body ?? block.title}</p>
+          )) : <p>لا توجد كتلة شرح مرتبطة بهذا الجزء في الدرس.</p>}
+        </aside>
+      )}
 
       <div className={styles.stepHeader}>
         <span className={styles.stepType}>{stepTitles[state.step.kind]}</span>
