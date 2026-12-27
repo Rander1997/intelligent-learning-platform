@@ -29,6 +29,35 @@ function ledgerWith(events) {
     lessonId: "lesson-1", contentScope: "official-curriculum", events };
 }
 
+test("calculates long-term mastery only when retrieval, transfer and activity modes are explicitly recorded", () => {
+  const dates = ["2026-12-01T10:00:00.000Z","2026-12-09T10:00:00.000Z","2026-12-10T10:00:00.000Z","2026-12-11T10:00:00.000Z","2026-12-12T10:00:00.000Z"];
+  const modes = ["retrieval","retrieval","practice","transfer","practice"];
+  const events = dates.map((occurredAt, index) => ({
+    ...event("mastery-" + index, index + 1, index % 2 === 0 ? "q1" : "q2"),
+    occurredAt,
+    recordedAt: new Date(Date.parse(occurredAt) + 1000).toISOString(),
+    payload: { ...event("mastery-" + index, index + 1, index % 2 === 0 ? "q1" : "q2").payload,
+      learningMode: modes[index], responseTimeMs: 12000, selfConfidence: 0.8 },
+  }));
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledgerWith(events)], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.masteryEvidenceStatus, "available");
+  assert.equal(skill.masteryAssessment.level, "mastered");
+  assert.equal(skill.masteryAssessment.delayedRetrievalCount, 2);
+  assert.equal(skill.masteryAssessment.transferAttemptCount, 1);
+  assert.equal(skill.masteryAssessment.independentAttemptCount, 5);
+});
+
+test("does not infer retrieval or transfer when older ledger events lack explicit learning mode", () => {
+  const ledger = ledgerWith([event("legacy-1", 1, "q1"), event("legacy-2", 2, "q2")]);
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledger], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.masteryAssessment, null);
+  assert.equal(skill.masteryEvidenceStatus, "missing-learning-mode");
+});
+
 test("creates a subject-neutral skill dashboard from approved source-linked items", () => {
   const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
     contentScope: "official-curriculum", ledgers: [ledgerWith([])], assessmentRegistry: registry });
