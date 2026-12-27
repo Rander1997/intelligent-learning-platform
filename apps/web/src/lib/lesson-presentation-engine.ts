@@ -290,7 +290,7 @@ export function inspectLessonPresentation(
       }
       visualIds.add(visual.id);
       if (visual.type === "geometry") {
-        const geometryIssues = inspectGeometryConstruction(lesson.id, blockIdList, visual.construction);
+        const geometryIssues = inspectGeometryConstruction(lesson.id, visual.sourceBlockIds, visual.construction);
         for (const issue of geometryIssues) {
           issues.push({ code: "geometry-" + issue.code, message: issue.message, sceneId: rawScene.id, elementId: visual.id });
         }
