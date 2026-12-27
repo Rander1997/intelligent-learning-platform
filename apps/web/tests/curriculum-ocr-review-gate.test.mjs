@@ -24,7 +24,7 @@ const baseEvidence = {
   ],
   relationships: [],
 };
-const reviewed = () => {
+const reviewed = (dispositions = {}) => {
   let session = review.createPdfOcrReviewSession(baseEvidence, "review-7", "2026-12-27T09:00:00.000Z");
   for (const region of baseEvidence.regions) {
     session = review.appendPdfOcrReviewDecision(session, {
@@ -32,7 +32,7 @@ const reviewed = () => {
       occurredAt: "2026-12-27T09:30:00.000Z",
       reason: "Compared this region with the source page image.",
       decision: "accepted",
-      change: { type: "review-region", regionId: region.id, disposition: "verified" },
+      change: { type: "review-region", regionId: region.id, disposition: dispositions[region.id] ?? "verified" },
     });
   }
   session = review.appendPdfOcrReviewDecision(session, {
@@ -108,4 +108,14 @@ test("rejects a citation whose page image reference differs from the reviewed OC
     ocrReview: { sessionId: "review-7", sourcePageRef: "other-image", revision: 3, regionIds: ["heading"] },
   }), [reviewed()]);
   assert.ok(report.issues.some((issue) => issue.code === "review-page-mismatch"));
+});
+
+test("blocks citations that point to regions explicitly excluded by the teacher", () => {
+  const report = gate.inspectCurriculumOcrReviewEvidence(
+    lesson({ ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 3, regionIds: ["heading"] } }),
+    [reviewed({ heading: "excluded" })],
+  );
+  assert.ok(report.issues.some((issue) => issue.code === "review-region-excluded"));
+  assert.equal(report.verifiedCitationCount, 0);
+  assert.equal(report.readyForTeacherReview, false);
 });
