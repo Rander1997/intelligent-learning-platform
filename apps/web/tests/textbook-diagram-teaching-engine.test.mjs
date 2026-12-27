@@ -8,7 +8,7 @@ const page = {
   text: "The nucleus contains chromatin and a nucleolus. The nuclear envelope surrounds the nucleus.",
 };
 const evidence = (quote, region = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 }) => ({
-  sourceId: page.sourceId, pageNumber: page.pageNumber, quote, region,
+  sourceId: page.sourceId, pageNumber: page.pageNumber, modality: "text", quote, region,
 });
 const diagram = (overrides = {}) => ({
   schemaVersion: "textbook-diagram/1.0", id: "nucleus-diagram", lessonId: "lesson-1",
