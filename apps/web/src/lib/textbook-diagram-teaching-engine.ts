@@ -30,7 +30,7 @@ export type DiagramTeachingStep = {
   focusRelationIds: string[]; explanationBlockIds: string[];
 };
 export type CompiledDiagramMark =
-  | { id: string; kind: "region"; points: DiagramPoint[]; nodeId: string; label: string }
+  | { id: string; kind: "region"; points: DiagramPoint[]; nodeId: string; label: string; explanationBlockIds: string[] }
   | { id: string; kind: "connector"; fromNodeId: string; toNodeId: string; from: DiagramPoint; to: DiagramPoint; relationId: string; relationKind: TextbookDiagramRelation["kind"] }
   | { id: string; kind: "label"; nodeId: string; text: string; at: DiagramPoint };
 export type CompiledDiagramTeaching = {
@@ -218,7 +218,7 @@ export function compileTextbookDiagramTeaching(
       { x: evidenceRegion.x + evidenceRegion.width, y: evidenceRegion.y + evidenceRegion.height },
       { x: evidenceRegion.x, y: evidenceRegion.y + evidenceRegion.height },
     ];
-    marks.push({ id: "region-" + node.id, kind: "region", points, nodeId: node.id, label: node.label });
+    marks.push({ id: "region-" + node.id, kind: "region", points, nodeId: node.id, label: node.label, explanationBlockIds: node.explanationBlockIds });
     marks.push({ id: "label-" + node.id, kind: "label", nodeId: node.id, text: node.label, at: { x: evidenceRegion.x + evidenceRegion.width / 2, y: evidenceRegion.y + evidenceRegion.height / 2 } });
   }
   for (const relation of document.relations) marks.push({
