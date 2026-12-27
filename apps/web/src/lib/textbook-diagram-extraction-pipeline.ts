@@ -141,7 +141,7 @@ const assetIdIsOpaque = (value: unknown): value is string =>
   /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(value);
 
 function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
-  page: DiagramSourcePage, lines: DiagramOcrLineEvidence[]) {
+  page: DiagramSourcePage, pageWidth: number, pageHeight: number, lines: DiagramOcrLineEvidence[]) {
   const issues: DiagramIssue[] = [];
   if (!isRecord(raw) || raw.abstain === true) {
     return { proposal: null, issues, abstained: true,
@@ -208,7 +208,7 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
   const document: TextbookDiagramDocument = {
     schemaVersion: "textbook-diagram/1.0", id: raw.id, lessonId: input.lessonId,
     kind: raw.kind as DiagramKind, title: raw.title, sourceId: input.sourceId,
-    pageNumber: input.pageNumber, pageWidth: input.pageWidth, pageHeight: input.pageHeight,
+    pageNumber: input.pageNumber, pageWidth, pageHeight,
     nodes, relations,
   };
   return { proposal: { document, region: raw.region as DiagramRegion }, issues, abstained: false, reason: "" };
@@ -261,7 +261,7 @@ export async function extractOfficialTextbookDiagram(
     lessonId: input.lessonId, ocrLines: prepared.lines,
     groundingPolicy: "selected-official-page-only",
   });
-  const parsed = parseProposal(raw, input, prepared.page, prepared.lines);
+  const parsed = parseProposal(raw, input, prepared.page, resolved.pageWidth, resolved.pageHeight, prepared.lines);
   if (parsed.abstained) {
     warnings.push(parsed.reason);
     return emptyResult("abstained");
