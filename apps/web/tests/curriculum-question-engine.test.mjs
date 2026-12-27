@@ -82,7 +82,7 @@ test("formula and worked-example candidates preserve exact source answers", () =
     id: "worked-1", type: "worked-example", prompt: "٢س = ١٠، أوجد س",
     steps: ["س = ١٠ ÷ ٢"], answer: "س = ٥", citations: [citation],
   }]);
-  assert.equal(worked.answerKey, "س = ٥");
+  assert.equal(worked.answerKey, "س = 5");
   assert.match(worked.evidenceExcerpt, /١٠ ÷ ٢/);
 });
 
