@@ -131,7 +131,8 @@ function applyChange(
     const regionId = clean(change.regionId, 128);
     const currentIndex = next.regions.findIndex((region) => region.id === regionId);
     if (currentIndex < 0 || !Number.isSafeInteger(change.targetIndex) ||
-        change.targetIndex < 0 || change.targetIndex >= next.regions.length) {
+        change.targetIndex < 0 || change.targetIndex >= next.regions.length ||
+        change.targetIndex === currentIndex) {
       throw new TypeError("A reading-order correction must reference an existing region and a valid target index.");
     }
     const [region] = next.regions.splice(currentIndex, 1);
