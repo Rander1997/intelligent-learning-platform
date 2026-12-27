@@ -37,14 +37,15 @@ test("preserves image fallback metadata and requires a review state", () => {
 test("retains only explicit provider relationships and never infers them from geometry", () => {
   const result = api.normalizePdfOcrProviderPageEvidence(page({
     relationships: [
-      { kind: "caption-of", sourceRegionId: "caption", targetRegionId: "figure" },
+      { id: "same-link", kind: "caption-of", sourceRegionId: "caption", targetRegionId: "figure" },
+      { id: "same-link", kind: "footnote-of", sourceRegionId: "caption", targetRegionId: "figure" },
       { kind: "footnote-of", sourceRegionId: "caption", targetRegionId: "missing" },
       { kind: "caption-of", sourceRegionId: "caption", targetRegionId: "caption" },
     ],
   }));
   assert.equal(result.relationships.length, 1);
   assert.equal(result.relationships[0].evidence, "provider-explicit");
-  assert.equal(result.rejectedRelationshipCount, 2);
+  assert.equal(result.rejectedRelationshipCount, 3);
 });
 
 test("preserves provider-declared parent links and clears unresolved parents", () => {
