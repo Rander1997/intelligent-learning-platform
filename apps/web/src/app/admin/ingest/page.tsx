@@ -8,13 +8,18 @@ import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";
 import { proposeCurriculumStructure } from "../../../lib/curriculum-structure-proposal";
 import "./ingest.css";
 
-type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number };
+type ExtractedPage = {
+  pageNumber: number; text: string; characterCount: number;
+  extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number;
+  ocrRegions?: Array<{ id: string; text: string; bbox: { x: number; y: number; width: number; height: number } | null; confidence: number | null }>;
+};
 type CandidateHeading = { pageNumber: number; text: string };
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
 export default function TextbookIngestionPage() {
   const [fileName, setFileName] = useState("");
+  const [sourceDocumentRef, setSourceDocumentRef] = useState("");
   const [bookTitle, setBookTitle] = useState("");
   const [subject, setSubject] = useState("اللغة الإنجليزية");
   const [grade, setGrade] = useState("الثالث المتوسط");
@@ -112,6 +117,7 @@ export default function TextbookIngestionPage() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const data = new Uint8Array(await file.arrayBuffer());
+      setSourceDocumentRef(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}`);
       setPdfData(data.slice());
       const loadingTask = pdfjs.getDocument({ data, isEvalSupported: false });
       const pdf: PDFDocumentProxy = await loadingTask.promise;
@@ -181,9 +187,40 @@ export default function TextbookIngestionPage() {
         await page.render({ canvasContext: context, viewport }).promise;
         const result = await worker.recognize(canvas);
         const recognized = result.data.text.trim();
+        const rawLines = (result.data as unknown as { lines?: Array<{
+          text?: string; confidence?: number;
+          bbox?: { x0: number; y0: number; x1: number; y1: number };
+        }> }).lines ?? [];
+        const ocrRegions = rawLines.flatMap((line, index) => {
+          const text = (line.text ?? "").trim();
+          if (!text) return [];
+          const rawBox = line.bbox;
+          const bbox = rawBox &&
+            [rawBox.x0, rawBox.y0, rawBox.x1, rawBox.y1].every(Number.isFinite) &&
+            rawBox.x1 > rawBox.x0 && rawBox.y1 > rawBox.y0 &&
+            rawBox.x0 >= 0 && rawBox.y0 >= 0 &&
+            rawBox.x1 <= canvas.width && rawBox.y1 <= canvas.height
+            ? {
+                x: rawBox.x0 / canvas.width,
+                y: rawBox.y0 / canvas.height,
+                width: (rawBox.x1 - rawBox.x0) / canvas.width,
+                height: (rawBox.y1 - rawBox.y0) / canvas.height,
+              }
+            : null;
+          return [{
+            id: `page-${target.pageNumber}-line-${index + 1}`,
+            text,
+            bbox,
+            confidence: normalizeOcrConfidence(line.confidence),
+          }];
+        });
         setPages((current) => current.map((item) =>
           item.pageNumber === target.pageNumber && !item.text.trim()
-            ? { ...item, text: recognized, characterCount: recognized.length, extractionMethod: "ocr", ocrConfidence: normalizeOcrConfidence(result.data.confidence) }
+            ? {
+                ...item, text: recognized, characterCount: recognized.length,
+                extractionMethod: "ocr", ocrConfidence: normalizeOcrConfidence(result.data.confidence),
+                ocrRegions,
+              }
             : item
         ));
         canvas.width = 0;
@@ -216,6 +253,47 @@ export default function TextbookIngestionPage() {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = `${(bookTitle || fileName).replace(/\.pdf$/i, "").replace(/[^\p{L}\p{N}-]+/gu, "-")}-extraction.json`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadOcrReviewEvidence() {
+    const page = pages.find((item) => item.pageNumber === selectedPage);
+    if (!page || !sourceDocumentRef) return;
+    const lines = page.ocrRegions?.length ? page.ocrRegions : page.text.split(/\\r?\\n/).map((text, index) => ({
+      id: `page-${page.pageNumber}-text-${index + 1}`,
+      text: text.trim(), bbox: null, confidence: page.ocrConfidence ?? null,
+    })).filter((line) => line.text);
+    const regions = (lines.length ? lines : [{
+      id: `page-${page.pageNumber}-empty`, text: "", bbox: null, confidence: null,
+    }]).map((line) => ({
+      id: line.id,
+      kind: "text",
+      text: line.text,
+      bbox: line.bbox,
+      confidence: { text: line.confidence, layout: null, combined: null },
+      parseStatus: page.extractionMethod === "empty" ? "unknown" : "parsed",
+    }));
+    const payload = {
+      schemaVersion: "rander-pdf-ocr-provider-evidence/1.0",
+      provider: page.extractionMethod === "ocr" ? "tesseract.js-local" : "pdfjs-native-text",
+      pageNumber: page.pageNumber,
+      sourcePageRef: `local-pdf:${sourceDocumentRef}:page:${page.pageNumber}`,
+      pageConfidence: { text: page.ocrConfidence ?? null, layout: null, combined: null },
+      status: "review-required",
+      regions,
+      relationships: [],
+      rejectedRegionCount: 0,
+      rejectedRelationshipCount: 0,
+      warnings: page.ocrRegions?.some((region) => !region.bbox)
+        ? ["بعض مناطق OCR لا تحتوي على حدود هندسية صالحة؛ راجع النص مقابل صورة الصفحة."]
+        : ["يجب مطابقة ملف PDF الأصلي والطبعة يدويًا قبل اعتماد مناطق OCR."],
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `rander-ocr-page-${page.pageNumber}.json`;
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -292,7 +370,7 @@ export default function TextbookIngestionPage() {
           <div className="ingest-card-title"><div><strong>عناوين مرشحة للوحدات والدروس</strong><small>اقتراحات آلية أولية وليست فهرساً معتمداً</small></div><span>03</span></div>
           {headings.length ? <ul className="ingest-heading-list">{headings.map((heading, index) => <li key={`${heading.pageNumber}-${index}`}><span>ص. {heading.pageNumber}</span><div className="ingest-heading-edit"><input aria-label={`تعديل العنوان ${index + 1}`} value={headingEdits[index] ?? heading.text} onChange={(event) => setHeadingEdits((current) => ({ ...current, [index]: event.target.value }))} /><label><input type="checkbox" checked={confirmedHeadings[index] ?? false} onChange={(event) => setConfirmedHeadings((current) => ({ ...current, [index]: event.target.checked }))} /> تم التحقق من العنوان</label></div></li>)}</ul> : <p className="ingest-empty">لم تُكتشف عناوين واضحة تلقائياً. يجب مراجعة الفهرس يدوياً أو إضافة مرحلة OCR وتحليل بصري.</p>}
         </div>
-        <div className="ingest-actions">{pages.some((page) => !page.text.trim()) && <button type="button" onClick={() => void runOcr()} disabled={ocrStatus === "loading"}>{ocrStatus === "loading" ? `جارٍ تشغيل OCR ${ocrProgress}%` : "تشغيل OCR للصفحات المصوّرة"}</button>}<button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><span>التنزيل يحفظ النص والصفحات والعناوين المرشحة للمراجعة اللاحقة.</span></div>{ocrMessage && <p className={ocrStatus === "error" ? "ingest-error" : "ingest-ocr-status"}>{ocrMessage}</p>}
+        <div className="ingest-actions">{pages.some((page) => !page.text.trim()) && <button type="button" onClick={() => void runOcr()} disabled={ocrStatus === "loading"}>{ocrStatus === "loading" ? `جارٍ تشغيل OCR ${ocrProgress}%` : "تشغيل OCR للصفحات المصوّرة"}</button>}<button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><button type="button" onClick={downloadOcrReviewEvidence} disabled={!pages.find((page) => page.pageNumber === selectedPage)?.text.trim()}>تصدير الصفحة المحددة للمراجعة</button><span>صدّر الصفحة الحالية إلى Workbench لمراجعة النصوص ومناطق OCR مقابل ملف المصدر.</span></div>{ocrMessage && <p className={ocrStatus === "error" ? "ingest-error" : "ingest-ocr-status"}>{ocrMessage}</p>}
       </section>}
 
       <aside className="ingest-notice"><strong>حدود هذه النسخة التجريبية</strong><p>لا يُرفع الكتاب إلى خادم ولا يُحفظ بعد إغلاق الصفحة. استخراج النص يعمل مع النص الموجود فعلياً داخل PDF؛ يمكن تشغيل OCR تجريبي للصفحات المصوّرة بالعربية والإنجليزية؛ نتائجه آلية وتحتاج مراجعة بشرية. التعرّف على الوحدات والدروس ما زال اقتراحاً أولياً. لا يُنشر أي محتوى ولا يُنشأ درس تلقائياً قبل المراجعة والتحقق من حقوق الكتاب.</p></aside>
