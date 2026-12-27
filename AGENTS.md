@@ -86,3 +86,4 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Generated assessment questions must inherit the exact extraction method and OCR review session/revision/region references from their source block citations. Do not allow a question to swap, weaken or omit source provenance.
 - Review confirmation is a human review checkpoint, not semantic entailment or publication approval. The final official-curriculum owner approval gate remains separate.
 
+- For OCR citations, bind the review reference to the exact official page image identity (`sourcePageRef`) as well as source ID, page number, session ID, revision and supporting regions. A matching page number alone is insufficient.
