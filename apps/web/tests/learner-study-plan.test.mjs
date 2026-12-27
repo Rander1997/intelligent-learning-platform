@@ -102,3 +102,17 @@ test("supports cross-subject planning while retaining each subject's official so
   assert.equal(plan.reviewSession.subjectBreakdown.length, 2);
   assert.ok(plan.nextSteps.every((step) => step.curriculumId === "iraq-national"));
 });
+
+
+test("duplicate attempt IDs are excluded so repeated submissions cannot inflate mastery", () => {
+  const duplicated = [
+    attempt("same-id", "learner-1", "iraq-national", "fractions", "2026-12-20T10:00:00.000Z"),
+    attempt("same-id", "learner-1", "iraq-national", "fractions", "2026-12-21T10:00:00.000Z"),
+    attempt("same-id", "learner-1", "iraq-national", "fractions", "2026-12-22T10:00:00.000Z"),
+  ];
+  const plan = api.buildLearnerStudyPlan(duplicated, { learnerId: "learner-1", now });
+  assert.equal(plan.evidence.acceptedAttempts, 0);
+  assert.equal(plan.evidence.duplicateAttempts, 3);
+  assert.equal(plan.progress.masteredSkills, 0);
+  assert.equal(plan.progress.totalAttempts, 0);
+});
