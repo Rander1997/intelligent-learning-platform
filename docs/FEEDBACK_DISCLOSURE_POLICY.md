@@ -34,3 +34,17 @@ The planner receives an authenticated learner ID, one lesson ID, an approved ite
 
 ## Validation
 Fifteen focused Node test cases are authored for secrecy before submission, staged hint progression, correctness separation, attempt thresholds, teacher review, ambiguous grading, source lineage, learner isolation, and tamper detection. Tests have not been executed in this environment.
+
+## Primary product references
+
+- Moodle quiz review matrix and its review windows: https://docs.moodle.org/26/en/Quiz_settings
+- Moodle question behaviours, including deferred feedback, manual grading, and interactive multiple tries with hints: https://docs.moodle.org/402/en/Question_behaviours
+- Khan Academy learner workflow, practice, unit tests and personalized mastery challenges: https://www.khanacademy.org/resources/students/resources-for-students/a/getting-started-with-khan-academy
+
+### Specific lessons from the comparison
+
+Moodle's granular review controls are a strong foundation: it separates the submitted attempt, correctness, marks, specific feedback, general feedback and right answer across different time windows. Its documentation also notes dependencies between review controls and differences in how answer displays behave across question types. Rander's policy avoids a single coupled review matrix: each disclosure decision is represented independently, and every feedback asset must match the exact item/source lineage.
+
+Moodle's interactive multiple-tries behaviour demonstrates the value of hints after incorrect attempts, while deferred/manual grading highlights the need to hold ambiguous or human-graded responses. Rander formalizes these as staged hint assets and a hard review hold.
+
+Khan Academy's documented workflow combines practice, quizzes, unit tests and personalized mastery challenges. Rander adopts the separation between practice and evidence of mastery but does not copy a fixed challenge size; its assessment blueprint and learner evidence engines determine scope from the approved curriculum and skill registry.
