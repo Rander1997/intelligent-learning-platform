@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import {
   compileLessonPresentation,
@@ -10,6 +10,7 @@ import {
   type CompiledPresentationScene,
   type LessonPresentation,
   type PresentationVisual,
+  type SemanticMathNode,
   type VisualPlaybackState,
 } from "../lib/lesson-presentation-engine";
 import type { UniversalLesson } from "../lib/learning-content";
@@ -25,6 +26,46 @@ type Props = {
   /** Admin/editor-only preview switch; server authorization is still required. */
   allowDraftPreview?: boolean;
 };
+
+function renderSemanticMathNode(node: SemanticMathNode): React.ReactNode {
+  switch (node.type) {
+    case "identifier": return createElement("mi", null, node.text);
+    case "number": return createElement("mn", null, node.text);
+    case "operator": return createElement("mo", null, node.text);
+    case "row": return createElement("mrow", null, ...node.children.map((child, index) =>
+      createElement("mrow", { key: index }, renderSemanticMathNode(child))));
+    case "fraction": return createElement("mfrac", null,
+      renderSemanticMathNode(node.numerator), renderSemanticMathNode(node.denominator));
+    case "superscript": return createElement("msup", null,
+      renderSemanticMathNode(node.base), renderSemanticMathNode(node.script));
+    case "subscript": return createElement("msub", null,
+      renderSemanticMathNode(node.base), renderSemanticMathNode(node.script));
+    case "square-root": return createElement("msqrt", null, renderSemanticMathNode(node.radicand));
+    case "root": return createElement("mroot", null,
+      renderSemanticMathNode(node.radicand), renderSemanticMathNode(node.index));
+    case "fenced": return createElement("mrow", null,
+      createElement("mo", null, node.open),
+      createElement("mrow", null, ...node.children.map((child, index) =>
+        createElement("mrow", { key: index }, renderSemanticMathNode(child)))),
+      createElement("mo", null, node.close));
+  }
+}
+
+function renderFormula(visual: Extract<PresentationVisual, { type: "formula" }>) {
+  return (
+    <div className={styles.formulaVisual} dir="auto">
+      {visual.semantic
+        ? createElement("math", {
+            xmlns: "http://www.w3.org/1998/Math/MathML",
+            display: "block",
+            role: "math",
+            "aria-label": visual.description,
+          }, renderSemanticMathNode(visual.semantic))
+        : <span>{visual.expression}</span>}
+      <small>{visual.description}</small>
+    </div>
+  );
+}
 
 function getBlockCaption(lesson: UniversalLesson, blockId: string): string | undefined {
   const block = lesson.blocks.find((item) => item.id === blockId);
@@ -255,7 +296,7 @@ function VisualElement({
           ? <img className={styles.imageVisual} src={resolvedAssetUrl} alt={visual.altText} loading="lazy" />
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
-      {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
+      {visual.type === "formula" && renderFormula(visual)}
       {visual.type === "shape" && renderShape(visual)}
       {visual.type === "geometry" && renderGeometry(visual, geometryPrimitives)}
       {visual.type === "connector" && from && to && (
