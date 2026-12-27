@@ -24,6 +24,7 @@ export type CurriculumQuestionCandidate = {
   explanation?: string;
   evidenceExcerpt: string;
   citation: LearningCitation;
+  citations: LearningCitation[];
   reviewState: QuestionReviewState;
   issues: QuestionQualityIssue[];
   generationRule: string;
@@ -92,6 +93,7 @@ function candidate(
     ...(explanation ? { explanation } : {}),
     evidenceExcerpt,
     citation,
+    citations: [citation],
     reviewState: allIssues.length ? "blocked" : "review-required",
     issues: [...new Set(allIssues)],
     generationRule,
@@ -120,6 +122,21 @@ export function generateCurriculumQuestionCandidates(
       item.reviewState = "blocked";
     }
     const key = clean(item.prompt).toLocaleLowerCase();
+    const sameBlockDuplicate = key
+      ? results.find((existing) => existing.sourceBlockId === item.sourceBlockId &&
+          clean(existing.prompt).toLocaleLowerCase() === key)
+      : undefined;
+    if (sameBlockDuplicate) {
+      if (!sameBlockDuplicate.citations.some((existing) =>
+        existing.sourceId === item.citation.sourceId &&
+        existing.pageNumber === item.citation.pageNumber &&
+        existing.section === item.citation.section)) {
+        sameBlockDuplicate.citations.push(item.citation);
+      }
+      sameBlockDuplicate.issues = [...new Set([...sameBlockDuplicate.issues, ...item.issues])];
+      if (sameBlockDuplicate.issues.length) sameBlockDuplicate.reviewState = "blocked";
+      return;
+    }
     if (key && seenPrompts.has(key)) {
       item.issues = [...new Set([...item.issues, "duplicate-question"])];
       item.reviewState = "blocked";
@@ -243,7 +260,10 @@ export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQual
   const item = value as Partial<CurriculumQuestionCandidate>;
   const issues: QuestionQualityIssue[] = [];
   if (!clean(item.sourceBlockId) || !clean(item.prompt) || !clean(item.evidenceExcerpt)) issues.push("missing-answer-evidence");
-  if (!validCitation(item.citation)) issues.push("missing-page-or-section");
+  const citations = Array.isArray(item.citations) && item.citations.length ? item.citations : [item.citation];
+  if (!citations.length || citations.some((citation) => !validCitation(citation))) {
+    issues.push("missing-page-or-section");
+  }
   if (!item.answerKey || (Array.isArray(item.answerKey) && !item.answerKey.length)) issues.push("missing-answer-evidence");
   if (Array.isArray(item.issues)) {
     const knownIssues = new Set<QuestionQualityIssue>([
