@@ -50,13 +50,28 @@ function validateQuestions(questions: AssessmentNavigationQuestion[]): void {
     throw new Error("قائمة أسئلة المحاولة غير صالحة.");
   }
   const seen = new Set<string>();
-  questions.forEach((question, index) => {
-    if (!question || typeof question.questionId !== "string" || !question.questionId.trim() ||
-        !Number.isSafeInteger(question.order) || question.order !== index + 1 || seen.has(question.questionId)) {
+  if (Reflect.ownKeys(questions).length !== questions.length + 1) {
+    throw new Error("قائمة الأسئلة تحتوي خصائص غير متوقعة.");
+  }
+  for (let index = 0; index < questions.length; index += 1) {
+    const slot = Object.getOwnPropertyDescriptor(questions, String(index));
+    if (!slot?.enumerable || !("value" in slot)) {
+      throw new Error("قائمة الأسئلة تحتوي عناصر مفقودة أو غير صالحة.");
+    }
+    const question = slot.value as AssessmentNavigationQuestion;
+    if (!question || typeof question !== "object" ||
+        (Object.getPrototypeOf(question) !== Object.prototype && Object.getPrototypeOf(question) !== null)) {
       throw new Error("ترتيب الأسئلة أو معرّفاتها غير صالحة.");
     }
-    seen.add(question.questionId);
-  });
+    const id = Object.getOwnPropertyDescriptor(question, "questionId");
+    const order = Object.getOwnPropertyDescriptor(question, "order");
+    if (!id || !("value" in id) || !order || !("value" in order) ||
+        typeof id.value !== "string" || !id.value.trim() ||
+        !Number.isSafeInteger(order.value) || order.value !== index + 1 || seen.has(id.value)) {
+      throw new Error("ترتيب الأسئلة أو معرّفاتها غير صالحة.");
+    }
+    seen.add(id.value);
+  }
 }
 
 /** Derives the question map and the pre-submission review summary without mutating inputs. */
@@ -69,6 +84,7 @@ export function deriveAssessmentNavigation(input: {
   method?: AssessmentNavigationMethod;
 }): AssessmentNavigationSummary {
   if (!input || !input.answers || typeof input.answers !== "object" || Array.isArray(input.answers) ||
+      (Object.getPrototypeOf(input.answers) !== Object.prototype && Object.getPrototypeOf(input.answers) !== null) ||
       typeof input.currentQuestionId !== "string" ||
       (input.method !== undefined && input.method !== "free" && input.method !== "sequential")) {
     throw new Error("بيانات التنقل بين أسئلة المحاولة غير صالحة.");
@@ -77,6 +93,12 @@ export function deriveAssessmentNavigation(input: {
   const currentIndex = input.questions.findIndex((question) => question.questionId === input.currentQuestionId);
   if (currentIndex < 0) throw new Error("السؤال الحالي غير موجود في نسخة الاختبار المثبتة.");
 
+  const answerKeys = Reflect.ownKeys(input.answers);
+  if (answerKeys.some((key) => typeof key !== "string")) throw new Error("مفاتيح الإجابات غير صالحة.");
+  for (const key of answerKeys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(input.answers, key);
+    if (!descriptor?.enumerable || !("value" in descriptor)) throw new Error("خريطة الإجابات تحتوي قيمة غير صالحة.");
+  }
   const flagged = new Set(input.flaggedQuestionIds ?? []);
   const visited = new Set(input.visitedQuestionIds ?? []);
   const method = input.method ?? "free";
@@ -137,6 +159,7 @@ export function canNavigateAssessmentQuestion(input: {
 /** Returns the IDs that must be surfaced in a final review gate before submission. */
 export function buildAssessmentFinalReview(summary: AssessmentNavigationSummary): {
   readyToSubmit: boolean;
+  hasReviewFlags: boolean;
   unansweredQuestionIds: string[];
   flaggedQuestionIds: string[];
   message: string;
@@ -145,7 +168,9 @@ export function buildAssessmentFinalReview(summary: AssessmentNavigationSummary)
   const unansweredQuestionIds = [...summary.unansweredQuestionIds];
   const flaggedQuestionIds = [...summary.flaggedQuestionIds];
   return {
-    readyToSubmit: unansweredQuestionIds.length === 0 && flaggedQuestionIds.length === 0,
+    // A review flag is a reminder, not a hard submission lock.
+    readyToSubmit: unansweredQuestionIds.length === 0,
+    hasReviewFlags: flaggedQuestionIds.length > 0,
     unansweredQuestionIds,
     flaggedQuestionIds,
     message: unansweredQuestionIds.length
