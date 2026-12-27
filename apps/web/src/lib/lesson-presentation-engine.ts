@@ -32,7 +32,7 @@ export type PresentationVisual =
 
 export type PresentationAnimation = {
   id: string;
-  property: "opacity" | "x" | "y" | "scale" | "rotation" | "reveal";
+  property: "opacity" | "x" | "y" | "scale" | "rotation" | "reveal" | "progress";
   from: number;
   to: number;
   startMs: number;
@@ -93,10 +93,11 @@ export type VisualPlaybackState = {
   scale: number;
   rotation: number;
   reveal: number;
+  progress: number;
 };
 
 const EASINGS: PresentationEasing[] = ["linear", "ease-in", "ease-out", "ease-in-out", "step"];
-const ANIMATED_PROPERTIES = ["opacity", "x", "y", "scale", "rotation", "reveal"] as const;
+const ANIMATED_PROPERTIES = ["opacity", "x", "y", "scale", "rotation", "reveal", "progress"] as const;
 const MAX_SCENES = 500;
 const MAX_VISUALS_PER_SCENE = 300;
 const MAX_ANIMATIONS_PER_VISUAL = 40;
@@ -148,7 +149,7 @@ function validAnimation(value: unknown, sceneDurationMs: number): value is Prese
     inRange(value.durationMs, 0, sceneDurationMs) &&
     value.startMs + value.durationMs <= sceneDurationMs &&
     EASINGS.includes(value.easing as PresentationEasing) &&
-    (value.property !== "opacity" && value.property !== "reveal" ||
+    (value.property !== "opacity" && value.property !== "reveal" && value.property !== "progress" ||
       inRange(value.from, 0, 1) && inRange(value.to, 0, 1)) &&
     (value.property !== "scale" || value.from >= 0 && value.to >= 0) &&
     (value.property !== "x" && value.property !== "y" ||
@@ -410,7 +411,7 @@ export function getPresentationPlaybackState(
     .map((visual): VisualPlaybackState => {
       const state: VisualPlaybackState = {
         elementId: visual.id, opacity: 1, x: visual.bounds.x, y: visual.bounds.y,
-        scale: 1, rotation: 0, reveal: 1,
+        scale: 1, rotation: 0, reveal: 1, progress: 1,
       };
       for (const animation of visual.animations ?? []) {
         state[animation.property] = compiled.reducedMotion
