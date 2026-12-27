@@ -5,7 +5,8 @@ import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 const adapter = await loadTypeScriptModule(new URL("../src/lib/mathpix-pdf-evidence-adapter.ts", import.meta.url));
 
 const page = (overrides = {}) => ({
-  "image-id": "pdf-123-4",
+  image_id: "pdf-123-4",
+  page_confidence: { confidence: 0.84, text_confidence: 0.96, layout_confidence: 0.84 },
   page: 4,
   page_width: 1200,
   page_height: 1600,
@@ -21,7 +22,7 @@ const page = (overrides = {}) => ({
       parse_status: "parsed",
     },
     {
-      id: "table-1", type: "table", text: "", text_display: "![](images/table-1.jpg)",
+      id: "table-1", type: "table", text: "", text_display: "\\includegraphics[width=\\textwidth]{https://cdn.mathpix.com/cropped/table-1.jpg}",
       region: { top_left_x: 80, top_left_y: 300, width: 1000, height: 500 },
       confidence: 0, text_confidence: null, layout_confidence: 0,
       parse_status: "image_fallback", fallback_reason: "invalid_structure",
@@ -41,6 +42,7 @@ test("maps documented Mathpix page identity, hierarchy, confidence and normalize
   assert.equal(result.provider, "mathpix-v3-pdf");
   assert.equal(result.pageNumber, 4);
   assert.equal(result.sourcePageRef, "pdf-123-4");
+  assert.deepEqual(result.pageConfidence, { text: 0.96, layout: 0.84, combined: 0.84 });
   assert.equal(result.regions[0].parentRegionId, null);
   assert.deepEqual(result.regions[0].bbox, { x: 0.1, y: 0.05, width: 0.5, height: 0.04375 });
   assert.deepEqual(result.regions[0].confidence, { text: 0.97, layout: 0.9, combined: 0.9 });
@@ -50,7 +52,7 @@ test("preserves Mathpix image fallback reason and image reference without invent
   const result = adapter.adaptMathpixPdfLinesPage(page());
   assert.equal(result.regions[1].parseStatus, "image_fallback");
   assert.equal(result.regions[1].fallbackReason, "invalid_structure");
-  assert.equal(result.regions[1].sourceImageRef, "images/table-1.jpg");
+  assert.equal(result.regions[1].sourceImageRef, "https://cdn.mathpix.com/cropped/table-1.jpg");
   assert.equal(result.regions[1].text, "");
   assert.ok(result.warnings.some((warning) => warning.includes("partial_fallback")));
 });
@@ -112,4 +114,26 @@ test("passes oversized native text to the bounded neutral validator for rejectio
   assert.equal(result.regions.length, 0);
   assert.equal(result.rejectedRegionCount, 1);
   assert.ok(result.warnings.some((warning) => warning.includes("oversized Mathpix line")));
+});
+
+test("maps documented Mathpix image_id and page_confidence fields without alias assumptions", () => {
+  const result = adapter.adaptMathpixPdfLinesPage(page({
+    image_id: "page-native-id",
+    page_confidence: { confidence: 0.7, text_confidence: null, layout_confidence: 0.7 },
+  }));
+  assert.equal(result.sourcePageRef, "page-native-id");
+  assert.deepEqual(result.pageConfidence, { text: null, layout: 0.7, combined: 0.7 });
+});
+
+test("retains null page confidence components and warns on malformed page confidence", () => {
+  const result = adapter.adaptMathpixPdfLinesPage(page({
+    page_confidence: { confidence: 1.2, text_confidence: null, layout_confidence: 0.5 },
+  }));
+  assert.deepEqual(result.pageConfidence, { text: null, layout: 0.5, combined: null });
+  assert.ok(result.warnings.some((warning) => warning.includes("page-level OCR confidence")));
+});
+
+test("extracts Mathpix CDN image fallback references from documented LaTeX text_display", () => {
+  const result = adapter.adaptMathpixPdfLinesPage(page());
+  assert.match(result.regions[1].sourceImageRef, /^https:\/\/cdn\.mathpix\.com\//);
 });
