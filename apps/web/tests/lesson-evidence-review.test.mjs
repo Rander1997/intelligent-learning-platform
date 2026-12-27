@@ -1,17 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Buffer } from "node:buffer";
 import ts from "typescript";
 
-const engineSource = await readFile(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url), "utf8");
-const reviewSource = await readFile(new URL("../src/lib/lesson-evidence-review.ts", import.meta.url), "utf8");
-const transpile = (source) => ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const importSource = async (source) => import("data:text/javascript;base64," + Buffer.from(transpile(source)).toString("base64"));
-const engine = await importSource(engineSource);
-const review = await importSource(reviewSource);
+const tempDir = await mkdtemp(join(tmpdir(), "rander-review-tests-"));
+const transpile = async (path, outputName) => {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  const output = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const outputPath = join(tempDir, outputName);
+  await writeFile(outputPath, output, "utf8");
+  return outputPath;
+};
+const enginePath = await transpile("../src/lib/curriculum-question-engine.ts", "curriculum-question-engine.js");
+const reviewPath = await transpile("../src/lib/lesson-evidence-review.ts", "lesson-evidence-review.js");
+const engine = await import(pathToFileURL(enginePath).href);
+const review = await import(pathToFileURL(reviewPath).href);
+test("cleanup transpiled test modules", async () => {
+  await rm(tempDir, { recursive: true, force: true });
+});
 
 const citation = {
   sourceId: "iraq-book-2026", sourceTitle: "الكتاب المدرسي", pageNumber: 12,
