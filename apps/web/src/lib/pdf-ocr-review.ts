@@ -189,8 +189,16 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
       throw new TypeError("OCR review events must have unique IDs and a contiguous, auditable revision history.");
     }
     eventIds.add(event.eventId);
+    if (event.change?.type === "confirm-review" && event.decision !== "accepted") {
+      throw new TypeError("A review confirmation cannot be recorded as rejected.");
+    }
     if (event.decision === "accepted") {
-      evidence = applyChange(evidence, event);
+      if (event.change?.type === "confirm-review") {
+        reviewConfirmed = true;
+      } else {
+        evidence = applyChange(evidence, event);
+        acceptedChangeCount += 1;
+      }
       acceptedCount += 1;
     } else {
       // Validate the proposed edit even when rejected, but discard its projection.
