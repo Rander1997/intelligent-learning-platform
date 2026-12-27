@@ -121,3 +121,87 @@ test("rejects accessor-backed answer maps and accessor-backed question identity"
     questions: [unsafeQuestion], answers: {}, currentQuestionId: "q1",
   }));
 });
+
+
+test("nested structured answers count only when at least one meaningful leaf exists", () => {
+  const summary = navigation.deriveAssessmentNavigation({
+    questions,
+    answers: { q1: { partA: "", partB: null }, q2: { partA: "  ", partB: [""] },
+      q3: { partA: 0 }, q4: { partA: false } },
+    currentQuestionId: "q1",
+  });
+  assert.deepEqual(summary.unansweredQuestionIds, ["q1", "q2"]);
+  assert.equal(summary.answered, 2);
+});
+
+test("rejects answers for question IDs outside the immutable attempt snapshot", () => {
+  assert.throws(() => navigation.deriveAssessmentNavigation({
+    questions, answers: { q1: "A", q999: "outside" }, currentQuestionId: "q1",
+  }));
+});
+
+test("checkpoint round-trips current question and review state for the same attempt and snapshot", () => {
+  const checkpoint = navigation.createAssessmentNavigationCheckpoint({
+    attemptId: "attempt-1",
+    snapshotDigest: "a".repeat(64),
+    runtimeRevision: 8,
+    questions,
+    session: { currentQuestionId: "q3", visitedQuestionIds: ["q1", "q3", "unknown"],
+      flaggedQuestionIds: ["q2", "q3", "q2", "unknown"] },
+    updatedAt: "2026-12-27T12:00:00.000Z",
+  });
+  assert.deepEqual(checkpoint.visitedQuestionIds, ["q1", "q3"]);
+  assert.deepEqual(checkpoint.flaggedQuestionIds, ["q2", "q3"]);
+  assert.deepEqual(navigation.restoreAssessmentNavigationCheckpoint({
+    checkpoint, attemptId: "attempt-1", snapshotDigest: "a".repeat(64),
+    runtimeRevision: 9, questions,
+  }), {
+    currentQuestionId: "q3", visitedQuestionIds: ["q1", "q3"], flaggedQuestionIds: ["q2", "q3"],
+  });
+});
+
+test("checkpoint cannot be restored for another attempt, another snapshot or a future runtime revision", () => {
+  const checkpoint = navigation.createAssessmentNavigationCheckpoint({
+    attemptId: "attempt-1", snapshotDigest: "a".repeat(64), runtimeRevision: 4,
+    questions, session: { currentQuestionId: "q2", visitedQuestionIds: ["q1"],
+      flaggedQuestionIds: ["q3"] }, updatedAt: "2026-12-27T12:00:00.000Z",
+  });
+  const base = { checkpoint, attemptId: "attempt-1", snapshotDigest: "a".repeat(64),
+    runtimeRevision: 4, questions };
+  assert.equal(navigation.restoreAssessmentNavigationCheckpoint({ ...base, attemptId: "other" }), null);
+  assert.equal(navigation.restoreAssessmentNavigationCheckpoint({ ...base, snapshotDigest: "b".repeat(64) }), null);
+  assert.equal(navigation.restoreAssessmentNavigationCheckpoint({ ...base, runtimeRevision: 3 }), null);
+});
+
+test("checkpoint restore rejects a question that no longer exists in the pinned snapshot", () => {
+  const checkpoint = navigation.createAssessmentNavigationCheckpoint({
+    attemptId: "attempt-1", snapshotDigest: "a".repeat(64), runtimeRevision: 4,
+    questions, session: { currentQuestionId: "q4", visitedQuestionIds: [],
+      flaggedQuestionIds: [] }, updatedAt: "2026-12-27T12:00:00.000Z",
+  });
+  const changed = questions.slice(0, 3);
+  assert.equal(navigation.restoreAssessmentNavigationCheckpoint({
+    checkpoint, attemptId: "attempt-1", snapshotDigest: "a".repeat(64),
+    runtimeRevision: 4, questions: changed,
+  }), null);
+});
+
+test("navigation transitions preserve immutable inputs and apply free/sequential rules", () => {
+  const initial = { currentQuestionId: "q1", visitedQuestionIds: ["q1"], flaggedQuestionIds: [] };
+  const next = navigation.transitionAssessmentNavigation({
+    questions, session: initial, action: { type: "visit", questionId: "q2" }, method: "sequential",
+  });
+  assert.equal(initial.currentQuestionId, "q1");
+  assert.deepEqual(next.visitedQuestionIds, ["q1", "q2"]);
+  assert.throws(() => navigation.transitionAssessmentNavigation({
+    questions, session: next, action: { type: "visit", questionId: "q1" }, method: "sequential",
+  }));
+  const flagged = navigation.transitionAssessmentNavigation({
+    questions, session: next, action: { type: "toggle-flag", questionId: "q2" },
+  });
+  assert.deepEqual(flagged.flaggedQuestionIds, ["q2"]);
+  const unflagged = navigation.transitionAssessmentNavigation({
+    questions, session: flagged, action: { type: "toggle-flag", questionId: "q2" },
+  });
+  assert.deepEqual(unflagged.flaggedQuestionIds, []);
+});
