@@ -171,7 +171,7 @@ export function inspectGeometryConstruction(
       if (requiredPointRefs.includes(ref) && dependency.type !== "point") {
         issues.push({ code: "invalid-point-dependency", message: "هذا الإنشاء يتطلب نقطة هندسية في موضع المرجع المحدد.", elementId: raw.id as string });
       }
-      if ((raw.type === "parallel" || raw.type === "perpendicular") &&
+      if ((raw.type === "parallel" || raw.type === "perpendicular") && ref === String(raw.toLineId) &&
           dependency.type !== "line" && dependency.type !== "segment" && dependency.type !== "ray") {
         issues.push({ code: "invalid-line-dependency", message: "الإنشاء المتوازي أو العمودي يتطلب خطاً أو قطعة مستقيمة أو شعاعاً.", elementId: raw.id });
       }
