@@ -263,13 +263,15 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
         !isNonEmpty(source.textbookId) || !isNonEmpty(source.edition) ||
         !isNonEmpty(source.contentFingerprint) || source.rightsStatus !== "approved" ||
         !["student", "activity", "workbook", "reference"].includes(source.role) ||
-        !Array.isArray(source.pageNumbers) ||
+        !Array.isArray(source.pageNumbers) || source.pageNumbers.length > 100_000 ||
         !source.pageNumbers.every((page) => Number.isSafeInteger(page) && page > 0) ||
         new Set(source.pageNumbers).size !== source.pageNumbers.length ||
         (source.activityItems !== undefined && (!Array.isArray(source.activityItems) ||
+          source.activityItems.length > 100_000 ||
           !source.activityItems.every((item) => item && isNonEmpty(item.itemId) && isNonEmpty(item.title) &&
             Number.isSafeInteger(item.pageStart) && Number.isSafeInteger(item.pageEnd) &&
-            item.pageStart > 0 && item.pageEnd >= item.pageStart)))) return false;
+            item.pageStart > 0 && item.pageEnd >= item.pageStart) ||
+          new Set(source.activityItems.map((item) => item.itemId)).size !== source.activityItems.length))) return false;
     sources.set(source.sourceId, source);
   }
   for (const textbookId of candidate.lesson.curriculum.textbookIds) {
@@ -291,7 +293,7 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
         link.lessonId !== candidate.lesson.id || !isNonEmpty(link.activityBookId) ||
         !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
         !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
-        link.pageStart < 1 || link.pageEnd < link.pageStart ||
+        link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
         !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt) ||
         !source || source.textbookId !== link.activityBookId ||
         !["activity", "workbook"].includes(source.role) ||
