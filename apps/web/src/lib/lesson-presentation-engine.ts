@@ -200,8 +200,8 @@ export function isValidSemanticMath(value: unknown): value is SemanticMathNode {
         valid = visit(node.radicand, depth + 1) && visit(node.index, depth + 1);
         break;
       case "fenced":
-        valid = ["(", "[", "{"].includes(String(node.open)) &&
-          [")", "]", "}"].includes(String(node.close)) &&
+        valid = [["(", ")"], ["[", "]"], ["{", "}"]].some(([open, close]) =>
+          node.open === open && node.close === close) &&
           Array.isArray(node.children) && node.children.length > 0 && node.children.length <= 100 &&
           node.children.every((child) => visit(child, depth + 1));
         break;
