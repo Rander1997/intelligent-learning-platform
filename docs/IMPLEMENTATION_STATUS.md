@@ -1607,3 +1607,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Follow-up hardening: correctness feedback can now reference a source-approved asset for the exact outcome (correct, partially correct, or incorrect); partial correctness is preserved as its own state rather than collapsed into incorrect.
 - Registry ambiguity hardening: staged hints must be contiguous from stage 1; duplicate hint stages, answer keys, explanations, or same-outcome correctness assets fail closed instead of being selected arbitrarily.
+
+## Immutable assessment response grading engine added — 27 December 2026
+
+- Added assessment-response-grader.ts to close the gap between the existing immutable assessment attempt runtime and the existing result-release/feedback policies.
+- Grades only a submitted attempt after validating both the attempt aggregate and the full immutable snapshot/final-answer digest. It scores the pinned question version, never a later mutable question-bank revision.
+- Supports exact choice IDs, numeric accepted values with explicit tolerance, and approved accepted-text variants. Arabic-Indic/Persian digits and the Arabic decimal separator are normalized.
+- Unit-bearing numeric keys require an explicit matching learner unit. The engine never performs unconfigured unit conversion.
+- Essay, drawing, matching, ordering and manual scoring are routed to human review. A single ungraded response keeps the whole assessment provisional and withholds a final total.
+- Unanswered responses are distinct from incorrect answers; malformed payloads are held for review rather than silently coerced.
+- Grade evidence retains question ID/version and source references. No answer key or feedback text is returned; existing disclosure policies remain separate.
+- Added 20 focused test declarations in assessment-response-grader.test.mjs and documented Moodle comparison in ASSESSMENT_RESPONSE_GRADER.md.
+- This is a pure grading engine, not an authorization boundary, database transaction, teacher review UI, rubric grader or psychometric calibration. Tests are authored but not executed.
