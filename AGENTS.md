@@ -94,3 +94,6 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - A rejected region-review proposal does not count. Accepted OCR text, kind, geometry, hierarchy or relationship changes invalidate the affected region review markers; require the affected regions to be reviewed again before page confirmation.
 - A region marked `excluded` is not a valid source for any curriculum citation or generated assessment item. The curriculum OCR gate must fail closed if a citation points to an excluded region.
 - Keep per-region disposition in the replay projection so the future teacher workbench can show verified, excluded and pending states without interpreting event logs independently.
+
+- The teacher-facing OCR workbench must consume the deterministic `buildPdfOcrReviewWorkbenchModel` projection: show the immutable source-page reference, original and corrected text, region geometry, confidence, parse/fallback state, and verified/excluded/pending disposition. Do not let the UI infer review state by scanning raw events.
+- Confidence-based priority is triage only. It must never auto-accept a region or replace comparison with the original page image.
