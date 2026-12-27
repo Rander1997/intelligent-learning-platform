@@ -107,3 +107,25 @@ test("keeps unknown provider parse statuses explicit rather than assuming succes
   }));
   assert.equal(result.regions[0].parseStatus, "unknown");
 });
+
+
+test("breaks cyclic provider-declared region parent chains before traversal", () => {
+  const result = api.normalizePdfOcrProviderPageEvidence(page({
+    regions: [
+      { id: "a", kind: "section", parentRegionId: "b" },
+      { id: "b", kind: "paragraph", parentRegionId: "a" },
+    ],
+    relationships: [],
+  }));
+  const byId = new Map(result.regions.map((region) => [region.id, region]));
+  for (const region of result.regions) {
+    const visited = new Set([region.id]);
+    let parentId = region.parentRegionId;
+    while (parentId) {
+      assert.equal(visited.has(parentId), false);
+      visited.add(parentId);
+      parentId = byId.get(parentId)?.parentRegionId ?? null;
+    }
+  }
+  assert.ok(result.warnings.some((warning) => warning.includes("cycle")));
+});
