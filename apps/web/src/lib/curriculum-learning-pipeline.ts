@@ -73,6 +73,28 @@ export type CurriculumLessonPipelineReport = {
   readyForReview: boolean;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function isCitationInput(value: unknown): value is LearningCitation {
+  if (!isRecord(value) || typeof value.sourceId !== "string" ||
+      typeof value.sourceTitle !== "string") return false;
+  return (value.pageNumber === undefined ||
+      (Number.isSafeInteger(value.pageNumber) && Number(value.pageNumber) > 0)) &&
+    (value.section === undefined || typeof value.section === "string");
+}
+
+function isQuestionCandidateInput(value: unknown): value is CurriculumQuestionCandidate {
+  if (!isRecord(value) || typeof value.id !== "string" || !value.id.trim() ||
+      typeof value.sourceBlockId !== "string" || !value.sourceBlockId.trim() ||
+      typeof value.prompt !== "string" || typeof value.evidenceExcerpt !== "string" ||
+      !isCitationInput(value.citation) ||
+      (value.citations !== undefined &&
+        (!Array.isArray(value.citations) || !value.citations.every(isCitationInput)))) return false;
+  return true;
+}
+
 function isValidScope(value: unknown): value is CurriculumScope {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const scope = value as Record<string, unknown>;
@@ -92,8 +114,9 @@ function assertPipelineInput(value: unknown): asserts value is CurriculumLessonP
     throw new Error("بيانات الدرس لا تجتاز التحقق البنيوي؛ تم إيقاف المحرك قبل قراءة محتواه.");
   }
   if (!Array.isArray(input.officialPages) || !Array.isArray(input.contentUnits) ||
-      (input.questions !== undefined && !Array.isArray(input.questions))) {
-    throw new Error("صفحات الكتب الرسمية ووحدات المحتوى والأسئلة يجب أن تكون قوائم صالحة.");
+      (input.questions !== undefined && (!Array.isArray(input.questions) ||
+        !input.questions.every(isQuestionCandidateInput)))) {
+    throw new Error("صفحات الكتب الرسمية ووحدات المحتوى والأسئلة يجب أن تكون قوائم صالحة، وأن تحتوي الأسئلة على مراجع سليمة.");
   }
 }
 
@@ -305,6 +328,14 @@ export function createCurriculumLessonPipelineReport(
         code: "block-content-unit-not-textbook",
         itemId: block.id,
         message: "لا يجوز تمثيل التشبيه الخارجي على أنه كتلة من محتوى المنهج.",
+      });
+    } else if (!Array.isArray(unit.evidence) || !unit.evidence.every((evidence) =>
+      evidence && typeof evidence.sourceId === "string" &&
+      Number.isSafeInteger(evidence.pageNumber) && typeof evidence.quote === "string")) {
+      issues.push({
+        code: "block-evidence-citation-mismatch",
+        itemId: block.id,
+        message: "بنية أدلة كتلة المحتوى غير صالحة؛ يجب توفير مصدر وصفحة واقتباس نصي لكل دليل.",
       });
     } else {
       const allowedPages = blockCitationPageKeys.get(block.id) ?? new Set<string>();
