@@ -22,6 +22,57 @@ export type ApprovedAssessmentActivityBlueprint = {
   }>;
 };
 
+export type ActivityBlueprintBuildResult =
+  | { ok: true; blueprint: ApprovedAssessmentActivityBlueprint }
+  | { ok: false; issues: string[] };
+
+/**
+ * Derives the activity allow-list from the reviewed lesson itself.
+ * The caller must load this lesson and its approval metadata from a trusted
+ * server store; passing a browser-authored lesson does not confer approval.
+ */
+export function buildApprovedAssessmentActivityBlueprint(
+  lesson: unknown,
+): ActivityBlueprintBuildResult {
+  if (!lesson || typeof lesson !== "object") return { ok: false, issues: ["بنية الدرس غير صالحة."] };
+  const value = lesson as UniversalLesson;
+  const approvedBy = value.review?.reviewedBy;
+  const approvedAt = value.review?.reviewedAt;
+  if ((value.status !== "approved" && value.status !== "published") ||
+      typeof approvedBy !== "string" || !approvedBy.trim() ||
+      typeof approvedAt !== "string" || !Number.isFinite(Date.parse(approvedAt)) ||
+      !Array.isArray(value.blocks)) {
+    return { ok: false, issues: ["لا يمكن إنشاء مخطط نشاط دون درس معتمد وبيانات مراجعة موثوقة."] };
+  }
+  const blockIds = new Set(value.blocks.map(block => block?.id).filter((id): id is string => typeof id === "string"));
+  const exercises = value.blocks.filter((block): block is Extract<UniversalLesson["blocks"][number], { type: "exercise" }> =>
+    block?.type === "exercise");
+  const eligible = exercises.filter(block => block.learningMode !== undefined);
+  if (!eligible.length) return { ok: false, issues: ["لا توجد تمارين تحمل نمط تعلم مؤلفاً ومعتمداً."] };
+  const issues: string[] = [];
+  for (const exercise of eligible) {
+    if (!["retrieval", "practice", "transfer"].includes(exercise.learningMode ?? "") ||
+        !Array.isArray(exercise.evidenceBlockIds) || !exercise.evidenceBlockIds.length ||
+        exercise.evidenceBlockIds.some(id => !blockIds.has(id) || id === exercise.id)) {
+      issues.push("التمرين " + exercise.id + " يفتقد كتل دليل دقيقة أو يحمل نمط تعلم غير صالح.");
+    }
+  }
+  if (issues.length) return { ok: false, issues };
+  return { ok: true, blueprint: {
+    schemaVersion: "assessment-activity-blueprint/1.0",
+    blueprintId: "activity:" + value.id + ":" + approvedAt,
+    lessonId: value.id,
+    status: "approved",
+    approvedBy,
+    approvedAt,
+    items: eligible.map(exercise => ({
+      itemId: exercise.id,
+      sourceBlockId: exercise.id,
+      learningMode: exercise.learningMode!,
+    })),
+  } };
+}
+
 export type AssessmentLedgerBridgeContext = {
   learnerId: string;
   lessonId: string;
