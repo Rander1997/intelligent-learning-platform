@@ -55,9 +55,12 @@ export function parseExerciseNumber(value: string): number | null {
 }
 
 function sourceRefs(exercise: Extract<LearningBlock, { type: "exercise" }>): string[] {
-  return exercise.citations.map((citation) =>
+  const citations = exercise.citations.map((citation) =>
     citation.pageNumber === undefined ? citation.sourceId : `${citation.sourceId}:page:${citation.pageNumber}`,
   );
+  // Exact lesson block IDs are kept alongside bibliographic citations. They are
+  // authored provenance, not guessed from page numbers or textual similarity.
+  return [...new Set([...citations, ...(exercise.evidenceBlockIds ?? []), exercise.id])];
 }
 
 function buildFeedback(
@@ -191,6 +194,8 @@ export function createLearningAttemptFromExercise(
     exerciseId: exercise.id,
     subjectId: context.subjectId,
     skillIds: exercise.skillIds?.length ? exercise.skillIds : [`unmapped:${context.subjectId}`],
+    ...(exercise.learningMode ? { learningMode: exercise.learningMode } : {}),
+    ...(exercise.evidenceBlockIds?.length ? { sourceBlockIds: [...new Set([...exercise.evidenceBlockIds, exercise.id])] } : {}),
     response: { kind, value: response },
     assistance: context.assistance,
     assessment: {
