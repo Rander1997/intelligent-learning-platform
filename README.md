@@ -238,3 +238,8 @@ Rander now has a pure adaptive-learning runtime that composes the cited lesson s
 ## Learner progress event ledger
 
 Rander now includes a pure append-only learning-progress event ledger for learner-scoped lesson activity, assessment attempts, hint usage, scene views, completed steps and teacher review decisions. It supports idempotent retries, sequence validation, explicit teacher grading outcomes, and projection of assessment evidence into the adaptive teaching engine. It does not provide database persistence, authentication or concurrent-write guarantees. See [Learning Progress Event Ledger](docs/LEARNING_PROGRESS_EVENT_LEDGER.md).
+
+
+## Evidence-based learner skill intelligence
+
+A pure learner-skill projection now derives per-skill progress from validated append-only learning events and a trusted registry of approved, source-linked assessment items. It separates independent from assisted answers, escalates unresolved teacher reviews, rejects unregistered questions and mismatched source blocks, and keeps subject, curriculum, textbook edition and official-vs-personal content scope distinct. It deliberately reports evidence counts and statuses instead of an uncalibrated mastery percentage. This is a domain engine only; it is not yet connected to an authenticated API, persistent storage or student dashboard UI. See [Learner Skill Intelligence](docs/LEARNER_SKILL_INTELLIGENCE.md).
