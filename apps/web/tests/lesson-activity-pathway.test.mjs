@@ -17,7 +17,7 @@ const lesson = {
 const sources = [
   { sourceId: "student-source", textbookId: "student-book", role: "student", edition: "2026",
     rightsStatus: "approved", pageNumbers: [10], contentFingerprint: "student-v1" },
-  { sourceId: "activity-source", textbookId: "activity-book", role: "activity", edition: "2026",
+  { sourceId: "activity-source", textbookId: "activity-book", linkedBookId: "student-book", role: "activity", edition: "2026",
     rightsStatus: "approved", pageNumbers: [22,23,24,25], contentFingerprint: "activity-v1",
     activityItems: [
       { itemId: "exercise-1", title: "Label the cell", pageStart: 22, pageEnd: 22 },
@@ -29,7 +29,7 @@ function makeRelease(overrides = {}) {
     lesson, lessonVersion: 2, publishedAt: "2026-12-27T09:30:00.000Z", publishedBy: "owner",
     structurePath: ["Biology", "Chapter 1", "Cell structure"], sources,
     approvedActivityLinks: [
-      { id: "activity-2", lessonId: lesson.id, activityBookId: "activity-book", sourceId: "activity-source",
+      { id: "activity-2", lessonId: lesson.id, activityBookId: "activity-book", studentBookId: "student-book", sourceId: "activity-source",
         itemId: "exercise-2", title: "Compare cell parts", pageStart: 24, pageEnd: 25,
         approvedBy: "owner", approvedAt: "2026-12-27T09:20:00.000Z" },
       { id: "activity-1", lessonId: lesson.id, activityBookId: "activity-book", sourceId: "activity-source",
