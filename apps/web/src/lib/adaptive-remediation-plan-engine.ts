@@ -42,11 +42,13 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
  return{schemaVersion:"adaptive-remediation-plan/1.0",learnerId:input.learnerId,graphId:input.graph.graphId,contentScope:input.graph.contentScope,status:blocked?"blocked":missing?"partially-ready":"ready",steps,summary:{skillsInPath,sourceAssetsSelected,independentChecksSelected,teacherReviewsRequired,skillsMissingRemediationAssets,skillsMissingIndependentChecks},issues};
 }
 export function isAdaptiveRemediationPlanSafe(plan:AdaptiveRemediationPlan,input:RemediationPlanInput):boolean{
- if(!plan||plan.schemaVersion!=="adaptive-remediation-plan/1.0"||plan.learnerId!==input.learnerId||plan.graphId!==input.graph.graphId||plan.contentScope!==input.graph.contentScope||!Array.isArray(plan.steps))return false;
- const assets=new Map(input.assets.map(a=>[a.id,a])),checks=new Map(input.independentChecks.map(c=>[c.itemId,c])),seen=new Set<string>();
- for(const s of plan.steps){if(!s||!textOk(s.id)||seen.has(s.id))return false;seen.add(s.id);
-  if(s.stepType==="source-content"){const a=assets.get(s.assetId??"");if(!a||!approved(a.approvalStatus)||a.skillId!==s.skillId||a.lessonId!==s.lessonId||a.sourceBlockId!==s.sourceBlockId||a.title!==s.title||JSON.stringify(a.citationKeys)!==JSON.stringify(s.citationKeys))return false;}
-  else if(s.stepType==="independent-check"){const c=checks.get(s.itemId??"");if(!c||!approved(c.approvalStatus)||c.skillId!==s.skillId||c.lessonId!==s.lessonId||c.sourceBlockId!==s.sourceBlockId||JSON.stringify(c.citationKeys)!==JSON.stringify(s.citationKeys))return false;}
-  else if(s.stepType!=="teacher-review")return false;
- }return true;
+ if(!plan||!input||plan.schemaVersion!=="adaptive-remediation-plan/1.0"||!Array.isArray(plan.steps))return false;
+ // Verify the entire decision, not just the assets: status, skill ordering,
+ // action types, teacher-review gates, counters and omissions are policy too.
+ const expected=createAdaptiveRemediationPlan(input);
+ return plan.learnerId===expected.learnerId&&plan.graphId===expected.graphId&&
+  plan.contentScope===expected.contentScope&&plan.status===expected.status&&
+  JSON.stringify(plan.summary)===JSON.stringify(expected.summary)&&
+  JSON.stringify(plan.issues)===JSON.stringify(expected.issues)&&
+  JSON.stringify(plan.steps)===JSON.stringify(expected.steps);
 }
