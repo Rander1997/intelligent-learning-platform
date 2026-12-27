@@ -1272,3 +1272,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 
 - Hardened the curriculum pipeline's question-candidate and content-evidence boundaries: malformed candidate objects are rejected before dereferencing, and malformed block evidence produces blocking provenance findings.
+
+
+## Curriculum prerequisite learning paths — December 27, 2026
+
+- Added `apps/web/src/lib/curriculum-learning-path.ts`, a subject-neutral prerequisite graph planner using explicit curriculum-authored skill keys and official lesson references.
+- A lesson unlocks only after all declared prerequisites reach mastered status; provisional/assisted success does not unlock dependent lessons.
+- Preserves active learning work as the next recommended lesson and returns only existing curriculum lesson IDs.
+- Progress matches require exact skill, subject, curriculum and textbook-edition identity.
+- Selected-curriculum filtering is passed through the learner study-plan orchestrator.
+- Duplicate keys, unknown prerequisite references, malformed nodes and cycles fail closed; invalid graphs are reported as blocked.
+- Added 9 focused path-planner tests and one integrated learner-study-plan path test. They are declarations only until run locally.
+- Research refreshed against official 2026 Khan Academy Learning Queue/Learning Paths docs, Quizlet Practice Tests/spaced repetition docs and Anki FSRS workload docs.
