@@ -257,3 +257,28 @@ test("compilation fails closed for a missing lesson object", () => {
   assert.equal(compiled.scenes.length, 0);
   assert.ok(compiled.issues.some((issue) => issue.code === "invalid-lesson"));
 });
+
+test("progress animation drives staged drawing and reveals from zero to one", () => {
+  const visual = baseVisual({ type: "chart", chartType: "line", categories: ["A", "B"],
+    series: [{ id: "s", label: "Series", values: [2, 4] }],
+    animations: [{ id: "draw", property: "progress", from: 0, to: 1, startMs: 0, durationMs: 2000, easing: "linear" }] });
+  const compiled = engine.compileLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]));
+  assert.equal(engine.getPresentationPlaybackState(compiled, 0).visuals[0].progress, 0);
+  assert.equal(engine.getPresentationPlaybackState(compiled, 1000).visuals[0].progress, 0.5);
+  assert.equal(engine.getPresentationPlaybackState(compiled, 2000).visuals[0].progress, 1);
+});
+
+test("rejects progress animation values outside the normalized range", () => {
+  const visual = baseVisual({ animations: [{
+    id: "invalid-progress", property: "progress", from: 0, to: 1.2,
+    startMs: 0, durationMs: 1000, easing: "linear",
+  }] });
+  assert.ok(engine.inspectLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]))
+    .some((issue) => issue.code === "invalid-scene"));
+});
+
+test("visual elements without a progress track remain fully revealed", () => {
+  const visual = baseVisual();
+  const compiled = engine.compileLessonPresentation(lesson, presentation([scene({ visuals: [visual] })]));
+  assert.equal(engine.getPresentationPlaybackState(compiled, 0).visuals[0].progress, 1);
+});
