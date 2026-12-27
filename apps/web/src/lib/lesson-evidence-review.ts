@@ -116,8 +116,8 @@ export function createLessonReviewReport(
       add("block-source-missing", "الكتلة التعليمية لا تحتوي على مرجع للمصدر.", block.id);
       continue;
     }
-    if (citations.some(validCitation)) citedBlockCount += 1;
-    else add("block-page-missing", "لا يحتوي مرجع الكتلة على رقم صفحة أو قسم موثق.", block.id);
+    if (citations.every(validCitation)) citedBlockCount += 1;
+    else add("block-page-missing", "يجب أن يحتوي كل مرجع للكتلة على مصدر ورقم صفحة أو قسم موثق.", block.id);
   }
 
   const questionIds = new Set<string>();
@@ -169,6 +169,36 @@ export function createLessonReviewReport(
 }
 
 /**
+ * Moves a complete draft into the editorial queue. This is a pure domain
+ * transition: the caller remains responsible for authorization and persistence.
+ */
+export function submitLessonForReview(
+  lesson: UniversalLesson,
+  questions: CurriculumQuestionCandidate[] = [],
+): UniversalLesson {
+  if (lesson.status !== "draft") {
+    throw new Error("لا يمكن إرسال الدرس للمراجعة إلا من حالة المسودة.");
+  }
+  const report = createLessonReviewReport(lesson, questions);
+  if (!report.readyForApproval) {
+    const blockingCodes = report.issues
+      .filter((issue) => issue.severity === "blocking")
+      .map((issue) => issue.code);
+    throw new Error(`يجب إصلاح أخطاء المصدر والبنية قبل الإرسال للمراجعة: ${[...new Set(blockingCodes)].join(", ")}`);
+  }
+  return {
+    ...lesson,
+    status: "needs-review",
+    review: {
+      ...lesson.review,
+      required: true,
+      reviewedBy: undefined,
+      reviewedAt: undefined,
+    },
+  };
+}
+
+/**
  * The only supported approval transition. Caller must persist the returned
  * lesson and append the decision to an immutable audit log in the repository.
  */
@@ -181,9 +211,16 @@ export function approveLessonForPublication(
     throw new Error("لا يمكن اعتماد الدرس إلا بعد إرساله إلى المراجعة.");
   }
   if (!clean(decision.reviewerId)) throw new Error("هوية المعلم المراجع مطلوبة.");
-  const reviewedQuestionIds = new Set(decision.reviewedQuestionIds ?? []);
-  const unreviewedQuestions = questions.filter((question) => !reviewedQuestionIds.has(question.id));
-  if (unreviewedQuestions.length > 0) {
+  if (!Array.isArray(decision.reviewedQuestionIds)) {
+    throw new Error("يجب على المعلم مراجعة كل سؤال واعتماده صراحةً قبل اعتماد الدرس.");
+  }
+  const submittedIds = decision.reviewedQuestionIds;
+  const reviewedQuestionIds = new Set(submittedIds);
+  const expectedQuestionIds = new Set(questions.map((question) => question.id));
+  const hasDuplicateIds = reviewedQuestionIds.size !== submittedIds.length;
+  const hasUnknownIds = [...reviewedQuestionIds].some((id) => !expectedQuestionIds.has(id));
+  const hasUnreviewedQuestions = [...expectedQuestionIds].some((id) => !reviewedQuestionIds.has(id));
+  if (hasDuplicateIds || hasUnknownIds || hasUnreviewedQuestions) {
     throw new Error("يجب على المعلم مراجعة كل سؤال واعتماده صراحةً قبل اعتماد الدرس.");
   }
   const reviewedAt = Date.parse(decision.reviewedAt);
