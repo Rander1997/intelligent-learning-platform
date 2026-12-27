@@ -17,6 +17,7 @@ const transpile = async (path, outputName) => {
   return outputPath;
 };
 const enginePath = await transpile("../src/lib/curriculum-question-engine.ts", "curriculum-question-engine.js");
+await transpile("../src/lib/lesson-validation.ts", "lesson-validation.js");
 const reviewPath = await transpile("../src/lib/lesson-evidence-review.ts", "lesson-evidence-review.js");
 const engine = await import(pathToFileURL(enginePath).href);
 const review = await import(pathToFileURL(reviewPath).href);
@@ -159,4 +160,20 @@ test("publishing is a separate step and cannot bypass teacher approval", () => {
   });
   const published = review.publishApprovedLesson(approved);
   assert.equal(published.status, "published");
+});
+
+
+test("malformed lesson and question payloads fail closed without crashing the review report", () => {
+  const malformedLesson = review.createLessonReviewReport(null);
+  assert.equal(malformedLesson.readyForApproval, false);
+  assert.ok(malformedLesson.issues.some((item) => item.code === "lesson-structure-invalid"));
+
+  const report = review.createLessonReviewReport(lesson(), [
+    null,
+    { id: "q-incomplete", sourceBlockId: "vocab-1" },
+  ]);
+  assert.equal(report.readyForApproval, false);
+  assert.equal(report.blockedQuestionCount, 2);
+  assert.ok(report.issues.some((item) => item.code === "question-evidence-missing"));
+  assert.ok(report.issues.some((item) => item.code === "question-blocked"));
 });
