@@ -74,6 +74,10 @@ Recommended sequence:
 5. Add audio track/caption alignment and keyboard/touch accessible playback controls.
 6. Connect teacher approval and published lesson versions only after the existing authorization and persistence architecture is designed.
 
+## Geometry integration
+
+The presentation schema now accepts a typed `geometry` visual. Validation delegates to the construction engine and rejects missing lesson-block references, invalid dependencies and degenerate constructions before playback. The player renders points, paths, circles, angle arcs, labels and authored measurements with controlled SVG elements. The scene's semantic `progress` track drives the geometry construction reveal step, allowing a diagram to build progressively in sync with the lesson timeline. The dedicated construction engine currently covers plane geometry; it is not a general-purpose interactive math or simulation runtime.
+
 ## Verification
 
 A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 34 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families, geometry provenance, construction dependencies and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
