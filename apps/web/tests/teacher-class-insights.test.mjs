@@ -85,3 +85,35 @@ test("rejects invalid cohort thresholds", () => {
   });
   assert.ok(result.issues.length > 0);
 });
+
+test("rejects a skill whose key does not match its curriculum identity", () => {
+  const malformed = report("s1", "practice-needed");
+  malformed.skills[0].skillKey = "same-skill-id-from-another-edition";
+  const result = engine.buildTeacherClassInsights({
+    classId: "class-1", now, contentScope: "official-curriculum",
+    learnerReports: [malformed, report("s2", "not-started"), report("s3", "not-started")]
+  });
+  assert.equal(result.skills[0].learnersNeedingPractice, 0);
+  assert.ok(result.issues.length > 0);
+});
+
+test("rejects negative or fractional evidence counters", () => {
+  const malformed = report("s1", "practice-needed");
+  malformed.skills[0].evidence.independentCorrect = -1;
+  const result = engine.buildTeacherClassInsights({
+    classId: "class-1", now, contentScope: "official-curriculum",
+    learnerReports: [malformed]
+  });
+  assert.equal(result.skills.length, 0);
+  assert.ok(result.issues.length > 0);
+});
+
+test("rejects reports with an unsupported schema version", () => {
+  const malformed = report("s1", "practice-needed", { schemaVersion: "legacy/0.1" });
+  const result = engine.buildTeacherClassInsights({
+    classId: "class-1", now, contentScope: "official-curriculum",
+    learnerReports: [malformed]
+  });
+  assert.equal(result.summary.learnersIncluded, 0);
+  assert.equal(result.summary.learnersExcluded, 1);
+});
