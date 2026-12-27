@@ -13,6 +13,11 @@ test("treats an exact replay as idempotent",()=>{
  const replay=ledgerModule.appendLearnerEvidenceEvent(first.ledger,event(),{now:"2026-12-27T10:00:00.000Z"});
  assert.equal(replay.accepted,true); assert.equal(replay.duplicate,true); assert.equal(replay.ledger.events.length,1);
 });
+test("allows an exact replay even when the ledger is at capacity",()=>{
+ const first=ledgerModule.appendLearnerEvidenceEvent(empty,event(),{now:"2026-12-27T10:00:00.000Z",maxEvents:1});
+ const replay=ledgerModule.appendLearnerEvidenceEvent(first.ledger,event(),{now:"2026-12-27T10:00:00.000Z",maxEvents:1});
+ assert.equal(replay.accepted,true); assert.equal(replay.duplicate,true);
+});
 test("rejects a reused event ID with altered content",()=>{
  const first=ledgerModule.appendLearnerEvidenceEvent(empty,event(),{now:"2026-12-27T10:00:00.000Z"});
  const conflict=ledgerModule.appendLearnerEvidenceEvent(first.ledger,event({outcome:"incorrect"}),{now:"2026-12-27T10:00:00.000Z"});
