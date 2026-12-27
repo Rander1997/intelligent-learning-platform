@@ -95,7 +95,9 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
   if (rawRegions.length > MAX_REGIONS) throw new RangeError("OCR provider page exceeds the region limit.");
   if (rawRelationships.length > MAX_RELATIONSHIPS) throw new RangeError("OCR provider page exceeds the relationship limit.");
 
-  const warnings: string[] = [];
+  const warnings: string[] = Array.isArray(page.warnings)
+    ? page.warnings.filter((warning): warning is string => typeof warning === "string" && warning.trim().length > 0).slice(0, 100)
+    : [];
   const regions: PdfOcrRegionEvidence[] = [];
   const ids = new Set<string>();
   let rejectedRegionCount = 0;
