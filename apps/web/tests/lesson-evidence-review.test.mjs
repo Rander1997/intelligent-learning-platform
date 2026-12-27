@@ -133,6 +133,14 @@ test("approval requires review state, reviewer identity, valid time, and a clean
   assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], {
     reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [],
   }), /مراجعة كل سؤال/);
+  assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], {
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z",
+    reviewedQuestionIds: [question.id, question.id],
+  }), /مراجعة كل سؤال/);
+  assert.throws(() => review.approveLessonForPublication(cleanLesson, [question], {
+    reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z",
+    reviewedQuestionIds: [question.id, "question-from-another-lesson"],
+  }), /مراجعة كل سؤال/);
   const approved = review.approveLessonForPublication(cleanLesson, [question], {
     reviewerId: "teacher-1", reviewedAt: "2026-12-27T10:00:00.000Z", reviewedQuestionIds: [question.id],
     notes: ["تمت مطابقة الإجابات مع الكتاب."],
