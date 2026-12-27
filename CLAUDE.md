@@ -82,3 +82,11 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Normalize pixel geometry only with valid positive page dimensions and in-bounds boxes. Preserve source page identity and image-fallback references from text_display.
 - Keep parent_id as hierarchy only. Never infer caption/footnote relationships from a line type or spatial proximity.
 - Keep missing or malformed confidence unknown, preserve warnings, and let the neutral evidence validator reject oversized or malformed regions.
+
+## Mathpix source-field fidelity
+
+- Use the documented native image_id page field, never the invented image-id alias.
+- Keep page_confidence text/layout/combined scores independent and nullable, just like region confidence.
+- Preserve image-fallback crop URLs represented by text_display, including Mathpix LaTeX includegraphics syntax; never manufacture a crop URL.
+- Test against provider-native fixture shapes and field names.
+
