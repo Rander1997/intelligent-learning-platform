@@ -211,7 +211,13 @@ export function applyPresentationEdit(
       break;
     }
     case "remove-visual":
-      next = updateScene(current, command.sceneId, (scene) => ({ ...scene, visuals: scene.visuals.filter((visual) => visual.id !== command.visualId) }));
+      next = updateScene(current, command.sceneId, (scene) => ({
+        ...scene,
+        visuals: scene.visuals.filter((visual) =>
+          visual.id !== command.visualId &&
+          !(visual.type === "connector" &&
+            (visual.fromElementId === command.visualId || visual.toElementId === command.visualId))),
+      }));
       break;
     case "update-visual": {
       const existing = current.scenes.find((scene) => scene.id === command.sceneId)?.visuals.find((visual) => visual.id === command.visualId);
