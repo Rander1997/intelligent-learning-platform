@@ -13,6 +13,7 @@ export type PdfOcrReviewChange =
   | { type: "add-relationship"; relationship: Omit<PdfOcrExplicitRelationship, "evidence" | "pageNumber"> }
   | { type: "remove-relationship"; relationshipId: string }
   | { type: "review-region"; regionId: string; disposition: "verified" | "excluded" }
+  | { type: "move-region"; regionId: string; targetIndex: number }
   | { type: "confirm-review" };
 
 export type PdfOcrReviewEvent = {
@@ -126,6 +127,18 @@ function applyChange(
     return next;
   }
 
+  if (change.type === "move-region") {
+    const regionId = clean(change.regionId, 128);
+    const currentIndex = next.regions.findIndex((region) => region.id === regionId);
+    if (currentIndex < 0 || !Number.isSafeInteger(change.targetIndex) ||
+        change.targetIndex < 0 || change.targetIndex >= next.regions.length) {
+      throw new TypeError("A reading-order correction must reference an existing region and a valid target index.");
+    }
+    const [region] = next.regions.splice(currentIndex, 1);
+    next.regions.splice(change.targetIndex, 0, region);
+    return next;
+  }
+
   if (change.type === "confirm-review") return next;
 
   if (change.type === "add-relationship") {
@@ -231,6 +244,14 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
         const previousParentId = change.type === "set-parent"
           ? evidence.regions.find((region) => region.id === change.regionId)?.parentRegionId ?? null
           : null;
+        const reorderedRegionIds = change.type === "move-region"
+          ? (() => {
+              const currentIndex = evidence.regions.findIndex((region) => region.id === change.regionId);
+              const start = Math.min(currentIndex, change.targetIndex);
+              const end = Math.max(currentIndex, change.targetIndex);
+              return evidence.regions.slice(start, end + 1).map((region) => region.id);
+            })()
+          : [];
         evidence = applyChange(evidence, event);
         if (change.type === "replace-text" || change.type === "set-kind" ||
             change.type === "set-bbox") {
@@ -239,6 +260,8 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
           reviewedRegions.delete(change.regionId);
           if (previousParentId) reviewedRegions.delete(previousParentId);
           if (change.parentRegionId) reviewedRegions.delete(change.parentRegionId);
+        } else if (change.type === "move-region") {
+          reorderedRegionIds.forEach((regionId) => reviewedRegions.delete(regionId));
         } else if (change.type === "add-relationship") {
           reviewedRegions.delete(change.relationship.sourceRegionId);
           reviewedRegions.delete(change.relationship.targetRegionId);
