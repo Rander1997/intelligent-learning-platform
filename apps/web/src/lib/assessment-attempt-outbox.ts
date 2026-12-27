@@ -67,10 +67,12 @@ function validJson(value: unknown, depth = 0): boolean {
   if (!isRecord(value) || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) return false;
   const keys = Reflect.ownKeys(value);
   if (keys.length > 1000 || keys.length !== Object.keys(value).length) return false;
-  return Object.entries(value).every(([key, child]) => {
+  for (const key of keys) {
+    if (typeof key !== "string" || key.length > 200) return false;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    return key.length <= 200 && Boolean(descriptor?.enumerable && "value" in descriptor) && validJson(child, depth + 1);
-  });
+    if (!descriptor?.enumerable || !("value" in descriptor) || !validJson(descriptor.value, depth + 1)) return false;
+  }
+  return true;
 }
 function storageFailure(error: unknown): AssessmentOutboxError {
   const name = isRecord(error) && typeof error.name === "string" ? error.name : "";
