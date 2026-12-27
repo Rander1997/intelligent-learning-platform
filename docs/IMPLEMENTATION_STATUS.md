@@ -1855,3 +1855,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Reviewed the migration/test file contents after writing and checked the migration regex assertions against the SQL text. This is source-level inspection only, not execution of the Node test suite or PostgreSQL.
 - The assessment sync adapter is still not wired into LearningExercise or an authenticated HTTP API. Do not present the new busy handling as cloud sync.
 - Full local Node tests, TypeScript typecheck, ESLint, build, and PostgreSQL migration execution remain unverified in this session.
+
+
+## Multi-question navigation foundation — 27 December 2026
+
+- Added assessment-attempt-navigation.ts, a pure navigation model derived from immutable question order and current answer/review state.
+- Supports free and sequential navigation, current/previous/next state, answered/unanswered/flagged/visited counts, and final review identifiers.
+- Review flags are advisory reminders, not a hard submission lock; unanswered items remain visible in the final review summary.
+- Added assessment-attempt-navigation.test.mjs with regression cases for empty values, numeric zero, boolean false, duplicate/sparse/out-of-order questions, hostile accessor-backed data, sequential rules, and final review.
+- This is a reusable domain foundation, not yet wired to a student multi-question screen or persistent review-flag commands. Local tests and typecheck have not been executed in this session.
