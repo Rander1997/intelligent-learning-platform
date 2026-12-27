@@ -124,3 +124,14 @@ test("returns an empty plan when no approved activity is due", () => {
   assert.equal(plan.scheduledCount, 0);
   assert.equal(plan.futureCount, 1);
 });
+
+
+test("fails closed when duplicate activity IDs are present", () => {
+  const duplicate = approved("same-id", "2026-12-25T10:00:00.000Z");
+  const plan = planner.buildPdfLearningReviewPlan([
+    duplicate, { ...duplicate, dueAt: "2026-12-26T10:00:00.000Z" },
+    approved("unique", "2026-12-25T11:00:00.000Z"),
+  ], { now });
+  assert.equal(plan.duplicateCount, 2);
+  assert.deepEqual(plan.scheduled.map((item) => item.id), ["unique"]);
+});
