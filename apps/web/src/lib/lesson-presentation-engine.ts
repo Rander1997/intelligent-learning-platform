@@ -388,7 +388,8 @@ function validGeometryStepCue(value: Record<string, unknown>, visuals: unknown[]
     item.id === value.geometryStep!.visualId && item.type === "geometry");
   if (!isRecord(visual) || !isRecord(visual.construction) ||
       !inRange(value.geometryStep.stepIndex, 0, Number(visual.construction.stepCount) - 1) ||
-      !Array.isArray(visual.sourceBlockIds) || !visual.sourceBlockIds.includes(value.blockId)) return false;
+      !Array.isArray(visual.sourceBlockIds) || typeof value.blockId !== "string" ||
+      !visual.sourceBlockIds.includes(value.blockId)) return false;
   return true;
 }
 
@@ -618,6 +619,31 @@ function animationValue(animation: PresentationAnimation, localMs: number): numb
  * Cue timing remains local to its authored scene; the compiler supplies the
  * scene offset so audio, captions and highlighted source blocks can stay in sync.
  */
+/**
+ * Resolve the most recently introduced geometry step at a scene-local time.
+ * A step remains visible until a later cue for the same visual supersedes it.
+ */
+export function getGeometryStepAtTime(
+  scene: LessonPresentationScene,
+  visualId: string,
+  localTimeMs: number,
+): number | undefined {
+  if (!isRecord(scene) || !isText(visualId) || !finite(localTimeMs) ||
+      localTimeMs < 0 || !Array.isArray(scene.narration)) return undefined;
+  let selected: { startMs: number; stepIndex: number } | undefined;
+  for (const cue of scene.narration) {
+    if (!isRecord(cue) || !isRecord(cue.geometryStep) ||
+        cue.geometryStep.visualId !== visualId ||
+        !finite(cue.startMs) || cue.startMs > localTimeMs ||
+        !Number.isInteger(cue.geometryStep.stepIndex) ||
+        !finite(cue.geometryStep.stepIndex)) continue;
+    if (!selected || cue.startMs >= selected.startMs) {
+      selected = { startMs: cue.startMs, stepIndex: cue.geometryStep.stepIndex };
+    }
+  }
+  return selected?.stepIndex;
+}
+
 export function getActiveNarrationCues(
   compiled: CompiledLessonPresentation,
   timeMs: number,
