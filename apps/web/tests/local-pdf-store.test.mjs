@@ -79,7 +79,7 @@ test("bounds page revision history while retaining the newest versions", async (
 
 test("does not write a partial replacement when the stored page record is damaged", async () => {
   const pageId = "snapshot-corrupt:page-1";
-  const dbRequest = indexedDB.open("rander-local-pdfs", 5);
+  const dbRequest = indexedDB.open("rander-local-pdfs");
   const db = await new Promise((resolve, reject) => {
     dbRequest.onsuccess = () => resolve(dbRequest.result);
     dbRequest.onerror = () => reject(dbRequest.error);
@@ -96,7 +96,7 @@ test("does not write a partial replacement when the stored page record is damage
     pdfStore.savePdfPageInk(pageId, [{ points: [{ x: 0.4, y: 0.4 }], color: "#111111", width: 2 }]),
     /تالف/,
   );
-  const reopened = indexedDB.open("rander-local-pdfs", 5);
+  const reopened = indexedDB.open("rander-local-pdfs");
   const verifyDb = await new Promise((resolve, reject) => {
     reopened.onsuccess = () => resolve(reopened.result);
     reopened.onerror = () => reject(reopened.error);
