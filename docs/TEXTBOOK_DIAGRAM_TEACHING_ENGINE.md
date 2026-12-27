@@ -44,7 +44,7 @@ File: \`apps/web/src/lib/textbook-diagram-teaching-engine.ts\`
 - Subject-neutral diagram families: anatomy, geography/maps, circuits, chemistry, physical models, processes, graphs, geometry and general diagrams.
 - Typed nodes and relationships with source-page quotations, normalized evidence regions, confidence and explicit lesson explanation-block IDs.
 - Cross-page references, unsupported labels, invalid shapes, unknown relationship endpoints, low-confidence semantics and explanation blocks outside the selected lesson are rejected.
-- Deterministic teaching plan: overview, one-part focus, relation explanation, progressive node-by-node reconstruction and active recall with labels hidden. Every part and relation is explicitly mapped to lesson explanation-block IDs; invalid or out-of-lesson mappings are rejected.
+- Deterministic teaching plan: overview, one-part focus, relation explanation, progressive node-by-node reconstruction, hint-free active recall and a separate answer-review stage. Interactive SVG hotspots reveal only the selected part\’s lesson-mapped explanation; hotspots are disabled during recall. Every part and relation is explicitly mapped to lesson explanation-block IDs; invalid or out-of-lesson mappings are rejected.
 - Reconstruction adds the figure in a stable sequence; relation connectors appear only after both endpoints have been reconstructed.
 - Part focus retains the full figure context while highlighting the selected label.
 
@@ -98,7 +98,7 @@ The Arabic RTL player supports lesson-block explanations, source page attributio
 - \`apps/web/tests/textbook-diagram-ocr-bridge.test.mjs\`: 5 declarations.
 - \`apps/web/tests/textbook-diagram-extraction-pipeline.test.mjs\`: 11 declarations.
 
-**32 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
+**35 focused test declarations in total. They have not been executed.** Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
 
 ## Remaining production work
 
