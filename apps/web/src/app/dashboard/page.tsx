@@ -121,7 +121,7 @@ export default function DashboardPage() {
               <span className="orbit-resume-copy"><small>RECENT NOTEBOOK</small><strong>{last.title}</strong><span>{last.subject} · {last.meta}</span></span>
               <span className="orbit-resume-meta">Last opened <strong>{workspace?.currentPage ? `Page ${workspace.currentPage}` : "Recently"}</strong></span>
               <span className="orbit-resume-arrow"><Icon name="arrow-up-right" size={18} /></span>
-            </Link> : <div className="orbit-empty-state"><span><Icon name="book-open" size={25} /></span><strong>Your workspace is ready</strong><p>Create a notebook or import a PDF to begin.</p><Link href="/notebooks">Create your first note</Link></div>}
+            </Link> : <div className="orbit-empty-state"><span><Icon name="book-open" size={25} /></span><strong>Your workspace is ready</strong><p>Create a notebook or import a PDF to begin.</p><Link href="/notebooks?new=blank">Create your first notebook</Link></div>}
           </section>
 
           <section className="orbit-notebooks">
