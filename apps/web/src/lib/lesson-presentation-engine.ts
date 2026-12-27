@@ -379,7 +379,9 @@ export function compileLessonPresentation(
   if (issues.length || !isRecord(presentation) || !Array.isArray(presentation.scenes)) {
     return { lessonId: safeLessonId, durationMs: 0, scenes: [], issues };
   }
-  const scale = options.reducedMotion ? 0 : options.transitionScale ?? 1;
+  const safeOptions = isRecord(options) ? options : {};
+  const reducedMotion = safeOptions.reducedMotion === true;
+  const scale = reducedMotion ? 0 : safeOptions.transitionScale ?? 1;
   if (!finite(scale) || scale < 0 || scale > 2) {
     return { lessonId: safeLessonId, durationMs: 0, scenes: [],
       issues: [{ code: "invalid-transition-scale", message: "قيمة سرعة الانتقال خارج النطاق المسموح." }] };
@@ -405,7 +407,7 @@ export function compileLessonPresentation(
     return { lessonId: lesson.id, durationMs: 0, scenes: [],
       issues: [{ code: "transition-exceeds-timeline", message: "مدة الانتقال تتجاوز الجزء المتاح من الخط الزمني." }] };
   }
-  return { lessonId: safeLessonId, durationMs: cursor, reducedMotion: options.reducedMotion === true, scenes: compiled, issues: [] };
+  return { lessonId: safeLessonId, durationMs: cursor, reducedMotion, scenes: compiled, issues: [] };
 }
 
 function easedProgress(progress: number, easing: PresentationEasing): number {
@@ -429,7 +431,9 @@ export function getPresentationPlaybackState(
   compiled: CompiledLessonPresentation,
   timeMs: number,
 ): { sceneId: string | null; visuals: VisualPlaybackState[] } {
-  if (!finite(timeMs) || !compiled.scenes.length || compiled.issues.length) {
+  if (!isRecord(compiled) || !Array.isArray(compiled.scenes) ||
+      !Array.isArray(compiled.issues) || !finite(compiled.durationMs) ||
+      !finite(timeMs) || !compiled.scenes.length || compiled.issues.length) {
     return { sceneId: null, visuals: [] };
   }
   const time = Math.max(0, Math.min(compiled.durationMs, timeMs));
