@@ -409,7 +409,7 @@ The OCR review ledger is now connected to typed curriculum citations and the off
 
 - Curriculum OCR review provenance gate: 8 test declarations.
 - OCR review ledger: 16 test declarations.
-- Curriculum lesson pipeline: 19 test declarations (including confirmed OCR provenance and question inheritance).
+- Curriculum lesson pipeline: 20 test declarations (including confirmed OCR provenance and question inheritance).
 
 All listed counts are authored test declarations, not executed results.
 
