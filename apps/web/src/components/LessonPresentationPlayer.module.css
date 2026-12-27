@@ -402,3 +402,70 @@
   outline: 3px solid var(--focus, #315de8);
   outline-offset: 3px;
 }
+
+
+.sceneNavigator {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  padding: 3px 1px 8px;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+}
+.sceneNavigator button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 112px;
+  max-width: 220px;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid var(--border, #dce1e9);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--foreground, #202533);
+  text-align: start;
+  scroll-snap-align: start;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.sceneNavigator button > span {
+  display: grid;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-muted, #eef1f6);
+  font-size: 11px;
+  font-weight: 700;
+}
+.sceneNavigator button small {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sceneNavigator .sceneActive {
+  border-color: var(--accent, #315de8);
+  background: color-mix(in srgb, var(--accent, #315de8) 8%, white);
+  box-shadow: 0 0 0 1px var(--accent, #315de8) inset;
+}
+.sceneNavigator .sceneActive > span {
+  background: var(--accent, #315de8);
+  color: white;
+}
+.sceneNavigator .sceneCompleted > span {
+  background: color-mix(in srgb, var(--accent, #315de8) 14%, white);
+  color: var(--accent, #315de8);
+}
+.sceneNavigator button:focus-visible {
+  outline: 3px solid var(--focus, #315de8);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sceneNavigator button { transition: none; }
+}
