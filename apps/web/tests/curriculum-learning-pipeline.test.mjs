@@ -163,3 +163,24 @@ test("rejects official pages that are not linked to the lesson's official textbo
   assert.equal(report.readyForReview, false);
   assert.ok(report.issues.some((issue) => issue.code === "official-page-not-linked"));
 });
+
+
+test("rejects block evidence that points to a different official page than its citation", () => {
+  const base = makeInput();
+  const input = {
+    ...base,
+    officialPages: [...base.officialPages, {
+      sourceId: "student-book-pdf", textbookId: "student-book-id",
+      edition: "2026", bookRole: "student", pageNumber: 13,
+      text: "هذه صفحة أخرى",
+    }],
+    contentUnits: [{
+      id: "vocab-1", kind: "explanation", text: "usually تعني عادةً",
+      scope, origin: "textbook",
+      evidence: [{ sourceId: "student-book-pdf", pageNumber: 13, quote: "هذه صفحة أخرى" }],
+    }],
+  };
+  const report = pipeline.createCurriculumLessonPipelineReport(input);
+  assert.equal(report.readyForReview, false);
+  assert.ok(report.issues.some((issue) => issue.code === "block-evidence-citation-mismatch"));
+});
