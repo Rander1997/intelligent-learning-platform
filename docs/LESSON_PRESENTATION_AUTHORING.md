@@ -1,6 +1,6 @@
 # Lesson Presentation Authoring Engine
 
-**Status:** a reusable teacher-facing React editor and an immutable domain command engine have been added. The editor is not yet mounted on an authenticated admin route, and edits are not persisted to a database.
+**Status:** a reusable teacher-facing React editor and immutable domain command engine have been added and mounted inside the existing `/admin/lesson-factory` draft workflow. The factory's existing browser-local storage persists the draft on that device; server persistence and authorization are not connected.
 
 ## What is implemented
 
@@ -14,6 +14,7 @@
 - Undo/redo: bounded 60-step default history, configurable up to 200; new edits clear the redo stack.
 - Connector integrity: duplicating a scene remaps connector endpoints to the duplicated visuals; deleting a visual also removes dependent connectors.
 - Responsive workspace: scene navigator, central live preview, visual lane list and properties inspector. The preview reuses `LessonPresentationPlayer`.
+- Integrated workflow: the editor is mounted inside the lesson factory while the lesson is still a draft. Its `onChange` updates the lesson lifecycle record and JSON export; the factory's existing local-storage effect saves the updated draft on the current device. Editing is disabled once the lesson leaves draft status, so a teacher must explicitly return it to draft before changing the presentation.
 - Source-derived insertion: the text tool inserts text from an actual lesson block; it does not fabricate a sample explanation or use an unrelated topic.
 
 ## Competitive research and design response
@@ -38,7 +39,7 @@ Explain Everything's whiteboard workflow supports drawing, imported documents, r
 
 ## Deliberate limits
 
-- The editor component is reusable but not yet wired into an admin page or route.
+- The editor is mounted in the existing lesson-factory page, but no server-side admin authorization or database persistence has been connected.
 - The command engine is in-memory only; no autosave, database persistence, conflict resolution, multi-user collaboration or audit log is implemented.
 - The current visual palette includes lesson-derived text, rectangles, formulas and a basic triangle construction. It is not yet a full drag-and-drop canvas with pointer handles, snapping, guides or alignment rulers.
 - The geometry example is a teacher-authored starter construction, not an AI-generated proof or a claim that the selected textbook lesson teaches triangles. The teacher must verify that it is pedagogically appropriate and source-grounded before approval.
@@ -48,7 +49,7 @@ Explain Everything's whiteboard workflow supports drawing, imported documents, r
 
 ## Suggested integration
 
-Mount `LessonPresentationEditor` inside an authenticated curriculum lesson authoring page. Pass the selected `UniversalLesson` and its current optional `presentation`. Persist `onChange` through the existing lesson-save workflow only after reviewing the repository's actual persistence and authorization model; do not introduce client-side local state as the authoritative publication record.
+The editor is currently mounted in `apps/web/src/app/admin/lesson-factory/page.tsx`. It receives the current draft lesson and updates its lifecycle record through `onChange`; the existing browser-local storage effect saves the draft on that device. The next integration step is to replace or supplement local-only storage with the repository's verified server persistence and authorization model. Do not treat client-side local state as the authoritative publication record.
 
 ## Verification
 
