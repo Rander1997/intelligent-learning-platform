@@ -112,13 +112,13 @@ export function auditCurriculumQuestionEvidence(
   const blockGroups = new Map<string, LearningBlock[]>();
   const sourceRegistryValid = Array.isArray(sourceBlocks) && sourceBlocks.every((block) =>
     isRecord(block) && clean(block.id) && Array.isArray(block.citations) &&
-    block.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) &&
+    block.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) && clean(citation.sourceTitle) &&
       (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section))) &&
     new Set(block.citations.map((citation) => citationKey(citation as LearningCitation))).size === block.citations.length);
   if (Array.isArray(sourceBlocks)) {
     for (const rawBlock of sourceBlocks as unknown[]) {
       if (!isRecord(rawBlock) || !clean(rawBlock.id) || !Array.isArray(rawBlock.citations) ||
-          !rawBlock.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) &&
+          !rawBlock.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) && clean(citation.sourceTitle) &&
             (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section)))) continue;
       const block = rawBlock as unknown as LearningBlock;
       const group = blockGroups.get(block.id) ?? [];
@@ -183,12 +183,12 @@ export function auditCurriculumQuestionEvidence(
     const primaryCitation = candidate.citation;
     const rawCitations = [primaryCitation, ...citations].filter((citation) => citation !== undefined && citation !== null);
     const allCitations = rawCitations.filter((citation): citation is LearningCitation =>
-      isRecord(citation) && clean(citation.sourceId) &&
+      isRecord(citation) && clean(citation.sourceId) && clean(citation.sourceTitle) &&
       (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section)));
     if (rawCitations.length !== allCitations.length) {
       add("invalid-citation-shape", "توجد إحالة غير صالحة؛ يجب أن تحتوي على مصدر وصفحة أو قسم صحيح.");
     }
-    if (!primaryCitation || !isRecord(primaryCitation) || !clean(primaryCitation.sourceId) ||
+    if (!primaryCitation || !isRecord(primaryCitation) || !clean(primaryCitation.sourceId) || !clean(primaryCitation.sourceTitle) ||
         (!Number.isSafeInteger(primaryCitation.pageNumber) && !clean(primaryCitation.section))) {
       add("missing-source-citation", "يجب أن يحمل السؤال مرجع كتاب وصفحة أو قسماً صالحاً.");
     }
