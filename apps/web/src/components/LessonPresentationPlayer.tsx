@@ -43,6 +43,15 @@ function getBlockCaption(lesson: UniversalLesson, blockId: string): string | und
   }
 }
 
+function getBlockSourceLabel(lesson: UniversalLesson, blockId: string): string | undefined {
+  const block = lesson.blocks.find((item) => item.id === blockId);
+  if (!block) return undefined;
+  const labels = block.citations.map((citation) =>
+    citation.sourceTitle + (citation.pageNumber ? " — صفحة " + citation.pageNumber : "")
+  );
+  return labels.length ? "المصدر: " + [...new Set(labels)].join("؛ ") : undefined;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -356,7 +365,7 @@ export default function LessonPresentationPlayer({
           return <SceneLayer key={entry.id} compiled={compiled} entry={entry} timeMs={timeMs}
             assetUrls={assetUrls} zIndex={index} transitionProgress={transitionProgress} isEntering={entering} />;
         })}
-        {cue && <div className={styles.caption} aria-live="polite" dir="auto">{cue.text || getBlockCaption(lesson, cue.blockId) || ""}</div>}
+        {cue && <div className={styles.caption} aria-live="polite" dir="auto"><span>{cue.text || getBlockCaption(lesson, cue.blockId) || ""}</span><small>{getBlockSourceLabel(lesson, cue.blockId)}</small></div>}
       </div>
       <div className={styles.controls}>
         <div className={styles.transport}>
