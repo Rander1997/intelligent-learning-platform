@@ -164,3 +164,17 @@ test("rejects malformed source registries before geometry inspection", () => {
     .some((issue) => issue.code === "invalid-lesson-evidence"));
 });
 
+
+
+test("rejects restored annotations with missing or chained targets", () => {
+  const valid = engine.compileGeometryConstruction("lesson-1", evidence, doc([
+    point("A", 0.2, 0.3),
+    { id: "label-A", type: "label", targetId: "A", text: "A", sourceBlockIds: evidence, visibleFromStep: 1 },
+  ]));
+  const missing = structuredClone(valid);
+  missing.primitives[1].targetId = "missing";
+  assert.deepEqual(engine.getGeometryConstructionState(missing, 1), []);
+  const chained = structuredClone(valid);
+  chained.primitives[1].targetId = "label-A";
+  assert.deepEqual(engine.getGeometryConstructionState(chained, 1), []);
+});
