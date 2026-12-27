@@ -104,7 +104,10 @@ function applyChange(
           (box.y as number) + (box.height as number) > 1)) {
         throw new TypeError("A corrected bounding box must be normalized and remain inside the page.");
       }
-      region.bbox = box === null ? null : { ...box };
+      region.bbox = box === null ? null : {
+        x: box.x as number, y: box.y as number,
+        width: box.width as number, height: box.height as number,
+      };
     }
     return next;
   }
