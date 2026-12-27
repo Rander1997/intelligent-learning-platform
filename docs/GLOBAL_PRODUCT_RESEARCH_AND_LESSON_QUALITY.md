@@ -96,3 +96,14 @@ References:
 ## Not implemented yet
 
 This is a pure domain module and test slice. It is not yet connected to the web UI, authentication/authorization, database transactions, immutable server-side audit logs, AI provider orchestration, official curriculum ingestion, or student analytics. Do not treat the in-memory return values as persisted approval records. Production implementation must enforce authorization and state transitions on the server and persist audit events transactionally.
+
+
+## Community-reported friction signals (anecdotal, not prevalence estimates)
+
+Public user discussions provide useful failure cases to design against, but Reddit threads are self-selected and should not be treated as statistically representative.
+
+- Anki users describe media that appears missing or remains in a background-sync state, and confusion about whether a media sync has finished. Rander should show per-file/media sync progress, retryable failures, and a clear "safe to leave" completion state rather than a vague spinner. Examples: https://www.reddit.com/r/Anki/comments/1j2w8ld/ and https://www.reddit.com/r/Anki/comments/1reivp0
+- Other Anki discussions describe long-running media checks, timeouts, and review history appearing inconsistent across devices. Rander should use revision-aware synchronization, explicit conflict detection, recoverable backups, and a visible last-confirmed-sync marker. Examples: https://www.reddit.com/r/Anki/comments/1e5mc40/ and https://www.reddit.com/r/Anki/comments/1unrm5y
+- Teacher discussions distinguish game-like quizzes as useful consolidation but not a substitute for teaching; some teachers prefer teacher-authored questions to maintain quality. Rander should keep games optional and subordinate to the learning objective, and always allow teacher editing/approval. Example: https://www.reddit.com/r/TeachingUK/comments/1o89z20/
+
+These signals reinforce a design principle: the platform must communicate uncertainty, progress, and failure states honestly. Never imply that a file is synced, a question is correct, or a learner has mastered a skill without sufficient evidence.
