@@ -339,6 +339,8 @@ export default function LessonPresentationPlayer({
   const [timeMs, setTimeMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const timeRef = useRef(0);
+  const playerRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const effectiveReducedMotion = motionOverride ?? reducedMotion;
   const compiled = useMemo(
     () => presentation ? compileLessonPresentation(lesson, presentation, { reducedMotion: effectiveReducedMotion }) : null,
@@ -358,6 +360,12 @@ export default function LessonPresentationPlayer({
       setTimeMs(compiled.durationMs);
     }
   }, [compiled?.durationMs]);
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === playerRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -419,7 +427,7 @@ export default function LessonPresentationPlayer({
   const progress = compiled.durationMs ? timeMs / compiled.durationMs : 0;
 
   return (
-    <div className={`${styles.player} ${className ?? ""}`} dir="rtl">
+    <div ref={playerRef} className={`${styles.player} ${className ?? ""}`} dir="rtl">
       <div className={styles.stage} aria-label={lesson.title}>
         {visible.map((entry, index) => {
           const entering = index === visible.length - 1 && entry.transitionEndMs > entry.transitionStartMs &&
@@ -464,6 +472,13 @@ export default function LessonPresentationPlayer({
           <button type="button" className={styles.motionControl} aria-pressed={effectiveReducedMotion}
             onClick={() => setMotionOverride((current) => !(current ?? reducedMotion))}>
             {effectiveReducedMotion ? "الحركة مخفّفة" : "الحركة الكاملة"}
+          </button>
+          <button type="button" className={styles.motionControl} aria-pressed={isFullscreen}
+            onClick={() => {
+              if (document.fullscreenElement === playerRef.current) void document.exitFullscreen?.();
+              else void playerRef.current?.requestFullscreen?.();
+            }}>
+            {isFullscreen ? "إنهاء ملء الشاشة" : "عرض سينمائي"}
           </button>
         </div>
         <div className={styles.progressTrack}><span style={{ width: `${progress * 100}%` }} /></div>
