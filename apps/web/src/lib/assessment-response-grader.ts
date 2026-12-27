@@ -97,7 +97,7 @@ export function gradeSubmittedAssessmentAttempt(value:unknown):AssessmentGradeRe
   const incorrectCount=items.filter(item=>item.outcome==="incorrect").length;
   const unansweredCount=items.filter(item=>item.outcome==="unanswered").length;
   const needsReviewCount=items.filter(item=>item.outcome==="needs-review").length;
-  const gradedCount=correctCount+incorrectCount+unansweredCount;
+  const gradedCount=correctCount+incorrectCount;
   const provisionalScoredPoints=items.reduce((sum,item)=>sum+(item.pointsAwarded??0),0);
   const final=needsReviewCount===0;
   return {ok:true,grade:{
