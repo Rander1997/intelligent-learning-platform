@@ -1210,3 +1210,4 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Review warnings (e.g. a question still awaiting teacher approval) are distinguished from structural blocking defects; the approval function remains the explicit human decision.
 - Added `docs/GLOBAL_PRODUCT_RESEARCH_AND_LESSON_QUALITY.md` with current public product research on Quizlet, Kahoot!, Google Classroom, and Anki, and translated strengths/trade-offs into Rander product invariants.
 - This remains a pure domain/test slice: no UI, database persistence, server-side authorization, immutable audit log, or AI provider is wired yet. Test execution and build/typecheck are pending; no green result is claimed.
+- Strengthened approval after review: the teacher must explicitly provide the IDs of every reviewed question; lesson approval is rejected if even one generated question was not individually acknowledged. Regression tests cover missing per-question sign-off.
