@@ -123,3 +123,14 @@ test("filters nodes outside the explicitly selected curriculum", () => {
   assert.equal(plan.items[0].skillId, "official");
   assert.equal(plan.invalidNodeCount, 1);
 });
+
+
+test("propagates a missing prerequisite block to every dependent lesson", () => {
+  const first = node("first", 1, ["missing"]);
+  const second = node("second", 2, [first.skillKey]);
+  const third = node("third", 3, [second.skillKey]);
+  const plan = api.buildCurriculumLearningPath([first, second, third], []);
+  assert.equal(plan.items.length, 0);
+  assert.equal(plan.invalidNodeCount, 3);
+  assert.equal(plan.status, "blocked");
+});
