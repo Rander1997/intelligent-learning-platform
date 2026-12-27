@@ -200,7 +200,9 @@ export function buildLearnerSkillIntelligence(input: {
     const latestByItem = new Map<string, (typeof attempts)[number]>();
     for (const attempt of attempts) latestByItem.set(attempt.itemId, attempt);
     const currentAttempts = [...latestByItem.values()];
-    const unresolvedReviews = currentAttempts.filter((attempt) => attempt.result === "needs-review").length;
+    // A pending human review is an unresolved event, not merely the latest answer for an item.
+    // A later learner submission must never silently erase a teacher-review requirement.
+    const unresolvedReviews = attempts.filter((attempt) => attempt.result === "needs-review").length;
     const independent = currentAttempts.filter((attempt) => attempt.assistance === "none");
     const independentCorrect = independent.filter((attempt) => attempt.result === "correct").length;
     const independentIncorrect = independent.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
