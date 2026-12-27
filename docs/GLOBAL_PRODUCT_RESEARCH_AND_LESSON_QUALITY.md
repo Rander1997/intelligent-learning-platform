@@ -107,3 +107,25 @@ Public user discussions provide useful failure cases to design against, but Redd
 - Teacher discussions distinguish game-like quizzes as useful consolidation but not a substitute for teaching; some teachers prefer teacher-authored questions to maintain quality. Rander should keep games optional and subordinate to the learning objective, and always allow teacher editing/approval. Example: https://www.reddit.com/r/TeachingUK/comments/1o89z20/
 
 These signals reinforce a design principle: the platform must communicate uncertainty, progress, and failure states honestly. Never imply that a file is synced, a question is correct, or a learner has mastered a skill without sufficient evidence.
+
+
+## Research refresh — December 27, 2026
+
+The latest official product documentation reinforces three design choices:
+
+- **Kahoot! AI question generation:** Kahoot! supports question generation from PDFs, URLs, slides, topics and other inputs, with controls for difficulty and generation depth. It presents suggested questions for review before insertion, and explicitly warns that AI-generated content can be inaccurate. Rander adopts the human-review step but raises the evidence bar: every generated question must resolve to the exact official textbook edition, page and lesson block. Topic/web generation is not treated as official curriculum evidence. Sources: https://support.kahoot.com/hc/en-us/articles/40803785990675-How-to-generate-a-kahoot-with-AI and https://support.kahoot.com/hc/en-us/articles/17152945038355-How-to-use-Kahoot-AI-tools
+- **Google Classroom grading:** Classroom exposes work states such as To review, Assigned, Graded and Returned; supports reusable comment banks, inline comments, and audio/video/screencast feedback. Rander should preserve this useful teacher workflow while making feedback diagnostic: link each comment to the learner's objective, misconception, evidence and next action. Source: https://support.google.com/edu/classroom/answer/16643267?hl=en
+- **Anki FSRS scheduling:** Anki exposes desired retention and explains the trade-off between higher recall probability and increased daily review workload. It also provides a simulator for estimating review counts and time. Rander should expose workload before changing review settings, keep the scheduler transparent, and avoid claiming FSRS-equivalent accuracy until a validated FSRS implementation and sufficient learner review history exist. Source: https://docs.ankiweb.net/manual/deck-options
+
+### New Rander implementation: unified curriculum pipeline
+
+apps/web/src/lib/curriculum-learning-pipeline.ts now composes the previously separate source-grounding, typed lesson, question-generation and lesson-review modules:
+
+1. The selected subject, curriculum, grade, textbook edition and lesson must match the lesson metadata exactly.
+2. Every cited source page must belong to a textbook linked to the lesson, and its edition and book role must match the citation.
+3. Every lesson block must have a corresponding content unit with verbatim evidence from a reviewed official page.
+4. Questions are generated from the lesson's typed blocks unless an explicit reviewed candidate set is supplied. Question evidence is checked against the same reviewed pages, and the editorial report independently checks question-to-block citation identity.
+5. External material is permitted only as an explicitly labelled analogy; it cannot become a lesson block or assessed question.
+6. Submission to the teacher review queue is refused if any scope, source, citation, verbatim-evidence or lesson-review gate fails.
+
+This is still a deterministic domain boundary. It does not prove semantic entailment, replace teacher review, persist state, authorize users, or connect to a live AI provider/database/UI.
