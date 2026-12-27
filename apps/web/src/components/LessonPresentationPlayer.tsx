@@ -64,7 +64,7 @@ function renderShape(visual: Extract<PresentationVisual, { type: "shape" }>) {
   );
 }
 
-function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>) {
+function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, progress = 1) {
   const allValues = visual.series.flatMap((series) => series.values);
   const max = Math.max(1, ...allValues.map((value) => Math.abs(value)));
   if (visual.chartType === "pie") {
@@ -73,7 +73,7 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>) {
     const circumference = 2 * Math.PI * 350;
     let offset = 0;
     const segments = values.map((value, index) => {
-      const length = value / total * circumference;
+      const length = value / total * circumference * progress;
       const segment = <circle key={visual.categories[index]} className={styles.pieSegment}
         cx="500" cy="500" r="350" fill="none" strokeWidth="180"
         strokeDasharray={String(length) + " " + String(circumference - length)}
@@ -181,13 +181,13 @@ function VisualElement({
           )}
         </svg>
       )}
-      {visual.type === "chart" && renderChart(visual)}
+      {visual.type === "chart" && renderChart(visual, state.progress)}
       {visual.type === "table" && (
         <div className={styles.tableWrap}><table><thead><tr>{visual.columns.map((column, index) => <th key={column + index}>{column}</th>)}</tr></thead>
-          <tbody>{visual.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>
+          <tbody>{visual.rows.slice(0, Math.ceil(visual.rows.length * state.progress)).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>
       )}
       {visual.type === "timeline" && (
-        <ol className={styles.timeline}>{visual.events.map((event, index) => (
+        <ol className={styles.timeline}>{visual.events.filter((event) => event.position <= state.progress).map((event, index) => (
           <li key={event.label + index} style={{ insetInlineStart: `${event.position * 100}%` }}>
             <strong>{event.label}</strong>{event.detail && <small>{event.detail}</small>}
           </li>
