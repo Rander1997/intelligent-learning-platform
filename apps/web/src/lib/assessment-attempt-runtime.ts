@@ -69,7 +69,17 @@ function canonical(v: unknown): string {
   return "{" + Object.keys(r).sort().map((k) => JSON.stringify(k) + ":" + canonical(r[k])).join(",") + "}";
 }
 function sha256(value: string): string {
-  const bytes = new TextEncoder().encode(value);
+  const encoded = encodeURIComponent(value);
+  const byteValues: number[] = [];
+  for (let i = 0; i < encoded.length; i += 1) {
+    if (encoded[i] === "%") {
+      byteValues.push(Number.parseInt(encoded.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      byteValues.push(encoded.charCodeAt(i));
+    }
+  }
+  const bytes = new Uint8Array(byteValues);
   const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
   const message = new Uint8Array(paddedLength);
   message.set(bytes);
