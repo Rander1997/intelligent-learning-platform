@@ -58,14 +58,14 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   const history=(attemptsByItem.get(item.id)??[]).sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)||a.id.localeCompare(b.id));
   const latest=history[history.length-1];
   if(!latest){
-   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
-    priority:"new-learning",reasonCode:"not-yet-attempted",dueAt:input.now,citationKeys:[...item.citationKeys]});continue;
+   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:[...item.citationKeys],
+    priority:"new-learning",reasonCode:"not-yet-attempted",dueAt:input.now});continue;
   }
   if(latest.outcome==="needs-review"){excludedItemCount++;continue;}
   if(latest.outcome!=="correct"||latest.assistance!=="none"){
-   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
+   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:[...item.citationKeys],
     priority:"recovery",reasonCode:latest.assistance!=="none"?"assisted-answer-needs-independent-recall":"recent-error-needs-retrieval",
-    dueAt:input.now,citationKeys:[...item.citationKeys]});continue;
+    dueAt:input.now});continue;
   }
   // Multiple retries on the same day are not separate spaced-retrieval
   // successes. Count at most one successful retrieval per UTC calendar day,
@@ -81,8 +81,8 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   const intervalDays=intervals[Math.min(Math.max(streak-1,0),intervals.length-1)];
   const due=Date.parse(latest.occurredAt)+intervalDays*DAY;
   if(due<=now){
-   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
-    priority:"overdue-review",reasonCode:"spaced-retrieval-due",dueAt:new Date(due).toISOString(),citationKeys:[...item.citationKeys]});
+   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:[...item.citationKeys],
+    priority:"overdue-review",reasonCode:"spaced-retrieval-due",dueAt:new Date(due).toISOString()});
   }
  }
  const rank={recovery:0,"overdue-review":1,"new-learning":2};
