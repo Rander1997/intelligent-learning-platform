@@ -344,3 +344,22 @@ test("bounds narration cue identifiers and transcript payloads", () => {
   assert.ok(engine.inspectLessonPresentation(lesson, presentation([oversizedText]))
     .some((issue) => issue.code === "invalid-narration-cue"));
 });
+
+test("handles malformed playback options and compiled playback records safely", () => {
+  const valid = presentation();
+  const withNullOptions = engine.compileLessonPresentation(lesson, valid, null);
+  assert.equal(withNullOptions.issues.length, 0);
+  assert.equal(withNullOptions.durationMs, 4000);
+
+  const withMalformedOptions = engine.compileLessonPresentation(lesson, valid, {
+    reducedMotion: "yes",
+    transitionScale: Number.NaN,
+  });
+  assert.equal(withMalformedOptions.durationMs, 0);
+  assert.ok(withMalformedOptions.issues.some((issue) => issue.code === "invalid-transition-scale"));
+
+  assert.deepEqual(engine.getPresentationPlaybackState(null, 100), { sceneId: null, visuals: [] });
+  assert.deepEqual(engine.getPresentationPlaybackState({ scenes: [], issues: [], durationMs: 0 }, 100),
+    { sceneId: null, visuals: [] });
+});
+
