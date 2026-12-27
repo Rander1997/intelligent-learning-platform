@@ -1500,3 +1500,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - If the approved bank cannot meet the blueprint, it returns a partial plan with explicit missing quotas rather than generating substitute questions.
 - Original question records are preserved; every plan is marked `publishable: false`. Cognitive-demand/difficulty labels still require qualified editorial review; the selector is a heuristic, not psychometric calibration.
 - Added 11 focused test declarations. They are authored but not executed.
+
+
+## Assessment source-diversity control added
+
+- Extended the assessment blueprint with `minimumDistinctSourceRefs`, defaulting to one and bounded by the requested assessment size.
+- The selector now gives secondary preference to candidates that introduce a new page/section while keeping skill and objective coverage at higher priority.
+- Assessment completeness now requires the configured number of distinct source references; otherwise the result is explicitly partial and reports the exact diversity shortfall.
+- Removed an unused diagnostic import from the selector.
+- Added 3 regression test declarations for source diversity, insufficient diversity and invalid minimums. Total blueprint-engine tests: 15 authored, not executed.
