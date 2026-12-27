@@ -5,7 +5,7 @@ BEGIN;
 
 ALTER TABLE rander.assessment_attempts
   ADD CONSTRAINT assessment_attempt_runtime_snapshot_matches
-  CHECK ((runtime -> 'snapshot') = snapshot);
+  CHECK (runtime ? 'snapshot' AND (runtime -> 'snapshot') = snapshot);
 
 ALTER TABLE rander.assessment_attempt_command_receipts
   ADD CONSTRAINT assessment_attempt_receipt_sha256_digest
