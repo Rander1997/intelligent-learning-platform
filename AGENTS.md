@@ -37,5 +37,5 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - For OCR confidence aggregation, unknown is not zero and must never be omitted from an average. Use `minimumKnownOcrConfidence`: return null if any required score is missing, malformed or outside 0..1; otherwise use the weakest score.
 - Provisional table cells must retain source word indexes, per-cell confidence and page-image review warnings. Table confidence is the weakest cell only when every cell has known confidence; otherwise it is null and the unknown-cell count must remain visible.
 - Geometry-based table detection must remain provisional. Do not invent headers, merged cells, empty cells, wrapped-cell relationships, semantic column names or cross-page continuation.
-- Keep OCR structure and table analysis bounded to 20,000 word boxes. Reject oversized inputs explicitly rather than silently truncating or entering unbounded grouping work.
+- Keep OCR page structure bounded to 20,000 word boxes and provisional table detection to 4,000. Reject oversized inputs explicitly rather than silently truncating or entering unbounded grouping work.
 - Formula detection must recognize short algebraic expressions such as `a + b` and `x - 2`, not only equations containing equals signs. Any formula-like OCR requires symbol-level comparison against the source image.
