@@ -167,3 +167,8 @@ The global app shell now displays an accessible offline notice based on the brow
 
 - [Global product research and Rander lesson quality bar](docs/GLOBAL_PRODUCT_RESEARCH_AND_LESSON_QUALITY.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+
+
+## Curriculum evidence pipeline
+
+The curriculum workflow is designed as a strict chain: selected curriculum scope → official textbook pages → typed lesson blocks → source-grounded question candidates → teacher review → approval → publication. Every generated question is linked to its originating lesson block and checked against the same official page evidence. External analogies are explicitly labelled and cannot be assessed as curriculum content. Student-owned PDFs remain a separate personal workspace and are not promoted into the official curriculum catalogue.
