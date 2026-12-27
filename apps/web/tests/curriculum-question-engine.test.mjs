@@ -1,0 +1,128 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Buffer } from "node:buffer";
+import ts from "typescript";
+
+const source = await readFile(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url), "utf8");
+const output = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const url = "data:text/javascript;base64," + Buffer.from(output).toString("base64");
+const engine = await import(url);
+
+const citation = {
+  sourceId: "iraq-english-student-2026",
+  sourceTitle: "كتاب الطالب",
+  pageNumber: 14,
+  extractionMethod: "native",
+  bookRole: "student",
+  edition: "2026",
+};
+const ocrCitation = { ...citation, extractionMethod: "ocr", ocrConfidence: 0.55 };
+
+test("creates vocabulary questions only from explicit term and meaning", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-1", type: "vocabulary", term: "usually", meaning: "عادةً", citations: [citation],
+  }]);
+  assert.equal(item.prompt, "ما معنى المصطلح «usually» كما ورد في الكتاب؟");
+  assert.equal(item.answerKey, "عادةً");
+  assert.equal(item.reviewState, "review-required");
+  assert.deepEqual(item.issues, []);
+  assert.equal(item.citation.pageNumber, 14);
+});
+
+test("blocks questions without page/section provenance or with low OCR confidence", () => {
+  const [missingPage] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-2", type: "vocabulary", term: "often", meaning: "غالباً",
+    citations: [{ sourceId: "book", sourceTitle: "Book" }],
+  }]);
+  assert.equal(missingPage.reviewState, "blocked");
+  assert.ok(missingPage.issues.includes("missing-page-or-section"));
+
+  const [lowOcr] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-3", type: "vocabulary", term: "rarely", meaning: "نادراً", citations: [ocrCitation],
+  }]);
+  assert.equal(lowOcr.reviewState, "blocked");
+  assert.ok(lowOcr.issues.includes("low-ocr-confidence"));
+});
+
+test("does not generate answer keys from explanations or visual-only blocks", () => {
+  const items = engine.generateCurriculumQuestionCandidates([
+    { id: "exp", type: "explanation", body: "النص التعليمي", citations: [citation] },
+    { id: "diagram", type: "diagram", description: "رسم توضيحي", citations: [citation] },
+  ]);
+  assert.deepEqual(items, []);
+});
+
+test("table questions point to a specific row and column in the source table", () => {
+  const items = engine.generateCurriculumQuestionCandidates([{
+    id: "table-1", type: "table", columns: ["المادة", "الحالة", "اللون"],
+    rows: [["الماء", "سائل", "عديم اللون"], ["الحديد", "صلب", "رمادي"]],
+    citations: [citation],
+  }]);
+  assert.equal(items.length, 4);
+  assert.equal(items[0].answerKey, "سائل");
+  assert.match(items[0].prompt, /الماء/);
+  assert.equal(items[0].kind, "table-lookup");
+});
+
+test("timeline order is copied exactly from the source block", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "history-1", type: "timeline",
+    events: [{ title: "الحدث الأول" }, { title: "الحدث الثاني" }, { title: "الحدث الثالث" }],
+    citations: [citation],
+  }]);
+  assert.deepEqual(item.answerKey, ["الحدث الأول", "الحدث الثاني", "الحدث الثالث"]);
+  assert.equal(item.kind, "ordering");
+});
+
+test("existing exercise without a key is held for review and never given a guessed answer", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "exercise-1", type: "exercise", prompt: "اختر الإجابة الصحيحة",
+    responseType: "choice", choices: ["أ", "ب"], citations: [citation],
+  }]);
+  assert.equal(item.answerKey, undefined);
+  assert.equal(item.reviewState, "blocked");
+  assert.ok(item.issues.includes("missing-answer-evidence"));
+});
+
+test("source-analysis prompts without explicit answer keys are not auto-graded", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "analysis-1", type: "source-analysis", sourceText: "نص المصدر",
+    questions: ["ما الفكرة الرئيسة؟"], citations: [citation],
+  }]);
+  assert.equal(item.reviewState, "blocked");
+  assert.equal(item.answerKey, undefined);
+});
+
+test("duplicate prompts are flagged rather than silently added as separate questions", () => {
+  const items = engine.generateCurriculumQuestionCandidates([
+    { id: "vocab-a", type: "vocabulary", term: "fast", meaning: "سريع", citations: [citation] },
+    { id: "vocab-b", type: "vocabulary", term: "fast", meaning: "سريع", citations: [citation] },
+  ]);
+  assert.equal(items.length, 2);
+  assert.ok(items[1].issues.includes("duplicate-question"));
+  assert.equal(items[1].reviewState, "blocked");
+});
+
+test("candidate inspection rejects missing evidence and source provenance", () => {
+  const issues = engine.inspectCurriculumQuestionCandidate({
+    sourceBlockId: "x", prompt: "سؤال", evidenceExcerpt: "دليل",
+    answerKey: "إجابة", citation: { sourceId: "book", sourceTitle: "كتاب" }, issues: [],
+  });
+  assert.ok(issues.includes("missing-page-or-section"));
+});
+
+test("candidate count and text length limits are enforced", () => {
+  const items = engine.generateCurriculumQuestionCandidates([
+    { id: "v1", type: "vocabulary", term: "one", meaning: "واحد", citations: [citation] },
+    { id: "v2", type: "vocabulary", term: "two", meaning: "اثنان", citations: [citation] },
+  ], { maximumCandidates: 1 });
+  assert.equal(items.length, 1);
+
+  const [large] = engine.generateCurriculumQuestionCandidates([{
+    id: "v3", type: "vocabulary", term: "word", meaning: "meaning ".repeat(30), citations: [citation],
+  }], { maximumTextLength: 100 });
+  assert.ok(large.issues.includes("oversized-content"));
+});
