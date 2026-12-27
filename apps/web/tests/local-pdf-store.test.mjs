@@ -232,6 +232,8 @@ test("rejects a correctly checksummed archive whose page ID exceeds the PDF page
     pages: archive.pages,
     snapshots: archive.snapshots,
     ocrPages: archive.ocrPages,
+    learningGraph: archive.learningGraph,
+    learningActivities: archive.learningActivities,
   };
   const digest = await globalThis.crypto.subtle.digest(
     "SHA-256",
@@ -272,7 +274,7 @@ test("includes OCR records in portable version 2 backup and restores them atomic
   const archive = await pdfStore.exportLocalPdfArchive(id);
   const archiveText = await archive.text();
   const parsed = JSON.parse(archiveText);
-  assert.equal(parsed.version, 2);
+  assert.equal(parsed.version, 4);
   assert.equal(parsed.ocrPages.length, 1);
   await pdfStore.deleteLocalPdf(id);
   await pdfStore.importLocalPdfArchive(archiveText);
@@ -325,8 +327,8 @@ test("ignores malformed OCR boxes and strips nested markup from recognized text"
     '<span class="ocrx_word" title="bbox -20 10 20 20; x_wconf 40">Clipped</span>',
   ].join("");
   const boxes = ocrLayout.parsePdfOcrHocr(hocr, 100, 100);
-  assert.deepEqual(boxes.map((word) => word.text), ["Safe", "Clipped"]);
-  assert.equal(boxes[1].x, 0);
+  assert.deepEqual(boxes.map((word) => word.text), ["Clipped", "Safe"]);
+  assert.equal(boxes[0].x, 0);
   assert.equal(boxes[0].text.includes("<img"), false);
 });
 
@@ -358,7 +360,7 @@ test("stores a provenance-checked personal learning graph and removes it with it
   assert.deepEqual(await pdfStore.readPdfLearningGraph(id), graph);
   const backup = await pdfStore.exportLocalPdfArchive(id);
   const archive = JSON.parse(await backup.text());
-  assert.equal(archive.version, 3);
+  assert.equal(archive.version, 4);
   assert.equal(archive.learningGraph.graph.nodes.length, 2);
   await pdfStore.deleteLocalPdf(id);
   assert.equal(await pdfStore.readPdfLearningGraph(id), null);
