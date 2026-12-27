@@ -151,10 +151,15 @@ export function buildCurriculumReleasePackage(input: {
       continue;
     }
     activityIds.add(link.id);
+    let activityPagesPresent = Boolean(source);
+    if (source && link.pageEnd - link.pageStart > 100_000) activityPagesPresent = false;
+    if (source && activityPagesPresent) {
+      for (let page = link.pageStart; page <= link.pageEnd; page++) {
+        if (!source.pageNumbers.includes(page)) { activityPagesPresent = false; break; }
+      }
+    }
     if (!source || source.textbookId !== link.activityBookId ||
-        !["activity", "workbook"].includes(source.role) ||
-        !Array.from({ length: Math.min(100_000, link.pageEnd - link.pageStart + 1) }, (_, index) => link.pageStart + index)
-          .every((page) => source.pageNumbers.includes(page))) {
+        !["activity", "workbook"].includes(source.role) || !activityPagesPresent) {
       issue(issues, "activity-source-mismatch", "التمرين لا يطابق كتاب النشاط وصفحاته المعتمدة.", { itemId: link.id, sourceId: link.sourceId });
     } else if (source.rightsStatus !== "approved") {
       issue(issues, "activity-rights-not-approved", "حقوق كتاب النشاط غير معتمدة للنشر.", { itemId: link.id, sourceId: link.sourceId });
