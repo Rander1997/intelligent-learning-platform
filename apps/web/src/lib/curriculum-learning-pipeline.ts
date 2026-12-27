@@ -41,7 +41,9 @@ export type CurriculumPipelineIssueCode =
   | "block-content-unit-not-textbook"
   | "block-evidence-citation-mismatch"
   | "duplicate-content-unit"
-  | "orphan-content-unit";
+  | "orphan-content-unit"
+  | "question-source-block-missing"
+  | "question-source-citation-mismatch";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -293,10 +295,29 @@ export function createCurriculumLessonPipelineReport(
   }
 
   const questions = input.questions ?? generateCurriculumQuestionCandidates(lesson.blocks);
+  const lessonBlocksById = new Map(lesson.blocks.map((block) => [block.id, block]));
   for (const question of questions) {
+    const sourceBlock = lessonBlocksById.get(question.sourceBlockId);
+    if (!sourceBlock) {
+      issues.push({
+        code: "question-source-block-missing",
+        itemId: question.id,
+        message: "يجب أن يرتبط كل سؤال بكتلة تعليمية موجودة فعلياً في الدرس المحدد؛ لا تُقبل أسئلة يتيمة أو منقولة من درس آخر.",
+      });
+    }
     const citations = question.citations?.length ? question.citations : [question.citation];
+    const allowedPages = blockCitationPageKeys.get(question.sourceBlockId) ?? new Set<string>();
     for (const citation of citations) {
-      addCitationIssues(citation, question.id, scope, lesson, [...pageMap.values()], issues);
+      const citedPage = addCitationIssues(citation, question.id, scope, lesson, [...pageMap.values()], issues);
+      if (!citedPage || !allowedPages.has(pageKey(citedPage.sourceId, citedPage.pageNumber))) {
+        issues.push({
+          code: "question-source-citation-mismatch",
+          itemId: question.id,
+          sourceId: citation.sourceId,
+          pageNumber: citation.pageNumber,
+          message: "يجب أن يستند السؤال حصراً إلى الصفحات الرسمية المستشهد بها في الكتلة التعليمية التي اشتُق منها.",
+        });
+      }
     }
   }
 
