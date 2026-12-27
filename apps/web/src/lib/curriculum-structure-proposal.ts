@@ -20,7 +20,7 @@ export type StructureCandidate = {
 };
 export type StructureProposalIssue = {
   code: "duplicate-page" | "invalid-page" | "duplicate-heading" | "same-page-boundaries" |
-    "low-ocr-confidence" | "unreviewed-page" | "no-structure-detected";
+    "low-ocr-confidence" | "unreviewed-page" | "invalid-page-metadata" | "no-structure-detected";
   pageNumber?: number; detail: string;
 };
 export type StructureProposal = {
@@ -65,6 +65,7 @@ const rank:Record<StructureKind,number>={part:1,unit:2,chapter:3,topic:4,lesson:
 export function proposeCurriculumStructure(input:StructurePage[],options:{minimumOcrConfidence?:number;maximumCandidates?:number}={}):StructureProposal{
  const issues:StructureProposalIssue[]=[];const pageMap=new Map<number,StructurePage>();
  if(!Array.isArray(input)) input=[];
+ const safeOptions=isRecord(options)?options:{};
  for(const rawPage of input){
   if(!isRecord(rawPage)||typeof rawPage.pageNumber!=="number"||!Number.isSafeInteger(rawPage.pageNumber)||rawPage.pageNumber<1||typeof rawPage.text!=="string"){
    issues.push({code:"invalid-page",...(isRecord(rawPage)&&typeof rawPage.pageNumber==="number"&&Number.isSafeInteger(rawPage.pageNumber)?{pageNumber:rawPage.pageNumber}:{}),detail:"سجل الصفحة غير صالح."});continue;
@@ -73,14 +74,19 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
   if(pageMap.has(p.pageNumber)){issues.push({code:"duplicate-page",pageNumber:p.pageNumber,detail:"تكرر رقم الصفحة؛ استُخدمت النسخة الأولى فقط."});continue;}
   pageMap.set(p.pageNumber,p);
  }
- const threshold=Number.isFinite(options.minimumOcrConfidence)
-  ?Math.max(0,Math.min(1,options.minimumOcrConfidence as number)):.82;
- const limit=Number.isFinite(options.maximumCandidates)
-  ?Math.max(1,Math.min(1000,Math.floor(options.maximumCandidates as number))):500;
+ const threshold=Number.isFinite(safeOptions.minimumOcrConfidence)
+  ?Math.max(0,Math.min(1,safeOptions.minimumOcrConfidence as number)):.82;
+ const limit=Number.isFinite(safeOptions.maximumCandidates)
+  ?Math.max(1,Math.min(1000,Math.floor(safeOptions.maximumCandidates as number))):500;
  const candidates:StructureCandidate[]=[];const seen=new Set<string>();
  const pages=[...pageMap.values()].sort((a,b)=>a.pageNumber-b.pageNumber);
  for(const page of pages){
-  if(page.reviewed===false)issues.push({code:"unreviewed-page",pageNumber:page.pageNumber,detail:"نص الصفحة لم يراجع مقابل صورة المصدر."});
+  const validMethods=["native","ocr","manual","empty","failed","unknown"];
+  const invalidMetadata=(page.extractionMethod!==undefined&&!validMethods.includes(String(page.extractionMethod)))||
+   (page.reviewed!==undefined&&typeof page.reviewed!=="boolean")||
+   (page.ocrConfidence!==undefined&&(typeof page.ocrConfidence!=="number"||!Number.isFinite(page.ocrConfidence)||page.ocrConfidence<0||page.ocrConfidence>1));
+  if(invalidMetadata)issues.push({code:"invalid-page-metadata",pageNumber:page.pageNumber,detail:"بيانات استخراج الصفحة أو مراجعتها أو ثقة OCR غير صالحة."});
+  if(page.reviewed===false||page.reviewed!==undefined&&typeof page.reviewed!=="boolean")issues.push({code:"unreviewed-page",pageNumber:page.pageNumber,detail:"نص الصفحة لم يراجع مقابل صورة المصدر."});
   if(page.extractionMethod==="ocr"&&(typeof page.ocrConfidence!=="number"||!Number.isFinite(page.ocrConfidence)||page.ocrConfidence<threshold||page.ocrConfidence>1))
    issues.push({code:"low-ocr-confidence",pageNumber:page.pageNumber,detail:"ثقة OCR منخفضة أو غير متاحة؛ يلزم تصحيح النص."});
   page.text.split(/\r?\n/).forEach((raw,lineIndex)=>{
