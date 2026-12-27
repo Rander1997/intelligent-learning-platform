@@ -50,7 +50,7 @@ function renderMark(mark: CompiledDiagramMark, focused: Set<string>) {
     );
   }
   return (
-    <text key={mark.id} x={mark.at.x} y={mark.at.y} className={styles.diagramLabel}
+    <text key={mark.id} x={mark.at.x} y={mark.at.y} className={styles.diagramLabel} fontSize={0.025}
       textAnchor="middle" dominantBaseline="middle">
       {mark.text}
     </text>
@@ -87,7 +87,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
       </header>
 
       <div className={styles.stage} aria-label="الرسم التعليمي">
-        <svg viewBox="0 0 1 1" style={{ aspectRatio: String(diagram.pageAspectRatio) }} role="img" aria-label={diagram.title} preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="0 0 1 1" style={{ aspectRatio: String(diagram.pageAspectRatio) }} role="img" aria-label={diagram.title} preserveAspectRatio="none">
           <defs>
             <marker id="diagram-arrow" markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
               <path d="M 0 0 L 0.025 0.0125 L 0 0.025 z" className={styles.arrowHead} />
