@@ -54,7 +54,8 @@ export function buildLearningReviewSession(
     typeof card.skillId === "string" && card.skillId.trim() &&
     typeof card.subjectId === "string" && card.subjectId.trim() &&
     Number.isFinite(Date.parse(card.nextReviewAt)) &&
-    card.progress && ["not-started", "practicing", "provisional", "mastered", "needs-review"]
+    card.progress && Number.isInteger(card.progress.pendingReview) && card.progress.pendingReview >= 0 &&
+    ["not-started", "practicing", "provisional", "mastered", "needs-review"]
       .includes(card.progress.status),
   );
   const due = valid.filter((card) => Date.parse(card.nextReviewAt) <= now.getTime());
