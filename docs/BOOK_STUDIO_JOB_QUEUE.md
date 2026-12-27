@@ -25,6 +25,6 @@ This pure engine is not a database-backed queue. A production adapter must use a
 
 ## Integration contract
 
-The Book Development Studio planner emits a stable generation key per lesson. The server adapter should create one job per lesson only after the lesson boundary, all required source pages, review state and rights policy pass. A changed PDF checksum, edition, page range, generation template or model/provider configuration must create a new generation fingerprint; unchanged approved lessons should not be regenerated.
+The Book Development Studio planner emits a stable generation key per lesson. `createStudioJobQueueFromBookPlan` now creates one job per lesson whose planner readiness is `ready-for-drafting`, and reports skipped lessons explicitly. The server adapter must recompute the plan from trusted records and create jobs only after the lesson boundary, all required source pages, review state and rights policy pass. A changed PDF checksum, edition, page range, generation template or model/provider configuration must create a new generation fingerprint; unchanged approved lessons should not be regenerated.
 
 Audio is deliberately not part of this job type. Audio Factory jobs will be a separate future pipeline.
