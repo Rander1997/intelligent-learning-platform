@@ -1490,3 +1490,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `generateAuditedCurriculumQuestionCandidates` as a safe orchestration entry point. It returns separate teacher-review-ready and blocked collections; the audit always reports `publishable: false`.
 - This is a provenance/integrity check, not semantic entailment, subject-expert approval, server authorization, or publication. It is not yet wired to the lesson-factory server workflow because the current authoring flow remains browser-local.
 - Added 12 focused test declarations across source matching, answer/distractor integrity, citations, OCR, duplicate detection, table evidence and orchestration. Tests are authored but not executed in this environment.
+
+
+## Balanced assessment blueprint engine added
+
+- Added `assessment-blueprint-engine.ts` to construct a teacher-defined assessment plan from existing approved question-bank items.
+- Blueprint dimensions include exact subject/curriculum/grade/textbook-edition/lesson scope, skill and learning-objective coverage, cognitive demand, difficulty, interaction type, assessment size and source-reference reuse limits.
+- The deterministic selector prioritizes unmet skill coverage, then objectives and assessment variety; it rejects invalid, draft, out-of-scope, duplicate-ID and duplicate-fingerprint records.
+- If the approved bank cannot meet the blueprint, it returns a partial plan with explicit missing quotas rather than generating substitute questions.
+- Original question records are preserved; every plan is marked `publishable: false`. Cognitive-demand/difficulty labels still require qualified editorial review; the selector is a heuristic, not psychometric calibration.
+- Added 11 focused test declarations. They are authored but not executed.
