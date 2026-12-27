@@ -249,8 +249,8 @@ Extraction also bounds lesson-block counts and page dimensions before expensive 
 
 ### Regression coverage added
 
-- Diagram extraction pipeline: 23 test declarations.
-- Diagram OCR bridge: 7 test declarations.
+- Diagram extraction pipeline: 24 test declarations.
+- Diagram OCR bridge: 8 test declarations.
 - Diagram teaching compiler: 21 test declarations.
 - Lesson presentation engine: 54 test declarations.
 - Lesson presentation authoring: 22 test declarations.
