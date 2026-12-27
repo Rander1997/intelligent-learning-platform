@@ -47,6 +47,16 @@ test("blocks questions without page/section provenance or with low OCR confidenc
   assert.ok(lowOcr.issues.includes("low-ocr-confidence"));
 });
 
+test("preserves question content but blocks records with missing citations", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-no-source", type: "vocabulary", term: "always", meaning: "دائماً", citations: [],
+  }]);
+  assert.equal(item.answerKey, "دائماً");
+  assert.equal(item.reviewState, "blocked");
+  assert.ok(item.issues.includes("missing-source"));
+  assert.ok(item.issues.includes("missing-page-or-section"));
+});
+
 test("does not generate answer keys from explanations or visual-only blocks", () => {
   const items = engine.generateCurriculumQuestionCandidates([
     { id: "exp", type: "explanation", body: "النص التعليمي", citations: [citation] },
@@ -85,6 +95,15 @@ test("existing exercise without a key is held for review and never given a guess
   assert.equal(item.answerKey, undefined);
   assert.equal(item.reviewState, "blocked");
   assert.ok(item.issues.includes("missing-answer-evidence"));
+});
+
+test("blocks choice questions when the explicit key is not one of the listed options", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "exercise-bad-choice", type: "exercise", prompt: "اختر الإجابة الصحيحة",
+    responseType: "choice", choices: ["أ", "ب"], answerKey: "ج", citations: [citation],
+  }]);
+  assert.equal(item.reviewState, "blocked");
+  assert.ok(item.issues.includes("ambiguous-choice-set"));
 });
 
 test("source-analysis prompts without explicit answer keys are not auto-graded", () => {
