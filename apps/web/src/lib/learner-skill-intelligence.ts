@@ -37,6 +37,7 @@ export type SkillEvidenceSummary = {
     independentAttempts: number;
     independentCorrect: number;
     independentIncorrect: number;
+    incorrectAttempts: number;
     assistedAttempts: number;
     unresolvedReviews: number;
     distinctQuestionIds: number;
@@ -184,11 +185,12 @@ export function buildLearnerSkillIntelligence(input: {
     const independent = attempts.filter((attempt) => attempt.assistance === "none");
     const independentCorrect = independent.filter((attempt) => attempt.result === "correct").length;
     const independentIncorrect = independent.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
+    const incorrectAttempts = attempts.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
     const assistedAttempts = attempts.length - independent.length;
     const distinctQuestionIds = new Set(independent.filter((attempt) => attempt.result === "correct").map((attempt) => attempt.itemId)).size;
     let status: SkillEvidenceStatus = "not-started";
     if (unresolvedReviews > 0) status = "needs-teacher-review";
-    else if (independentIncorrect > 0) status = "practice-needed";
+    else if (incorrectAttempts > 0) status = "practice-needed";
     else if (distinctQuestionIds >= 2) status = "demonstrated";
     else if (attempts.length > 0) status = "emerging";
     const nextAction = status === "not-started" ? "start-source-lesson"
@@ -203,7 +205,7 @@ export function buildLearnerSkillIntelligence(input: {
       status,
       evidence: {
         attempts: attempts.length, independentAttempts: independent.length,
-        independentCorrect, independentIncorrect, assistedAttempts, unresolvedReviews,
+        independentCorrect, independentIncorrect, incorrectAttempts, assistedAttempts, unresolvedReviews,
         distinctQuestionIds, sourceBlockIds: [...new Set(attempts.flatMap((attempt) => attempt.sourceBlockIds))].sort(),
         attemptEventIds: attempts.map((attempt) => attempt.eventId),
       },
