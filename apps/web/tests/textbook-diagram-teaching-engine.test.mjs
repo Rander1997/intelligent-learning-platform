@@ -36,6 +36,8 @@ test("compiles overview, isolated parts, relationships, reconstruction and recal
   assert.equal(compiled.steps[6].kind, "active-recall");
   assert.equal(compiled.marks.filter((mark) => mark.kind === "label").length, 3);
   assert.equal(compiled.marks.filter((mark) => mark.kind === "connector").length, 1);
+  const connector = compiled.marks.find((mark) => mark.kind === "connector");
+  assert.notDeepEqual(connector.from, connector.to);
 });
 
 test("rejects labels not literally supported by page evidence", () => {
