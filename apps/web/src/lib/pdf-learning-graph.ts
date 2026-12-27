@@ -77,7 +77,7 @@ function validId(value: unknown): value is string {
 
 function validateEvidence(evidence: PdfLearningEvidence, path: string, issues: PdfLearningGraphIssue[]) {
   if (!evidence || typeof evidence !== "object" || !Number.isInteger(evidence.pageNumber) || evidence.pageNumber < 1 ||
-      typeof evidence.evidenceText !== "string" || !evidence.evidenceText.trim() || !Array.isArray(evidence.sourceWordIndexes) ||
+      typeof evidence.evidenceText !== "string" || !Array.isArray(evidence.sourceWordIndexes) ||
       !(evidence.confidence === null || typeof evidence.confidence === "number")) {
     issues.push({ code: "invalid-evidence", path, message: "Evidence must include a positive page, exact text, word indexes and a numeric or null confidence value." });
     if (evidence && typeof evidence === "object" && typeof evidence.evidenceText === "string" && !evidence.evidenceText.trim()) issues.push({ code: "empty-evidence", path: path + ".evidenceText", message: "Evidence text must not be empty." });
