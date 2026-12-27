@@ -54,8 +54,20 @@ function citationIdentity(citation: LearningCitation): string {
   return [citation.sourceId, citation.pageNumber ?? "", clean(citation.section)].join("#");
 }
 
+function normalizeKey(value: unknown): string {
+  return clean(value).normalize("NFKC")
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .replace(/\\s+/g, " ").toLocaleLowerCase();
+}
+
 function stableId(blockId: string, rule: string, suffix = "1"): string {
-  return `q-${blockId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48)}-${rule}-${suffix}`;
+  let hash = 2166136261;
+  for (let index = 0; index < blockId.length; index += 1) {
+    hash ^= blockId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `q-${blockId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 36)}-${rule}-${suffix}-${(hash >>> 0).toString(36)}`;
 }
 
 function validCitation(citation: LearningCitation | undefined): citation is LearningCitation {
@@ -137,7 +149,7 @@ export function generateCurriculumQuestionCandidates(
       item.issues = [...new Set<QuestionQualityIssue>([...item.issues, "oversized-content"])];
       item.reviewState = "blocked";
     }
-    const key = clean(item.prompt).toLocaleLowerCase();
+    const key = normalizeKey(item.prompt);
     const sameBlockDuplicate = key
       ? results.find((existing) => existing.id === item.id &&
           existing.sourceBlockId === item.sourceBlockId &&
@@ -209,9 +221,9 @@ export function generateCurriculumQuestionCandidates(
           const headers = block.columns.map(clean);
           if (headers.some((header) => !header)) break;
           const rows = (Array.isArray(block.rows) ? block.rows : []).slice(0, 100);
-          const duplicateHeaders = new Set(headers).size !== headers.length;
+          const duplicateHeaders = new Set(headers.map(normalizeKey)).size !== headers.length;
           const rowLabels = rows.filter((row) => Array.isArray(row)).map((row) => clean(row[0])).filter(Boolean);
-          const duplicateRowLabels = new Set(rowLabels).size !== rowLabels.length;
+          const duplicateRowLabels = new Set(rowLabels.map(normalizeKey)).size !== rowLabels.length;
           rows.forEach((row, rowIndex) => {
             if (results.length >= maximumCandidates || !Array.isArray(row) || row.length !== headers.length) return;
             const cells = row.map(clean);
@@ -246,7 +258,7 @@ export function generateCurriculumQuestionCandidates(
           const answerValues = [...new Set([answer, ...acceptedAnswers].filter(Boolean))];
           const answerKey = answerValues.length > 1 ? answerValues : answerValues[0];
           const choices = (Array.isArray(block.choices) ? block.choices : []).map(clean).filter(Boolean);
-          const duplicateChoices = new Set(choices).size !== choices.length;
+          const duplicateChoices = new Set(choices.map(normalizeKey)).size !== choices.length;
           const answerMissingFromChoices = answerValues.length > 0 &&
             answerValues.some((value) => !choices.includes(value));
           const choiceIssues = block.responseType === "choice" && (choices.length < 2 || duplicateChoices || answerMissingFromChoices)
@@ -324,10 +336,10 @@ export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQual
   if (!answers.length) issues.push("missing-answer-evidence");
   if (item.kind === "choice") {
     const choices = Array.isArray(item.choices) ? item.choices.map(clean).filter(Boolean) : [];
-    const normalizedChoices = choices.map((choice) => choice.toLocaleLowerCase());
+    const normalizedChoices = choices.map(normalizeKey);
     if (choices.length < 2 || new Set(normalizedChoices).size !== normalizedChoices.length ||
         !answers.length || answers.some((answer) =>
-          !normalizedChoices.includes(answer.toLocaleLowerCase()))) {
+          !normalizedChoices.includes(normalizeKey(answer)))) {
       issues.push("ambiguous-choice-set");
     }
   }
