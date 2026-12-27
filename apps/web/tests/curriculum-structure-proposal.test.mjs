@@ -93,3 +93,14 @@ test("keeps sections as parents of their exercises in the provisional book hiera
  assert.equal(section.parentId,lesson.id);
  assert.equal(exercise.parentId,section.id);
 });
+
+
+test("uses safe defaults when structure proposal limits are non-finite",()=>{
+ const r=engine.proposeCurriculumStructure([
+  {pageNumber:1,extractionMethod:"ocr",ocrConfidence:.4,text:"الوحدة الأولى"},
+  {pageNumber:2,text:"الدرس الأول"},
+  {pageNumber:3,text:"الدرس الثاني"}
+ ],{minimumOcrConfidence:Number.NaN,maximumCandidates:Number.NaN});
+ assert.equal(r.candidates.length,3);
+ assert.ok(r.issues.some(x=>x.code==="low-ocr-confidence"));
+});
