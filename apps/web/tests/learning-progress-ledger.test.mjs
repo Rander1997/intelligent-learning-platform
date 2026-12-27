@@ -105,3 +105,11 @@ test("does not append to a tampered starting ledger", () => {
  const tampered = { ...ledger, events: [{ ...ledger.events[0], sequence: 9 }] };
  assert.equal(add(tampered, { ...base, eventId: "event-2", sequence: 2 }).status, "rejected");
 });
+
+test("refuses to project adaptive evidence from a tampered ledger snapshot", () => {
+ const ledger = add(engine.createLearningProgressLedger(scope)).ledger;
+ const tampered = { ...ledger, events: [{ ...ledger.events[0], learnerId: "student-2" }] };
+ const projection = engine.projectLearningProgressToAdaptiveAttempts(tampered, scope);
+ assert.equal(projection.attempts.length, 0);
+ assert.ok(projection.issues.length > 0);
+});
