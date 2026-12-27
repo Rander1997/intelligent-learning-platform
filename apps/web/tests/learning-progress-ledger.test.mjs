@@ -10,6 +10,23 @@ const base = { schemaVersion: "learning-progress-event/1.0", eventId: "event-1",
  payload: { itemId: "q1", result: "correct", assistance: "none", sourceBlockIds: ["exercise-1"] } };
 const add = (ledger, event = base) => engine.appendLearningProgressEvent(ledger, event, scope.now);
 
+test("validates and preserves explicit learning mode and response metadata", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ const enriched = { ...base, payload: { ...base.payload, learningMode: "transfer", responseTimeMs: 4500, selfConfidence: 0.75 } };
+ const saved = add(ledger, enriched);
+ assert.equal(saved.status, "appended");
+ const projected = engine.projectLearningProgressToAdaptiveAttempts(saved.ledger, scope);
+ assert.equal(projected.attempts[0].learningMode, "transfer");
+ assert.equal(projected.attempts[0].responseTimeMs, 4500);
+ assert.equal(projected.attempts[0].selfConfidence, 0.75);
+});
+test("rejects invented learning modes and out-of-range response metadata", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ assert.equal(add(ledger, { ...base, payload: { ...base.payload, learningMode: "guess" } }).status, "rejected");
+ assert.equal(add(ledger, { ...base, payload: { ...base.payload, responseTimeMs: -1 } }).status, "rejected");
+ assert.equal(add(ledger, { ...base, payload: { ...base.payload, selfConfidence: 1.5 } }).status, "rejected");
+});
+
 test("creates an empty learner- and lesson-scoped ledger", () => {
  const ledger = engine.createLearningProgressLedger(scope);
  assert.equal(ledger.events.length, 0);
