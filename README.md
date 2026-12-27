@@ -223,3 +223,8 @@ Rander now includes a subject-neutral storyboard planner that maps existing less
 ## Evidence-led adaptive teaching
 
 The adaptive teaching planner selects the next instructional action from approved, cited lesson blocks and recorded assessment evidence. It separates assisted success from independent success, requires repeated unaided correctness before marking mastery, uses explicit rubric diagnoses rather than guessing misconceptions, and fails closed when an attempt references content outside the lesson. See [Adaptive Teaching Engine](docs/ADAPTIVE_TEACHING_ENGINE.md).
+
+
+## Adaptive practice and spaced retrieval
+
+The adaptive practice sequence engine selects existing approved assessment items for one learner and one lesson. It prioritizes recovery after errors or assisted answers, then due spaced retrieval, then unseen items; balances skills within priority tiers; and preserves source block/citation references. Its 1/3/7/14/30-day intervals are transparent initial heuristics, not calibrated memory predictions. See [Adaptive Practice Sequence Engine](docs/ADAPTIVE_PRACTICE_SEQUENCE_ENGINE.md).
