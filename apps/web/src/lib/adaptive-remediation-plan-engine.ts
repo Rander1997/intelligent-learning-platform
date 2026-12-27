@@ -1,8 +1,9 @@
 import { validateSkillDependencyGraph, type ApprovedSkillDependencyGraph } from "./skill-gap-diagnosis-engine";
+import type { SkillEvidenceStatus } from "./learner-skill-intelligence";
 export type RemediationAssetKind="explanation"|"worked-example"|"diagram"|"vocabulary"|"exercise";
 export type ApprovedRemediationAsset={id:string;skillId:string;lessonId:string;sourceBlockId:string;title:string;kind:RemediationAssetKind;sequence:number;citationKeys:string[];contentScope:"official-curriculum"|"learner-upload";subjectId:string;curriculumId:string;textbookEditionId:string;approvalStatus:"approved"|"published"};
 export type ApprovedIndependentCheck={itemId:string;skillId:string;lessonId:string;sourceBlockId:string;citationKeys:string[];contentScope:"official-curriculum"|"learner-upload";subjectId:string;curriculumId:string;textbookEditionId:string;approvalStatus:"approved"|"published"};
-export type RemediationPlanInput={learnerId:string;graph:ApprovedSkillDependencyGraph;analysis:{schemaVersion:string;learnerId:string;graphId:string;contentScope:string;summary:{invalidGraph:boolean};recommendations:{targetSkillId:string;reason:string;recommendedPath:{skillId:string;title:string;role:"required-prerequisite"|"supporting-prerequisite"|"target";nextAction:string}[]}[]};assets:ApprovedRemediationAsset[];independentChecks:ApprovedIndependentCheck[];maxAssetsPerSkill?:number};
+export type RemediationPlanInput={learnerId:string;graph:ApprovedSkillDependencyGraph;analysis:{schemaVersion:string;learnerId:string;graphId:string;contentScope:string;summary:{invalidGraph:boolean};recommendations:{targetSkillId:string;targetTitle:string;targetStatus:SkillEvidenceStatus;reason:string;diagnosisIsCausal:false;recommendedPath:{skillId:string;title:string;status:SkillEvidenceStatus|"not-started";role:"required-prerequisite"|"supporting-prerequisite"|"target";lessonIds:string[];sourceBlockIds:string[];nextAction:"study-source-lesson"|"practice-source-exercises"|"teacher-review"|"take-independent-check"}[]}[]};assets:ApprovedRemediationAsset[];independentChecks:ApprovedIndependentCheck[];maxAssetsPerSkill?:number};
 export type RemediationStep={id:string;skillId:string;skillTitle:string;role:"required-prerequisite"|"supporting-prerequisite"|"target";stepType:"source-content"|"independent-check"|"teacher-review";action:"revisit-explanation"|"revisit-worked-example"|"revisit-diagram"|"revisit-vocabulary"|"practice-approved-exercise"|"answer-independent-check"|"request-teacher-review";assetId?:string;itemId?:string;lessonId?:string;sourceBlockId?:string;title:string;citationKeys:string[]};
 export type AdaptiveRemediationPlan={schemaVersion:"adaptive-remediation-plan/1.0";learnerId:string;graphId:string;contentScope:"official-curriculum"|"learner-upload";status:"ready"|"partially-ready"|"blocked";steps:RemediationStep[];summary:{skillsInPath:number;sourceAssetsSelected:number;independentChecksSelected:number;teacherReviewsRequired:number;skillsMissingRemediationAssets:number;skillsMissingIndependentChecks:number};issues:string[]};
 const textOk=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0;
@@ -19,6 +20,25 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
  if(!validateSkillDependencyGraph(input.graph).valid)return empty(input,"خريطة المهارات غير صالحة؛ أُوقفت الخطة العلاجية.");
  const max=input.maxAssetsPerSkill??4;if(!Number.isInteger(max)||max<1||max>12)return empty(input,"حد المواد العلاجية لكل مهارة يجب أن يكون بين 1 و12.");
  const nodes=new Map(input.graph.nodes.map(n=>[n.skillId,n]));
+ const prerequisites=new Map<string, typeof input.graph.edges>();
+ for(const edge of input.graph.edges){
+  if(!prerequisites.has(edge.targetSkillId))prerequisites.set(edge.targetSkillId,[]);
+  prerequisites.get(edge.targetSkillId)!.push(edge);
+ }
+ const expectedAncestorRoles=(targetId:string)=>{
+  const roles=new Map<string,"required"|"supporting">();
+  const visit=(currentId:string,inherited:"required"|"supporting"|null)=>{
+   for(const edge of prerequisites.get(currentId)??[]){
+    const prior=roles.get(edge.prerequisiteSkillId);
+    const role=prior==="required"||inherited==="required"||(inherited===null&&edge.relationship==="required")?"required":"supporting";
+    if(prior==="required"||prior===role)continue;
+    roles.set(edge.prerequisiteSkillId,role);
+    visit(edge.prerequisiteSkillId,role);
+   }
+  };
+  visit(targetId,null);
+  return roles;
+ };
  const targetIds=input.analysis.recommendations.map(r=>isRecord(r)?r.targetSkillId:undefined);
  if(new Set(targetIds).size!==targetIds.length||input.analysis.recommendations.some(rec=>{
   if(!isRecord(rec)||!textOk(rec.targetSkillId)||!nodes.has(rec.targetSkillId)||
@@ -34,11 +54,15 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
   const pathIds=path.map(entry=>(entry as Record<string,unknown>).skillId as string);
   if(new Set(pathIds).size!==pathIds.length||pathIds[pathIds.length-1]!==rec.targetSkillId||
    path.filter(entry=>(entry as Record<string,unknown>).role==="target").length!==1)return true;
+  const ancestorRoles=expectedAncestorRoles(rec.targetSkillId);
   return path.some(entry=>{
    const e=entry as Record<string,unknown>,node=nodes.get(e.skillId as string)!;
+   const expectedRole=e.skillId===rec.targetSkillId?"target":
+    ancestorRoles.get(e.skillId as string)==="required"?"required-prerequisite":
+    ancestorRoles.get(e.skillId as string)==="supporting"?"supporting-prerequisite":null;
    return JSON.stringify(e.lessonIds)!==JSON.stringify(node.lessonIds)||
     JSON.stringify(e.sourceBlockIds)!==JSON.stringify(node.sourceBlockIds)||
-    (e.role==="target")!==(e.skillId===rec.targetSkillId);
+    e.role!==expectedRole;
   });
  }))return empty(input,"توصيات التحليل تحتوي مسارات مشوهة أو مهارات أو مصادر لا تطابق خريطة المنهج.");
  const assetIds=input.assets.map(a=>a?.id),checkIds=input.independentChecks.map(c=>c?.itemId);
