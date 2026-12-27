@@ -40,3 +40,13 @@ test("a later failure supersedes an earlier success on the same item",()=>{
  assert.equal(p.independentSuccessCount,1);
  assert.notEqual(p.action,"mastered");
 });
+
+test("a later resolved result clears an older needs-review state for the same item",()=>{
+ const p=engine.createAdaptiveTeachingPlan({...base,attempts:[
+  attempt({result:"needs-review"}),
+  attempt({id:"a2",occurredAt:"2026-12-27T08:05:00Z",result:"correct"})
+ ]});
+ assert.equal(p.requiresTeacherReview,false);
+ assert.equal(p.action,"independent-check");
+ assert.equal(p.independentSuccessCount,1);
+});
