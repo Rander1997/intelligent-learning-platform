@@ -103,3 +103,15 @@ test("accepts multi-branch prerequisite paths with non-adjacent ancestor steps",
  assert.equal(plan.steps.some(step=>step.skillId==="organelles"),true);
  assert.equal(plan.steps.some(step=>step.skillId==="cell-membrane"),true);
 });
+
+
+test("rejects target status contradictions between recommendation and path",()=>{
+ const i=input(),rec=i.analysis.recommendations[0];
+ i.analysis={...i.analysis,recommendations:[{...rec,targetStatus:"demonstrated"}]};
+ assert.equal(api.createAdaptiveRemediationPlan(i).status,"blocked");
+ const j=input(),target=j.analysis.recommendations[0];
+ j.analysis={...j.analysis,recommendations:[{...target,recommendedPath:target.recommendedPath.map((step,index)=>
+  index===target.recommendedPath.length-1?{...step,status:"emerging"}:step
+ )}]};
+ assert.equal(api.createAdaptiveRemediationPlan(j).status,"blocked");
+});
