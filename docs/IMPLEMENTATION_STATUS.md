@@ -1282,9 +1282,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Progress matches require exact skill, subject, curriculum and textbook-edition identity.
 - Selected-curriculum filtering is passed through the learner study-plan orchestrator.
 - Duplicate keys, unknown prerequisite references, malformed nodes and cycles fail closed; invalid graphs are reported as blocked.
-- Added 9 focused path-planner tests and one integrated learner-study-plan path test. They are declarations only until run locally.
+- Added 12 focused path-planner tests and one integrated learner-study-plan path test. They are declarations only until run locally.
 - Research refreshed against official 2026 Khan Academy Learning Queue/Learning Paths docs, Quizlet Practice Tests/spaced repetition docs and Anki FSRS workload docs.
 
 - Invalid prerequisite references are propagated to every downstream dependent lesson, so an incomplete graph cannot leave apparently valid but permanently blocked descendants.
 
 - Prerequisite graph cycle detection now uses iterative depth-first traversal (avoiding recursive call-stack growth), and invalid prerequisite propagation uses a linear-time dependent queue.
+
+- Malformed progress cards cannot unlock lessons; the path planner validates progress state and scope before using mastery as prerequisite evidence.
