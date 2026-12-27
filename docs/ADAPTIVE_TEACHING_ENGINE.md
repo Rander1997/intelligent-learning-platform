@@ -1,0 +1,35 @@
+# Adaptive Teaching Engine
+
+## Purpose
+`adaptive-teaching-engine.ts` is a deterministic decision layer between assessment evidence, the lesson storyboard, and the next learner-facing action. It is subject-neutral and does not generate lesson text, examples, hints, or questions.
+
+## Decision contract
+- Accepts only approved/published lesson content with source blocks carrying citation keys.
+- Every attempt must point to blocks in that exact lesson; unknown or external block references fail closed.
+- Tracks assistance provenance (`none`, `hint`, `guided`). A correct answer after support is assisted evidence, never independent mastery.
+- Mastery requires at least two independent correct attempts by default. This is a conservative product policy, not a psychometrically calibrated threshold.
+- Error categories are accepted only as explicit rubric/teacher diagnoses. A wrong answer alone never proves a misconception.
+- Ambiguous grading routes to teacher review.
+- Output includes reason codes, source block IDs, attempt IDs, and counts.
+
+## Actions
+| Action | Meaning |
+|---|---|
+| `independent-check` | Gather initial or additional evidence without help. |
+| `guided-reteach` | Revisit a source-linked explanation/example after explicit diagnosis. |
+| `visual-revisit` | Revisit an authored diagram/map tied to a diagnosed representation issue. |
+| `targeted-practice` | Offer existing source-linked practice when the error cause is unknown. |
+| `independent-recheck` | Verify a success previously achieved with assistance. |
+| `mastered` | Record repeated independent success for this lesson scope. |
+| `teacher-review` | Stop automated progression when evidence is invalid or uncertain. |
+
+## Design study
+Khan Academy's mastery system exposes progression states and recommends next steps from exercise, quiz, and challenge performance. Its adaptive readiness assessment adjusts question difficulty and creates follow-up practice. Duolingo describes sequencing, resurfacing missed concepts, and adapting difficulty from learner responses. Rander adopts those strengths but adds stricter provenance: supported success is not independent mastery, every destination must be within the approved lesson source set, and an unexplained wrong answer is not labeled as a misconception.
+
+The engine is deterministic. It does not claim calibrated learner knowledge, infer emotional state, estimate mastery probability, or autonomously change curriculum scope.
+
+## Not implemented by this module
+Student attempt persistence, identity/sync, analytics, teacher dashboards, runtime UI, calibrated psychometrics, automatic misconception diagnosis, AI tutoring/content generation, or server authorization. Callers must enforce learner access and lesson publication permissions.
+
+## Validation
+Companion tests cover supported success, repeated independent success, rubric-only diagnosis, unknown errors, unapproved lessons, citation gaps, duplicate attempts, and out-of-lesson references. Tests are authored but have not been executed in this change.
