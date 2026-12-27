@@ -1418,3 +1418,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added 11 focused test declarations in `apps/web/tests/adaptive-practice-sequence-engine.test.mjs`. Tests are authored but have not been executed.
 - This is a domain selector; persistence, authenticated server identity, item-bank adapters, runtime student UI and empirical calibration remain outstanding.
 - No GitHub Actions were invoked. Typecheck, lint, build and tests remain unverified.
+
+
+## Adaptive learning runtime orchestration — December 27, 2026
+
+- Added `apps/web/src/lib/adaptive-learning-runtime.ts` as a deterministic composition layer across the lesson storyboard, adaptive teaching planner and adaptive practice sequence engine.
+- The runtime requires an approved/published lesson, valid citations on every lesson block, unique block IDs, exact learner scoping, non-future attempts, and assessment items already approved for the exact lesson.
+- Assessment items must point to an exercise block and their citation keys must match that block's source citations. Attempt records must reference a registered item and its originating exercise block.
+- Independent checks, assisted-answer rechecks and targeted practice select from the existing approved item bank. Explicitly diagnosed representation difficulties route to the corresponding source-linked visual scene. Mastered learners receive due review if available.
+- Official-curriculum and learner-upload scopes are explicit in the runtime result; authorization and storage separation remain the caller/server's responsibility.
+- Added 11 focused Node test declarations. They are authored but not executed. Typecheck, lint and build remain unverified. No GitHub Actions were invoked.
+- This remains a pure planner: no database persistence, authenticated server integration, student route wiring, item-bank adapter or empirical calibration is implemented.
+- Competitive research synthesis: Khan Academy personalized mastery/review, Quizlet adaptive question formats and source-material practice tests, Anki FSRS retention/workload controls, and Brilliant's visual stepwise tutor. Rander's differentiation is strict lesson-level source lineage and approved-item selection; empirical superiority is not claimed.
