@@ -244,14 +244,13 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
         const previousParentId = change.type === "set-parent"
           ? evidence.regions.find((region) => region.id === change.regionId)?.parentRegionId ?? null
           : null;
-        const reorderedRegionIds = change.type === "move-region"
-          ? (() => {
-              const currentIndex = evidence.regions.findIndex((region) => region.id === change.regionId);
-              const start = Math.min(currentIndex, change.targetIndex);
-              const end = Math.max(currentIndex, change.targetIndex);
-              return evidence.regions.slice(start, end + 1).map((region) => region.id);
-            })()
-          : [];
+        let reorderedRegionIds: string[] = [];
+        if (change.type === "move-region") {
+          const currentIndex = evidence.regions.findIndex((region) => region.id === change.regionId);
+          const start = Math.min(currentIndex, change.targetIndex);
+          const end = Math.max(currentIndex, change.targetIndex);
+          reorderedRegionIds = evidence.regions.slice(start, end + 1).map((region) => region.id);
+        }
         evidence = applyChange(evidence, event);
         if (change.type === "replace-text" || change.type === "set-kind" ||
             change.type === "set-bbox") {
