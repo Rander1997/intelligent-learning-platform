@@ -21,3 +21,12 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Preserve geometry-step targets when duplicating scenes by remapping visual IDs. Remove dependent cues when their geometry visual is removed. Add regression tests for both lifecycle operations.
 - Keep legacy scenes without geometry-step cues working through the existing progress-track behavior. Do not imply that authored cue timing is automatic speech recognition or audio alignment.
 - Study relevant global products, but translate their strengths into Rander's curriculum-grounded model; do not copy a generic whiteboard workflow that loses textbook provenance.
+
+
+## OCR and diagram extraction quality gates
+
+- Treat missing OCR confidence as unknown, never as a value to omit from an average. For diagram labels, a line is unknown if any of its words lacks a valid confidence score; the page confidence is the weakest line, not the mean.
+- Keep OCR text confidence separate from layout/structure confidence when providers expose both. A high text score does not prove correct reading order, table structure, figure association, or diagram semantics.
+- Only compile textbook diagram shapes that are simple, non-degenerate polygons: reject repeated vertices, zero-area shapes, collapsed edges, and self-intersections. Reuse the canonical `isSimpleDiagramPolygon` guard in both direct compilation and extraction pipelines.
+- Bound provider inputs, page dimensions, OCR word counts, lesson block counts, and proposal sizes before expensive work. Preserve fail-closed review/abstention behavior.
+- A provider confidence score is not a guarantee of correctness. Every diagram node, relation, and explanation mapping must pass evidence validation and independent semantic review before becoming ready for teaching.
