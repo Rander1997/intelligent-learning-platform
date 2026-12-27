@@ -116,3 +116,15 @@ test("supports exact lesson-scoped bank selection and preserves the original ite
   assert.equal(plan.selectedItems[0], original);
   assert.equal(plan.selectedItems[0].stem, "السؤال الأصلي");
 });
+
+
+test("counts a question's repeated source reference only once against the source reuse cap", () => {
+  const oneItem = item("same-page", { sourceRefs: ["book-page-1", "book-page-1"] });
+  const plan = engine.buildAssessmentFromBlueprint(blueprint({
+    itemCount: 1, skillCoverage: [{ key: "skill-a", minimumItems: 1 }],
+    objectiveCoverage: [], cognitiveDemandMinimums: {}, difficultyMinimums: {}, interactionMinimums: {},
+    maxItemsPerSourceRef: 1,
+  }), [oneItem]);
+  assert.equal(plan.selectedCount, 1);
+  assert.equal(plan.exclusions.sourceLimit, 0);
+});
