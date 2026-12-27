@@ -5,6 +5,7 @@ import { Icon } from "../../../components/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";
+import { createTesseractPdfPageEvidence } from "../../../lib/tesseract-pdf-evidence-adapter";
 import { proposeCurriculumStructure } from "../../../lib/curriculum-structure-proposal";
 import "./ingest.css";
 
@@ -262,35 +263,14 @@ export default function TextbookIngestionPage() {
   function downloadOcrReviewEvidence() {
     const page = pages.find((item) => item.pageNumber === selectedPage);
     if (!page || !sourceDocumentRef) return;
-    const lines = page.ocrRegions?.length ? page.ocrRegions : page.text.split(/\\r?\\n/).map((text, index) => ({
-      id: `page-${page.pageNumber}-text-${index + 1}`,
-      text: text.trim(), bbox: null, confidence: null,
-    })).filter((line) => line.text);
-    const regions = (lines.length ? lines : [{
-      id: `page-${page.pageNumber}-empty`, text: "", bbox: null, confidence: null,
-    }]).map((line) => ({
-      id: line.id,
-      kind: "text",
-      text: line.text,
-      bbox: line.bbox,
-      confidence: { text: line.confidence, layout: null, combined: null },
-      parseStatus: page.extractionMethod === "empty" ? "unknown" : "parsed",
-    }));
-    const payload = {
-      schemaVersion: "rander-pdf-ocr-provider-evidence/1.0",
-      provider: page.extractionMethod === "ocr" ? "tesseract.js-local" : "pdfjs-native-text",
+    const payload = createTesseractPdfPageEvidence({
       pageNumber: page.pageNumber,
       sourcePageRef: `local-pdf:${sourceDocumentRef}:page:${page.pageNumber}`,
-      pageConfidence: { text: page.ocrConfidence ?? null, layout: null, combined: null },
-      status: "review-required",
-      regions,
-      relationships: [],
-      rejectedRegionCount: 0,
-      rejectedRelationshipCount: 0,
-      warnings: page.ocrRegions?.some((region) => !region.bbox)
-        ? ["بعض مناطق OCR لا تحتوي على حدود هندسية صالحة؛ راجع النص مقابل صورة الصفحة."]
-        : ["يجب مطابقة ملف PDF الأصلي والطبعة يدويًا قبل اعتماد مناطق OCR."],
-    };
+      extractionMethod: page.extractionMethod,
+      text: page.text,
+      pageConfidence: page.ocrConfidence ?? null,
+      regions: page.ocrRegions,
+    });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
