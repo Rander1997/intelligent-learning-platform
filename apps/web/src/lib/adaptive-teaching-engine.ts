@@ -78,7 +78,7 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   const minimum = input.minimumIndependentSuccesses ?? 2;
   if (!Number.isInteger(minimum) || minimum < 2 || minimum > 5)
     return invalidPlan(input.lessonId, "حد الإتقان المستقل يجب أن يكون بين محاولتين وخمس.");
-  const attempts = [...input.attempts].sort((a,b) => Date.parse(a.occurredAt)-Date.parse(b.occurredAt));
+  const attempts = [...input.attempts].sort((a,b) => Date.parse(a.occurredAt)-Date.parse(b.occurredAt) || a.id.localeCompare(b.id));
   // The latest result for each item is authoritative; later failure or supported recall
   // supersedes an older unaided success for current mastery evidence.
   const latestByItem = new Map<string, AdaptiveAttempt>();
