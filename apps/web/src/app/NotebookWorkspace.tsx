@@ -367,7 +367,7 @@ export default function HomePage() {
     downloadWorkspaceSnapshot(recoveryRaw, `rander-workspace-recovery-${new Date().toISOString().slice(0, 10)}.json`);
     if (window.confirm("تم طلب تنزيل ملف الاسترداد. هل تأكدت of ظهوره في التنزيلات وحفظه في مكان آمن؟")) {
       setRecoveryExported(true);
-      setSaveStatus("أكدت حفظ Duplicateة الاسترداد. يمكنك الآن مسح الDuplicateة المحلية بعد مراجعتها.");
+      setSaveStatus("أكدت حفظ Duplicateة الاسترداد. يمكنك Now مسح الDuplicateة المحلية بعد مراجعتها.");
     } else {
       setSaveStatus("لم يتم تأكيد حفظ Duplicateة الاسترداد؛ ستبقى الDuplicateة المحلية دون مسح.");
     }
@@ -375,7 +375,7 @@ export default function HomePage() {
 
   const clearExportedRecovery = () => {
     if (!recoveryRaw || !recoveryExported) return;
-    if (!window.confirm("هل صدّرت Duplicateة الاسترداد وتريد مسح الDuplicateة المحلية؟ لا يمكن التراجع عن هذا الإجراء.")) return;
+    if (!window.confirm("هل صدّرت Duplicateة الاسترداد وتريد مسح الDuplicateة المحلية؟ لا يمكن الUndo عن هذا الإجراء.")) return;
     try { clearLocalWorkspaceRecovery(); }
     catch { setSaveStatus("تعذر مسح Duplicateة الاسترداد؛ بقيت محفوظة على الجهاز."); return; }
     setRecoveryRaw(null);
@@ -450,7 +450,7 @@ export default function HomePage() {
       setSelectedAnnotationId(item.id);
       return;
     }
-    const choice = window.prompt("اختر الشكل: rectangle للRectangle، ellipse للCircle، line للخط", "rectangle");
+    const choice = window.prompt("Choose a shape: rectangle, ellipse, or line", "rectangle");
     const shape = choice === "ellipse" || choice === "line" ? choice : "rectangle";
     const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape, x, y, width: shape === "line" ? 22 : 18, height: shape === "line" ? 0 : 10, color: "#536fe4", strokeWidth: 2 };
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
@@ -485,7 +485,7 @@ export default function HomePage() {
   const cancelGeometryPlacement = () => {
     geometryPlacementStart.current = null;
     setGeometryPlacement(null);
-    setSaveStatus("تم إلغاء أداة الرسم الهندسي.");
+    setSaveStatus("Geometry tool cancelled.");
   };
 
   const startGeometryPlacement = (event: PointerEvent<HTMLElement>) => {
@@ -521,7 +521,7 @@ export default function HomePage() {
         y: Math.max(0, Math.min(100, ((point.y - (y - height / 2)) / height) * 100)),
       }));
       if (Math.hypot(end.x - start.x, end.y - start.y) < 1) {
-        setSaveStatus("اسحب لمسافة أطول لرسم الخط.");
+        setSaveStatus("Drag farther to draw the line.");
         return;
       }
       item = { id: crypto.randomUUID(), type: "shape", shape: "line", x, y, width, height, controlPoints, color: penColor, strokeWidth: penWidth };
@@ -537,7 +537,7 @@ export default function HomePage() {
         width = side / bounds.width * 100;
         height = side / bounds.height * 100;
       }
-      if (maxX - minX < 2 || maxY - minY < 2) { setSaveStatus("اسحب لمسافة أكبر لإنشاء الشكل."); return; }
+      if (maxX - minX < 2 || maxY - minY < 2) { setSaveStatus("Drag farther to create the shape."); return; }
       item = { id: crypto.randomUUID(), type: "shape", shape: mode.shape, x: (minX + maxX) / 2, y: (minY + maxY) / 2, width, height, controlPoints: defaultShapeControlPoints(mode.shape), color: penColor, strokeWidth: penWidth };
     } else {
       const radiusPx = Math.hypot((end.x - start.x) * bounds.width / 100, (end.y - start.y) * bounds.height / 100);
@@ -555,7 +555,7 @@ export default function HomePage() {
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
     setSelectedAnnotationId(item.id);
     setGeometryPlacement(null);
-    setSaveStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : mode.kind === "polygon" ? "تم إنشاء الشكل الهندسي." : "تم رسم الCircle of المركز الذي اخترته.");
+    setSaveStatus(mode.kind === "line" ? "The line was drawn at the selected position." : mode.kind === "polygon" ? "The geometric shape was created." : "تم رسم الCircle of المركز الذي اخترته.");
   };
 
   const addImageFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -957,7 +957,7 @@ export default function HomePage() {
         setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
         setSelectedAnnotationId(item.id);
         setActiveTool("cursor");
-        setSaveStatus(`حوّل الذكاء الرسم إلى ${shapeNames[recognized.shape] ?? "شكل هندسي"} قابل للEdit.`);
+        setSaveStatus(`Smart recognition converted the drawing into ${shapeNames[recognized.shape] ?? "شكل هندسي"} قابل للEdit.`);
         clearLiveCanvas();
       } else {
         setDrawings((existing) => ({
@@ -1046,7 +1046,7 @@ export default function HomePage() {
 
   const deleteActiveFolder = () => {
     const folder = folders.find((item) => item.id === activeFolderId);
-    if (!folder || !window.confirm(`Delete مجلد "${folder.title}"؟ ستبقى الدفاتر داخله في المكتبة دون مجلد.`)) return;
+    if (!folder || !window.confirm(`Delete folder "${folder.title}"؟ Its notebooks will remain in the library without a folder.`)) return;
     setFolders((items) => items.filter((item) => item.id !== folder.id).map((item) => item.parentId === folder.id ? { ...item, parentId: folder.parentId ?? null } : item));
     setNotebooks((items) => items.map((item) => item.folderId === folder.id ? { ...item, folderId: folder.parentId ?? null } : item));
     setExpandedFolderIds((items) => items.filter((id) => id !== folder.id));
@@ -1062,7 +1062,7 @@ export default function HomePage() {
   const saveCurriculumLink = (curriculumLink: NotebookCurriculumLink) => {
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, curriculumLink } : item));
     setShowCurriculumEditor(false);
-    setSaveStatus("تم حفظ ارتباط الدفتر بالمنهج ومصدر الدرس.");
+    setSaveStatus("The notebook is linked to the curriculum and lesson source.");
   };
   const openCurriculumSource = () => {
     const source = activeNotebook?.curriculumLink;
@@ -1116,7 +1116,7 @@ export default function HomePage() {
 
   const deleteCurrentPage = () => {
     if (linkedPdf || !activeNotebook || pageCount <= 1) return;
-    if (!window.confirm(`هل تريد Delete الPage ${page} وكل ما تحتويه؟ لا يمكن التراجع عن Delete الPage بعد إغلاق سجلها.`)) return;
+    if (!window.confirm(`هل تريد Delete الPage ${page} وكل ما تحتويه؟ لا يمكن الUndo عن Delete الPage بعد إغلاق سجلها.`)) return;
     setDrawings((items) => deleteNotebookPage(items, selected, page));
     setAnnotations((items) => deleteNotebookPage(items, selected, page));
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: pageCount - 1, pageTitles: deletePageTitle(item.pageTitles, page), bookmarkedPages: (item.bookmarkedPages ?? []).filter((value) => value !== page).map((value) => value > page ? value - 1 : value) } : item));
@@ -1138,7 +1138,7 @@ export default function HomePage() {
     if (linkedPdf || !activeNotebook || selectedPageNumbers.length === 0) return;
     if (selectedPageNumbers.length >= pageCount) { window.alert("يجب أن يبقى في الدفتر Page واحدة على الأقل."); return; }
     const removed = [...selectedPageNumbers].sort((a, b) => b - a);
-    if (!window.confirm(`Delete ${removed.length} صفحات محددة مع جميع محتوياتها؟`)) return;
+    if (!window.confirm(`Delete ${removed.length} selected pages and all their contents?`)) return;
     setDrawings((current) => removed.reduce((map, pageNumber) => deleteNotebookPage(map, selected, pageNumber), current));
     setAnnotations((current) => removed.reduce((map, pageNumber) => deleteNotebookPage(map, selected, pageNumber), current));
     const removedAscending = [...removed].sort((a, b) => a - b);
@@ -1165,7 +1165,7 @@ export default function HomePage() {
     setPage(nextPage);
     setSelectedPageNumbers([]);
     setPageSelectMode(false);
-    setSaveStatus("حُذفت الصفحات المحددة وأُعيد ترتيب محتويات الدفتر.");
+    setSaveStatus("Selected pages were deleted and the notebook content was reordered.");
   };
 
   const renameCurrentPage = () => {
@@ -1254,9 +1254,9 @@ export default function HomePage() {
           <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>Rander</strong><span>Learning Space</span></div>
         </div>
-        {hydrated && <section className="workspace-recovery" aria-label="استرداد بيانات Notebooks">
+        {hydrated && <section className="workspace-recovery" aria-label="Notebook data recovery">
           <strong>Your data protection</strong>
-          <button type="button" onClick={exportCurrentWorkspace} disabled={!learnerId || Boolean(recoveryRaw)}>تصدير Notebooks الحالية</button>
+          <button type="button" onClick={exportCurrentWorkspace} disabled={!learnerId || Boolean(recoveryRaw)}>Export current notebooks</button>
           {recoveryRaw && <div className="workspace-recovery-warning">
             <p>Found بيانات مساحة دراسة تحتاج إلى مراجعة. صدّر الDuplicateة المتضررة قبل مسحها أو محاولة إصلاحها.</p>
             <button type="button" onClick={exportDamagedWorkspace}>تصدير Duplicateة الاسترداد</button>
@@ -1268,28 +1268,28 @@ export default function HomePage() {
             <button type="button" className="workspace-recovery-secondary" onClick={() => downloadWorkspaceSnapshot(backupRaw, `rander-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`)}>تصدير Duplicateة الأمان</button>
           </div>}
         </section>}
-        <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "الآن", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
+        <button className="new-note" onClick={() => { const title = window.prompt("New notebook name?", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "Now", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
         <nav className="workspace-nav" aria-label="Main navigation">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> Home</Link>
           <Link className="workspace-nav-link active" href="/"><Icon name="pen" size={17} /> Notebooks</Link>
           <Link className="workspace-nav-link" href="/curriculum"><Icon name="library" size={17} /> Curriculum</Link>
           <Link className="workspace-nav-link" href="/reader"><Icon name="book" size={17} /> PDF Library</Link>
         </nav>
-        <div className="sidebar-section-title"><span>My Library</span><span className="sidebar-section-actions"><button aria-label="Create folder" title="Create folder" onClick={createFolder}><Icon name="plus" size={14} /></button><button aria-label="إظهار أو إخفاء القائمة" onClick={() => setShowOutline(!showOutline)}><Icon name={showOutline ? "chevron-down" : "chevron-right"} size={16} /></button></span></div>
+        <div className="sidebar-section-title"><span>My Library</span><span className="sidebar-section-actions"><button aria-label="Create folder" title="Create folder" onClick={createFolder}><Icon name="plus" size={14} /></button><button aria-label="Show or hide the list" onClick={() => setShowOutline(!showOutline)}><Icon name={showOutline ? "chevron-down" : "chevron-right"} size={16} /></button></span></div>
         {showOutline && <>
           <div className="folder-filter-list">
               <button className={activeFolderId === null ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId(null)}><Icon name="library" size={14} /><span>All notebooks</span><small>{notebooks.length}</small></button>
               <button className={activeFolderId === "__favorites__" ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId("__favorites__")}><Icon name="bookmark" size={14} /><span>Favorites</span><small>{notebooks.filter((note) => note.isFavorite).length}</small></button>
               {folderRows.map(({folder,depth}) => <div className="folder-filter-row" key={folder.id}>
                 <button className={activeFolderId === folder.id ? "folder-filter active" : "folder-filter"} style={{ paddingInlineStart: 9 + depth * 13 }} onClick={() => setActiveFolderId(folder.id)}><span className="folder-color-dot" style={{ background: folder.color }} /><span>{folder.title}</span><small>{notebooks.filter((note) => note.folderId === folder.id).length}</small></button>
-                <span className="folder-inline-actions"><button onClick={() => toggleFolderExpanded(folder.id)} title="فتح أو طي Folder" aria-label="فتح أو طي Folder"><Icon name={expandedFolderIds.includes(folder.id) ? "chevron-down" : "chevron-right"} size={12} /></button>{activeFolderId === folder.id && <><button onClick={createFolder} title="Create folder فرعي" aria-label="Create folder فرعي"><Icon name="plus" size={12} /></button><button onClick={renameActiveFolder} title="إعادة تسمية Folder" aria-label="إعادة تسمية Folder"><Icon name="type" size={12} /></button><button onClick={deleteActiveFolder} title="Delete Folder" aria-label="Delete Folder"><Icon name="trash" size={12} /></button></>}</span>
+                <span className="folder-inline-actions"><button onClick={() => toggleFolderExpanded(folder.id)} title="Expand or collapse folder" aria-label="Expand or collapse folder"><Icon name={expandedFolderIds.includes(folder.id) ? "chevron-down" : "chevron-right"} size={12} /></button>{activeFolderId === folder.id && <><button onClick={createFolder} title="Create subfolder" aria-label="Create subfolder"><Icon name="plus" size={12} /></button><button onClick={renameActiveFolder} title="Rename folder" aria-label="Rename folder"><Icon name="type" size={12} /></button><button onClick={deleteActiveFolder} title="Delete folder" aria-label="Delete folder"><Icon name="trash" size={12} /></button></>}</span>
               </div>)}
               <button className={activeFolderId === "__unfiled__" ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId("__unfiled__")}><Icon name="file" size={14} /><span>Unfiled</span><small>{notebooks.filter((note) => !note.folderId).length}</small></button>
             </div>
             <label className="search-box"><Icon name="search" size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notebooks" /></label>
           <div className="note-list">
             {notes.map((note) => { const pageMatch = query.trim() ? Object.entries(note.pageTitles ?? {}).find(([, title]) => title.toLowerCase().includes(query.trim().toLowerCase())) : undefined; return <button key={note.id} className={selected === note.id ? "note-item selected" : "note-item"} onClick={() => { setSelected(note.id); setPage(pageMatch ? Number(pageMatch[0]) : 1); }}>
-              <span className="note-file-icon"><Icon name="file" size={19} /></span><span className="note-item-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small>{pageMatch && <small className="note-page-match">نتيجة في {pageMatch[1]}</small>}</span><span className="note-date">{note.date}</span>
+              <span className="note-file-icon"><Icon name="file" size={19} /></span><span className="note-item-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small>{pageMatch && <small className="note-page-match">Match on {pageMatch[1]}</small>}</span><span className="note-date">{note.date}</span>
             </button>; })}
             {notes.length === 0 && <p className="empty-search">No matching notebooks.</p>}
           </div>
@@ -1300,21 +1300,21 @@ export default function HomePage() {
       <section className="main-area">
         <header className="top-header">
           <div className="breadcrumb"><span>My Library</span><b>/</b><strong>{lesson.title}</strong></div>
-          <div className="header-actions"><a className="catalog-shortcut" href="/curriculum">Curriculum</a><a className="catalog-shortcut" href="/reader">PDF Reader</a><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>تصدير / طباعة <Icon name="arrow-up-right" size={14} /></button><button className="avatar-small" aria-label="الملف الشخصي">ط</button></div>
+          <div className="header-actions"><a className="catalog-shortcut" href="/curriculum">Curriculum</a><a className="catalog-shortcut" href="/reader">PDF Reader</a><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>Export / Print <Icon name="arrow-up-right" size={14} /></button><button className="avatar-small" aria-label="Profile">ط</button></div>
         </header>
 
         <div className="document-header">
           <div><div className="document-kicker">Lesson notebook <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
-          <div className="notebook-actions"><label className="notebook-folder-select"><span>Folder</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">No folder</option>{allFolderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="إضافة الدفتر إلى Favorites"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "في Favorites" : "إضافة للمفضلة"}</button>
-            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => { if (isSplitView) setPage(splitPdfPage); else setSplitPdfPage(page); setSplitView(!isSplitView); }}><Icon name="library" size={15} /> {isSplitView ? "عرض Page الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
-            <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "Edit ارتباط المنهج" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
+          <div className="notebook-actions"><label className="notebook-folder-select"><span>Folder</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">No folder</option>{allFolderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="Add notebook to favorites"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "In favorites" : "Add to favorites"}</button>
+            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => { if (isSplitView) setPage(splitPdfPage); else setSplitPdfPage(page); setSplitView(!isSplitView); }}><Icon name="library" size={15} /> {isSplitView ? "عرض Page الكتاب فقط" : "Split book and notebook"}</button>}
+            <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "Edit curriculum link" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>Redo تسمية</button>
             <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد Delete هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>Delete</button>
           </div>
         </div>
         {showCurriculumEditor && activeNotebook && <CurriculumContextEditor value={activeNotebook.curriculumLink} defaultSubject={activeNotebook.subject} defaultGrade={activeNotebook.meta} linkedPdf={linkedPdf ? { ...linkedPdf, pageCount: pdfPageCount } : undefined} onSave={saveCurriculumLink} onCancel={() => setShowCurriculumEditor(false)} />}
-        {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "منهج غير محدد"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "صف غير محدد"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>الصفحات المطبوعة: {activeNotebook.curriculumLink.sourcePages}</span>}{activeNotebook.curriculumLink.pdfPageStart && <span>صفحات PDF: {activeNotebook.curriculumLink.pdfPageStart}{activeNotebook.curriculumLink.pdfPageEnd && activeNotebook.curriculumLink.pdfPageEnd !== activeNotebook.curriculumLink.pdfPageStart ? `–${activeNotebook.curriculumLink.pdfPageEnd}` : ""}</span>}{linkedPdf && activeNotebook.curriculumLink.pdfPageStart && <button type="button" className="curriculum-source-open" onClick={openCurriculumSource}><Icon name="book-open" size={14} /> فتح مصدر الدرس</button>}<button type="button" onClick={clearCurriculumLink} aria-label="إزالة ارتباط المنهج" title="إزالة الارتباط"><Icon name="x" size={14} /></button></div>}
+        {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "Unspecified curriculum"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "Unspecified grade"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>Printed pages: {activeNotebook.curriculumLink.sourcePages}</span>}{activeNotebook.curriculumLink.pdfPageStart && <span>PDF pages: {activeNotebook.curriculumLink.pdfPageStart}{activeNotebook.curriculumLink.pdfPageEnd && activeNotebook.curriculumLink.pdfPageEnd !== activeNotebook.curriculumLink.pdfPageStart ? `–${activeNotebook.curriculumLink.pdfPageEnd}` : ""}</span>}{linkedPdf && activeNotebook.curriculumLink.pdfPageStart && <button type="button" className="curriculum-source-open" onClick={openCurriculumSource}><Icon name="book-open" size={14} /> Open lesson source</button>}<button type="button" onClick={clearCurriculumLink} aria-label="Remove curriculum link" title="إزالة الارتباط"><Icon name="x" size={14} /></button></div>}
 
-        <nav className="tool-ribbon" aria-label="أدوات تدوين الملاحظات">
+        <nav className="tool-ribbon" aria-label="Note-taking tools">
           <div className="tool-group">
             {([["cursor", "cursor", "Select"], ["pen", "pen", "Pen"], ["highlighter", "highlighter", "Highlighter"], ["eraser", "eraser", "Eraser"]] as const).map(([id, icon, label]) =>
               <button key={id} type="button" title={`${label} (${({ cursor: "V", pen: "P", highlighter: "H", eraser: "E" } as Record<string, string>)[id]})`} aria-keyshortcuts={({ cursor: "V", pen: "P", highlighter: "H", eraser: "E" } as Record<string, string>)[id]} aria-label={label} className={activeTool === id ? "tool-button active" : "tool-button"} onClick={() => setActiveTool(id)}><Icon name={icon} size={19} /></button>
@@ -1322,9 +1322,9 @@ export default function HomePage() {
           </div>
           <span className="ribbon-divider" />
           <div className="tool-group">
-            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="إضافة Text (T)" aria-keyshortcuts="T" aria-label="إضافة Text" onClick={() => setActiveTool("text")}><Icon name="type" size={19} /></button>
+            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="Add text (T)" aria-keyshortcuts="T" aria-label="Add text" onClick={() => setActiveTool("text")}><Icon name="type" size={19} /></button>
             <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="Shapes (S)" aria-keyshortcuts="S" aria-label="Shapes" onClick={() => setActiveTool("shape")}><Icon name="shapes" size={19} /></button>
-            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="إدراج Image" aria-label="إدراج Image" onClick={() => imageInputRef.current?.click()}><Icon name="image" size={19} /></button>
+            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="Insert image" aria-label="Insert image" onClick={() => imageInputRef.current?.click()}><Icon name="image" size={19} /></button>
             <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={addImageFromFile} />
           </div>
           <span className="ribbon-divider" />
@@ -1338,7 +1338,7 @@ export default function HomePage() {
                 ).map((option) => {
                   const selectedColor = activeTool === "pen" ? penColor : highlighterColor;
                   const chooseColor = () => activeTool === "pen" ? setPenColor(option.value) : setHighlighterColor(option.value);
-                  return <button key={option.label} type="button" className={selectedColor === option.value ? "stroke-color-option selected" : "stroke-color-option"} onClick={chooseColor} aria-label={`لون ${option.label}`} aria-pressed={selectedColor === option.value}>
+                  return <button key={option.label} type="button" className={selectedColor === option.value ? "stroke-color-option selected" : "stroke-color-option"} onClick={chooseColor} aria-label={`Color ${option.label}`} aria-pressed={selectedColor === option.value}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill={option.value} stroke="currentColor" strokeOpacity=".22" strokeWidth="1.2" /></svg>
                   </button>;
                 })}
@@ -1347,30 +1347,30 @@ export default function HomePage() {
                 {(activeTool === "pen" ? [1.6, 2.6, 4.2, 6] : [10, 18, 26]).map((width) => {
                   const selectedWidth = activeTool === "pen" ? penWidth : highlighterWidth;
                   const chooseWidth = () => activeTool === "pen" ? setPenWidth(width) : setHighlighterWidth(width);
-                  return <button key={width} type="button" className={selectedWidth === width ? "stroke-width-option selected" : "stroke-width-option"} onClick={chooseWidth} aria-label={`سماكة ${width}`} aria-pressed={selectedWidth === width}>
+                  return <button key={width} type="button" className={selectedWidth === width ? "stroke-width-option selected" : "stroke-width-option"} onClick={chooseWidth} aria-label={`Width ${width}`} aria-pressed={selectedWidth === width}>
                     <svg viewBox="0 0 28 18" aria-hidden="true"><path d="M3 9H25" stroke="currentColor" strokeWidth={activeTool === "pen" ? width * 1.7 : Math.max(2, width / 3)} strokeLinecap="round" /></svg>
                   </button>;
                 })}
               </div>
               {activeTool === "pen" && <label className="stroke-smoothing-control">
                 <span>Fine width</span>
-                <input type="range" min="1" max="8" step="0.2" value={penWidth} onChange={(event) => setPenWidth(Math.round(Number(event.target.value) * 10) / 10)} aria-label="Pen width الدقيقة" />
+                <input type="range" min="1" max="8" step="0.2" value={penWidth} onChange={(event) => setPenWidth(Math.round(Number(event.target.value) * 10) / 10)} aria-label="Fine pen width" />
                 <output>{penWidth.toFixed(1)}</output>
               </label>}
               {activeTool === "pen" && <label className="stroke-smoothing-control">
                 <span>Pen smoothing</span>
-                <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="درجة Pen smoothing" />
+                <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="Pen smoothing level" />
                 <output>{Math.round(strokeSmoothing * 100)}٪</output>
               </label>}
             </div>
           </>}
-          <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="تشغيل أو إيقاف تحويل الرسم الحر إلى شكل هندسي"><Icon name="shapes" size={16} /><span>تحويل ذكي</span></button>
-          <label className="smart-shape-toggle" title="يتجاهل لمس الأصابع أثناء الرسم، مع إبقاء الPen والماوس يعملان"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>تجاهل لمس الأصابع أثناء الرسم</span></label>
-          {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
+          <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="Toggle freehand-to-shape conversion"><Icon name="shapes" size={16} /><span>Smart shape recognition</span></button>
+          <label className="smart-shape-toggle" title="Ignore finger touch while drawing; pen and mouse remain active"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>Ignore finger touch while drawing</span></label>
+          {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`Color ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"Width " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>Measure angles</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>Angle markers</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>Measure sides</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>Area and perimeter</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>Calibrate units</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>Analyze shape</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>Clear calibration</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>Geometry analysis unavailable</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
           <div className="ribbon-spacer" />
           <span className="active-tool-label">Tool: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
-          <button className="undo-button" onClick={undo} title="تراجع (Ctrl/Cmd+Z)" aria-label="Undo last edit" disabled={!history.canUndo}><Icon name="undo" size={17} /></button>
-          <button className="undo-button" onClick={redo} title="إعادة (Ctrl/Cmd+Shift+Z)" aria-label="Redo last edit" disabled={!history.canRedo}><Icon name="redo" size={17} /></button>
+          <button className="undo-button" onClick={undo} title="Undo (Ctrl/Cmd+Z)" aria-label="Undo last edit" disabled={!history.canUndo}><Icon name="undo" size={17} /></button>
+          <button className="undo-button" onClick={redo} title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo last edit" disabled={!history.canRedo}><Icon name="redo" size={17} /></button>
         </nav>
 
         <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
@@ -1380,9 +1380,9 @@ export default function HomePage() {
               <span>{activeNotebook?.pageTitles?.[String(page)] ?? `Page ${page}`} · {page} / {pageCount}</span>
               <button onClick={() => setPage(Math.min(pageCount, page + 1))} disabled={page >= pageCount} aria-label="Next page"><Icon name="chevron-left" size={16} /></button>
               {!linkedPdf && <>
-                <button onClick={addNotebookPage} title="إضافة Page" aria-label="إضافة Page"><Icon name="plus" size={15} /></button>
+                <button onClick={addNotebookPage} title="Add page" aria-label="Add page"><Icon name="plus" size={15} /></button>
                 <button onClick={duplicateCurrentPage} title="Duplicate الPage الحالية" aria-label="Duplicate الPage"><Icon name="copy" size={15} /></button>
-                <button onClick={renameCurrentPage} title="إعادة تسمية الPage" aria-label="إعادة تسمية الPage"><Icon name="type" size={15} /></button><button className={(activeNotebook?.bookmarkedPages ?? []).includes(page) ? "page-bookmark-button active" : "page-bookmark-button"} onClick={togglePageBookmark} aria-pressed={(activeNotebook?.bookmarkedPages ?? []).includes(page)} title="إضافة الPage إلى الإشارات المرجعية" aria-label="إضافة الPage إلى الإشارات المرجعية"><Icon name="bookmark" size={15} /></button>
+                <button onClick={renameCurrentPage} title="Redo تسمية الPage" aria-label="Redo تسمية الPage"><Icon name="type" size={15} /></button><button className={(activeNotebook?.bookmarkedPages ?? []).includes(page) ? "page-bookmark-button active" : "page-bookmark-button"} onClick={togglePageBookmark} aria-pressed={(activeNotebook?.bookmarkedPages ?? []).includes(page)} title="إضافة الPage إلى الإشارات المرجعية" aria-label="إضافة الPage إلى الإشارات المرجعية"><Icon name="bookmark" size={15} /></button>
                 <button onClick={() => reorderCurrentPage(-1)} disabled={page <= 1} title="نقل الPage للأمام" aria-label="نقل الPage للأمام"><Icon name="arrow-up" size={15} /></button>
                 <button onClick={() => reorderCurrentPage(1)} disabled={page >= pageCount} title="نقل الPage للخلف" aria-label="نقل الPage للخلف"><Icon name="arrow-down" size={15} /></button>
                 <button onClick={deleteCurrentPage} disabled={pageCount <= 1} title="Delete الPage" aria-label="Delete الPage"><Icon name="trash" size={15} /></button>
@@ -1420,12 +1420,12 @@ export default function HomePage() {
                    <path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />}
                    {(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) && (item.shape === "arc" || item.shape === "curve") && <path className="shape-control-guide" d={item.shape === "arc" ? `M ${item.controlPoints?.[0]?.x ?? 0} ${item.controlPoints?.[0]?.y ?? 0} L ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} M ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} L ${item.controlPoints?.[2]?.x ?? 0} ${item.controlPoints?.[2]?.y ?? 0}` : `M ${item.controlPoints?.[0]?.x ?? 0} ${item.controlPoints?.[0]?.y ?? 0} L ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} M ${item.controlPoints?.[3]?.x ?? 0} ${item.controlPoints?.[3]?.y ?? 0} L ${item.controlPoints?.[2]?.x ?? 0} ${item.controlPoints?.[2]?.y ?? 0}`} />}
                    {(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) && (item.controlPoints ?? defaultShapeControlPoints(item.shape)).map((point, pointIndex) => <circle key={pointIndex} className="shape-control-point" cx={point.x} cy={point.y} r="3.5" onPointerDown={(event) => startShapePointEdit(event, item.id, pointIndex)} onPointerMove={moveShapePoint} onPointerUp={finishShapePointEdit} onPointerCancel={finishShapePointEdit} />)}
-                 {(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) && isClosedPolygonShape(item.shape) && (item.showAngleMeasures || item.showAngleMarks) && <g className="shape-angle-overlay">{measurePolygonAngles(item.controlPoints ?? defaultShapeControlPoints(item.shape)).map((angle) => <g key={angle.index}>{item.showAngleMarks && (Math.abs(angle.degrees - 90) <= 4 ? <path className="right-angle-marker" d={angle.rightAnglePath} /> : <><path className="angle-arc-marker" d={angle.arcPath} />{angle.equalCount > 1 && <path className="angle-arc-marker" d={angle.equalArcPath} />}</>)}{item.showAngleMeasures && <text className="angle-degree-label" x={angle.labelX} y={angle.labelY}>{Math.round(angle.degrees)}°</text>}</g>)}</g>}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) && isClosedPolygonShape(item.shape) && (item.showSideMeasures || item.showAreaMeasures) && (() => { const page = paperRef.current?.getBoundingClientRect(); const aspect = page ? (item.width / item.height) * (page.width / page.height) : item.width / item.height; const measure = measurePolygonGeometry(item.controlPoints ?? defaultShapeControlPoints(item.shape), aspect); return measure ? <g className="polygon-dimension-overlay">{item.showSideMeasures && measure.sides.map((side) => <text key={`side-${side.index}`} className="polygon-side-label" x={side.labelX} y={side.labelY}>{(item.measurementScale ? formatPolygonMeasure(side.length * item.measurementScale) + " " + item.measurementUnit : side.length.toFixed(1) + " u")}</text>)}{item.showAreaMeasures && <><text className="polygon-area-label" x={measure.areaLabelX} y={measure.areaLabelY}>{item.measurementScale ? `A ${formatPolygonMeasure(measure.area * item.measurementScale * item.measurementScale)} ${item.measurementUnit}²` : `A ${measure.area.toFixed(1)} u²`}</text><text className="polygon-area-label" x={measure.areaLabelX} y={measure.areaLabelY + 8}>{item.measurementScale ? `P ${formatPolygonMeasure(measure.perimeter * item.measurementScale)} ${item.measurementUnit}` : `P ${measure.perimeter.toFixed(1)} u`}</text></>}</g> : null; })()}</svg><span className="shape-rotate-handle" onPointerDown={(event) => startShapeRotation(event, item)} onPointerMove={moveShapeRotation} onPointerUp={finishShapeRotation} onPointerCancel={finishShapeRotation} aria-label="تدوير الشكل"><Icon name="rotate-ccw" size={13} /></span><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
+                 {(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) && isClosedPolygonShape(item.shape) && (item.showAngleMeasures || item.showAngleMarks) && <g className="shape-angle-overlay">{measurePolygonAngles(item.controlPoints ?? defaultShapeControlPoints(item.shape)).map((angle) => <g key={angle.index}>{item.showAngleMarks && (Math.abs(angle.degrees - 90) <= 4 ? <path className="right-angle-marker" d={angle.rightAnglePath} /> : <><path className="angle-arc-marker" d={angle.arcPath} />{angle.equalCount > 1 && <path className="angle-arc-marker" d={angle.equalArcPath} />}</>)}{item.showAngleMeasures && <text className="angle-degree-label" x={angle.labelX} y={angle.labelY}>{Math.round(angle.degrees)}°</text>}</g>)}</g>}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) && isClosedPolygonShape(item.shape) && (item.showSideMeasures || item.showAreaMeasures) && (() => { const page = paperRef.current?.getBoundingClientRect(); const aspect = page ? (item.width / item.height) * (page.width / page.height) : item.width / item.height; const measure = measurePolygonGeometry(item.controlPoints ?? defaultShapeControlPoints(item.shape), aspect); return measure ? <g className="polygon-dimension-overlay">{item.showSideMeasures && measure.sides.map((side) => <text key={`side-${side.index}`} className="polygon-side-label" x={side.labelX} y={side.labelY}>{(item.measurementScale ? formatPolygonMeasure(side.length * item.measurementScale) + " " + item.measurementUnit : side.length.toFixed(1) + " u")}</text>)}{item.showAreaMeasures && <><text className="polygon-area-label" x={measure.areaLabelX} y={measure.areaLabelY}>{item.measurementScale ? `A ${formatPolygonMeasure(measure.area * item.measurementScale * item.measurementScale)} ${item.measurementUnit}²` : `A ${measure.area.toFixed(1)} u²`}</text><text className="polygon-area-label" x={measure.areaLabelX} y={measure.areaLabelY + 8}>{item.measurementScale ? `P ${formatPolygonMeasure(measure.perimeter * item.measurementScale)} ${item.measurementUnit}` : `P ${measure.perimeter.toFixed(1)} u`}</text></>}</g> : null; })()}</svg><span className="shape-rotate-handle" onPointerDown={(event) => startShapeRotation(event, item)} onPointerMove={moveShapeRotation} onPointerUp={finishShapeRotation} onPointerCancel={finishShapeRotation} aria-label="Rotate shape"><Icon name="rotate-ccw" size={13} /></span><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الشكل" /></button>
             ) : (
               <button key={item.id} type="button" aria-label={`Image: ${item.alt}`} className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); if (!event.shiftKey && !multiSelectMode) setSelectedAnnotationIds([item.id]); }}><NextImage src={item.dataUrl} alt={item.alt} width={1200} height={900} unoptimized draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الImage" /></button>
             ))}
             {selectedAnnotation && (selectedAnnotationIds.length > 0 || selectedAnnotationId) && <div className="annotation-context-toolbar" role="toolbar" aria-label="إجراءات الitems المحدد" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-              <span className="annotation-context-label">{selectedAnnotationIds.length > 1 ? `${selectedAnnotationIds.length} items محددة` : selectedAnnotation.type === "text" ? "Selected text" : selectedAnnotation.type === "image" ? "Selected imageة" : "Selected shape"}</span>
+              <span className="annotation-context-label">{selectedAnnotationIds.length > 1 ? `${selectedAnnotationIds.length} items selected` : selectedAnnotation.type === "text" ? "Selected text" : selectedAnnotation.type === "image" ? "Selected imageة" : "Selected shape"}</span>
               <button type="button" onClick={() => { if (!multiSelectMode) setSelectedAnnotationIds((ids) => ids.length ? ids : selectedAnnotationId ? [selectedAnnotationId] : []); setMultiSelectMode((value) => !value); }} aria-pressed={multiSelectMode}><Icon name="cursor" size={15} /><span>{multiSelectMode ? "إيقاف الSelect المتعدد" : "Select متعدد"}</span></button>
               {selectedAnnotationIds.length === 1 && selectedAnnotation.type === "text" && <>
                 <label className="annotation-type-control"><span>Style</span><select aria-label="Text style" value={selectedAnnotation.stylePreset ?? "custom"} onChange={(event) => {
@@ -1433,7 +1433,7 @@ export default function HomePage() {
                   if (value !== "custom") updateSelectedTextAnnotation(getNotebookTextStylePatch(value));
                   else updateSelectedTextAnnotation({ stylePreset: undefined });
                 }}><option value="custom">Custom</option><option value="title">Title</option><option value="heading">Heading</option><option value="body">Body text</option><option value="caption">Caption</option></select></label>
-                <label className="annotation-type-control"><span>Size</span><select aria-label="حجم الخط" value={String(normalizeNotebookFontSize(selectedAnnotation.fontSize))} onChange={(event) => updateSelectedTextAnnotation({ fontSize: normalizeNotebookFontSize(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_FONT_SIZES.map((size) => <option key={size} value={size}>{size}px</option>)}</select></label>
+                <label className="annotation-type-control"><span>Size</span><select aria-label="Font size" value={String(normalizeNotebookFontSize(selectedAnnotation.fontSize))} onChange={(event) => updateSelectedTextAnnotation({ fontSize: normalizeNotebookFontSize(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_FONT_SIZES.map((size) => <option key={size} value={size}>{size}px</option>)}</select></label>
                 <label className="annotation-type-control"><span>Line spacing</span><select aria-label="Line spacing" value={String(normalizeNotebookLineHeight(selectedAnnotation.lineHeight))} onChange={(event) => updateSelectedTextAnnotation({ lineHeight: normalizeNotebookLineHeight(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_LINE_HEIGHTS.map((height) => <option key={height} value={height}>{height.toFixed(2)}×</option>)}</select></label>
                 <button type="button" onClick={editSelectedAnnotation}><Icon name="type" size={15} /><span>Edit text</span></button>
               </>}
@@ -1444,12 +1444,12 @@ export default function HomePage() {
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="Drawing and handwriting area" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
-              <div className="paper-topline"><span>Rander · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
+              <div className="paper-topline"><span>Rander · Subject notebook</span><span>{String(page).padStart(2, "0")} / 03</span></div>
               <div className="lesson-tag">{lesson.subtitle}</div>
-              <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
-              {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">أمثلة</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>ملاحظة المدرّس</strong><p>{lesson.note}</p></div></div></> :
-                page === 2 ? <><p className="lesson-paragraph">لاحظ الأمثلة Nextة، ثم حاول Select القاعدة التي تنطبق عليها. اكتب خطوات الحل أو سبب اختيارك.</p><div className="example-panel"><span className="example-label">تطبيق موجّه</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
-                <><p className="lesson-paragraph">أجب عن السؤال Next للتأكد of فهمك للدرس.</p><div className="question-card"><strong>سؤال سريع</strong><p>{selected === "english" ? "اختر الجملة الصحيحة:" : selected === "math" ? "إذا كان س − ٣ = ٤، فما قيمة س؟" : "حدّد المبتدأ في: السماءُ صافيةٌ."}</p><div className="answer-placeholder">مساحة إجابتك</div></div></>}
+              <h2>{page === 1 ? lesson.heading : page === 2 ? "Examples and practice" : "اختبر فهمك"}</h2>
+              {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">Examples</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>ملاحظة المدرّس</strong><p>{lesson.note}</p></div></div></> :
+                page === 2 ? <><p className="lesson-paragraph">لاحظ الExamples Nextة، ثم حاول Select القاعدة التي تنطبق عليها. اكتب خطوات الحل أو سبب اختيارك.</p><div className="example-panel"><span className="example-label">Guided practice</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
+                <><p className="lesson-paragraph">أجب عن السؤال Next للتأكد of فهمك للدرس.</p><div className="question-card"><strong>Quick question</strong><p>{selected === "english" ? "Choose the correct sentence:" : selected === "math" ? "إذا كان س − ٣ = ٤، فما قيمة س؟" : "حدّد المبتدأ في: السماءُ صافيةٌ."}</p><div className="answer-placeholder">مساحة إجابتك</div></div></>}
               <div className="paper-footer"><span>Understand the idea, then apply it yourself.</span><span>{page}</span></div>
             </>}
           </article>
