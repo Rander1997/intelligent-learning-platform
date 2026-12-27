@@ -6,6 +6,8 @@ export type PresentationScope = {
   lessonId: string;
 };
 
+export type ReviewedPresentationPage = { sourceId: string; pageNumber: number; text: string };
+
 export type PresentationEvidence = {
   id: string;
   sourceId: string;
@@ -124,6 +126,7 @@ const sceneTypes = ["text", "diagram", "whiteboard", "timeline", "comparison", "
 export function inspectPresentationScene(
   raw: unknown,
   selectedScope: PresentationScope,
+  reviewedPages: ReviewedPresentationPage[],
 ): PresentationIssue[] {
   const issues: PresentationIssue[] = [];
   if (!isRecord(raw) || raw.schemaVersion !== "presentation-scene/1.0" ||
@@ -153,6 +156,12 @@ export function inspectPresentationScene(
   }
 
   const evidenceById = new Map<string, PresentationEvidence>();
+  const pageIndex = new Map<string, ReviewedPresentationPage>();
+  for (const page of reviewedPages) {
+    if (isText(page.sourceId) && Number.isSafeInteger(page.pageNumber) && page.pageNumber > 0 && typeof page.text === "string") {
+      pageIndex.set(page.sourceId + "#" + page.pageNumber, page);
+    }
+  }
   for (const item of raw.evidence) {
     if (!isRecord(item) || !isText(item.id) || !isText(item.sourceId) ||
         !Number.isSafeInteger(item.pageNumber) || Number(item.pageNumber) < 1 || !isText(item.quote)) {
@@ -162,7 +171,14 @@ export function inspectPresentationScene(
     if (evidenceById.has(item.id)) {
       issues.push({ code: "duplicate-id", itemId: item.id, message: "معرّف الدليل مكرر." });
     }
-    evidenceById.set(item.id, item as unknown as PresentationEvidence);
+    const evidence = item as unknown as PresentationEvidence;
+    evidenceById.set(item.id, evidence);
+    const page = pageIndex.get(evidence.sourceId + "#" + evidence.pageNumber);
+    if (!page) {
+      issues.push({ code: "unknown-evidence", itemId: evidence.id, message: "مرجع الدليل لا ينتمي إلى صفحة معتمدة في المصدر المحدد." });
+    } else if (!normalizePresentationEvidence(page.text).includes(normalizePresentationEvidence(evidence.quote))) {
+      issues.push({ code: "evidence-not-verbatim", itemId: evidence.id, message: "اقتباس الدليل غير موجود حرفياً في نص الصفحة المعتمدة." });
+    }
   }
 
   const verifyEvidence = (ids: unknown, itemId: string, required: boolean) => {
@@ -243,15 +259,16 @@ export function inspectPresentationScene(
   return issues;
 }
 
-export function validatePresentationScene(raw: unknown, selectedScope: PresentationScope): boolean {
-  return inspectPresentationScene(raw, selectedScope).length === 0;
+export function validatePresentationScene(raw: unknown, selectedScope: PresentationScope, reviewedPages: ReviewedPresentationPage[]): boolean {
+  return inspectPresentationScene(raw, selectedScope, reviewedPages).length === 0;
 }
 
 export function getPresentationApprovalBlockers(
   raw: unknown,
   selectedScope: PresentationScope,
+  reviewedPages: ReviewedPresentationPage[],
 ): PresentationIssue[] {
-  const issues = inspectPresentationScene(raw, selectedScope);
+  const issues = inspectPresentationScene(raw, selectedScope, reviewedPages);
   if (isRecord(raw) && raw.status !== "approved") {
     issues.push({ code: "unapproved-scene", itemId: isText(raw.id) ? raw.id : undefined,
       message: "لا يجوز عرض المشهد بوصفه محتوى رسمياً منشوراً قبل المراجعة والاعتماد." });
