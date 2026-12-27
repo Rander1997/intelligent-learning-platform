@@ -150,7 +150,7 @@ test("assessment blueprint satisfies exact difficulty quotas", () => {
     objectiveTargets: { "present-simple-third-person": 2 },
     difficultyTargets: { introductory: 1, advanced: 1 }, seed: "difficulty-seed",
   });
-  assert.equal(plan.complete, true);
+  assert.equal(plan.complete, true, JSON.stringify(plan));
   assert.deepEqual(plan.selected.map((entry) => entry.question.difficulty).sort(), ["advanced", "introductory"]);
 });
 
@@ -178,7 +178,7 @@ test("assessment assembly excludes unapproved, wrong-context, excluded and dupli
     id: "filters", title: "Filtered test", context: destination, questionCount: 1,
     objectiveTargets: { "present-simple-third-person": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
   });
-  assert.equal(plan.complete, true);
+  assert.equal(plan.complete, true, JSON.stringify(plan));
   assert.equal(plan.selected[0].question.id, "approved");
   assert.equal(plan.rejected.unapprovedOrInvalid, 1);
   assert.equal(plan.rejected.contextMismatch, 1);
@@ -193,7 +193,7 @@ test("assessment assembly never silently relaxes unmet blueprint quotas", () => 
   });
   assert.equal(plan.validBlueprint, true);
   assert.equal(plan.complete, false);
-  assert.equal(plan.selectedCount, 1);
+  assert.equal(plan.selectedCount, 1, JSON.stringify(plan));
   assert.equal(plan.missingCount, 1);
   assert.deepEqual(plan.shortages, [{ objectiveId: "unavailable-objective", requested: 1, selected: 0 }]);
 });
