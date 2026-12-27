@@ -358,7 +358,7 @@ export default function OcrReviewPage() {
               className={`ocr-region-item ${selectedRegionId === region.id ? "active" : ""}`}
               onClick={() => chooseRegion(region.id)}>
               <span className={`ocr-region-state ${region.status}`}/>
-              <span className="ocr-region-copy"><strong>{toAsciiDigits(regionLabel(region.kind))} · {toAsciiDigits(region.id)}</strong><small>ترتيب المصدر {region.sourceOrder + 1} · {region.currentText || "لا يوجد نص مستخرج"}</small><small>الحالة {region.status === "verified" ? "مؤكدة" : region.status === "excluded" ? "مستبعدة" : "بانتظار الفحص"} · الأولوية {region.priority} · {region.bbox ? "حدود متاحة" : "بلا حدود هندسية"}</small></span>
+              <span className="ocr-region-copy"><strong>{toAsciiDigits(regionLabel(region.kind))} · {toAsciiDigits(region.id)}</strong><small>ترتيب المصدر {region.sourceOrder + 1} · {toAsciiDigits(region.currentText || "لا يوجد نص مستخرج")}</small><small>الحالة {region.status === "verified" ? "مؤكدة" : region.status === "excluded" ? "مستبعدة" : "بانتظار الفحص"} · الأولوية {region.priority} · {region.bbox ? "حدود متاحة" : "بلا حدود هندسية"}</small></span>
               <span className="ocr-region-confidence">{region.confidence.combined === null ? "غير معروفة" : Math.round(region.confidence.combined * 100) + "%"}</span>
             </button>)}
             {visibleRegions.length === 0 && <p className="ocr-empty-note">لا توجد مناطق تطابق البحث والتصفية الحاليين.</p>}
