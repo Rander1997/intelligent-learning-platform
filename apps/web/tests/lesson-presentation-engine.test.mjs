@@ -415,3 +415,42 @@ test("narration playback fails closed for invalid compiled timelines and timesta
  assert.deepEqual(engine.getActiveNarrationCues(compiled,-1),[]);
  assert.deepEqual(engine.getActiveNarrationCues({...compiled,issues:[{code:"invalid"}]},1000),[]);
 });
+
+
+test("accepts bounded semantic MathML trees for fractions, powers, roots and grouping",()=>{
+ const semantic={type:"row",children:[
+  {type:"identifier",text:"x"},
+  {type:"operator",text:"="},
+  {type:"fraction",numerator:{type:"superscript",base:{type:"identifier",text:"a"},script:{type:"number",text:"2"}},
+   denominator:{type:"square-root",radicand:{type:"number",text:"9"}}}
+ ]};
+ assert.equal(engine.isValidSemanticMath(semantic),true);
+ const formula=baseVisual({id:"semantic-formula",type:"formula",expression:"x = a² / √9",
+  description:"إكس يساوي مربع ألف على الجذر التربيعي لتسعة",semantic});
+ assert.equal(engine.validateLessonPresentation(lesson,presentation([scene({visuals:[formula]})])),true);
+});
+
+test("rejects malformed and unsupported semantic MathML nodes",()=>{
+ assert.equal(engine.isValidSemanticMath({type:"raw-mathml",markup:"<math><mi>x</mi></math>"}),false);
+ assert.equal(engine.isValidSemanticMath({type:"identifier",text:""}),false);
+ assert.equal(engine.isValidSemanticMath({type:"fraction",numerator:{type:"number",text:"1"}}),false);
+ assert.equal(engine.isValidSemanticMath({type:"fenced",open:"<script>",close:")",children:[{type:"number",text:"1"}]}),false);
+});
+
+test("bounds semantic MathML depth, node count and cyclic references",()=>{
+ let deep={type:"number",text:"1"};
+ for(let index=0;index<14;index+=1) deep={type:"square-root",radicand:deep};
+ assert.equal(engine.isValidSemanticMath(deep),false);
+ const many={type:"row",children:Array.from({length:251},()=>({type:"number",text:"1"}))};
+ assert.equal(engine.isValidSemanticMath(many),false);
+ const cyclic={type:"row",children:[]};
+ cyclic.children.push(cyclic);
+ assert.equal(engine.isValidSemanticMath(cyclic),false);
+});
+
+test("rejects a presentation formula with an invalid semantic tree",()=>{
+ const formula=baseVisual({id:"bad-semantic-formula",type:"formula",expression:"x + 1",
+  description:"تعبير رياضي",semantic:{type:"fraction",numerator:{type:"number",text:"1"}}});
+ assert.ok(engine.inspectLessonPresentation(lesson,presentation([scene({visuals:[formula]})]))
+  .some(issue=>issue.code==="invalid-scene"));
+});
