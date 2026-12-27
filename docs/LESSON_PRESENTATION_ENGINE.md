@@ -496,6 +496,6 @@ Added `tesseract-pdf-evidence-adapter.ts` and connected it to the textbook inges
 - Page-level text confidence remains separate from line-level confidence. Layout and combined confidence remain unknown because this local Tesseract path does not provide those independent calibrated components.
 - If no line geometry is available, the adapter retains each text line with a null bounding box; if the page has no text, it creates one explicit unknown region so the teacher must inspect and disposition the page rather than confirming an empty checklist.
 - Invalid confidence remains unknown, invalid geometry is dropped without dropping its text, and the page source reference is preserved for the manual source-PDF match step.
-- Added 8 adapter regression test declarations covering geometry, line/page confidence separation, unknown confidence, native text fallback, empty pages and malformed evidence.
+- Added 9 adapter regression test declarations covering geometry, line/page confidence separation, unknown confidence, native text fallback, empty pages and malformed evidence.
 
-The relevant test declarations now total 66: OCR review ledger 23, workbench/audit timeline 6, curriculum OCR gate 9, curriculum pipeline 20, and Tesseract evidence adapter 8. These are authored declarations, not executed results.
+The relevant test declarations now total 67: OCR review ledger 23, workbench/audit timeline 6, curriculum OCR gate 9, curriculum pipeline 20, and Tesseract evidence adapter 9. These are authored declarations, not executed results.
