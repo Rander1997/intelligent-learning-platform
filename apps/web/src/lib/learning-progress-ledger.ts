@@ -29,6 +29,9 @@ export type LearningProgressEvent =
         result: AdaptiveAttempt["result"];
         assistance: AdaptiveAttempt["assistance"];
         sourceBlockIds: string[];
+        learningMode?: "retrieval" | "practice" | "transfer";
+        responseTimeMs?: number;
+        selfConfidence?: number;
         diagnosedError?: AdaptiveErrorCode;
       };
     })
@@ -98,6 +101,9 @@ function validEvent(event: LearningProgressEvent, ledger: LearningProgressLedger
           !["none", "hint", "guided"].includes(p.assistance) || !Array.isArray(p.sourceBlockIds) ||
           p.sourceBlockIds.length === 0 || p.sourceBlockIds.some((id) => !isText(id)) ||
           new Set(p.sourceBlockIds).size !== p.sourceBlockIds.length ||
+          (p.learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(p.learningMode)) ||
+          (p.responseTimeMs !== undefined && (!Number.isFinite(p.responseTimeMs) || p.responseTimeMs < 0)) ||
+          (p.selfConfidence !== undefined && (!Number.isFinite(p.selfConfidence) || p.selfConfidence < 0 || p.selfConfidence > 1)) ||
           (p.diagnosedError !== undefined && !["concept", "procedure", "vocabulary", "representation", "calculation", "reading", "unknown"].includes(p.diagnosedError))) {
         issues.push("بيانات محاولة التقييم غير مكتملة.");
       }
@@ -217,6 +223,9 @@ export function projectLearningProgressToAdaptiveAttempts(
         id: event.eventId, itemId: event.payload.itemId, occurredAt: event.occurredAt,
         result: "needs-review", assistance: event.payload.assistance,
         sourceBlockIds: event.payload.sourceBlockIds, learnerId: event.learnerId,
+        ...(event.payload.learningMode ? { learningMode: event.payload.learningMode } : {}),
+        ...(event.payload.responseTimeMs !== undefined ? { responseTimeMs: event.payload.responseTimeMs } : {}),
+        ...(event.payload.selfConfidence !== undefined ? { selfConfidence: event.payload.selfConfidence } : {}),
       });
       continue;
     }
@@ -226,6 +235,9 @@ export function projectLearningProgressToAdaptiveAttempts(
         ? decision.payload.resolvedResult! : event.payload.result,
       assistance: event.payload.assistance, sourceBlockIds: event.payload.sourceBlockIds,
       ...(event.payload.diagnosedError ? { diagnosedError: event.payload.diagnosedError } : {}),
+      ...(event.payload.learningMode ? { learningMode: event.payload.learningMode } : {}),
+      ...(event.payload.responseTimeMs !== undefined ? { responseTimeMs: event.payload.responseTimeMs } : {}),
+      ...(event.payload.selfConfidence !== undefined ? { selfConfidence: event.payload.selfConfidence } : {}),
       learnerId: event.learnerId,
     });
   }
