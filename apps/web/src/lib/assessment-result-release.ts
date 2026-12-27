@@ -85,7 +85,9 @@ export function projectStudentAssessmentResult(payload: unknown, policy: unknown
   if (!Number.isInteger(context.attemptNumber) || (context.attemptNumber as number) < 1 ||
       typeof context.isFinalAttempt !== "boolean" ||
       (context.isGradeFinal !== undefined && typeof context.isGradeFinal !== "boolean") || !isUtc(context.submittedAt) || !isUtc(context.now) ||
-      payload.attemptNumber !== context.attemptNumber || (payload.totalScore !== undefined &&
+      payload.attemptNumber !== context.attemptNumber ||
+      (context.isGradeFinal !== false && payload.items.some((item) => isRecord(item) && item.correctness === "needs-review")) ||
+      (payload.totalScore !== undefined &&
       (typeof payload.totalScore !== "number" || !Number.isFinite(payload.totalScore))) ||
       (payload.totalPointsPossible !== undefined && (typeof payload.totalPointsPossible !== "number" ||
       !Number.isFinite(payload.totalPointsPossible))) ||
