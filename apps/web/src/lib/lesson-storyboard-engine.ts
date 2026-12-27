@@ -235,12 +235,13 @@ export function isLessonStoryboardReady(plan: LessonStoryboardPlan): boolean {
     const blockId = rawScene.sourceBlockIds[0] as string;
     if (rawScene.kind === "orientation") {
       orientationCount += 1;
-      if (rawScene.id !== `orientation:${plan.lessonId}` || orientationCount > 1 ||
-          !authoredBlockIds.has(blockId)) return false;
+      if (rawScene.id !== `orientation:${plan.lessonId}` || orientationCount > 1) return false;
       continue;
     }
     if (rawScene.id !== `scene:${blockId}` || authoredBlockIds.has(blockId)) return false;
     authoredBlockIds.add(blockId);
   }
+  const orientation = plan.scenes.find((scene) => isRecord(scene) && scene.kind === "orientation");
+  if (orientation && !authoredBlockIds.has(orientation.sourceBlockIds[0])) return false;
   return authoredBlockIds.size === plan.sourceBlockCount;
 }
