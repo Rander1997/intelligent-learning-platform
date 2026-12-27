@@ -1,7 +1,7 @@
 # Lesson Presentation and Motion Engine
 
 **Engineering slice:** 27 December 2026  
-**Status:** deterministic domain engine and test definitions added; visual player, authoring UI, media pipeline and persistence are not yet implemented.
+**Status:** deterministic domain engine, responsive React player and test definitions added; authoring UI, audio/media pipeline and persistence are not yet implemented.
 
 ## Product goal
 
@@ -59,7 +59,7 @@ The `UniversalLesson` contract now allows an optional typed `presentation` field
 ## Current limits and next engineering stages
 
 Not implemented in this slice:
-- React/SVG/HTML player and authoring editor.
+- Teacher scene authoring/editor and visual layout tools.
 - Real asset storage/resolution, upload validation, copyright metadata and image optimization.
 - Interactive graph sliders, drag handles, 3D scenes, simulations and real-time physics.
 - Audio playback, generated narration, phoneme/word-level synchronization or captions generated from audio.
@@ -68,8 +68,7 @@ Not implemented in this slice:
 - Export to MP4/PDF or offline presentation bundles.
 
 Recommended sequence:
-1. Build a safe renderer for the existing typed primitives and scene timeline.
-2. Add a teacher scene editor with preview, snapping, layer order, timing tracks and source-evidence inspection.
+1. Add a teacher scene editor with preview, snapping, layer order, timing tracks and source-evidence inspection.
 3. Add a versioned asset registry with image rights, checksums, dimensions and responsive variants.
 4. Add interactive domain renderers (math graph, geometry, scientific process, timeline/map) as separate typed modules.
 5. Add audio track/caption alignment and keyboard/touch accessible playback controls.
@@ -77,6 +76,6 @@ Recommended sequence:
 
 ## Verification
 
-A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs`. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits.
+A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 20 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
 
 These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
