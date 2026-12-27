@@ -76,7 +76,7 @@ test("blocks stale review revisions, page mismatches and missing regions", () =>
   assert.ok(gate.inspectCurriculumOcrReviewEvidence(lesson({ pageNumber: 99 }), [session])
     .issues.some((issue) => issue.code === "review-page-mismatch"));
   assert.ok(gate.inspectCurriculumOcrReviewEvidence(lesson({
-    ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 1, regionIds: ["absent"] },
+    ocrReview: { sessionId: "review-7", sourcePageRef: "page-7", revision: 3, regionIds: ["absent"] },
   }), [session]).issues.some((issue) => issue.code === "review-region-missing"));
 });
 
@@ -105,7 +105,7 @@ test("rejects duplicate OCR citations even when they point to the same reviewed 
 
 test("rejects a citation whose page image reference differs from the reviewed OCR source", () => {
   const report = gate.inspectCurriculumOcrReviewEvidence(lesson({
-    ocrReview: { sessionId: "review-7", sourcePageRef: "other-image", revision: 1, regionIds: ["heading"] },
+    ocrReview: { sessionId: "review-7", sourcePageRef: "other-image", revision: 3, regionIds: ["heading"] },
   }), [reviewed()]);
   assert.ok(report.issues.some((issue) => issue.code === "review-page-mismatch"));
 });
