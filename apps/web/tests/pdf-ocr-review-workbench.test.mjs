@@ -134,4 +134,5 @@ test("exposes source reading order separately from confidence-prioritized review
   const heading = model.regions.find((region) => region.id === "heading");
   assert.equal(caption.sourceOrder, 0);
   assert.equal(heading.sourceOrder, 1);
+  assert.deepEqual(model.auditTimeline[0].regionIds, ["caption"]);
 });
