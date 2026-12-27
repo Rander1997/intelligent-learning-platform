@@ -253,6 +253,8 @@ export function inspectLessonPresentation(
     issues.push({ code: "duplicate-lesson-block-id", message: "تحتوي بنية الدرس على معرّفات كتل مكررة." });
   }
   const sceneIds = new Set<string>();
+  const narrationIdsGlobal = new Set<string>();
+  const sourceOrder = new Map(blockIdList.map((id, index) => [id, index]));
   let totalDuration = 0;
   let sceneIndex = -1;
   for (const rawScene of presentation.scenes) {
@@ -306,18 +308,37 @@ export function inspectLessonPresentation(
       issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة ضمن الحد المسموح.", sceneId: rawScene.id });
     }
     const narrationIds = new Set<string>();
+    const validCues: PresentationNarrationCue[] = [];
     for (const rawCue of (Array.isArray(rawScene.narration) && rawScene.narration.length <= 500 ? rawScene.narration : []) as unknown[]) {
       if (!isRecord(rawCue) || !boundedText(rawCue.id, 200) || !boundedText(rawCue.blockId, 200) ||
           !blockIds.has(rawCue.blockId) || !inRange(rawCue.startMs, 0, Number(rawScene.durationMs)) ||
           !inRange(rawCue.endMs, 0, Number(rawScene.durationMs)) || rawCue.endMs <= rawCue.startMs ||
-          (rawCue.text !== undefined && (typeof rawCue.text !== "string" || rawCue.text.length > 10000))) {
+          (rawCue.text !== undefined && !boundedText(rawCue.text, 10000))) {
         issues.push({ code: "invalid-narration-cue", message: "توجد إشارة شرح صوتي غير صالحة أو غير مرتبطة بكتلة درس.",
           sceneId: rawScene.id });
-      } else if (narrationIds.has(rawCue.id)) {
-        issues.push({ code: "duplicate-narration-id", message: "معرّف إشارة الشرح الصوتي مكرر داخل المشهد.",
+      } else if (narrationIds.has(rawCue.id) || narrationIdsGlobal.has(rawCue.id)) {
+        issues.push({ code: "duplicate-narration-id", message: "معرّف إشارة الشرح الصوتي مكرر في العرض.",
           sceneId: rawScene.id });
       } else {
         narrationIds.add(rawCue.id);
+        narrationIdsGlobal.add(rawCue.id);
+        validCues.push(rawCue as PresentationNarrationCue);
+      }
+    }
+    const timedCues = [...validCues].sort((left, right) =>
+      left.startMs - right.startMs || left.endMs - right.endMs);
+    for (let index = 1; index < timedCues.length; index += 1) {
+      if (timedCues[index].startMs < timedCues[index - 1].endMs) {
+        issues.push({ code: "overlapping-narration-cues",
+          message: "تتداخل إشارتا شرح صوتي على المسار الزمني نفسه داخل المشهد.",
+          sceneId: rawScene.id });
+      }
+      const previousOrder = sourceOrder.get(timedCues[index - 1].blockId);
+      const currentOrder = sourceOrder.get(timedCues[index].blockId);
+      if (previousOrder !== undefined && currentOrder !== undefined && currentOrder < previousOrder) {
+        issues.push({ code: "narration-source-order",
+          message: "ترتيب الشرح الصوتي يرجع إلى كتلة أسبق من ترتيبها في الدرس.",
+          sceneId: rawScene.id });
       }
     }
   }
