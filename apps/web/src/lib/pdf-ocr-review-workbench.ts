@@ -77,7 +77,8 @@ function priorityFor(region: PdfOcrRegionEvidence): PdfOcrWorkbenchRegionPriorit
 
 function affectedRegionIds(change: PdfOcrReviewSession["events"][number]["change"]): string[] {
   if (change.type === "review-region" || change.type === "replace-text" ||
-      change.type === "set-kind" || change.type === "set-parent" || change.type === "set-bbox") {
+      change.type === "set-kind" || change.type === "set-parent" ||
+      change.type === "set-bbox" || change.type === "move-region") {
     return [change.regionId];
   }
   if (change.type === "add-relationship") {
