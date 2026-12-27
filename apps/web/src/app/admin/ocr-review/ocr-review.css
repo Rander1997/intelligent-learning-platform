@@ -102,3 +102,5 @@
 .ocr-region-copy small+small{color:#66769a}
 .ocr-review-warnings [dir="rtl"]{text-align:right}
 @media(max-width:760px){.ocr-review-quality-strip{gap:5px}.ocr-review-quality-strip span{flex:1 1 42%;text-align:center}.ocr-region-controls{grid-template-columns:1fr}.ocr-review-warnings{padding:11px}}
+
+.ocr-region-item:focus-visible,.ocr-region-box:focus-visible,.ocr-review-actions button:focus-visible,.ocr-review-buttons button:focus-visible,.ocr-completion-status button:focus-visible{outline:3px solid rgba(62,91,213,.48);outline-offset:2px}
