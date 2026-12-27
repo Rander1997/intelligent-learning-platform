@@ -162,3 +162,16 @@ test("does not count duplicate page records as successfully supplied pages", () 
   const plan = studio.createBookStudioPlan(base({ pages: sourcePages }));
   assert.equal(plan.extraction.suppliedPages, 5);
 });
+
+test("supports lesson nesting under parts and named topics", () => {
+  const plan = studio.createBookStudioPlan(base({
+    structure: [
+      { id: "part-1", kind: "part", title: "الجزء الأول", startPage: 1, endPage: 6, order: 1, confirmed: true },
+      { id: "topic-1", kind: "topic", title: "تركيب الخلية", startPage: 1, endPage: 6, order: 1, parentId: "part-1", confirmed: true },
+      lesson({ parentId: "topic-1" }),
+    ],
+  }));
+  assert.equal(plan.summary.totalLessons, 1);
+  assert.equal(plan.lessons[0].readiness, "ready-for-drafting");
+  assert.equal(studio.isBookStudioReadyForDrafting(plan), true);
+});
