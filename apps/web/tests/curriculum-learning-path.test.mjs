@@ -72,7 +72,7 @@ test("rejects duplicate curriculum skill keys instead of choosing an arbitrary l
   const plan = api.buildCurriculumLearningPath([first, second], []);
   assert.equal(plan.duplicateNodeCount, 2);
   assert.equal(plan.items.length, 0);
-  assert.equal(plan.status, "empty");
+  assert.equal(plan.status, "blocked");
 });
 
 test("rejects nodes with missing prerequisite definitions", () => {
@@ -110,4 +110,16 @@ test("fails closed on malformed nodes and duplicate progress records", () => {
   ]);
   assert.equal(plan.invalidNodeCount, 1);
   assert.equal(plan.items[0].status, "available");
+});
+
+
+test("filters nodes outside the explicitly selected curriculum", () => {
+  const official = node("official", 1);
+  const foreign = node("foreign", 2, [], { curriculumId: "unselected-curriculum" });
+  const plan = api.buildCurriculumLearningPath([official, foreign], [], {
+    curriculumId: "iraq-national",
+  });
+  assert.equal(plan.items.length, 1);
+  assert.equal(plan.items[0].skillId, "official");
+  assert.equal(plan.invalidNodeCount, 1);
 });
