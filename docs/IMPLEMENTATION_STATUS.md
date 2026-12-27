@@ -1193,3 +1193,7 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `docs/CURRICULUM_QUESTION_QUALITY_ENGINE.md`.
 - Integration boundary: this is a standalone generation/quality module. It is not yet connected to the lesson editor, official curriculum admin workflow, AI provider, database, or publication queue.
 - Verification: tests, TypeScript, lint, and production build have not been executed in a local runtime. Do not describe this slice as build-verified.
+
+
+- Follow-up review hardening: repeated question drafts from the same source block now merge all page/section citations instead of creating duplicate prompts; duplicate prompts across different blocks are blocked. The editorial inspector independently rechecks source/page provenance, OCR confidence and choice-answer membership. Choice sets with missing/duplicate options or a key absent from the listed choices are blocked.
+- Additional regression cases cover missing citations, invalid choice keys, multi-page provenance merging, and independent OCR/answer-option revalidation. These tests remain authored but unexecuted.
