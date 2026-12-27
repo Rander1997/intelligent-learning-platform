@@ -9,6 +9,7 @@ const assets=[
  {id:"hint-2",itemId:"q1",lessonId:"lesson-1",sourceBlockId:"exercise-1",citationKeys:["book:p12"],kind:"hint",stage:2,approved:true},
  {id:"explain-1",itemId:"q1",lessonId:"lesson-1",sourceBlockId:"exercise-1",citationKeys:["book:p12"],kind:"explanation",approved:true},
  {id:"answer-1",itemId:"q1",lessonId:"lesson-1",sourceBlockId:"exercise-1",citationKeys:["book:p12"],kind:"answer-key",approved:true},
+ {id:"correct-feedback",itemId:"q1",lessonId:"lesson-1",sourceBlockId:"exercise-1",citationKeys:["book:p12"],kind:"correctness",outcome:"correct",approved:true},
  {id:"foreign-hint",itemId:"q1",lessonId:"lesson-1",sourceBlockId:"other-block",citationKeys:["book:p99"],kind:"hint",stage:1,approved:true},
 ];
 const base={learnerId:"student-1",lessonId:"lesson-1",now:"2026-12-27T12:00:00.000Z",items:[item],assets,attempts:[]};
@@ -29,3 +30,13 @@ test("rejects cross-learner, future, duplicate and unregistered attempts",()=>{f
 test("rejects invalid thresholds and duplicate asset IDs",()=>{const bad=api.createFeedbackDisclosurePlan({...base,items:[{...item,policy:{...policy,answerKeyAfterAttempts:0}}]});assert.ok(bad.issues.length);const duplicate=api.createFeedbackDisclosurePlan({...base,assets:[...assets,assets[0]]});assert.ok(duplicate.issues.length);});
 test("requires approved items and exact lesson scope",()=>{const p=api.createFeedbackDisclosurePlan({...base,items:[{...item,approved:false}]});assert.equal(p.disclosures.length,0);});
 test("safety verifier rejects tampered disclosure permissions",()=>{const p=api.createFeedbackDisclosurePlan({...base,attempts:[attempt("a1")]});assert.equal(api.isFeedbackDisclosurePlanSafe(p,{...base,attempts:[attempt("a1")]}),true);const changed=structuredClone(p);changed.disclosures[0].answerKeyAssetId="answer-1";assert.equal(api.isFeedbackDisclosurePlanSafe(changed,{...base,attempts:[attempt("a1")]}),false);});
+
+test("selects a source-approved correctness message for the actual outcome",()=>{
+ const d=disclosure(api.createFeedbackDisclosurePlan({...base,attempts:[attempt("a1",{outcome:"correct"})]}));
+ assert.equal(d.correctnessAssetId,"correct-feedback");
+});
+test("rejects correctness assets without an explicit outcome",()=>{
+ const broken={...assets[4],id:"bad-correctness",kind:"correctness",outcome:undefined};
+ const p=api.createFeedbackDisclosurePlan({...base,assets:[...assets,broken]});
+ assert.ok(p.issues.length);
+});
