@@ -161,14 +161,16 @@ export function createLessonReviewReport(
       add("question-not-in-lesson", "السؤال يشير إلى كتلة غير موجودة في هذا الدرس.", undefined, question.id);
     } else {
       const sourceCitations = blockCitations(sourceBlock);
-      const questionCitations = Array.isArray(question.citations) && question.citations.length
-        ? question.citations : [question.citation];
-      const matchesSource = questionCitations.length > 0 && questionCitations.every((questionCitation) =>
-        sourceCitations.some((sourceCitation) =>
-          sourceCitation.sourceId === questionCitation.sourceId &&
-          ((sourceCitation.pageNumber && sourceCitation.pageNumber === questionCitation.pageNumber) ||
-           (sourceCitation.section && sourceCitation.section === questionCitation.section)),
-        ),
+      const questionCitations: unknown[] = Array.isArray(question.citations) && question.citations.length
+        ? question.citations : question.citation ? [question.citation] : [];
+      const matchesSource = questionCitations.length > 0 && questionCitations.every((rawCitation) =>
+        Boolean(rawCitation && typeof rawCitation === "object" && !Array.isArray(rawCitation) &&
+          typeof (rawCitation as LearningCitation).sourceId === "string" &&
+          sourceCitations.some((sourceCitation) =>
+            sourceCitation.sourceId === (rawCitation as LearningCitation).sourceId &&
+            ((sourceCitation.pageNumber && sourceCitation.pageNumber === (rawCitation as LearningCitation).pageNumber) ||
+             (sourceCitation.section && sourceCitation.section === (rawCitation as LearningCitation).section)),
+          )),
       );
       if (!matchesSource) {
         add("question-source-mismatch", "مرجع السؤال لا يطابق مرجع الكتلة التعليمية التي استُخرج منها.", question.sourceBlockId, question.id);
