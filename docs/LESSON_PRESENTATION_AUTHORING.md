@@ -7,7 +7,7 @@
 - Scene authoring: add, duplicate, rename, reorder and remove scenes while keeping at least one scene.
 - Scene timing and transitions: bounded duration controls and cut/fade/slide/wipe transition selection. The authoring command validates the compiled timeline after each accepted edit.
 - Visual authoring: add lesson-derived text, shapes, source-backed formulas and a staged triangle construction; duplicate, move, resize, reorder by layer and remove visuals.
-- Animation editing: add a fade-in preset, edit animation start/duration and remove tracks. The underlying command contract supports every existing animation property.
+- Animation editing: add fade, slide-in and scale-in presets; edit from/to values, start/duration and remove tracks. The underlying command contract supports every existing animation property.
 - Narration cue authoring: add timed text/caption cues linked to an existing lesson block. This is not audio recording or playback.
 - Evidence guard: every edit is checked against the lesson presentation schema; missing source-block IDs, malformed visual data, invalid geometry, overlapping/overlong animation tracks and invalid timeline transitions are rejected.
 - Immutable edit commands: commands return a new presentation and never mutate their input.
@@ -42,7 +42,7 @@ Explain Everything's whiteboard workflow supports drawing, imported documents, r
 - The editor is mounted in the existing lesson-factory page, but no server-side admin authorization or database persistence has been connected.
 - The command engine is in-memory only; no autosave, database persistence, conflict resolution, multi-user collaboration or audit log is implemented.
 - The current visual palette includes lesson-derived text, rectangles, formulas and a basic triangle construction. It is not yet a full drag-and-drop canvas with pointer handles, snapping, guides or alignment rulers.
-- The geometry example is a teacher-authored starter construction, not an AI-generated proof or a claim that the selected textbook lesson teaches triangles. The teacher must verify that it is pedagogically appropriate and source-grounded before approval.
+- The geometry example is a teacher-authored starter construction, not an AI-generated proof or a claim that the selected textbook lesson teaches triangles. The teacher must verify that it is pedagogically appropriate and source-grounded before approval. The schema checks source-block identity and geometry validity, not semantic correctness of the diagram against the prose.
 - Narration cues currently display synchronized text from lesson blocks. Audio capture, audio asset storage, playback, waveform editing and word-level synchronization are not implemented.
 - The current player supports deterministic scene/element animation tracks. Click-triggered branching, interactive widgets, real-time scientific simulation and 3D remain future capabilities.
 - The reusable component is not a replacement for server-side authorization. Draft editing, approval and publication must be protected by server permissions when connected to the admin workflow.
@@ -53,4 +53,4 @@ The editor is currently mounted in `apps/web/src/app/admin/lesson-factory/page.t
 
 ## Verification
 
-The authoring test file currently contains 14 test declarations for immutable movement/resizing, source evidence, duplication, connector remapping, scene ordering/removal, animation timing, bounded history, undo/redo and summary output. These tests have not been executed in this environment. The component has not been typechecked or built.
+The authoring test file currently contains 18 test declarations for immutable movement/resizing, source evidence, duplication, connector remapping, scene ordering/removal, animation timing, bounded history, undo/redo and summary output. These tests have not been executed in this environment. The component has not been typechecked or built.
