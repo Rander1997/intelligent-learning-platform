@@ -1702,3 +1702,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added `docs/LEARNER_EVIDENCE_LEDGER.md` and indexed the module in README.
 - **Persistence is not implemented:** this is a pure ledger primitive, not IndexedDB, a database, or cross-device sync. Production must enforce a transactional unique key, authenticated learner identity, server-derived timestamps and data retention/deletion controls.
 - Tests are authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
+
+
+## Long-term learner evidence integration — 27 December 2026
+
+- Extended the adaptive attempt and progress-ledger contracts with optional, explicit `learningMode` (`retrieval`, `practice`, `transfer`), response time and self-confidence metadata. Values are validated and preserved through the adaptive ledger projection.
+- Integrated the existing explainable `assessLearnerSkill` model into `learner-skill-intelligence.ts`. It now exposes a separate long-term mastery assessment when evidence is sufficient; it does not replace the existing distinct-question dashboard status.
+- The integration fails closed if any attempt lacks authored learning-mode metadata, a teacher review is unresolved, or fewer than two distinct independently correct approved questions exist. Legacy events are not retroactively classified.
+- Fixed a review-state integrity gap: a later student answer can no longer silently clear an earlier unresolved teacher-review event. Only a teacher decision resolves it.
+- Added tests for metadata validation/projection, long-term retrieval and transfer evidence, legacy-event handling, repeated-question diversity and unresolved-review persistence.
+- **Not yet connected:** no authenticated server persistence, database transaction adapter, student UI dashboard integration or teacher dashboard integration was added in this slice. The pure event reducer and intelligence projection still require a trusted application caller.
+- Tests were authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
