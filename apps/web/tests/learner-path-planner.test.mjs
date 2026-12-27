@@ -26,6 +26,28 @@ test("detects unknown prerequisites and cycles",()=>{
  assert.ok(r.issues.some(x=>x.code==="cyclic-prerequisites"));
  assert.ok(r.issues.some(x=>x.code==="unknown-prerequisite")===false);
 });
+test("blocks every skill participating in a prerequisite cycle even when assessments claim mastery",()=>{
+ const nodes=[{skillId:"a",prerequisiteSkillIds:["b"],sourceBlockIds:["a1"]},{skillId:"b",prerequisiteSkillIds:["a"],sourceBlockIds:["b1"]}];
+ const r=planner.buildLearnerSkillPath(nodes,[assessment("a","mastered"),assessment("b","mastered")]);
+ assert.equal(r.recommendations.length,0);
+ assert.ok(r.entries.every(x=>x.status==="blocked"));
+});
+test("blocks duplicate assessments instead of trusting the first one",()=>{
+ const nodes=[{skillId:"a",prerequisiteSkillIds:[],sourceBlockIds:["a1"]}];
+ const r=planner.buildLearnerSkillPath(nodes,[assessment("a","mastered"),assessment("a","emerging")]);
+ assert.equal(r.entries[0].status,"blocked");
+ assert.ok(r.issues.some(x=>x.code==="duplicate-assessment"));
+});
+test("rejects skills without curriculum source blocks",()=>{
+ const r=planner.buildLearnerSkillPath([{skillId:"a",prerequisiteSkillIds:[],sourceBlockIds:[]}],[]);
+ assert.equal(r.entries.length,0);
+ assert.ok(r.issues.some(x=>x.code==="invalid-node"));
+});
+test("blocks a skill with an unknown prerequisite and reports its missing id",()=>{
+ const r=planner.buildLearnerSkillPath([{skillId:"a",prerequisiteSkillIds:["missing"],sourceBlockIds:["a1"]}],[]);
+ assert.equal(r.entries[0].status,"blocked");
+ assert.deepEqual(r.entries[0].unmetPrerequisiteSkillIds,["missing"]);
+});
 test("returns no generated action for an unassessed skill but exposes it as ready",()=>{
  const r=planner.buildLearnerSkillPath([{skillId:"new-skill",prerequisiteSkillIds:[],sourceBlockIds:["lesson-block"]}],[]);
  assert.equal(r.entries[0].status,"ready"); assert.equal(r.recommendations.length,0);
