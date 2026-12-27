@@ -51,7 +51,6 @@ function validPolicy(p:FeedbackPolicy):boolean {
       (Number.isInteger(p.answerKeyAfterAttempts)&&p.answerKeyAfterAttempts>=1&&p.answerKeyAfterAttempts<=10))&&
     (p.answerKey!=="after-attempt-limit" ||
       typeof p.answerKeyAfterAttempts === "number" && Number.isInteger(p.answerKeyAfterAttempts)&&p.answerKeyAfterAttempts>=1&&p.answerKeyAfterAttempts<=10));
-      (Number.isInteger(p.answerKeyAfterAttempts)&&p.answerKeyAfterAttempts>=1&&p.answerKeyAfterAttempts<=10)));
 }
 export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):FeedbackDisclosurePlan {
   if(!input||!text(input.learnerId)||!text(input.lessonId)||!date(input.now)||
