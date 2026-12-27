@@ -230,6 +230,6 @@ test("rejects table inputs that exceed the bounded OCR word limit", async () => 
 
 test("rejects oversized OCR page structures instead of entering quadratic grouping work", () => {
   assert.throws(() => structure.analyzePdfOcrPageStructure(
-    Array.from({length: 20001}, () => word("x", 0.1, 0.1)),
+    Array.from({length: 4001}, () => word("x", 0.1, 0.1)),
   ), /word limit/);
 });
