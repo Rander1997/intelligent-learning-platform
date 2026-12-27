@@ -299,3 +299,23 @@ test("preserves chronological order and rejects post-confirmation events", () =>
     occurredAt: "2026-12-27T11:01:00.000Z",
   })), /final event/);
 });
+
+test("corrects page reading order and reopens every region whose relative order changed", () => {
+  let current = reviewAllRegions(session());
+  current = review.appendPdfOcrReviewDecision(current, event({
+    eventId: "move-caption-first",
+    change: { type: "move-region", regionId: "caption", targetIndex: 0 },
+  }));
+  const projection = review.projectPdfOcrReviewSession(current);
+  assert.deepEqual(projection.evidence.regions.map((region) => region.id), ["caption", "heading", "figure"]);
+  assert.deepEqual(projection.pendingRegionIds, ["caption", "heading", "figure"]);
+});
+
+test("rejects reading-order moves with missing regions or invalid target indices", () => {
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "move-region", regionId: "missing", targetIndex: 0 },
+  })), /valid target index/);
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "move-region", regionId: "heading", targetIndex: 9 },
+  })), /valid target index/);
+});
