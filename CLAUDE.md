@@ -124,3 +124,5 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - The `/admin/ocr-review` page is a local-only review workbench, not a durable or authenticated approval service. State this boundary clearly and keep exported JSON as the user's portable audit artifact.
 - Never show OCR region overlays over a PDF until the reviewer confirms that the uploaded PDF is the exact source edition. Page number equality alone is not proof of source identity.
 - Preserve original OCR text for provenance; apply ASCII-digit normalization to reviewer-authored text and metadata while leaving the original source snapshot untouched.
+
+- Keep the ingestion-to-review handoff evidence honest: Tesseract line confidence is retained only when valid; layout and combined confidence remain unknown; absent or invalid line boxes stay null. Do not manufacture per-line confidence from a page-level score.
