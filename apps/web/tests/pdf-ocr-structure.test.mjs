@@ -233,3 +233,13 @@ test("rejects oversized OCR page structures instead of entering quadratic groupi
     Array.from({length: 4001}, () => word("x", 0.1, 0.1)),
   ), /word limit/);
 });
+
+
+test("marks out-of-range OCR confidence as unknown evidence requiring review", () => {
+  const result = structure.analyzePdfOcrPageStructure([
+    word("invalid", 0.1, 0.1, 0.08, 0.02, "ltr", 1.2),
+    word("score", 0.2, 0.1, 0.08, 0.02, "ltr", 0.99),
+  ]);
+  assert.equal(result.regions.length, 1);
+  assert.equal(result.regions[0].reviewSuggested, true);
+});
