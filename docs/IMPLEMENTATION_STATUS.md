@@ -1313,5 +1313,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Image identifiers are resolved only through a trusted `assetUrls` mapping supplied by the caller; unsafe/unresolved URLs display an unavailable-asset placeholder.
 - Student playback is gated to approved/published lesson states in the component; draft preview requires an explicit prop. This is a UI guard, not server authorization.
 - The component is reusable but has not yet been wired into a student lesson route or teacher authoring workflow.
-- Added optional typed presentation data to `UniversalLesson`, a deterministic timeline compiler/validator, and 29 focused test declarations. Tests are not executed; typecheck/lint/build remain unverified.
+- Added optional typed presentation data to `UniversalLesson`, a deterministic timeline compiler/validator, and 32 focused test declarations. Tests are not executed; typecheck/lint/build remain unverified.
 - Audio generation/playback, automatic visual authoring, persistent assets, teacher scene editor, server authorization, immutable audit logging and database publication integration remain unimplemented. GitHub Actions were not used.
+
+
+### Presentation engine progression — December 27, 2026
+
+- Extended animation tracks with a bounded `progress` property (0–1), evaluated by the same deterministic timeline and reduced-motion policy.
+- Line charts now draw progressively; bar charts grow with the timeline; pie segments reveal proportionally without shifting their angular positions; tables reveal rows; timeline events appear at their authored positions.
+- Corrected line-chart scaling to represent negative and positive values around a shared data range instead of clipping negative values at the baseline.
+- Timed narration cues can display a text fallback extracted from their linked official lesson block when no caption is authored. This keeps the fallback anchored to the selected lesson content rather than inventing a new explanation.
+- Added three focused test declarations for progress interpolation, range validation and default static state. Presentation test declarations now total 32; not executed.
