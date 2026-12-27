@@ -120,3 +120,15 @@ test("keeps truncated candidate ranges accurate using headings beyond the displa
  assert.equal(r.candidates.length,1);
  assert.equal(r.candidates[0].endPage,2);
 });
+
+test("handles null options and rejects malformed page extraction metadata",()=>{
+ const base=[{pageNumber:1,text:"الوحدة الأولى",extractionMethod:"native",reviewed:true}];
+ assert.doesNotThrow(()=>engine.proposeCurriculumStructure(base,null));
+ const malformed=engine.proposeCurriculumStructure([
+  {pageNumber:1,text:"الوحدة الأولى",extractionMethod:"native",reviewed:"false"},
+  {pageNumber:2,text:"الدرس الأول",extractionMethod:"ocr",ocrConfidence:1.4}
+ ]);
+ assert.ok(malformed.issues.some(x=>x.code==="invalid-page-metadata"));
+ assert.ok(malformed.issues.some(x=>x.code==="low-ocr-confidence"));
+ assert.ok(malformed.candidates.every(x=>x.reviewReasons.includes("source-page-not-reviewed")||x.evidence.pageNumber===2));
+});
