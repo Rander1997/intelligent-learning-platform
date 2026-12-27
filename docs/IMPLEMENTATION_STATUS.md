@@ -1406,3 +1406,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added 12 focused regression test declarations in `apps/web/tests/adaptive-teaching-engine.test.mjs`. Tests are authored but have not been executed.
 - This is a domain decision engine only. Student attempt persistence, runtime student UI, analytics, calibrated learner model, AI tutoring, and server authorization are not implemented by this module.
 - No GitHub Actions were invoked. Typecheck, lint, build and tests remain unverified.
+
+
+## Adaptive practice sequencing and spaced retrieval — 27 December 2026
+
+- Added `apps/web/src/lib/adaptive-practice-sequence-engine.ts` to select existing approved assessment items for one learner and one lesson; no questions or instructional content are generated.
+- Prioritizes recovery after incorrect/partial or assisted attempts, then due spaced retrieval, then unseen approved items. Unresolved grading is withheld.
+- Uses a deterministic skill-balancing selection policy, bounded item count, source-block/citation preservation, and strict learner scoping.
+- Uses transparent 1/3/7/14/30-day unaided-success intervals as initial heuristics only; no calibrated forgetting model or psychometric claim is made.
+- Rejects malformed/duplicate item definitions, duplicate attempt IDs, cross-learner evidence, and future-dated attempts.
+- Added 11 focused test declarations in `apps/web/tests/adaptive-practice-sequence-engine.test.mjs`. Tests are authored but have not been executed.
+- This is a domain selector; persistence, authenticated server identity, item-bank adapters, runtime student UI and empirical calibration remain outstanding.
+- No GitHub Actions were invoked. Typecheck, lint, build and tests remain unverified.
