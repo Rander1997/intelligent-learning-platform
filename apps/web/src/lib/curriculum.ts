@@ -196,7 +196,7 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
               const sections = book.structureNodes?.length
                 ? approvedLessons(book.structureNodes)
                 : [];
-              return sections.length ? sections : book.units.map((unit) => ({
+              return book.structureNodes?.length ? sections : book.units.map((unit) => ({
                 id: unit.id, title: unit.title, order: unit.order, kind: "unit" as const,
                 path: [unit.title],
                 lessons: unit.lessons
