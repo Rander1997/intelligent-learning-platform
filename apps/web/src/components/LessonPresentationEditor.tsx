@@ -189,6 +189,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
     const next = redoPresentationEdit(history);
     if (next !== history) {
       setHistory(next);
+      lastEmittedPresentation.current = next.present;
       onChange?.(next.present);
     }
   };
