@@ -39,7 +39,7 @@ function normalizeRegion(region: unknown, pageWidth: number, pageHeight: number)
 function imageReference(textDisplay: unknown): string | null {
   if (typeof textDisplay !== "string") return null;
   const markdownImage = textDisplay.match(/!\[[^\]]*\]\(([^)]+)\)/);
-  const latexImage = textDisplay.match(/\\\\includegraphics(?:\\\\[[^\\]]*\\\\])?\\\\{([^}]+)\\\\}/);
+  const latexImage = textDisplay.match(/includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/);
   return (markdownImage?.[1] ?? latexImage?.[1])?.trim() || null;
 }
 
