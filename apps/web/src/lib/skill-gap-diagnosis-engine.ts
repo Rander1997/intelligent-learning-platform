@@ -249,7 +249,7 @@ export function analyzeLearnerSkillGaps(input: {
       relation === "required" && statuses.get(id) !== "demonstrated");
     const unmetSupporting = [...ancestors.entries()].filter(([id, relation]) =>
       relation === "supporting" && statuses.get(id) !== "demonstrated");
-    const pathEntries = [...unmetRequired, ...unmetSupporting]
+    const pathEntries: SkillGapRecommendation["recommendedPath"] = [...unmetRequired, ...unmetSupporting]
       .sort((a, b) => orderIndex.get(a[0])! - orderIndex.get(b[0])!)
       .map(([id, relation]) => {
         const node = nodes.get(id)!;
