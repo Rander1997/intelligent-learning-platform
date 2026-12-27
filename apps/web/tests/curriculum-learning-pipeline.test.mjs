@@ -395,3 +395,13 @@ test("rejects malformed OCR review references on externally supplied question ca
     }],
   })), /مراجع سليمة/);
 });
+
+test("rejects malformed OCR review metadata on official lesson block citations", () => {
+  const input = makeInput();
+  input.lesson.blocks[0].citations = [{
+    ...citation,
+    extractionMethod: "ocr",
+    ocrReview: { sessionId: "review", revision: -1, regionIds: [] },
+  }];
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport(input), /التحقق البنيوي/);
+});
