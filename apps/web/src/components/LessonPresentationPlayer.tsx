@@ -113,12 +113,15 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, pro
     const width = 1000;
     const height = 620;
     const lines = visual.series.map((series) => {
+      const min = Math.min(0, ...series.values);
+      const maxValue = Math.max(0, ...series.values);
+      const span = Math.max(1, maxValue - min);
       const points = series.values.map((value, index) => {
         const x = visual.categories.length < 2 ? width / 2 : 40 + index * (width - 80) / (visual.categories.length - 1);
-        const y = height - 40 - (value / max) * (height - 100);
+        const y = height - 40 - ((value - min) / span) * (height - 100);
         return `${x},${y}`;
       }).join(" ");
-      return <polyline key={series.id} points={points} fill="none" stroke="currentColor" strokeWidth="8" />;
+      return <polyline key={series.id} points={points} pathLength="1" strokeDasharray={`${progress} 1`} fill="none" stroke="currentColor" strokeWidth="8" />;
     });
     return <svg className={styles.chartSvg} viewBox="0 0 1000 620" role="img" aria-label={visual.title ?? visual.altText}>{lines}</svg>;
   }
