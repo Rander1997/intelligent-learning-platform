@@ -151,3 +151,19 @@ test("keeps original evidence immutable across successive accepted and rejected 
   assert.equal(rejected.events.length, 2);
   assert.equal(review.projectPdfOcrReviewSession(rejected).evidence.regions[0].text, "Unit 1");
 });
+
+test("supports bounded normalized geometry corrections while retaining the source box", () => {
+  const original = session();
+  const updated = review.appendPdfOcrReviewDecision(original, event({
+    change: { type: "set-bbox", regionId: "heading", bbox: { x: 0.12, y: 0.08, width: 0.5, height: 0.1 } },
+  }));
+  const projection = review.projectPdfOcrReviewSession(updated);
+  assert.deepEqual(projection.evidence.regions[0].bbox, { x: 0.12, y: 0.08, width: 0.5, height: 0.1 });
+  assert.equal(original.original.regions[0].bbox, null);
+});
+
+test("rejects corrected geometry outside the normalized page bounds", () => {
+  assert.throws(() => review.appendPdfOcrReviewDecision(session(), event({
+    change: { type: "set-bbox", regionId: "heading", bbox: { x: 0.9, y: 0.1, width: 0.2, height: 0.2 } },
+  })), /inside the page/);
+});
