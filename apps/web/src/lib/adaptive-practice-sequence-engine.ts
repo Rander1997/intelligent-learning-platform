@@ -101,11 +101,21 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   spacingPolicy:"Unaided-correct intervals: 1, 3, 7, 14, then 30 days. This is an initial transparent heuristic, not a calibrated forgetting model."};
 }
 export function isAdaptivePracticeSequenceSafe(sequence:PracticeSequence,input:PracticeSequenceInput):boolean{
- if(!sequence||sequence.schemaVersion!=="adaptive-practice-sequence/1.0"||sequence.learnerId!==input.learnerId||
-  sequence.lessonId!==input.lessonId||!Array.isArray(sequence.selected))return false;
- const allowed=new Map(input.items.filter(i=>i.approved&&i.lessonId===input.lessonId).map(i=>[i.id,i]));
- const ids=sequence.selected.map(x=>x.itemId);
- if(new Set(ids).size!==ids.length)return false;
- return sequence.selected.every(x=>{const item=allowed.get(x.itemId);return Boolean(item&&item.skillId===x.skillId&&
-  item.sourceBlockId===x.sourceBlockId&&JSON.stringify(item.citationKeys)===JSON.stringify(x.citationKeys));});
+ if(!sequence||!input||sequence.schemaVersion!=="adaptive-practice-sequence/1.0"||
+  !Array.isArray(sequence.selected)||!Array.isArray(sequence.issues))return false;
+ // Recompute the deterministic plan from the authoritative inputs. Checking
+ // only item membership would allow callers to forge priority, due dates,
+ // ordering, or the reported exclusion count and thereby bypass review policy.
+ const expected=createAdaptivePracticeSequence(input);
+ if(sequence.learnerId!==expected.learnerId||sequence.lessonId!==expected.lessonId||
+  sequence.excludedItemCount!==expected.excludedItemCount||sequence.spacingPolicy!==expected.spacingPolicy||
+  JSON.stringify(sequence.issues)!==JSON.stringify(expected.issues)||
+  sequence.selected.length!==expected.selected.length)return false;
+ return sequence.selected.every((item,index)=>{
+  const canonical=expected.selected[index];
+  return Boolean(item&&canonical&&item.itemId===canonical.itemId&&item.skillId===canonical.skillId&&
+   item.sourceBlockId===canonical.sourceBlockId&&item.priority===canonical.priority&&
+   item.reasonCode===canonical.reasonCode&&item.dueAt===canonical.dueAt&&
+   Array.isArray(item.citationKeys)&&JSON.stringify(item.citationKeys)===JSON.stringify(canonical.citationKeys));
+ }); 
 }
