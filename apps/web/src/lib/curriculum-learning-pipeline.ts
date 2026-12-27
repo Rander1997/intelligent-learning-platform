@@ -374,6 +374,7 @@ export function createCurriculumLessonPipelineReport(
           (sourceCitation.extractionMethod !== "ocr" || Boolean(
             sourceReview && questionReview &&
             sourceReview.sessionId === questionReview.sessionId &&
+            sourceReview.sourcePageRef === questionReview.sourcePageRef &&
             sourceReview.revision === questionReview.revision &&
             sourceReview.regionIds.length === questionReview.regionIds.length &&
             sourceReview.regionIds.every((id) => questionReview.regionIds.includes(id))
