@@ -56,7 +56,7 @@ test("supports partially-correct verdicts without collapsing them into incorrect
 });
 test("keeps provisional grades from leaking totals, points, answers or feedback", () => {
  const provisional={...payload,items:[
-  {...payload.items[0],correctness:"correct"},
+  {...payload.items[0],isCorrect:undefined,correctness:"correct"},
   {...payload.items[0],questionId:"q2",correctness:"needs-review",isCorrect:undefined},
  ]};
  const result=api.projectStudentAssessmentResult(provisional,makePolicy(),context({isGradeFinal:false}));
