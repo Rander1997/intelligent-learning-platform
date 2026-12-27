@@ -228,3 +228,17 @@ test("item analysis flags small samples and duplicate learners", () => {
   assert.ok(analysis.warnings.includes("small-sample"));
   assert.ok(analysis.warnings.includes("duplicate-learner"));
 });
+
+test("numeric scoring requires a valid unit label when one is supplied", () => {
+  const numeric = question({ interaction: "numeric", choices: undefined,
+    scoring: { mode: "numeric", acceptedValues: [12], unit: "cm" } });
+  assert.equal(bank.validateQuestionBankItem(numeric), true);
+  assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: 12 } }), false);
+  assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: "   " } }), false);
+});
+test("accepted-text case sensitivity must be an explicit boolean", () => {
+  const value = question({ interaction: "short-text", choices: undefined,
+    scoring: { mode: "accepted-text", acceptedAnswers: ["ATP"], caseSensitive: true } });
+  assert.equal(bank.validateQuestionBankItem(value), true);
+  assert.equal(bank.validateQuestionBankItem({ ...value, scoring: { ...value.scoring, caseSensitive: "yes" } }), false);
+});
