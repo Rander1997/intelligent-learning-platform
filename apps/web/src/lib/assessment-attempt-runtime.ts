@@ -222,25 +222,41 @@ export type LearnerAttemptView = {
   questions: Array<{ order: number; questionId: string; objectiveId: string; questionVersion: number;
     question: Record<string, unknown> }>;
 };
-/** Removes scoring keys from learner-facing questions; server authorization is still required. */
+const learnerHiddenQuestionKeys = new Set([
+  "scoring", "feedback", "generalfeedback", "specificfeedback", "answerkey",
+  "correctanswer", "correctanswers", "correctchoiceid", "correctoptionid",
+  "acceptedanswers", "modelanswer", "solution", "solutions", "rubric",
+  "grading", "gradingmetadata", "responseprocessing", "points", "marks",
+  "hints", "hintassets", "explanation", "answerexplanation", "workedsolution",
+]);
+
+function learnerSafeQuestionValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(learnerSafeQuestionValue);
+  if (!record(value)) return value;
+  const output: Record<string, unknown> = {};
+  for (const [key, nested] of Object.entries(value)) {
+    const normalizedKey = key.replace(/[-_\\s]/g, "").toLocaleLowerCase();
+    if (learnerHiddenQuestionKeys.has(normalizedKey) ||
+        /^(?:correct|accepted|model)(?:choice|option|response|answer)/.test(normalizedKey) ||
+        /^(?:grading|scoring|answerkey|responseprocessing)/.test(normalizedKey)) continue;
+    output[key] = learnerSafeQuestionValue(nested);
+  }
+  return output;
+}
+
+/**
+ * Removes answer-bearing and policy-controlled metadata recursively.
+ * Defense in depth only: trusted server authorization and disclosure policy remain required.
+ */
 export function projectLearnerAttemptView(state: AssessmentAttemptRuntime): LearnerAttemptView | null {
   if (inspectAssessmentAttemptRuntime(state).length) return null;
   return {
     attemptId: state.attemptId, status: state.status, revision: state.revision,
     startedAt: state.startedAt, expiresAt: state.expiresAt,
     answers: Object.fromEntries(Object.entries(state.answers).map(([id, answer]) => [id, copy(answer.value)])),
-    questions: state.snapshot.items.map((item) => {
-      const { scoring: _scoring, ...question } = copy(item.question) as Record<string, unknown>;
-      // Choice-level feedback may contain the correct rationale or reveal a distractor key.
-      // Keep it in the immutable snapshot for authorized review, never in the learner attempt view.
-      if (Array.isArray(question.choices)) {
-        question.choices = question.choices.map((rawChoice) => {
-          if (!record(rawChoice)) return rawChoice;
-          const { feedback: _feedback, ...choice } = rawChoice;
-          return choice;
-        });
-      }
-      return { order: item.order, questionId: item.questionId, objectiveId: item.objectiveId, question };
-    }),
+    questions: state.snapshot.items.map((item) => ({
+      order: item.order, questionId: item.questionId, objectiveId: item.objectiveId,
+      question: learnerSafeQuestionValue(copy(item.question)) as Record<string, unknown>,
+    })),
   };
 }
