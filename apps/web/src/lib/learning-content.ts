@@ -131,14 +131,14 @@ export const subjectEngineProfiles: SubjectEngineDescriptor[] = [
 const SUBJECT_SPECIFIC_CAPABILITIES = new Set<LearningCapability>([
   "language-skills", "vocabulary", "grammar", "reading", "writing", "listening", "speaking",
   "formulas", "calculations", "experiments", "lab-safety", "models", "classification",
-  "timelines", "maps", "source-analysis", "data-interpretation", "research",
+  "timelines", "maps", "source-analysis",
 ]);
 
 /**
  * Selects specialist engines by their subject-specific capabilities.
  * Shared capabilities such as explanation/practice must never cause every
  * lesson to be misclassified as the first specialist profile in the list.
- * Ties are retained so interdisciplinary lessons can compose engines.
+ * All matched specialist engines are retained for interdisciplinary lessons.
  */
 export function getSubjectEngineProfiles(capabilities: LearningCapability[]): SubjectEngineDescriptor[] {
   const requested = new Set(capabilities);
@@ -153,8 +153,7 @@ export function getSubjectEngineProfiles(capabilities: LearningCapability[]): Su
     .filter((entry) => entry.score > 0)
     .sort((left, right) => right.score - left.score);
   if (!ranked.length) return [subjectEngineProfiles[subjectEngineProfiles.length - 1]];
-  const highestScore = ranked[0].score;
-  return ranked.filter((entry) => entry.score === highestScore).map((entry) => entry.profile);
+  return ranked.map((entry) => entry.profile);
 }
 
 export function getSubjectEngineProfile(capabilities: LearningCapability[]): SubjectEngineDescriptor {
