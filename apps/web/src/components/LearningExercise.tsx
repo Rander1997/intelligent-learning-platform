@@ -21,6 +21,8 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
   const [response, setResponse] = useState("");
   const [result, setResult] = useState<ExerciseSubmissionResult | null>(null);
   const [error, setError] = useState("");
+  const [markedForReview, setMarkedForReview] = useState(false);
+  const submitted = result !== null;
   const kind = exercise.responseType ?? "text";
   const canRenderInput = kind === "choice" || kind === "numeric" || kind === "text";
   const sourcePages = exercise.citations
@@ -29,6 +31,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitted) return;
     setError("");
     try {
       const saved = submitLearningExercise(
@@ -57,7 +60,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
       {canRenderInput ? (
         <form className={styles.form} onSubmit={submit}>
           {kind === "choice" ? (
-            <fieldset className={styles.choices}>
+            <fieldset className={styles.choices} disabled={submitted}>
               <legend className={styles.visuallyHidden}>اختر إجابة واحدة</legend>
               {(exercise.choices ?? []).map((choice, index) => (
                 <label className={response === choice ? styles.choiceSelected : styles.choice} key={choice + "-" + index}>
@@ -84,6 +87,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
                 autoComplete="off"
                 value={response}
                 onChange={(event) => setResponse(event.target.value)}
+                disabled={submitted}
                 placeholder="اكتب الناتج مع الوحدة إذا طلبها السؤال"
                 required
               />
@@ -99,13 +103,23 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
                 placeholder="اكتب إجابتك هنا..."
                 rows={4}
                 required
+                disabled={submitted}
               />
             </label>
           )}
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <button className={styles.submit} type="submit" disabled={!response.trim()}>
-            إرسال الإجابة
-          </button>
+          {!submitted ? (
+            <button className={styles.submit} type="submit" disabled={!response.trim()}>
+              إرسال الإجابة
+            </button>
+          ) : (
+            <div className={styles.completedActions}>
+              <span className={styles.savedLocally}>حُفظت المحاولة على هذا الجهاز فقط</span>
+              <button className={styles.retry} type="button" onClick={() => {
+                setResponse(""); setResult(null); setError(""); setMarkedForReview(false);
+              }}>محاولة جديدة</button>
+            </div>
+          )}
         </form>
       ) : (
         <div className={styles.notice} role="status">
@@ -118,8 +132,18 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
           <strong>{result.grading.status === "graded" ? "نتيجة المحاولة" : "تحتاج الإجابة إلى مراجعة"}</strong>
           <p>{result.grading.feedback.summary}</p>
           <p className={styles.nextStep}>{result.grading.feedback.nextStep}</p>
-          <small>{result.persistence === "saved" ? "حُفظت المحاولة على هذا الجهاز." : "هذه المحاولة محفوظة مسبقاً."}</small>
+          <small>{result.persistence === "saved" ? "سُجلت المحاولة محلياً. لم تتم مزامنتها مع حسابك." : "هذه المحاولة مسجلة مسبقاً على هذا الجهاز."}</small>
         </div>
+      )}
+      {result && (
+        <button
+          type="button"
+          className={markedForReview ? styles.reviewMarked : styles.markReview}
+          aria-pressed={markedForReview}
+          onClick={() => setMarkedForReview((value) => !value)}
+        >
+          {markedForReview ? "أزيلت علامة المراجعة" : "ضع علامة لمراجعة هذا السؤال"}
+        </button>
       )}
       {sourcePages.length > 0 && (
         <p className={styles.source}>المصدر: صفحة {Array.from(new Set(sourcePages)).join("، ")}</p>
