@@ -103,7 +103,7 @@ test("a correct deterministic grade becomes a source-linked learning attempt", (
   const attempt = runtime.createLearningAttemptFromExercise(item, "B", result, context(), "attempt-42");
   assert.equal(attempt.exerciseId, "exercise-1");
   assert.equal(attempt.skillIds[0], "grammar-present-simple");
-  assert.deepEqual(attempt.assessment.criteria[0].sourceRefs, ["student-book:page:12"]);
+  assert.deepEqual(attempt.assessment.criteria[0].sourceRefs, ["student-book:page:12", "exercise-1"]);
   assert.equal(attempt.assessment.verdict, "correct");
   assert.equal(attempts.validateLearningAttempt(attempt), true);
 });
@@ -135,4 +135,24 @@ test("submission orchestration persists review-required answers without counting
   assert.equal(result.persistence, "saved");
   assert.equal(result.attempt.assessment.reviewRequired, true);
   assert.equal(attempts.isIndependentAttempt(result.attempt), false);
+});
+
+test("authored lesson block evidence and learning mode survive exercise submission", () => {
+  const item = exercise({ evidenceBlockIds: ["explain-1", "diagram-1"], learningMode: "transfer" });
+  const result = runtime.gradeLearningExercise(item, "B");
+  const attempt = runtime.createLearningAttemptFromExercise(item, "B", result, context(), "attempt-evidence");
+  assert.equal(attempt.learningMode, "transfer");
+  assert.deepEqual(attempt.sourceBlockIds, ["explain-1", "diagram-1", "exercise-1"]);
+  assert.deepEqual(attempt.assessment.criteria[0].sourceRefs, [
+    "student-book:page:12", "explain-1", "diagram-1", "exercise-1",
+  ]);
+  assert.equal(attempts.validateLearningAttempt(attempt), true);
+});
+
+test("legacy exercises without authored evidence cannot claim a learning mode or source blocks", () => {
+  const item = exercise();
+  const result = runtime.gradeLearningExercise(item, "B");
+  const attempt = runtime.createLearningAttemptFromExercise(item, "B", result, context(), "attempt-legacy");
+  assert.equal(attempt.learningMode, undefined);
+  assert.equal(attempt.sourceBlockIds, undefined);
 });
