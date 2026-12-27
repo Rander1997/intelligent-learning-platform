@@ -1756,6 +1756,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Improved the reusable lesson presentation player with selectable playback speeds (0.75×, 1×, 1.25×, 1.5×), restart, explicit current-scene position, and a learner-facing full/reduced motion override.
 - The operating-system reduced-motion preference remains the default unless the learner overrides it in the current player instance.
-- Added responsive styling for the new controls. The teacher presentation editor continues to preview this same player component.
+- Added responsive styling for the new controls, immersive fullscreen mode, and keyboard playback shortcuts (Space, arrows, Home, End). Scene changes are announced without continuously announcing the frame-by-frame progress percentage. The teacher presentation editor continues to preview this same player component.
 - This is not yet a published student lesson route. The player is reusable and currently available in the teacher draft preview; lesson delivery from an authenticated server catalogue, saved student playback position, and production performance testing remain unimplemented.
 - Motion should communicate a pedagogical event, not decorate the interface. All essential content must remain available in reduced-motion mode.
