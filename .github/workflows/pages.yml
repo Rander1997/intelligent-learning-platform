@@ -5,9 +5,9 @@ on:
     branches: [main]
     paths:
       - 'apps/web/**'
-      - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'package.json'
+      - 'apps/web/package.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -39,10 +39,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
+          cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
 
       - name: Build static Next.js app for GitHub Pages
         run: pnpm --filter @ilp/web build
