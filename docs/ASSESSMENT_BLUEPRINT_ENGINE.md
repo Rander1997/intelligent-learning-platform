@@ -24,7 +24,7 @@ A test should not be a random pile of questions. Teachers need to specify what t
 5. Respect the maximum items per source reference.
 6. Prefer new source pages/sections among otherwise comparable candidates, while preserving skill/objective priority and per-source caps. Enforce the minimum number of distinct source references.
 7. Return an explicit partial plan and every unmet quota when the bank is insufficient. Never fabricate a replacement question.
-7. Preserve original bank records unchanged. The result always has `publishable: false`.
+8. Preserve original bank records unchanged. The result always has `publishable: false`.
 
 ## Why this improves on generic quiz builders
 
@@ -48,4 +48,4 @@ References:
 
 ## Tests
 
-Fourteen focused test declarations cover schema validation, coverage conflicts, exact scope, approval state, prioritization, partial plans, duplicate IDs/fingerprints, source reuse limits, malformed records, extensible subject identifiers and source preservation. They are authored but have not been executed in this environment.
+Fifteen focused test declarations cover schema validation, coverage conflicts, exact scope, approval state, prioritization, partial plans, duplicate IDs/fingerprints, source reuse limits, malformed records, extensible subject identifiers and source preservation. They are authored but have not been executed in this environment.
