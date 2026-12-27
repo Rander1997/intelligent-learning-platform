@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";\nimport { listLocalPdfs, type LocalPdfDocument } from "../../lib/local-pdf-store";
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
 import "./dashboard.css";
@@ -29,8 +29,8 @@ export default function DashboardPage() {
   const [workspace, setWorkspace] = useState<LocalLearnerWorkspace | null>(null);
   const [query, setQuery] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [folderOpen, setFolderOpen] = useState(true);
-  useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } }, []);
+  const [folderOpen, setFolderOpen] = useState(true);\n  const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);\n  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } void listLocalPdfs().then(setPdfs).catch(() => setPdfs([])); const params = new URLSearchParams(window.location.search); setActiveFolderId(params.get("folder")); }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPickerOpen(false); };
     window.addEventListener("keydown", onKey);
@@ -60,14 +60,14 @@ export default function DashboardPage() {
         <label className="rander-search"><Icon name="search" size={17}/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="بحث في المكتبة" aria-label="بحث في المكتبة"/></label>
         <nav className="rander-nav" aria-label="القائمة الرئيسية">{nav.map((item)=><Link key={item.href} href={item.href} className={item.href==="/dashboard"?"active":""}><Icon name={item.icon} size={19}/><span>{item.label}</span></Link>)}</nav>
         <div className="rander-folder-heading"><button onClick={()=>setFolderOpen(v=>!v)} aria-expanded={folderOpen}><Icon name="chevron-down" size={14}/> المجلدات</button><button className="rander-add-folder" onClick={createFolder} aria-label="إضافة مجلد"><Icon name="plus" size={19}/></button></div>
-        {folderOpen && <div className="rander-folders">{folders.map((folder)=><div className="rander-folder" key={folder.id}><i style={{background:folder.color}}/><span>{folder.title}</span></div>)}{folders.length===0&&<p>لا توجد مجلدات بعد. اضغط + لإضافة أول مجلد.</p>}</div>}
+        {folderOpen && <div className="rander-folders">{folders.map((folder)=><Link className="rander-folder" key={folder.id} href={`/dashboard?folder=${encodeURIComponent(folder.id)}`} onClick={()=>setActiveFolderId(folder.id)}><i style={{background:folder.color}}/><span>{folder.title}</span></Link>)}{folders.length===0&&<p>لا توجد مجلدات بعد. اضغط + لإضافة أول مجلد.</p>}</div>}
         <div className="rander-profile"><span>R</span><div><strong>مساحة العمل</strong><small>الحفظ على هذا الجهاز</small></div></div>
       </aside>
       <section className="rander-main">
         <header className="rander-topbar"><span>المكتبة <b>/</b> الرئيسية</span><div><time>{dateLabel.format(new Date())}</time><span className="rander-avatar">R</span></div></header>
         <div className="rander-content">
-          <div className="rander-actions"><button onClick={()=>window.location.href="/reader"}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>window.location.href="/reader"}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>window.location.href="/reader"}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>window.location.href="/curriculum"}><Icon name="book-open" size={20}/> إضافة المنهج</button><input ref={fileRef} type="file" accept="application/pdf" hidden onChange={()=>window.location.href="/gallery"}/></div>
-          <div className="rander-welcome"><span>مساحة التعلّم الخاصة بك</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
+          <div className="rander-actions"><button onClick={()=>window.location.href="/reader"}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>window.location.href="/reader"}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>window.location.href="/reader"}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>window.location.href="/curriculum"}><Icon name="book-open" size={20}/> إضافة المنهج</button></div>
+          <div className="rander-welcome"><span>{activeFolderId ? folders.find((f)=>f.id===activeFolderId)?.title ?? "المجلد" : "مساحة التعلّم الخاصة بك"}</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
           <section className="rander-resume"><div className="rander-section-title"><h2>أكمل من حيث توقفت</h2>{last&&<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>فتح الدفاتر <Icon name="arrow-up-right" size={15}/></Link>}</div>
             {last?<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="rander-last-card"><span className="rander-last-cover"><Icon name="book-open" size={27}/></span><span className="rander-last-copy"><small>آخر ما فتحته</small><strong>{last.subject} · {last.title}</strong><span>{last.meta}</span></span><span className="rander-last-page">الصفحة {workspace?.currentPage ?? 1}</span><Icon name="arrow-up-left" size={19}/></Link>:<div className="rander-empty"><strong>مساحة دراستك جاهزة</strong><p>أنشئ دفتراً جديداً لتبدأ.</p><button onClick={()=>setPickerOpen(true)}>إنشاء أول دفتر</button></div>}
           </section>
@@ -77,7 +77,7 @@ export default function DashboardPage() {
           <form className="rander-ask" onSubmit={(e)=>{e.preventDefault();window.location.href="/curriculum";}}><input placeholder="اسألني: ماذا أراجع اليوم؟" aria-label="اسألني"/><button aria-label="إرسال"><Icon name="arrow-up" size={18}/></button></form>
         </div>
       </section>
-      {pickerOpen&&<div className="rander-picker-backdrop" onMouseDown={(e)=>{if(e.target===e.currentTarget)setPickerOpen(false);}}><section className="rander-picker" role="dialog" aria-modal="true" aria-labelledby="rander-picker-title"><header><div><small>أنشئ مساحة جديدة</small><h2 id="rander-picker-title">دفتر جديد</h2></div><button onClick={()=>setPickerOpen(false)} aria-label="إغلاق"><Icon name="x" size={20}/></button></header><div className="rander-cover-grid">{covers.map((item)=><button key={item.id} onClick={()=>createNotebook(item)}><svg viewBox="0 0 100 132" aria-hidden="true"><rect x="1" y="1" width="98" height="130" rx="10" fill={item.color}/><rect x="1" y="1" width="12" height="130" rx="5" fill="#000" opacity=".2"/><circle cx="55" cy="52" r="29" fill="#fff" opacity=".12"/><ellipse cx="55" cy="52" rx="39" ry="14" fill="none" stroke="#fff" opacity=".5" transform="rotate(-18 55 52)"/><text x="55" y="65" textAnchor="middle" fontSize={item.glyph.length>1?23:34} fill="#fff" fontWeight="600">{item.glyph}</text><rect x="25" y="99" width="61" height="7" rx="3" fill="#fff" opacity=".85"/><rect x="38" y="112" width="35" height="5" rx="2" fill="#fff" opacity=".55"/></svg><strong>{item.name}</strong></button>)}</div><button className="rander-pdf-button" onClick={()=>{setPickerOpen(false);window.location.href="/gallery";}}><Icon name="upload" size={20}/> رفع ملف PDF من جهازك</button></section></div>}
+      {pickerOpen&&<div className="rander-picker-backdrop" onMouseDown={(e)=>{if(e.target===e.currentTarget)setPickerOpen(false);}}><section className="rander-picker" role="dialog" aria-modal="true" aria-labelledby="rander-picker-title"><header><div><small>أنشئ مساحة جديدة</small><h2 id="rander-picker-title">دفتر جديد</h2></div><button onClick={()=>setPickerOpen(false)} aria-label="إغلاق"><Icon name="x" size={20}/></button></header><div className="rander-cover-grid">{covers.map((item)=><button key={item.id} onClick={()=>createNotebook(item)}><svg viewBox="0 0 100 132" aria-hidden="true"><rect x="1" y="1" width="98" height="130" rx="10" fill={item.color}/><rect x="1" y="1" width="12" height="130" rx="5" fill="#000" opacity=".2"/><circle cx="55" cy="52" r="29" fill="#fff" opacity=".12"/><ellipse cx="55" cy="52" rx="39" ry="14" fill="none" stroke="#fff" opacity=".5" transform="rotate(-18 55 52)"/><text x="55" y="65" textAnchor="middle" fontSize={item.glyph.length>1?23:34} fill="#fff" fontWeight="600">{item.glyph}</text><rect x="25" y="99" width="61" height="7" rx="3" fill="#fff" opacity=".85"/><rect x="38" y="112" width="35" height="5" rx="2" fill="#fff" opacity=".55"/></svg><strong>{item.name}</strong></button>)}</div><button className="rander-pdf-button" onClick={()=>{setPickerOpen(false);window.location.href=activeFolderId?`/reader?folderId=${encodeURIComponent(activeFolderId)}`:"/reader";}}><Icon name="upload" size={20}/> رفع ملف PDF من جهازك</button></section></div>}
       </main>
   );
 }
