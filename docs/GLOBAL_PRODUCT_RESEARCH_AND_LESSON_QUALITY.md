@@ -159,3 +159,27 @@ The new `apps/web/src/lib/learning-review-session.ts` complements the personal-P
 
 
 Both planners also reject ambiguous duplicate identifiers from scheduling and expose their count rather than arbitrarily choosing one copy. This prevents a corrupted or merged queue from silently scheduling the same learning target twice.
+
+
+## Research refresh — mastery pathways, practice access and workload
+
+A current documentation review sharpened the product comparisons:
+
+- **Khan Academy:** the student dashboard surfaces mastery and a due-date-sorted Learning Queue, including overdue assignments. Its Learning Paths recommendations are generated after an interim assessment and are currently documented for selected middle/high-school math and ELA grades, not every subject/grade. Rander should preserve the strong mastery-to-next-step loop while keeping the engine subject-neutral and curriculum/edition scoped. Sources: https://support.khanacademy.org/hc/en-us/articles/46935588089997-How-do-I-use-the-student-dashboard-in-Khan-Academy and https://support.khanacademy.org/hc/en-us/articles/48645947195149-What-happens-after-students-take-the-Khan-Academy-Interim-Assessment-What-are-Learning-Paths
+- **Quizlet:** Practice Tests can be generated from uploaded notes or flashcard sets, with question count, format and timer options; the official help page documents subject, language, subscription and age/region constraints. Its spaced-repetition study mode asks learners to rate recall, but the current help page says this mode is only available on the website. Rander should offer consistent multi-device access when its own product is connected, while grounding all official-curriculum questions in the approved textbook rather than treating arbitrary uploads as official curriculum. Sources: https://help.quizlet.com/hc/en-us/articles/25946589648013-Studying-with-Practice-Tests and https://help.quizlet.com/hc/en-us/articles/48324742264077-Studying-with-Spaced-Repetition
+- **Anki:** FSRS makes the desired-retention/workload trade-off explicit; its manual warns that review workload rises quickly above 90% and may become overwhelming above 97%. Rander's time-budgeted planner addresses workload visibility, but it remains a transparent heuristic and is not represented as a trained FSRS replacement. Source: https://docs.ankiweb.net/manual/deck-options
+- **Google Classroom:** teacher grading supports status-based work queues, reusable comment banks, comments on student work, and audio/video/screencast feedback. Rander should adopt structured review states and rich feedback records while linking each teacher action to the relevant learning evidence. Source: https://support.google.com/edu/classroom/answer/16643267?hl=en
+
+### New implementation: evidence-driven next learning steps
+
+Added `apps/web/src/lib/learning-next-steps.ts`:
+
+1. Converts each skill's validated progress and latest assessment into a small, explicit next action: teacher review, revisit the existing source lesson, guided practice, independent check, or due spaced review.
+2. Teacher review takes precedence only when the current/latest assessment still requires human review. Historical review flags alone do not permanently block progress.
+3. Reteaching recommendations use the latest incorrect attempt, not a historical error that the learner has since resolved.
+4. Recommendations retain the existing lesson ID, exercise ID, attempt ID, curriculum and textbook edition. The engine does not invent lessons, examples, questions or answer keys.
+5. Duplicate skill keys, invalid attempts and mismatched source scope fail closed.
+
+### New implementation: unified learner study plan
+
+Added `apps/web/src/lib/learner-study-plan.ts`, an orchestration boundary that filters attempts to the explicitly selected learner (and optional curriculum) before deriving progress, next steps and a cross-subject time-budgeted review session. It reports invalid evidence separately from valid attempts belonging to another learner or curriculum, so out-of-scope data is not misreported as corruption.
