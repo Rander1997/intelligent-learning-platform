@@ -70,8 +70,16 @@ export type LearnerSkillIntelligence = {
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 const dateValue = (value: string) => Date.parse(value);
-const skillKeyOf = (item: ApprovedSkillAssessment) =>
-  JSON.stringify([item.learnerScope, item.subjectId, item.curriculumId, item.textbookEditionId, item.skillId]);
+export function createSkillEvidenceKey(item: {
+  learnerScope: SkillEvidenceScope;
+  subjectId: string;
+  curriculumId: string;
+  textbookEditionId: string;
+  skillId: string;
+}): string {
+  return JSON.stringify([item.learnerScope, item.subjectId, item.curriculumId, item.textbookEditionId, item.skillId]);
+}
+const skillKeyOf = createSkillEvidenceKey;
 const sameIds = (a: string[], b: string[]) =>
   a.length === b.length && [...a].sort().every((value, index) => value === [...b].sort()[index]);
 
