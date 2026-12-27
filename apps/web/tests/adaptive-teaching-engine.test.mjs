@@ -10,6 +10,14 @@ const sourceBlocks=[
 ];
 const base={lessonId:"lesson-1",lessonStatus:"approved",officialCurriculum:true,sourceBlocks,attempts:[]};
 const attempt=(overrides={})=>({id:"a1",itemId:"q1",occurredAt:"2026-12-27T08:00:00Z",result:"correct",assistance:"none",sourceBlockIds:["exercise"],...overrides});
+test("rejects invalid explicit learning-mode metadata",()=>{
+ const badMode=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({learningMode:"guess"})]});
+ const badTime=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({responseTimeMs:-5})]});
+ const badConfidence=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({selfConfidence:1.2})]});
+ assert.equal(badMode.action,"teacher-review");
+ assert.equal(badTime.action,"teacher-review");
+ assert.equal(badConfidence.action,"teacher-review");
+});
 test("starts with a source-linked independent check",()=>{const p=engine.createAdaptiveTeachingPlan(base);assert.equal(p.action,"independent-check");assert.deepEqual(p.sourceBlockIds,["exercise"]);});
 test("hint-assisted success is not mastery",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({assistance:"hint"})]});assert.equal(p.action,"independent-recheck");assert.equal(p.masteryEstablished,false);assert.equal(p.assistedSuccessCount,1);});
 test("requires repeated independent success",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),attempt({id:"a2",itemId:"q2",occurredAt:"2026-12-27T08:05:00Z"})]});assert.equal(p.action,"mastered");assert.equal(engine.isAdaptiveTeachingPlanSafe(p,sourceBlocks.map(b=>b.id)),true);});
