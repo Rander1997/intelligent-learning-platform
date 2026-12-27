@@ -120,3 +120,10 @@ This is a focused player usability improvement, not a replacement for the still-
 5. Avoid simultaneous competing motion. Prioritize the current instructional object; pause or simplify background movement while a question is being answered.
 6. Preserve stable layout and typography for Arabic RTL and mixed Arabic/English/math content. Responsive text reflow and collision-aware layout remain a separate implementation gate.
 7. Treat performance on lower-powered tablets and phones as a first-class constraint; prefer CSS/SVG primitives and bounded scene complexity over unnecessary video or heavyweight animation runtimes.
+## Chapter navigation and rendering efficiency — 27 December 2026
+
+The student-facing presentation player now provides a horizontally scrollable scene navigator directly beneath the progress/scene status. Each scene is a keyboard-focusable button with its ordinal and title; the active scene is exposed with `aria-current="step"`, completed scenes receive a restrained visual state, and selecting a scene seeks to its start and pauses playback. The navigator remains useful when a lesson contains many scenes because it scrolls independently rather than expanding the player vertically without limit.
+
+The scene renderer also indexes visual playback states by element ID once per scene render, replacing repeated linear searches for every visual. This changes lookup work from a repeated visual-by-state scan to a single map construction plus constant-time lookups, reducing avoidable rendering work in scenes with many elements.
+
+The navigator does not generate, reorder or modify lesson content. It only navigates the already validated, source-linked scene sequence. It is not a substitute for a student progress persistence service.
