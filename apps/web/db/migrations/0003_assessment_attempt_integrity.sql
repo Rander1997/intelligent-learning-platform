@@ -5,11 +5,28 @@ BEGIN;
 
 ALTER TABLE rander.assessment_attempts
   ADD CONSTRAINT assessment_attempt_runtime_snapshot_matches
-  CHECK (runtime ? 'snapshot' AND (runtime -> 'snapshot') = snapshot);
+  CHECK (runtime ? 'snapshot' AND (runtime -> 'snapshot') = snapshot) NOT VALID;
 
 ALTER TABLE rander.assessment_attempt_command_receipts
   ADD CONSTRAINT assessment_attempt_receipt_sha256_digest
-  CHECK (request_digest ~ '^[0-9a-f]{64}$');
+  CHECK (request_digest ~ '^[0-9a-f]{64}
+
+ALTER TABLE rander.assessment_attempt_events
+  ADD CONSTRAINT assessment_attempt_event_sha256_digest
+  CHECK (event_digest ~ '^[0-9a-f]{64}
+
+COMMIT;
+) NOT VALID;
+
+ALTER TABLE rander.assessment_attempt_events
+  ADD CONSTRAINT assessment_attempt_event_sha256_digest
+  CHECK (event_digest ~ '^[0-9a-f]{64}$');
+
+COMMIT;
+) NOT VALID;
+
+COMMIT;
+) NOT VALID;
 
 ALTER TABLE rander.assessment_attempt_events
   ADD CONSTRAINT assessment_attempt_event_sha256_digest
