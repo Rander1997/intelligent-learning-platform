@@ -36,8 +36,8 @@ File: `apps/web/src/lib/lesson-presentation-engine.ts`
 - Visual coordinates use normalized 0..1 geometry, so a renderer can scale the same composition across phone/tablet/desktop.
 - Visual types currently include text, image references, formulas, geometric primitives, connectors, charts, tables and timelines.
 - Every visual carries non-empty `sourceBlockIds`; those IDs must exist in the selected lesson.
-- Narration cues are timed within their scene and must point to existing lesson blocks.
-- Animation tracks support opacity, x/y position, scale, rotation and reveal, with bounded duration and deterministic easing.
+- Narration cues are timed within their scene and must point to existing lesson blocks. When a cue has no authored caption text, the player can display a safe text representation derived from its linked lesson block.
+- Animation tracks support opacity, x/y position, scale, rotation, reveal and semantic progress, with bounded duration and deterministic easing. Progress tracks can draw line charts and pie slices, grow bars, reveal table rows and disclose timeline events in sync with the scene clock.
 - Connectors must point to visual IDs in the same scene.
 - Arbitrary HTML, JavaScript, CSS and SVG markup are not accepted as visual payloads.
 - The compiler creates a seekable scene timeline with overlapping transitions. Reduced-motion mode removes transition motion while preserving the same scenes and lesson content.
@@ -61,14 +61,14 @@ The `UniversalLesson` contract now allows an optional typed `presentation` field
 Not implemented in this slice:
 - Teacher scene authoring/editor and visual layout tools.
 - Real asset storage/resolution, upload validation, copyright metadata and image optimization.
-- Interactive graph sliders, drag handles, 3D scenes, simulations and real-time physics.
+- Interactive graph sliders, drag handles, 3D scenes, simulations and real-time physics. Progress tracks animate authored data but do not turn charts into editable mathematical simulations.
 - Audio playback, generated narration, phoneme/word-level synchronization or captions generated from audio.
 - Presentation storage/version history, teacher review UI, server-side authorization and immutable audit events.
 - Automatic layout, collision avoidance, Arabic/English mixed-direction typography and mathematical typesetting integration.
 - Export to MP4/PDF or offline presentation bundles.
 
 Recommended sequence:
-1. Add a teacher scene editor with preview, snapping, layer order, timing tracks and source-evidence inspection.
+1. Add a teacher scene editor with preview, snapping, layer order, timing tracks, progressive-reveal authoring and source-evidence inspection.
 3. Add a versioned asset registry with image rights, checksums, dimensions and responsive variants.
 4. Add interactive domain renderers (math graph, geometry, scientific process, timeline/map) as separate typed modules.
 5. Add audio track/caption alignment and keyboard/touch accessible playback controls.
@@ -76,6 +76,6 @@ Recommended sequence:
 
 ## Verification
 
-A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 29 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
+A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 32 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
 
 These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
