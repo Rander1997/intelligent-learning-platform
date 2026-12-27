@@ -176,7 +176,10 @@ test("answer values must be strict JSON data, not host objects or sparse arrays"
   const invalidValues = [new Date("2026-12-26T10:02:00.000Z"), new Map([["answer", "b"]]), new (class CustomAnswer { constructor() { this.value = "b"; } })()];
   const sparse = [];
   sparse.length = 1;
-  invalidValues.push(sparse);
+  let getterCalls = 0;
+  const accessor = {};
+  Object.defineProperty(accessor, "value", { enumerable: true, get() { getterCalls += 1; return "b"; } });
+  invalidValues.push(sparse, accessor);
   for (const value of invalidValues) {
     const result = runtime.saveAssessmentAttemptAnswer(initial, {
       commandId: "invalid-" + String(invalidValues.indexOf(value)),
@@ -184,6 +187,7 @@ test("answer values must be strict JSON data, not host objects or sparse arrays"
     });
     assert.equal(result.status, "rejected");
   }
+  assert.equal(getterCalls, 0, "validation must not execute untrusted getters");
 });
 
 test("command receipts and finalized answer digests use full SHA-256 length", () => {
