@@ -293,7 +293,7 @@ The page-structure analyzer rejects inputs above 20,000 OCR word boxes, while th
 ### Regression coverage added in this tranche
 
 - PDF OCR quality: 11 test declarations.
-- PDF OCR structure and provisional table detection: 17 test declarations.
+- PDF OCR structure and provisional table detection: 18 test declarations.
 - Diagram OCR bridge: 8 test declarations.
 - Diagram extraction pipeline: 24 test declarations.
 - Diagram teaching compiler: 21 test declarations.
