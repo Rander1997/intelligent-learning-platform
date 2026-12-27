@@ -61,8 +61,16 @@ export default function CurriculumPage() {
     setLessonId(firstSubject?.books[0]?.units[0]?.lessons[0]?.id ?? "");
   };
   const chooseGrade = (id: string) => {
-    const next = system?.grades.find((item) => item.id === id);
     setGradeId(id);
+    if (!id) {
+      const current = allSubjectOptions.find((item) => item.id === subjectId) ?? allSubjectOptions[0];
+      setSubjectId(current?.id ?? "");
+      setBookId(current?.books[0]?.id ?? "");
+      setUnitId(current?.books[0]?.units[0]?.id ?? "");
+      setLessonId(current?.books[0]?.units[0]?.lessons[0]?.id ?? "");
+      return;
+    }
+    const next = system?.grades.find((item) => item.id === id);
     setSubjectId(next?.subjects[0]?.id ?? "");
     setBookId(next?.subjects[0]?.books[0]?.id ?? "");
     setUnitId(next?.subjects[0]?.books[0]?.units[0]?.id ?? "");
@@ -136,6 +144,7 @@ export default function CurriculumPage() {
             <div className="catalog-breadcrumb">{path.map((part, index) => <span key={part + index}>{index > 0 && <Icon name="chevron-left" size={12} />}{part}</span>)}</div>
             <div className="catalog-summary-divider" />
             <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>RELATED BOOK</small><strong>{linkedBook?.title ?? "No linked book"}</strong><p>{linkedBook ? "Its exercises will appear after editorial matching and approval." : "No approved companion book is linked to this title."}</p></div></div>
+            <Link className="catalog-start-lesson" href={lesson ? `/notebooks?new=lesson&subject=${encodeURIComponent(subject?.title ?? "Study notes")}&title=${encodeURIComponent(lesson.title)}&grade=${encodeURIComponent(grade?.title ?? "Grade not selected")}` : "/notebooks?new=blank"}><Icon name="plus" size={16} /> Create notebook for this lesson</Link>
             <div className="catalog-summary-foot"><Icon name="shield-check" size={15} /><span>Explanations require review and traceable source references.</span></div>
           </aside>
         </div> : <section className="catalog-picker"><h2>No lessons published yet</h2><p>Curriculum records exist, but they have not yet passed content review, source-rights approval and lesson-page verification.</p></section>}
