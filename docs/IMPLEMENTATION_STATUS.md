@@ -1373,3 +1373,9 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added dual-modality evidence for diagram relationships: textual evidence tied to exact OCR lines, or visual evidence tied to a normalized region inside the detected figure. This allows map routes, boundaries, arrows and circuit connections to be verified even when no explanatory phrase is printed beside them. Nodes still require literal text evidence for their displayed labels.
 - The student player now hides the original labeled page image during reconstruction and active recall, preventing the textbook's printed labels from leaking answers; the original source returns in the separate answer-review stage.
 - Focused diagram tests now total 37 declarations (18 domain, 5 OCR bridge, 14 extraction pipeline). Not executed.
+
+
+- Critical lesson-grounding hardening: the official-page resolver must now return the actual trusted explanation blocks for the selected lesson in exact requested order. Missing, duplicate, reordered or foreign blocks are rejected before vision inference.
+- Vision and semantic verification receive the actual lesson block text, not only opaque IDs. The independent verifier must explicitly approve every node/relation-to-block mapping; missing, duplicate or extra mapping approvals block teaching publication.
+- Diagram test declarations now total 40: 18 domain, 5 OCR bridge, 17 extraction pipeline. None have been executed.
+- Research update: recent technical-diagram extraction surveys identify hallucinated labels, missed arrows, grouping and hierarchy as persistent failure modes; the design now treats relations and explanation mappings as separately verified objects. See the diagram engine research references and the cited 2026 survey.
