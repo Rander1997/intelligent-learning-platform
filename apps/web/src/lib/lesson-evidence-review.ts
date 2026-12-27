@@ -50,6 +50,7 @@ export type LessonReviewReport = {
 export type LessonReviewDecision = {
   reviewerId: string;
   reviewedAt: string;
+  reviewedQuestionIds: string[];
   notes?: string[];
 };
 
@@ -180,6 +181,11 @@ export function approveLessonForPublication(
     throw new Error("لا يمكن اعتماد الدرس إلا بعد إرساله إلى المراجعة.");
   }
   if (!clean(decision.reviewerId)) throw new Error("هوية المعلم المراجع مطلوبة.");
+  const reviewedQuestionIds = new Set(decision.reviewedQuestionIds ?? []);
+  const unreviewedQuestions = questions.filter((question) => !reviewedQuestionIds.has(question.id));
+  if (unreviewedQuestions.length > 0) {
+    throw new Error("يجب على المعلم مراجعة كل سؤال واعتماده صراحةً قبل اعتماد الدرس.");
+  }
   const reviewedAt = Date.parse(decision.reviewedAt);
   if (!Number.isFinite(reviewedAt)) throw new Error("وقت المراجعة غير صالح.");
   const report = createLessonReviewReport(lesson, questions, decision.reviewedAt);
