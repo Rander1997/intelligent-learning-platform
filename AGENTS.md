@@ -112,3 +112,15 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Use `createTesseractPdfPageEvidence` for local ingestion-to-review handoff. Keep the source page reference, Tesseract line geometry and per-line confidence separate; never fabricate combined/layout confidence. If the OCR engine omits line geometry or confidence, preserve null and show a warning.
 
 - Preserve OCR reading order as editable evidence. Use the append-only `move-region` event with a bounded target index; invalidate review dispositions for every region whose relative order changed. Expose source order separately from confidence-prioritized workbench order.
+
+
+## OCR teacher workbench audit and triage
+
+- Build the teacher UI from `buildPdfOcrReviewWorkbenchModel`; do not derive dispositions from raw event-log scans.
+- Keep pending/verified/excluded states textually distinguishable; color is supplementary only.
+- Confidence is triage evidence, never a probability of correctness or automatic acceptance. Surface missing geometry, unknown confidence, image fallback, hard failure and provider warnings separately.
+- Never fabricate a bounding box for a region without valid geometry. Keep it selectable from the region list and explain why no overlay exists.
+- Audit affected-region IDs must be resolved against the state immediately before each event: parent changes include old/new parents; relationship removal includes both prior endpoints; reading-order moves include every region in the moved interval. Rejected proposals may show proposed impact but must not mutate context for subsequent events.
+- PDF.js documents and render tasks must be cancelled/destroyed when the source page changes or the workbench unmounts. Keep original PDF bytes browser-local unless an explicit upload workflow is approved.
+- The current OCR review page is local-first. The generic `local-reviewer` actor label is not authenticated identity; localStorage is not durable server persistence; manual source confirmation is not cryptographic edition matching. State these limits clearly.
+- A confirmed OCR review is not semantic approval, curriculum-owner approval, or publication authorization. See `docs/OCR_TEACHER_REVIEW_WORKBENCH.md`.
