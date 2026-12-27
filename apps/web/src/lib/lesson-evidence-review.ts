@@ -1,0 +1,187 @@
+import type { LearningBlock, LearningCitation, UniversalLesson } from "./learning-content";
+import {
+  inspectCurriculumQuestionCandidate,
+  type CurriculumQuestionCandidate,
+  type QuestionQualityIssue,
+} from "./curriculum-question-engine";
+
+export type LessonReviewIssueCode =
+  | "lesson-id-missing"
+  | "lesson-title-missing"
+  | "curriculum-subject-missing"
+  | "textbook-not-linked"
+  | "learning-objectives-missing"
+  | "lesson-blocks-missing"
+  | "block-id-missing"
+  | "block-source-missing"
+  | "block-page-missing"
+  | "question-not-in-lesson"
+  | "question-blocked"
+  | "question-review-required"
+  | "question-evidence-missing"
+  | "duplicate-block-id"
+  | "unsupported-status-transition"
+  | "reviewer-identity-missing"
+  | "review-timestamp-invalid"
+  | "approval-evidence-incomplete"
+  | "publication-not-approved";
+
+export type LessonReviewIssue = {
+  code: LessonReviewIssueCode;
+  severity: "blocking" | "warning";
+  message: string;
+  blockId?: string;
+  questionId?: string;
+};
+
+export type LessonReviewReport = {
+  lessonId: string;
+  generatedAt: string;
+  readyForApproval: boolean;
+  readyForPublication: boolean;
+  blockCount: number;
+  citedBlockCount: number;
+  questionCount: number;
+  blockedQuestionCount: number;
+  issues: LessonReviewIssue[];
+};
+
+export type LessonReviewDecision = {
+  lesson: UniversalLesson;
+  reviewerId: string;
+  reviewedAt: string;
+  notes?: string[];
+};
+
+function clean(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function validCitation(citation: LearningCitation): boolean {
+  return Boolean(
+    clean(citation.sourceId) &&
+    clean(citation.sourceTitle) &&
+    ((Number.isInteger(citation.pageNumber) && Number(citation.pageNumber) > 0) || clean(citation.section)),
+  );
+}
+
+function blockCitations(block: LearningBlock): LearningCitation[] {
+  return Array.isArray(block.citations) ? block.citations : [];
+}
+
+/**
+ * Produces a deterministic editorial report. It never rewrites lesson content,
+ * generates missing answers, or silently upgrades lesson status.
+ */
+export function createLessonReviewReport(
+  lesson: UniversalLesson,
+  questions: CurriculumQuestionCandidate[] = [],
+  generatedAt = new Date().toISOString(),
+): LessonReviewReport {
+  const issues: LessonReviewIssue[] = [];
+  const add = (code: LessonReviewIssueCode, message: string, blockId?: string, questionId?: string) =>
+    issues.push({ code, severity: "blocking", message, ...(blockId ? { blockId } : {}), ...(questionId ? { questionId } : {}) });
+
+  if (!clean(lesson.id)) add("lesson-id-missing", "معرّف الدرس غير موجود.");
+  if (!clean(lesson.title)) add("lesson-title-missing", "عنوان الدرس غير موجود.");
+  if (!clean(lesson.curriculum.subjectId) || !clean(lesson.curriculum.subjectTitle)) {
+    add("curriculum-subject-missing", "يجب تحديد المادة الدراسية.");
+  }
+  if (!Array.isArray(lesson.curriculum.textbookIds) || lesson.curriculum.textbookIds.length === 0) {
+    add("textbook-not-linked", "يجب ربط الدرس بكتاب رسمي واحد على الأقل.");
+  }
+  if (!Array.isArray(lesson.learningObjectives) || lesson.learningObjectives.every((item) => !clean(item))) {
+    add("learning-objectives-missing", "يجب تحديد أهداف تعليمية واضحة.");
+  }
+  if (!Array.isArray(lesson.blocks) || lesson.blocks.length === 0) {
+    add("lesson-blocks-missing", "لا يحتوي الدرس على محتوى تعليمي.");
+  }
+
+  const ids = new Set<string>();
+  let citedBlockCount = 0;
+  for (const block of lesson.blocks ?? []) {
+    if (!clean(block.id)) add("block-id-missing", "توجد كتلة تعليمية بلا معرّف.");
+    else if (ids.has(block.id)) add("duplicate-block-id", "معرّف الكتلة التعليمية مكرر.", block.id);
+    else ids.add(block.id);
+
+    const citations = blockCitations(block);
+    if (!citations.length) {
+      add("block-source-missing", "الكتلة التعليمية لا تحتوي على مرجع للمصدر.", block.id);
+      continue;
+    }
+    if (citations.some(validCitation)) citedBlockCount += 1;
+    else add("block-page-missing", "لا يحتوي مرجع الكتلة على رقم صفحة أو قسم موثق.", block.id);
+  }
+
+  const questionIds = new Set<string>();
+  let blockedQuestionCount = 0;
+  for (const question of questions) {
+    if (!ids.has(question.sourceBlockId)) {
+      add("question-not-in-lesson", "السؤال يشير إلى كتلة غير موجودة في هذا الدرس.", undefined, question.id);
+    }
+    if (questionIds.has(question.id)) {
+      add("question-evidence-missing", "معرّف السؤال مكرر.", undefined, question.id);
+    }
+    questionIds.add(question.id);
+    const qualityIssues: QuestionQualityIssue[] = inspectCurriculumQuestionCandidate(question);
+    if (question.reviewState === "blocked" || qualityIssues.length > 0) {
+      blockedQuestionCount += 1;
+      add("question-blocked", `السؤال غير صالح للمراجعة النهائية: ${qualityIssues.join(", ") || question.issues.join(", ")}.`, question.sourceBlockId, question.id);
+    } else {
+      add("question-review-required", "السؤال يحتاج إلى اعتماد بشري قبل النشر.", question.sourceBlockId, question.id);
+    }
+  }
+
+  const readyForApproval = issues.every((issue) => issue.severity !== "blocking");
+  return {
+    lessonId: lesson.id,
+    generatedAt,
+    readyForApproval,
+    readyForPublication: lesson.status === "approved" && readyForApproval,
+    blockCount: lesson.blocks?.length ?? 0,
+    citedBlockCount,
+    questionCount: questions.length,
+    blockedQuestionCount,
+    issues,
+  };
+}
+
+/**
+ * The only supported approval transition. Caller must persist the returned
+ * lesson and append the decision to an immutable audit log in the repository.
+ */
+export function approveLessonForPublication(
+  lesson: UniversalLesson,
+  questions: CurriculumQuestionCandidate[],
+  decision: LessonReviewDecision,
+): UniversalLesson {
+  if (lesson.status !== "needs-review") {
+    throw new Error("لا يمكن اعتماد الدرس إلا بعد إرساله إلى المراجعة.");
+  }
+  if (!clean(decision.reviewerId)) throw new Error("هوية المعلم المراجع مطلوبة.");
+  const reviewedAt = Date.parse(decision.reviewedAt);
+  if (!Number.isFinite(reviewedAt)) throw new Error("وقت المراجعة غير صالح.");
+  const report = createLessonReviewReport(lesson, questions, decision.reviewedAt);
+  if (!report.readyForApproval) {
+    throw new Error("لا يمكن اعتماد الدرس قبل معالجة جميع ملاحظات الجودة.");
+  }
+  return {
+    ...lesson,
+    status: "approved",
+    review: {
+      required: false,
+      reviewedBy: decision.reviewerId,
+      reviewedAt: new Date(reviewedAt).toISOString(),
+      notes: [...(lesson.review.notes ?? []), ...(decision.notes ?? [])],
+    },
+  };
+}
+
+/** Publication is a separate explicit transition after human approval. */
+export function publishApprovedLesson(lesson: UniversalLesson): UniversalLesson {
+  if (lesson.status !== "approved" || lesson.review.required || !clean(lesson.review.reviewedBy) ||
+      !Number.isFinite(Date.parse(lesson.review.reviewedAt ?? ""))) {
+    throw new Error("لا يمكن نشر الدرس قبل اعتماد المعلم وتوثيق المراجعة.");
+  }
+  return { ...lesson, status: "published" };
+}
