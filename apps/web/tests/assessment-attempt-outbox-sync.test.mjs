@@ -95,3 +95,31 @@ test("a malformed conflict receipt is retained instead of deleting or blocking b
   assert.equal(state.entries[0].retryCount, 1);
   await outbox.close();
 });
+
+
+test("a concurrent flush reports busy instead of sending the leased queue head twice", async () => {
+  const { outbox, add } = setup();
+  await add("c1", 0);
+  let entered;
+  let release;
+  const enteredPromise = new Promise((resolve) => { entered = resolve; });
+  const gate = new Promise((resolve) => { release = resolve; });
+  let firstCalls = 0;
+  let secondCalls = 0;
+  const first = syncModule.flushAssessmentAttemptOutbox({
+    outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
+    send: async (entry) => { firstCalls += 1; entered(); await gate; return receipt(entry); },
+  });
+  await enteredPromise;
+  const second = await syncModule.flushAssessmentAttemptOutbox({
+    outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
+    send: async (entry) => { secondCalls += 1; return receipt(entry); },
+  });
+  assert.equal(second.status, "busy");
+  assert.equal(secondCalls, 0);
+  release();
+  const firstResult = await first;
+  assert.equal(firstResult.status, "flushed");
+  assert.equal(firstCalls, 1);
+  await outbox.close();
+});
