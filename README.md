@@ -255,3 +255,8 @@ The skill dependency and gap diagnosis engine validates curriculum-owner-authore
 ## Adaptive remedial teaching plans
 
 The skill-gap analysis can be compiled into a prerequisite-first remediation plan. It selects only curriculum-owner-approved explanations, worked examples, diagrams, vocabulary supports and exercises, then appends registered independent-check IDs. Missing assets are reported rather than replaced with generated content. See [Adaptive Remediation Plan Engine](docs/ADAPTIVE_REMEDIATION_PLAN_ENGINE.md). This is a pure planner, not yet a persisted or student-facing workflow.
+
+
+## Book Development Studio
+
+The owner-facing Book Development Studio foundation plans the transformation of a complete PDF or selected page range into a reviewed curriculum structure and lesson-by-lesson preparation queue. It tracks page extraction/review gaps, confirmed lesson boundaries, rights blockers and stable per-lesson generation keys. Audio is deliberately deferred to a separate future factory and does not gate lesson readiness. See [Book Development Studio](docs/BOOK_DEVELOPMENT_STUDIO.md). The current browser-only `/admin/ingest` prototype is not yet persistent or cloud-backed; the new planner does not claim to upload, generate or publish books.
