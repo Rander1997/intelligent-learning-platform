@@ -246,3 +246,18 @@ test("supports explicit exclusion as a reviewed region disposition", () => {
   assert.deepEqual(projection.reviewedRegions, [{ regionId: "figure", disposition: "excluded" }]);
   assert.deepEqual(projection.pendingRegionIds, ["heading", "caption"]);
 });
+
+test("hierarchy edits reopen the child and both affected parent regions", () => {
+  let current = session();
+  for (const regionId of ["heading", "figure", "caption"]) {
+    current = review.appendPdfOcrReviewDecision(current, event({
+      eventId: `verified-${regionId}`,
+      change: { type: "review-region", regionId, disposition: "verified" },
+    }));
+  }
+  current = review.appendPdfOcrReviewDecision(current, event({
+    eventId: "reparent-caption",
+    change: { type: "set-parent", regionId: "caption", parentRegionId: "heading" },
+  }));
+  assert.deepEqual(review.projectPdfOcrReviewSession(current).pendingRegionIds, ["heading", "caption"]);
+});
