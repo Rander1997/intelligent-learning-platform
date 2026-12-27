@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+const engine = await loadTypeScriptModule(new URL("../src/lib/learner-skill-model.ts", import.meta.url));
+const now = Date.parse("2026-12-27T12:00:00.000Z");
+const attempt = (id, daysAgo, overrides = {}) => ({
+  id, skillId: "fractions", lessonId: "math-unit-1", sourceBlockIds: ["lesson-block-1"],
+  occurredAt: new Date(now - daysAgo * 86400000).toISOString(),
+  outcome: "correct", assistance: "none", mode: "retrieval", ...overrides,
+});
+const evidence = attempts => ({ schemaVersion: "rander-skill-evidence/1.0", learnerId: "learner-1", skillId: "fractions", attempts });
+
+test("no evidence does not fabricate mastery", () => {
+  const r = engine.assessLearnerSkill(evidence([]), { now });
+  assert.equal(r.level, "not-started"); assert.equal(r.masteryEstimate, 0); assert.equal(r.nextReviewAt, null);
+});
+test("assisted responses are discounted and cannot prove mastery alone", () => {
+  const r = engine.assessLearnerSkill(evidence(Array.from({length:8}, (_,i) => attempt("a"+i, 10-i, {assistance:"solution",mode:"practice"}))), {now});
+  assert.notEqual(r.level, "mastered"); assert.equal(r.independentAttemptCount, 0); assert.equal(r.assistedAttemptCount, 8);
+});
+test("mastery requires independent spaced retrieval and transfer evidence", () => {
+  const r = engine.assessLearnerSkill(evidence([attempt("a1",40),attempt("a2",30),attempt("a3",21),attempt("a4",14),attempt("a5",1,{mode:"transfer"})]), {now});
+  assert.equal(r.level, "mastered"); assert.equal(r.delayedRetrievalCount, 4); assert.equal(r.transferAttemptCount, 1);
+});
+test("recent independent failure prioritizes reteaching", () => {
+  const r = engine.assessLearnerSkill(evidence([attempt("a1",30),attempt("a2",20),attempt("a3",10),attempt("a4",1,{outcome:"incorrect",mode:"practice"})]), {now});
+  assert.equal(r.level, "needs-review"); assert.equal(engine.recommendLearnerNextAction(r,["lesson-block-1"],{now}).action,"reteach");
+});
+test("duplicate, future, mismatched and source-less attempts are excluded", () => {
+  const r = engine.assessLearnerSkill(evidence([attempt("same",2),attempt("same",1),attempt("future",-1),attempt("wrong",2,{skillId:"algebra"}),attempt("empty",2,{sourceBlockIds:[]})]),{now});
+  assert.equal(r.attemptCount,1); assert.ok(r.issues.some(x=>x.code==="duplicate-attempt"));
+  assert.ok(r.issues.some(x=>x.code==="future-attempt")); assert.ok(r.issues.some(x=>x.code==="attempt-skill-mismatch"));
+  assert.ok(r.issues.some(x=>x.code==="invalid-attempt"));
+});
+test("misconception labels are aggregated, not generated", () => {
+  const r=engine.assessLearnerSkill(evidence([attempt("a1",5,{outcome:"incorrect",misconceptionCodes:["sign-error","sign-error"]}),attempt("a2",2,{outcome:"partially-correct",misconceptionCodes:["sign-error"]})]),{now});
+  assert.deepEqual(r.misconceptionSignals,[{code:"sign-error",occurrences:3}]);
+});
+test("self-confidence mismatch is a warning and does not change correctness score", () => {
+  const high=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",selfConfidence:.95})]),{now});
+  const low=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",selfConfidence:.1})]),{now});
+  assert.ok(high.warnings.some(x=>x.includes("اختلاف بين ثقة الطالب"))); assert.equal(high.masteryEstimate,low.masteryEstimate);
+});
+test("recommendation order is deterministic", () => {
+  const r=engine.assessLearnerSkill(evidence([attempt("a1",1)]),{now});
+  const a=engine.recommendLearnerNextAction(r,["lesson-block-1"],{now});
+  const b={...a,skillId:"biology-cell",priority:a.priority+1};
+  assert.equal(engine.rankLearnerRecommendations([a,b])[0].skillId,"biology-cell");
+});
