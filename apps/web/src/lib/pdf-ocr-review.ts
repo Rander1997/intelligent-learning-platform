@@ -52,6 +52,7 @@ const clean = (value: unknown, max = 256): string =>
 const validDate = (value: unknown): value is string =>
   typeof value === "string" && Number.isFinite(Date.parse(value));
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const MAX_REVIEW_EVENTS = 20_000;
 const relationshipKinds = new Set<PdfOcrRelationshipKind>([
   "caption-of", "footnote-of", "belongs-to-heading", "contains", "continues",
 ]);
@@ -195,7 +196,8 @@ export function createPdfOcrReviewSession(
 /** Replays the append-only decision log; rejected suggestions never alter evidence. */
 export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcrReviewProjection {
   if (!isRecord(session) || session.schemaVersion !== "rander-pdf-ocr-review/1.0" ||
-      !clean(session.sessionId, 128) || !validDate(session.createdAt) || !Array.isArray(session.events)) {
+      !clean(session.sessionId, 128) || !validDate(session.createdAt) || !Array.isArray(session.events) ||
+      session.events.length > MAX_REVIEW_EVENTS) {
     throw new TypeError("Invalid OCR review session.");
   }
   let evidence = clone(normalizePdfOcrProviderPageEvidence(session.original));
@@ -206,7 +208,8 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
   let reviewConfirmed = false;
   const reviewedRegions = new Map<string, "verified" | "excluded">();
   let previousEventTime = Date.parse(session.createdAt);
-  session.events.forEach((raw, index) => {
+  for (let index = 0; index < session.events.length; index += 1) {
+    const raw = session.events[index];
     if (reviewConfirmed) throw new TypeError("A review confirmation must be the final event in the session.");
     if (!isRecord(raw)) throw new TypeError("Invalid OCR review event.");
     const event = raw as unknown as PdfOcrReviewEvent;
@@ -277,7 +280,7 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
       applyChange(evidence, event);
       rejectedCount += 1;
     }
-  });
+  }
   return {
     evidence,
     revision: session.events.length,
@@ -296,6 +299,9 @@ export function appendPdfOcrReviewDecision(
   input: Omit<PdfOcrReviewEvent, "revision">,
 ): PdfOcrReviewSession {
   const current = projectPdfOcrReviewSession(session);
+  if (current.revision >= MAX_REVIEW_EVENTS) {
+    throw new RangeError("The OCR review event limit has been reached; export and archive this session before continuing.");
+  }
   const event = { ...clone(input), revision: current.revision + 1 } as PdfOcrReviewEvent;
   const next: PdfOcrReviewSession = {
     ...clone(session),
