@@ -291,7 +291,7 @@ export function inspectLessonPresentation(
       issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة ضمن الحد المسموح.", sceneId: rawScene.id });
     }
     const narrationIds = new Set<string>();
-    for (const rawCue of (Array.isArray(rawScene.narration) ? rawScene.narration : []) as unknown[]) {
+    for (const rawCue of (Array.isArray(rawScene.narration) && rawScene.narration.length <= 500 ? rawScene.narration : []) as unknown[]) {
       if (!isRecord(rawCue) || !isText(rawCue.id) || !isText(rawCue.blockId) ||
           !blockIds.has(rawCue.blockId) || !inRange(rawCue.startMs, 0, Number(rawScene.durationMs)) ||
           !inRange(rawCue.endMs, 0, Number(rawScene.durationMs)) || rawCue.endMs <= rawCue.startMs ||
