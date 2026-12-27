@@ -46,6 +46,14 @@ function clean(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function citationIdentity(citation: LearningCitation): string {
+  return [citation.sourceId, citation.pageNumber ?? "", clean(citation.section)].join("#");
+}
+
 function stableId(blockId: string, rule: string, suffix = "1"): string {
   return `q-${blockId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48)}-${rule}-${suffix}`;
 }
@@ -110,14 +118,15 @@ export function generateCurriculumQuestionCandidates(
   blocks: LearningBlock[],
   options: QuestionEngineOptions = {},
 ): CurriculumQuestionCandidate[] {
-  const minimumOcrConfidence = Number.isFinite(options.minimumOcrConfidence)
-    ? Math.min(1, Math.max(0, options.minimumOcrConfidence as number))
+  const safeOptions = isRecord(options) ? options : {};
+  const minimumOcrConfidence = Number.isFinite(safeOptions.minimumOcrConfidence)
+    ? Math.min(1, Math.max(0, safeOptions.minimumOcrConfidence as number))
     : DEFAULTS.minimumOcrConfidence;
-  const maximumCandidates = Number.isFinite(options.maximumCandidates)
-    ? Math.max(1, Math.min(500, Math.floor(options.maximumCandidates as number)))
+  const maximumCandidates = Number.isFinite(safeOptions.maximumCandidates)
+    ? Math.max(1, Math.min(500, Math.floor(safeOptions.maximumCandidates as number)))
     : DEFAULTS.maximumCandidates;
-  const maximumTextLength = Number.isFinite(options.maximumTextLength)
-    ? Math.max(100, Math.min(50_000, Math.floor(options.maximumTextLength as number)))
+  const maximumTextLength = Number.isFinite(safeOptions.maximumTextLength)
+    ? Math.max(100, Math.min(50_000, Math.floor(safeOptions.maximumTextLength as number)))
     : DEFAULTS.maximumTextLength;
   const results: CurriculumQuestionCandidate[] = [];
   const seenPrompts = new Set<string>();
@@ -136,9 +145,7 @@ export function generateCurriculumQuestionCandidates(
       : undefined;
     if (sameBlockDuplicate) {
       if (!sameBlockDuplicate.citations.some((existing) =>
-        existing.sourceId === item.citation.sourceId &&
-        existing.pageNumber === item.citation.pageNumber &&
-        existing.section === item.citation.section)) {
+        citationIdentity(existing) === citationIdentity(item.citation))) {
         sameBlockDuplicate.citations.push(item.citation);
       }
       sameBlockDuplicate.issues = [...new Set([...sameBlockDuplicate.issues, ...item.issues])];
@@ -153,8 +160,10 @@ export function generateCurriculumQuestionCandidates(
     results.push(item);
   };
 
+  if (!Array.isArray(blocks)) return results;
   for (const block of blocks) {
     if (results.length >= maximumCandidates) break;
+    if (!isRecord(block) || !clean(block.id) || !clean(block.type)) continue;
     const citations = Array.isArray(block.citations) ? block.citations : [];
     const sourceCitations = citations.length ? citations : [{ sourceId: "", sourceTitle: "" } as LearningCitation];
     for (const citation of sourceCitations) {
@@ -174,9 +183,11 @@ export function generateCurriculumQuestionCandidates(
         case "formula": {
           const expression = clean(block.expression);
           if (!expression) break;
-          const evidence = [expression, ...(block.variables ?? []).map((item) =>
+          const variables = Array.isArray(block.variables) ? block.variables : [];
+          const conditions = Array.isArray(block.conditions) ? block.conditions : [];
+          const evidence = [expression, ...variables.filter(isRecord).map((item) =>
             [clean(item.symbol), clean(item.meaning), clean(item.unit)].filter(Boolean).join(" — ")),
-          ...(block.conditions ?? []).map(clean)].filter(Boolean).join("\n");
+          ...conditions.map(clean)].filter(Boolean).join("\n");
           add(candidate(block, citation, "short-answer", "اكتب الصيغة كما وردت في الكتاب.",
             expression, evidence, "formula-recall", baseIssues, "1",
             "تُصحح المطابقة مع الصيغة المصدرية؛ لا تُقبل صيغة بديلة دون اعتماد المعلم."));
@@ -186,7 +197,8 @@ export function generateCurriculumQuestionCandidates(
           const prompt = clean(block.prompt);
           const answer = clean(block.answer);
           if (!prompt || !answer) break;
-          const evidence = [prompt, ...(block.steps ?? []).map(clean), answer].filter(Boolean).join("\n");
+          const steps = Array.isArray(block.steps) ? block.steps : [];
+          const evidence = [prompt, ...steps.map(clean), answer].filter(Boolean).join("\n");
           add(candidate(block, citation, "short-answer", prompt, answer, evidence,
             "worked-example-recall", baseIssues, "1",
             "الإجابة والخطوات من المثال المحلول نفسه؛ يجب على المعلم التأكد من ملاءمة السؤال كاختبار مستقل."));
@@ -196,7 +208,7 @@ export function generateCurriculumQuestionCandidates(
           if (!Array.isArray(block.columns) || block.columns.length < 2) break;
           const headers = block.columns.map(clean);
           if (headers.some((header) => !header)) break;
-          const rows = (block.rows ?? []).slice(0, 100);
+          const rows = (Array.isArray(block.rows) ? block.rows : []).slice(0, 100);
           const duplicateHeaders = new Set(headers).size !== headers.length;
           const rowLabels = rows.filter((row) => Array.isArray(row)).map((row) => clean(row[0])).filter(Boolean);
           const duplicateRowLabels = new Set(rowLabels).size !== rowLabels.length;
@@ -217,7 +229,8 @@ export function generateCurriculumQuestionCandidates(
           break;
         }
         case "timeline": {
-          const events = (block.events ?? []).map((event) => clean(event.title)).filter(Boolean);
+          const events = (Array.isArray(block.events) ? block.events : [])
+            .filter(isRecord).map((event) => clean(event.title)).filter(Boolean);
           if (events.length < 2) break;
           add(candidate(block, citation, "ordering", "رتّب الأحداث التالية وفق تسلسلها في الكتاب.",
             events, events.join("\n"), "timeline-order", baseIssues, "1",
@@ -232,7 +245,7 @@ export function generateCurriculumQuestionCandidates(
             ? block.acceptedAnswers.map(clean).filter(Boolean) : [];
           const answerValues = [...new Set([answer, ...acceptedAnswers].filter(Boolean))];
           const answerKey = answerValues.length > 1 ? answerValues : answerValues[0];
-          const choices = (block.choices ?? []).map(clean).filter(Boolean);
+          const choices = (Array.isArray(block.choices) ? block.choices : []).map(clean).filter(Boolean);
           const duplicateChoices = new Set(choices).size !== choices.length;
           const answerMissingFromChoices = answerValues.length > 0 &&
             answerValues.some((value) => !choices.includes(value));
