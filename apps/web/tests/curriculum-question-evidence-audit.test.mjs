@@ -171,3 +171,16 @@ test("rejects duplicate citations in both the source registry and candidate cita
  assert.equal(candidateReport.readyForTeacherReview,0);
  assert.ok(candidateReport.items[0].issues.some(issue=>issue.code==="invalid-citation-shape"));
 });
+
+
+test("blocks citations that omit the source title in either the source registry or candidate",()=>{
+ const noTitle={sourceId:"student-book",pageNumber:14};
+ const badSource=[{...blocks[0],citations:[noTitle]}];
+ const sourceReport=audit.auditCurriculumQuestionEvidence([candidate()],badSource);
+ assert.ok(sourceReport.items[0].issues.some(issue=>issue.code==="invalid-source-block-registry"));
+ const candidateReport=audit.auditCurriculumQuestionEvidence([
+  candidate({citation:noTitle,citations:[noTitle]})
+ ],blocks);
+ assert.ok(candidateReport.items[0].issues.some(issue=>issue.code==="invalid-citation-shape"));
+ assert.equal(candidateReport.readyForTeacherReview,0);
+});
