@@ -1342,3 +1342,7 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Competitive study included BioDigital, Visible Body, PhET and Interactive Image. Rander adopts guided spatial exploration, interactive relationships and touch-friendly diagram hotspots, but grounds each diagram in the exact selected curriculum page and adds reconstruction/recall.
 - Explicit limitation: this slice validates structured vision/OCR analysis; it does not yet detect figures in PDFs, run image segmentation or vision inference, or mount the player in a student lesson route. OCR/layout primitives already exist in the repository, but their integration into a diagram-region extraction adapter remains next work.
 - Typecheck, lint, production build and tests remain unverified. GitHub Actions were not invoked.
+
+
+- Added apps/web/src/lib/textbook-diagram-ocr-bridge.ts to reuse existing OCR line geometry as page-local evidence anchors, preserve source/page identity and surface low-confidence or missing OCR. It does not infer diagram shapes from text.
+- Added 5 OCR-bridge test declarations. Combined diagram-engine and OCR-bridge declarations: 20; all remain unexecuted.
