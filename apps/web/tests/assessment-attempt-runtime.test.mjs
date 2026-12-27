@@ -204,3 +204,19 @@ test("command receipts and finalized answer digests use full SHA-256 length", ()
   assert.equal(submitted.runtime.finalAnswerDigest, "019dc017d3402d6c15cf189843c0e78b8c6e4d8d8e60361b4615bba8a03c8aca");
   assert.deepEqual(runtime.inspectAssessmentAttemptRuntime(submitted.runtime), []);
 });
+
+
+test("attempt creation rejects sparse and duplicate immutable snapshot items", () => {
+  const sparseSnapshot = structuredClone(built.snapshot);
+  delete sparseSnapshot.items[0];
+  assert.equal(runtime.createAssessmentAttemptRuntime({
+    snapshot: sparseSnapshot, startedAt: "2026-12-26T10:01:00.000Z",
+  }).ok, false);
+
+  const duplicateSnapshot = structuredClone(built.snapshot);
+  duplicateSnapshot.requestedCount = 2;
+  duplicateSnapshot.items.push(structuredClone(duplicateSnapshot.items[0]));
+  assert.equal(runtime.createAssessmentAttemptRuntime({
+    snapshot: duplicateSnapshot, startedAt: "2026-12-26T10:01:00.000Z",
+  }).ok, false);
+});
