@@ -123,3 +123,29 @@ test("a concurrent flush reports busy instead of sending the leased queue head t
   assert.equal(firstCalls, 1);
   await outbox.close();
 });
+
+
+test("a lease reclaimed while a server request is in flight returns busy without losing queued work", async () => {
+  const { outbox, add } = setup();
+  await add("c1", 0); await add("c2", 1);
+  let sends = 0;
+  const result = await syncModule.flushAssessmentAttemptOutbox({
+    outbox, accountScope: "learner-sync", attemptId: "attempt-sync",
+    send: async (entry) => {
+      sends += 1;
+      const reclaimed = await outbox.claimNext(
+        "learner-sync", "attempt-sync", "other-tab",
+        new Date(Date.now() + 120_000).toISOString(), 60_000,
+      );
+      assert.equal(reclaimed?.commandId, "c1");
+      return receipt(entry);
+    },
+  });
+  assert.equal(sends, 1);
+  assert.equal(result.status, "busy");
+  assert.equal(result.acknowledged, 0);
+  const state = await outbox.snapshot("learner-sync", "attempt-sync");
+  assert.deepEqual(state.entries.map((entry) => entry.commandId), ["c1", "c2"]);
+  assert.equal(state.entries[0].leaseOwner, "other-tab");
+  await outbox.close();
+});
