@@ -84,8 +84,10 @@ export type DiagramVisionRelationProposal = {
   fromNodeId: string;
   toNodeId: string;
   kind: TextbookDiagramRelation["kind"];
-  ocrLineIndex: number;
-  evidenceQuote: string;
+  evidenceModality: "text" | "visual";
+  ocrLineIndex?: number;
+  evidenceQuote?: string;
+  evidenceRegion?: DiagramRegion;
   confidence: number;
   explanationBlockIds: string[];
 };
@@ -191,17 +193,28 @@ function parseProposal(raw: unknown, input: OfficialDiagramPageInput,
     if (!isRecord(item) || !isText(item.id) || relationIds.has(item.id) ||
         !isText(item.fromNodeId) || !isText(item.toNodeId) || item.fromNodeId === item.toNodeId ||
         !["part-of", "located-at", "connects-to", "flows-to", "sequence", "compares"].includes(String(item.kind)) ||
-        !Number.isSafeInteger(item.ocrLineIndex) || !isText(item.evidenceQuote) ||
+        !["text", "visual"].includes(String(item.evidenceModality)) ||
         !Array.isArray(item.explanationBlockIds) || !item.explanationBlockIds.length ||
-        item.explanationBlockIds.some((id) => !input.lessonBlockIds.includes(String(id))) ||
+        item.explanationBlockIds.some((id) => !isText(id) || !input.lessonBlockIds.includes(id)) ||
+        new Set(item.explanationBlockIds).size !== item.explanationBlockIds.length ||
         !finite(item.confidence) || item.confidence < 0 || item.confidence > 1) {
       issues.push(issue("invalid-vision-relation", "تعذر التحقق من إحدى علاقات الرسم.", isRecord(item) && isText(item.id) ? item.id : undefined));
       continue;
     }
-    const line = lines[item.ocrLineIndex as number];
-    const evidence = line && createDiagramEvidenceFromOcrLine(page, line, item.evidenceQuote);
+    let evidence: ReturnType<typeof createDiagramEvidenceFromOcrLine> = null;
+    if (item.evidenceModality === "text") {
+      const line = Number.isSafeInteger(item.ocrLineIndex) ? lines[item.ocrLineIndex as number] : undefined;
+      if (line && isText(item.evidenceQuote)) evidence = createDiagramEvidenceFromOcrLine(page, line, item.evidenceQuote);
+    } else if (validRegion(item.evidenceRegion)) {
+      const r = item.evidenceRegion;
+      const corners = [{ x: r.x, y: r.y }, { x: r.x + r.width, y: r.y },
+        { x: r.x + r.width, y: r.y + r.height }, { x: r.x, y: r.y + r.height }];
+      if (insideRegion(corners, raw.region as DiagramRegion)) {
+        evidence = { sourceId: page.sourceId, pageNumber: page.pageNumber, modality: "visual", region: r };
+      }
+    }
     if (!evidence) {
-      issues.push(issue("relation-ocr-evidence-mismatch", "دليل العلاقة غير موجود حرفياً في سطر OCR المحدد.", item.id));
+      issues.push(issue("relation-evidence-mismatch", "دليل العلاقة النصي أو البصري لا يطابق منطقة الرسم المحددة.", item.id));
       continue;
     }
     relationIds.add(item.id);
@@ -285,10 +298,12 @@ export async function extractOfficialTextbookDiagram(
     pageNumber: input.pageNumber, pageText: prepared.page.text,
     diagramRegion: parsed.proposal.region,
     nodes: document.nodes.map((node) => ({ id: node.id, label: node.label,
-      quote: node.evidence[0].quote, confidence: node.confidence, explanationBlockIds: node.explanationBlockIds })),
+      quote: node.evidence[0].quote ?? "", evidenceRegion: node.evidence[0].region,
+      confidence: node.confidence, explanationBlockIds: node.explanationBlockIds })),
     relations: document.relations.map((relation) => ({ id: relation.id,
       fromNodeId: relation.fromNodeId, toNodeId: relation.toNodeId, kind: relation.kind,
-      quote: relation.evidence[0].quote, confidence: relation.confidence,
+      evidenceModality: relation.evidence[0].modality, quote: relation.evidence[0].quote,
+      evidenceRegion: relation.evidence[0].region, confidence: relation.confidence,
       explanationBlockIds: relation.explanationBlockIds })),
   });
   if (!isRecord(verification) || !Array.isArray(verification.approvedNodeIds) ||
