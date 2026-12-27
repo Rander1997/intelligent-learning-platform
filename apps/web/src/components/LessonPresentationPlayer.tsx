@@ -92,12 +92,13 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, pro
     const circumference = 2 * Math.PI * 350;
     let offset = 0;
     const segments = values.map((value, index) => {
-      const length = value / total * circumference * progress;
+      const fullLength = value / total * circumference;
+      const length = fullLength * progress;
       const segment = <circle key={visual.categories[index]} className={styles.pieSegment}
         cx="500" cy="500" r="350" fill="none" strokeWidth="180"
         strokeDasharray={String(length) + " " + String(circumference - length)}
         strokeDashoffset={-offset} />;
-      offset += length;
+      offset += fullLength;
       return segment;
     });
     return (
