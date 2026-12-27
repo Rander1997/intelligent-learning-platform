@@ -73,7 +73,7 @@ test("returns explicit partial coverage gaps when the bank cannot satisfy the bl
 test("deduplicates question IDs and fingerprints", () => {
   const same = item("first");
   const duplicateId = item("first", { stem: "سؤال آخر" });
-  const duplicateFingerprint = item("different-id");
+  const duplicateFingerprint = item("different-id", { stem: "سؤال first", scoring: { mode: "accepted-text", acceptedAnswers: ["إجابة first"] } });
   const plan = engine.buildAssessmentFromBlueprint(blueprint({ itemCount: 3, skillCoverage: [{ key: "skill-a", minimumItems: 1 }], objectiveCoverage: [], cognitiveDemandMinimums: {}, difficultyMinimums: {}, interactionMinimums: {} }), [same, duplicateId, duplicateFingerprint]);
   assert.equal(plan.exclusions.duplicateId, 1);
   assert.equal(plan.exclusions.duplicateFingerprint, 1);
