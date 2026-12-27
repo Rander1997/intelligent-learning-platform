@@ -393,3 +393,23 @@ The immutable review ledger now supports a `set-bbox` event in addition to text,
 
 The review regression suite now contains 13 declared cases, including valid geometry correction, source-box preservation and rejection of out-of-page rectangles. Tests are authored, not executed.
 
+## OCR review provenance linked into curriculum generation — December 27, 2026
+
+The OCR review ledger is now connected to typed curriculum citations and the official curriculum lesson pipeline.
+
+- `LearningCitation.ocrReview` records the exact review session ID, final revision and unique region IDs that support an OCR-derived block.
+- The review ledger now requires an explicit accepted `confirm-review` event as the final event. An accepted text/geometry correction alone does not mean the teacher has completed review; rejected proposals also do not complete it. The final confirmation prevents any later mutation in that session.
+- `curriculum-ocr-review-gate.ts` resolves every OCR citation against supplied review sessions, checks confirmation and exact revision, matches the source page number and verifies every cited region still exists. Missing, duplicate, malformed, stale or unconfirmed references fail closed.
+- `curriculum-learning-pipeline.ts` now accepts `ocrReviewSessions`, exposes an `ocrReviewGate` report and blocks teacher-review submission when an OCR citation is not grounded in a confirmed review session.
+- Generated questions must inherit the exact extraction method and OCR review session/revision/region references from their source block citation. A question cannot silently drop or substitute the review provenance.
+- Native/manual citations remain compatible and do not require OCR review metadata.
+- The gate remains a provenance and human-review checkpoint, not a proof of semantic entailment, a persistent audit database, or official owner publication approval.
+
+### Regression coverage added
+
+- Curriculum OCR review provenance gate: 7 test declarations.
+- OCR review ledger: 16 test declarations.
+- Curriculum lesson pipeline: 17 test declarations (including confirmed OCR provenance and question inheritance).
+
+All listed counts are authored test declarations, not executed results.
+
