@@ -181,3 +181,15 @@ test("active recall suppresses explanation blocks until the explicit answer-revi
   assert.equal(answer.kind, "answer-review");
   assert.ok(answer.explanationBlockIds.includes("block-1"));
 });
+
+
+test("rejects diagram parts and relations mapped to explanation blocks outside the selected lesson", () => {
+  const base = diagram();
+  const invalidNode = diagram({ nodes: base.nodes.map((node, index) =>
+    index === 0 ? { ...node, explanationBlockIds: ["foreign-block"] } : node) });
+  const invalidRelation = diagram({ relations: [{ ...base.relations[0], explanationBlockIds: ["foreign-block"] }] });
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalidNode)
+    .some((item) => item.code === "invalid-diagram-node"));
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalidRelation)
+    .some((item) => item.code === "invalid-diagram-relation"));
+});
