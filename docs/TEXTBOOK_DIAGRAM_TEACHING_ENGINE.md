@@ -28,7 +28,9 @@ References:
 
 ## Implemented contract
 
-File: apps/web/src/lib/textbook-diagram-teaching-engine.ts
+Files: apps/web/src/lib/textbook-diagram-teaching-engine.ts and apps/web/src/lib/textbook-diagram-ocr-bridge.ts
+
+The OCR bridge reuses the existing PDF OCR word geometry and reading-order segmentation to prepare exact page text, normalized line regions and confidence warnings. It creates a diagram evidence anchor only when a requested quotation exists literally in that OCR line. OCR lines are candidate label/evidence anchors, not detected diagram shapes.
 
 1. Versioned diagram document bound to one lesson, official source ID, page and page dimensions.
 2. Typed diagram families: anatomical, geographical map, electrical circuit, chemical structure, physical model, process, graph, geometry and general.
@@ -60,6 +62,6 @@ The first slice fails closed on absent or ambiguous page evidence. It does not s
 
 ## Verification
 
-Added apps/web/tests/textbook-diagram-teaching-engine.test.mjs with 15 declarations for page provenance, literal label grounding, confidence thresholds, relationship integrity, teaching-plan constraints, contextual part focus, progressive stages, recall masking, aspect ratio, deterministic output, limits and malformed inputs.
+Added apps/web/tests/textbook-diagram-teaching-engine.test.mjs with 15 declarations and apps/web/tests/textbook-diagram-ocr-bridge.test.mjs with 5 declarations for page provenance, literal label grounding, confidence thresholds, relationship integrity, teaching-plan constraints, contextual part focus, progressive stages, recall masking, aspect ratio, deterministic output, limits and malformed inputs.
 
 Tests, typecheck, lint and build are not claimed as run. GitHub Actions were not invoked.
