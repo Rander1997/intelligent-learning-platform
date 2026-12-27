@@ -1,0 +1,307 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import {
+  compileLessonPresentation,
+  getPresentationPlaybackState,
+  type CompiledLessonPresentation,
+  type CompiledPresentationScene,
+  type LessonPresentation,
+  type PresentationVisual,
+  type VisualPlaybackState,
+} from "../lib/lesson-presentation-engine";
+import type { UniversalLesson } from "../lib/learning-content";
+import styles from "./LessonPresentationPlayer.module.css";
+
+type Props = {
+  lesson: UniversalLesson;
+  presentation?: LessonPresentation;
+  /** Trusted asset resolver output. Asset IDs in lesson data are never treated as URLs. */
+  assetUrls?: Record<string, string>;
+  className?: string;
+};
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function getSceneState(
+  compiled: CompiledLessonPresentation,
+  entry: CompiledPresentationScene,
+  timeMs: number,
+) {
+  const localScene: CompiledPresentationScene = {
+    ...entry,
+    startMs: 0,
+    endMs: entry.scene.durationMs,
+    transitionStartMs: 0,
+    transitionEndMs: 0,
+  };
+  return getPresentationPlaybackState({
+    ...compiled,
+    durationMs: entry.scene.durationMs,
+    scenes: [localScene],
+  }, clamp(timeMs - entry.startMs, 0, entry.scene.durationMs));
+}
+
+function renderShape(visual: Extract<PresentationVisual, { type: "shape" }>) {
+  const points = visual.points?.map((point) => `${point.x * 1000},${point.y * 1000}`).join(" ");
+  const fill = visual.fill ?? "none";
+  const stroke = visual.stroke ?? "currentColor";
+  const strokeWidth = visual.strokeWidth ?? 3;
+  return (
+    <svg className={styles.shape} viewBox="0 0 1000 1000" role="img" aria-label={visual.altText}>
+      {visual.shape === "rectangle" && <rect x="40" y="40" width="920" height="920" rx="8" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />}
+      {visual.shape === "ellipse" && <ellipse cx="500" cy="500" rx="450" ry="450" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />}
+      {visual.shape === "line" && <line x1={visual.points?.[0]?.x ? visual.points[0].x * 1000 : 40} y1={visual.points?.[0]?.y ? visual.points[0].y * 1000 : 500} x2={visual.points?.[1]?.x ? visual.points[1].x * 1000 : 960} y2={visual.points?.[1]?.y ? visual.points[1].y * 1000 : 500} stroke={stroke} strokeWidth={strokeWidth} />}
+      {(visual.shape === "polygon" || visual.shape === "triangle") && (
+        <polygon points={points ?? "500,40 960,960 40,960"} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+      )}
+    </svg>
+  );
+}
+
+function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>) {
+  const allValues = visual.series.flatMap((series) => series.values);
+  const max = Math.max(1, ...allValues.map((value) => Math.abs(value)));
+  if (visual.chartType === "line") {
+    const width = 1000;
+    const height = 620;
+    const lines = visual.series.map((series) => {
+      const points = series.values.map((value, index) => {
+        const x = visual.categories.length < 2 ? width / 2 : 40 + index * (width - 80) / (visual.categories.length - 1);
+        const y = height - 40 - (value / max) * (height - 100);
+        return `${x},${y}`;
+      }).join(" ");
+      return <polyline key={series.id} points={points} fill="none" stroke="currentColor" strokeWidth="8" />;
+    });
+    return <svg className={styles.chartSvg} viewBox="0 0 1000 620" role="img" aria-label={visual.title ?? visual.altText}>{lines}</svg>;
+  }
+  return (
+    <div className={styles.chartRows}>
+      {visual.categories.map((category, index) => (
+        <div className={styles.chartRow} key={category + index}>
+          <span>{category}</span>
+          <div className={styles.chartBars}>
+            {visual.series.map((series) => (
+              <div className={styles.chartBarTrack} key={series.id}>
+                <div className={styles.chartBar} style={{ width: `${Math.max(0, Math.abs(series.values[index]) / max) * 100}%` }} />
+                <small>{series.label}: {series.values[index]}</small>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function VisualElement({
+  visual,
+  state,
+  assetUrls,
+  sceneVisuals,
+}: {
+  visual: PresentationVisual;
+  state: VisualPlaybackState;
+  assetUrls: Record<string, string>;
+  sceneVisuals: PresentationVisual[];
+}) {
+  const isConnector = visual.type === "connector";
+  const from = isConnector ? sceneVisuals.find((item) => item.id === visual.fromElementId) : undefined;
+  const to = isConnector ? sceneVisuals.find((item) => item.id === visual.toElementId) : undefined;
+  const style: CSSProperties = {
+    left: `${state.x * 100}%`,
+    top: `${state.y * 100}%`,
+    width: `${visual.bounds.width * 100}%`,
+    height: `${visual.bounds.height * 100}%`,
+    opacity: state.opacity,
+    transform: `scale(${state.scale}) rotate(${state.rotation}deg)`,
+    clipPath: `inset(0 ${(1 - state.reveal) * 100}% 0 0)`,
+    zIndex: visual.layer ?? 0,
+  };
+
+  return (
+    <div className={styles.visual} style={style} data-visual-id={visual.id}>
+      {visual.type === "text" && <div className={styles.textVisual} data-role={visual.role} style={{ textAlign: visual.align === "start" ? "start" : visual.align === "end" ? "end" : visual.align ?? "start" }} dir="auto">{visual.text}</div>}
+      {visual.type === "image" && (
+        assetUrls[visual.assetRef]
+          ? <img className={styles.imageVisual} src={assetUrls[visual.assetRef]} alt={visual.altText} loading="lazy" />
+          : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
+      )}
+      {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
+      {visual.type === "shape" && renderShape(visual)}
+      {visual.type === "connector" && from && to && (
+        <svg className={styles.connectorSvg} viewBox="0 0 1000 1000" aria-hidden="true">
+          <line
+            x1={(from.bounds.x + from.bounds.width / 2) * 1000}
+            y1={(from.bounds.y + from.bounds.height / 2) * 1000}
+            x2={(to.bounds.x + to.bounds.width / 2) * 1000}
+            y2={(to.bounds.y + to.bounds.height / 2) * 1000}
+            stroke="currentColor" strokeWidth="5" strokeDasharray={visual.routing === "elbow" ? "12 8" : undefined}
+          />
+        </svg>
+      )}
+      {visual.type === "chart" && renderChart(visual)}
+      {visual.type === "table" && (
+        <div className={styles.tableWrap}><table><thead><tr>{visual.columns.map((column, index) => <th key={column + index}>{column}</th>)}</tr></thead>
+          <tbody>{visual.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>
+      )}
+      {visual.type === "timeline" && (
+        <ol className={styles.timeline}>{visual.events.map((event, index) => (
+          <li key={event.label + index} style={{ insetInlineStart: `${event.position * 100}%` }}>
+            <strong>{event.label}</strong>{event.detail && <small>{event.detail}</small>}
+          </li>
+        ))}</ol>
+      )}
+    </div>
+  );
+}
+
+function SceneLayer({
+  compiled,
+  entry,
+  timeMs,
+  assetUrls,
+  zIndex,
+  transitionProgress,
+  isEntering,
+}: {
+  compiled: CompiledLessonPresentation;
+  entry: CompiledPresentationScene;
+  timeMs: number;
+  assetUrls: Record<string, string>;
+  zIndex: number;
+  transitionProgress: number;
+  isEntering: boolean;
+}) {
+  const state = getSceneState(compiled, entry, timeMs);
+  let opacity = 1;
+  let transform = "none";
+  let clipPath = "none";
+  if (isEntering && entry.scene.transitionIn.type === "fade") opacity = transitionProgress;
+  if (isEntering && entry.scene.transitionIn.type === "slide-left") transform = `translateX(${(1 - transitionProgress) * 100}%)`;
+  if (isEntering && entry.scene.transitionIn.type === "slide-right") transform = `translateX(-${(1 - transitionProgress) * 100}%)`;
+  if (isEntering && entry.scene.transitionIn.type === "wipe") clipPath = `inset(0 ${(1 - transitionProgress) * 100}% 0 0)`;
+  return (
+    <section className={styles.sceneLayer} aria-label={entry.title} style={{ opacity, transform, clipPath, zIndex }}>
+      {entry.scene.visuals.map((visual) => {
+        const visualState = state.visuals.find((item) => item.elementId === visual.id);
+        return visualState ? <VisualElement key={visual.id} visual={visual} state={visualState} assetUrls={assetUrls} sceneVisuals={entry.scene.visuals} /> : null;
+      })}
+    </section>
+  );
+}
+
+export default function LessonPresentationPlayer({
+  lesson,
+  presentation = lesson.presentation,
+  assetUrls = {},
+  className,
+}: Props) {
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [timeMs, setTimeMs] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const timeRef = useRef(0);
+  const compiled = useMemo(
+    () => presentation ? compileLessonPresentation(lesson, presentation, { reducedMotion }) : null,
+    [lesson, presentation, reducedMotion],
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(query.matches);
+    const update = () => setReducedMotion(query.matches);
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !compiled || compiled.issues.length || compiled.durationMs <= 0) return;
+    let frame = 0;
+    let previous = 0;
+    const tick = (now: number) => {
+      if (!previous) previous = now;
+      const next = Math.min(compiled.durationMs, timeRef.current + Math.max(0, now - previous));
+      previous = now;
+      timeRef.current = next;
+      setTimeMs(next);
+      if (next >= compiled.durationMs) {
+        setPlaying(false);
+        return;
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [playing, compiled]);
+
+  if (!presentation || !compiled) {
+    return <div className={styles.emptyState}>لا يتوفر عرض مرئي لهذا الدرس حالياً.</div>;
+  }
+  if (compiled.issues.length) {
+    return <div className={styles.errorState} role="alert">تعذر تشغيل العرض: {compiled.issues[0].message}</div>;
+  }
+
+  const active = compiled.scenes.filter((entry) =>
+    timeMs >= entry.startMs && (timeMs < entry.endMs || timeMs === compiled.durationMs && entry.endMs === compiled.durationMs));
+  const visible = active.slice(-3);
+  const current = visible[visible.length - 1];
+  const cue = current?.scene.narration?.find((item) => {
+    const local = timeMs - current.startMs;
+    return local >= item.startMs && local < item.endMs;
+  });
+  const seek = (next: number) => {
+    const value = clamp(next, 0, compiled.durationMs);
+    timeRef.current = value;
+    setTimeMs(value);
+  };
+  const jumpScene = (direction: -1 | 1) => {
+    if (!current) return;
+    const index = compiled.scenes.findIndex((entry) => entry.id === current.id);
+    const target = compiled.scenes[clamp(index + direction, 0, compiled.scenes.length - 1)];
+    seek(target.startMs);
+  };
+  const progress = compiled.durationMs ? timeMs / compiled.durationMs : 0;
+
+  return (
+    <div className={`${styles.player} ${className ?? ""}`} dir="rtl">
+      <div className={styles.stage} aria-label={lesson.title}>
+        {visible.map((entry, index) => {
+          const entering = index === visible.length - 1 && entry.transitionEndMs > entry.transitionStartMs &&
+            timeMs < entry.transitionEndMs;
+          const transitionProgress = entering
+            ? clamp((timeMs - entry.transitionStartMs) / (entry.transitionEndMs - entry.transitionStartMs), 0, 1)
+            : 1;
+          return <SceneLayer key={entry.id} compiled={compiled} entry={entry} timeMs={timeMs}
+            assetUrls={assetUrls} zIndex={index} transitionProgress={transitionProgress} isEntering={entering} />;
+        })}
+        {cue?.text && <div className={styles.caption} aria-live="polite">{cue.text}</div>}
+      </div>
+      <div className={styles.controls}>
+        <div className={styles.transport}>
+          <button type="button" onClick={() => jumpScene(-1)} aria-label="المشهد السابق">السابق</button>
+          <button type="button" onClick={() => seek(timeMs - 10000)} aria-label="الرجوع عشر ثوانٍ">−10 ث</button>
+          <button type="button" className={styles.primaryControl} onClick={() => {
+            if (timeMs >= compiled.durationMs) seek(0);
+            setPlaying((value) => !value);
+          }}>{playing ? "إيقاف مؤقت" : "تشغيل"}</button>
+          <button type="button" onClick={() => seek(timeMs + 10000)} aria-label="التقدم عشر ثوانٍ">+10 ث</button>
+          <button type="button" onClick={() => jumpScene(1)} aria-label="المشهد التالي">التالي</button>
+        </div>
+        <div className={styles.seekRow}>
+          <span>{Math.floor(timeMs / 1000)} ث</span>
+          <input aria-label="موضع العرض" type="range" min={0} max={compiled.durationMs} step={100}
+            value={timeMs} onChange={(event) => seek(Number(event.target.value))} />
+          <span>{Math.ceil(compiled.durationMs / 1000)} ث</span>
+        </div>
+        <div className={styles.sceneMeta}>
+          <span>{current?.title ?? "بداية الدرس"}</span>
+          <span>{Math.round(progress * 100)}%</span>
+        </div>
+        <div className={styles.progressTrack}><span style={{ width: `${progress * 100}%` }} /></div>
+      </div>
+    </div>
+  );
+}
