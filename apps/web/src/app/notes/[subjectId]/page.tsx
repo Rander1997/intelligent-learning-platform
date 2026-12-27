@@ -16,6 +16,7 @@ import { createTextElement, toNormalizedPoint } from "@/lib/notes/editor/geometr
 import { eraseStrokeAtPoint, isPointNearStroke } from "@/lib/notes-eraser";
 import { duplicateNoteElements, getSelectionBounds, hitTestNoteElements, lassoSelectElements, normalizeLasso, resizeNoteElements, rotateNoteElements, translateNoteElement } from "@/lib/notes-selection";
 import { recognizeInkStroke, restoreShapeSource } from "@/lib/notes/editor/shapes";
+import { normalizeToolOrder } from "@/lib/notes/editor/tool-order";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import type { InkStroke, NoteDocument, NotePage, PageBackground, ShapeElement, TextElement } from "@/lib/notes/editor/types";
 import styles from "@/components/notes/editor/editor.module.css";
@@ -56,11 +57,7 @@ export default function NotebookEditorPage() {
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem(TOOL_ORDER_KEY) || "null") as unknown;
-      if (Array.isArray(stored)) {
-        const valid = stored.filter((value): value is Tool => DEFAULT_TOOL_ORDER.includes(value as Tool));
-        const complete = [...valid, ...DEFAULT_TOOL_ORDER.filter((value) => !valid.includes(value))];
-        setToolOrder(complete);
-      }
+      setToolOrder(normalizeToolOrder(stored, DEFAULT_TOOL_ORDER));
     } catch { /* Keep the default order when storage is unavailable or invalid. */ }
   }, []);
   useEffect(() => {
