@@ -128,3 +128,38 @@ test("counts a question's repeated source reference only once against the source
   assert.equal(plan.selectedCount, 1);
   assert.equal(plan.exclusions.sourceLimit, 0);
 });
+
+
+test("prefers distinct source pages and reports a diversity shortfall", () => {
+  const pool = [
+    item("page-a1", { sourceRefs: ["book-page-1"] }),
+    item("page-a2", { sourceRefs: ["book-page-1"] }),
+    item("page-b", { sourceRefs: ["book-page-2"] }),
+  ];
+  const plan = engine.buildAssessmentFromBlueprint(blueprint({
+    itemCount: 3, skillCoverage: [{ key: "skill-a", minimumItems: 1 }],
+    objectiveCoverage: [], cognitiveDemandMinimums: {}, difficultyMinimums: {}, interactionMinimums: {},
+    minimumDistinctSourceRefs: 2,
+  }), pool);
+  assert.equal(plan.sourceDiversity.actual, 2);
+  assert.equal(plan.sourceDiversity.missing, 0);
+  assert.equal(plan.status, "complete");
+  assert.ok(plan.selectedItems.some((entry) => entry.id === "page-b"));
+});
+
+test("does not mark an assessment complete when source diversity cannot be met", () => {
+  const plan = engine.buildAssessmentFromBlueprint(blueprint({
+    itemCount: 2, skillCoverage: [{ key: "skill-a", minimumItems: 1 }],
+    objectiveCoverage: [], cognitiveDemandMinimums: {}, difficultyMinimums: {}, interactionMinimums: {},
+    minimumDistinctSourceRefs: 2,
+  }), [item("a", { sourceRefs: ["same-page"] }), item("b", { sourceRefs: ["same-page"] })]);
+  assert.equal(plan.selectedCount, 2);
+  assert.equal(plan.sourceDiversity.actual, 1);
+  assert.equal(plan.sourceDiversity.missing, 1);
+  assert.equal(plan.status, "partial");
+});
+
+test("rejects impossible minimum distinct source counts", () => {
+  const issues = engine.inspectAssessmentBlueprint(blueprint({ minimumDistinctSourceRefs: 4 }));
+  assert.ok(issues.some((issue) => issue.code === "invalid-source-diversity"));
+});
