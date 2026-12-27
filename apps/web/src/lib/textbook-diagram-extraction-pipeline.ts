@@ -123,6 +123,13 @@ export type DiagramExtractionResult = {
   diagram: CompiledDiagramTeaching | null;
   sourcePage: DiagramSourcePage;
   detectedRegion: DiagramRegion | null;
+  /** Conservative OCR quality snapshot retained for review UI and audit. */
+  ocrQuality: {
+    confidence: number | null;
+    band: "unknown" | "low" | "review" | "high";
+    lineCount: number;
+    reviewLineCount: number;
+  };
   warnings: string[];
   issues: DiagramIssue[];
   providerId: string;
@@ -285,8 +292,15 @@ export async function extractOfficialTextbookDiagram(
     pageWidth: resolved.pageWidth, pageHeight: resolved.pageHeight, words: resolved.ocrWords,
   });
   const warnings = [...prepared.warnings];
+  const ocrQuality: DiagramExtractionResult["ocrQuality"] = {
+    confidence: prepared.confidence,
+    band: prepared.confidence === null ? "unknown" : prepared.confidence < 0.65 ? "low" :
+      prepared.confidence < 0.85 ? "review" : "high",
+    lineCount: prepared.lines.length,
+    reviewLineCount: prepared.lines.filter((line) => line.reviewSuggested).length,
+  };
   const emptyResult = (status: DiagramExtractionResult["status"], issues: DiagramIssue[] = [], region: DiagramRegion | null = null): DiagramExtractionResult => ({
-    status, diagram: null, sourcePage: prepared.page, detectedRegion: region,
+    status, diagram: null, sourcePage: prepared.page, detectedRegion: region, ocrQuality,
     warnings, issues, providerId: provider.providerId, verifierId: verifier.verifierId,
   });
   if (!prepared.lines.length || prepared.confidence === null || prepared.confidence < 0.65) {
@@ -358,6 +372,7 @@ export async function extractOfficialTextbookDiagram(
   }
   return {
     status: "ready-for-teaching", diagram: compiled, sourcePage: prepared.page,
-    detectedRegion: parsed.proposal.region, warnings, issues: [], providerId: provider.providerId, verifierId: verifier.verifierId,
+    detectedRegion: parsed.proposal.region, ocrQuality, warnings, issues: [],
+    providerId: provider.providerId, verifierId: verifier.verifierId,
   };
 }
