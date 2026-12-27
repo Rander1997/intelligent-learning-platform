@@ -43,11 +43,13 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
  if(new Set(targetIds).size!==targetIds.length||input.analysis.recommendations.some(rec=>{
   if(!isRecord(rec)||!textOk(rec.targetSkillId)||!nodes.has(rec.targetSkillId)||
    !textOk(rec.targetTitle)||rec.targetTitle!==nodes.get(rec.targetSkillId)!.title||
+   !["not-started","needs-teacher-review","practice-needed","emerging","demonstrated"].includes(String(rec.targetStatus))||
    !["prerequisite-not-demonstrated","target-skill-needs-practice","target-skill-emerging","teacher-review-required","baseline-assessment-needed"].includes(String(rec.reason))||
    rec.diagnosisIsCausal!==false||!Array.isArray(rec.recommendedPath)||rec.recommendedPath.length===0)return true;
   const path=rec.recommendedPath;
   if(path.some(entry=>!isRecord(entry)||!textOk(entry.skillId)||!nodes.has(entry.skillId)||
    !textOk(entry.title)||entry.title!==nodes.get(entry.skillId)!.title||
+   !["not-started","needs-teacher-review","practice-needed","emerging","demonstrated"].includes(String(entry.status))||
    !["required-prerequisite","supporting-prerequisite","target"].includes(String(entry.role))||
    !["study-source-lesson","practice-source-exercises","teacher-review","take-independent-check"].includes(String(entry.nextAction))||
    !uniqueTexts(entry.lessonIds)||!uniqueTexts(entry.sourceBlockIds)))return true;
@@ -62,7 +64,9 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
     ancestorRoles.get(e.skillId as string)==="supporting"?"supporting-prerequisite":null;
    return JSON.stringify(e.lessonIds)!==JSON.stringify(node.lessonIds)||
     JSON.stringify(e.sourceBlockIds)!==JSON.stringify(node.sourceBlockIds)||
-    e.role!==expectedRole;
+    e.role!==expectedRole||
+    (e.skillId===rec.targetSkillId&&e.status!==rec.targetStatus)||
+    (e.skillId===rec.targetSkillId&&e.title!==rec.targetTitle);
   });
  }))return empty(input,"توصيات التحليل تحتوي مسارات مشوهة أو مهارات أو مصادر لا تطابق خريطة المنهج.");
  const assetIds=input.assets.map(a=>a?.id),checkIds=input.independentChecks.map(c=>c?.itemId);
