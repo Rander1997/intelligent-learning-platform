@@ -191,7 +191,8 @@ export function projectLearningProgressToAdaptiveAttempts(
 ): LearningProgressProjection {
   if (!ledger || ledger.schemaVersion !== "learning-progress-ledger/1.0" ||
       ledger.learnerId !== scope?.learnerId || ledger.lessonId !== scope?.lessonId ||
-      ledger.contentScope !== scope?.contentScope || !Array.isArray(ledger.events)) {
+      ledger.contentScope !== scope?.contentScope || !Array.isArray(ledger.events) ||
+      !isLearningProgressLedgerSafe(ledger, scope.now)) {
     return { attempts: [], ignoredEventCount: 0, issues: ["سجل التقدم لا يطابق نطاق الطالب والدرس المطلوب."] };
   }
   const attempts: (AdaptiveAttempt & { learnerId: string })[] = [];
