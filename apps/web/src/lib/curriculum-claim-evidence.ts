@@ -41,7 +41,7 @@ export type CurriculumClaimIssueCode =
   | "unknown-ocr-confidence" | "activity-source-for-concept"
   | "reference-source-not-permitted" | "unsupported-claim"
   | "contradicted-claim" | "ambiguous-evidence" | "partial-evidence"
-  | "unverifiable-claim" | "duplicate-claim-id";
+  | "unverifiable-claim" | "duplicate-claim-id" | "invalid-extraction-method";
 
 export type CurriculumClaimIssue = {
   code: CurriculumClaimIssueCode;
@@ -96,6 +96,8 @@ export function inspectCurriculumClaims(
     : 0.85;
   const requireSpan = options.requireEvidenceSpan !== false;
   const seen = new Set<string>();
+  let invalidClaimCount = 0;
+  let duplicateClaimCount = 0;
   const claims = Array.isArray(rawClaims) ? rawClaims : [];
 
   if (!Array.isArray(rawClaims)) {
@@ -106,11 +108,13 @@ export function inspectCurriculumClaims(
     if (!isRecord(raw) || !isText(raw.id) || !isText(raw.blockId) ||
         !claimKinds.includes(raw.kind as CurriculumClaimKind) || !isText(raw.text) ||
         !Array.isArray(raw.evidence)) {
+      invalidClaimCount += 1;
       issues.push({ code: "invalid-claim", message: "بيانات الادعاء أو نوعه أو أدلته غير صالحة." });
       continue;
     }
     const id = raw.id.trim();
     if (seen.has(id)) {
+      duplicateClaimCount += 1;
       issues.push({ code: "duplicate-claim-id", claimId: id, blockId: raw.blockId as string, message: "معرّف الادعاء مكرر." });
     }
     seen.add(id);
@@ -145,8 +149,13 @@ export function inspectCurriculumClaims(
       if (requireSpan && !isText(item.spanId) && !isText(item.excerpt)) {
         issues.push({ code: "missing-evidence-span", claimId: id, blockId: raw.blockId as string, sourceId, message: "يجب ربط الادعاء بمقطع نصي أو منطقة مرئية محددة، لا بصفحة عامة فقط." });
       }
+      if (item.extractionMethod !== undefined &&
+          !["native", "ocr", "manual", "teacher-authored"].includes(String(item.extractionMethod))) {
+        issues.push({ code: "invalid-extraction-method", claimId: id, blockId: raw.blockId as string, sourceId, message: "طريقة استخراج الدليل غير معروفة أو غير معتمدة." });
+      }
       if (item.extractionMethod === "ocr") {
-        if (typeof item.ocrConfidence !== "number" || !Number.isFinite(item.ocrConfidence)) {
+        if (typeof item.ocrConfidence !== "number" || !Number.isFinite(item.ocrConfidence) ||
+            item.ocrConfidence < 0 || item.ocrConfidence > 1) {
           issues.push({ code: "unknown-ocr-confidence", claimId: id, blockId: raw.blockId as string, sourceId, message: "ثقة OCR غير معروفة؛ يلزم فحص الدليل يدوياً." });
         } else if (item.ocrConfidence < minimumOcr) {
           issues.push({ code: "weak-ocr", claimId: id, blockId: raw.blockId as string, sourceId, message: "ثقة OCR أقل من الحد المعتمد لهذا التدقيق." });
@@ -171,12 +180,13 @@ export function inspectCurriculumClaims(
 
   const blockedIds = new Set(issues.filter(issue => issue.claimId).map(issue => issue.claimId));
   const claimCount = claims.length;
-  const supportedClaimCount = Math.max(0, seen.size - blockedIds.size);
+  const blockedClaimCount = Math.min(claimCount, blockedIds.size + invalidClaimCount + duplicateClaimCount);
+  const supportedClaimCount = Math.max(0, claimCount - blockedClaimCount);
   return {
     schemaVersion: "curriculum-claim-evidence/1.0",
     claimCount,
     supportedClaimCount,
-    blockedClaimCount: blockedIds.size + (issues.some(issue => issue.code === "invalid-claim") ? 1 : 0),
+    blockedClaimCount,
     readyForSemanticReview: issues.length === 0 && claimCount > 0,
     semanticallyVerified: false,
     publishable: false,
