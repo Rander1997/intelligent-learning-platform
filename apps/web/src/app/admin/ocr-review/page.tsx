@@ -320,7 +320,7 @@ export default function OcrReviewPage() {
           <div className="ocr-source-confirm"><label><input type="checkbox" checked={sourceMatchConfirmed} disabled={!pdfData || !sourcePageAvailable} onChange={(event) => setSourceMatchConfirmed(event.target.checked)}/> أؤكد أن ملف PDF هو نفس الطبعة والكتاب المرتبطان ببيانات OCR.</label><small>مرجع صفحة OCR: {model.sourcePageRef ? toAsciiDigits(model.sourcePageRef) : "غير محدد"}</small></div>
           <div className="ocr-page-stage">
             <div className="ocr-page-overlay">
-              <canvas ref={canvasRef}/>
+              <canvas ref={canvasRef} role="img" aria-label="صورة صفحة الكتاب المصدر"/>
               {(sourceMatchConfirmed && sourcePageAvailable ? model.regions : []).filter((region) => region.bbox).map((region) => {
                 const box = region.bbox!;
                 return <button key={region.id} type="button"
