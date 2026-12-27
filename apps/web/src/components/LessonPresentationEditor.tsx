@@ -340,7 +340,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
             </label>
             <label>المصدر
               <select value={selectedVisual.sourceBlockIds[0]} onChange={(event) => updateSelected({ sourceBlockIds: [event.target.value] })}>
-                {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{block.title || block.id}</option>)}
+                {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : getSourceText(block) ?? block.id)}</option>)}
               </select>
             </label>
             <label>الموضع الأفقي
