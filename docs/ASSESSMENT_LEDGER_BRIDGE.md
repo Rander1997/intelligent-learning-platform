@@ -53,3 +53,12 @@ Important boundary: the builder is deterministic domain logic, not approval auth
 The bridge now requires each assessed criterion to reference both the approved exercise block and at least one distinct taught-content block. Referencing only the exercise itself is insufficient: it proves which activity was answered but not which lesson content supports the criterion. This closes an evidence-quality gap that a simple membership check would otherwise miss.
 
 The evidence contract is intentionally stricter than a generic block reference: an exercise cannot cite itself or another exercise as its conceptual evidence. Evidence IDs must resolve to non-exercise lesson blocks, such as explanation, worked-example, formula, diagram, table, or source-analysis content. This prevents the activity from being treated as proof of the concept it is supposed to assess.
+
+
+## Learner exercise interaction states and disclosure limits
+
+The learner exercise card now has explicit completion behavior: after a response is submitted, answer controls are locked to prevent accidental mutation of the recorded attempt; a deliberate "new attempt" action clears the draft and creates a fresh attempt ID on the next submission. Learners can place a temporary review marker on the current page, with accessible pressed state and visible keyboard focus. Reduced-motion preferences suppress choice transitions.
+
+The UI explicitly says that the attempt is stored on the current device and has not been synchronized to the learner account. This wording is intentional: the current app is configured with Next.js static export, and the component still uses the browser-local storage adapter. The IndexedDB outbox and sequential sync transport are infrastructure primitives only; no authenticated assessment endpoint is currently configured.
+
+Security boundary: current local practice content is delivered to the browser, including the deterministic answer key used by the client grader. Therefore this mode must not be represented as a secure/high-stakes examination. Secure exam delivery requires server-side question selection, answer-key isolation, authenticated ownership checks, transactional attempt writes, server-issued receipts, and result-release enforcement. Never treat an accountScope string or browser-generated approval metadata as authorization.
