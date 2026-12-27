@@ -163,3 +163,35 @@ The new `assessment-ledger-bridge.ts` now joins finalizable, source-traceable fe
 - Added tests for small-cohort caution, concern thresholds, review queue provenance, scope isolation, duplicate identity exclusion and invalid configuration.
 - Strengthened `assessment-ledger-bridge.ts`: a record now requires an approved/published lesson, a server-loaded approved activity blueprint, an item identity present in that blueprint, matching activity source exercise and learning mode, and criterion-level references to the selected exercise block.
 - Tests are authored but have not been executed. Server-side class authorization, authoritative blueprint loading, transactional persistence and an actual teacher UI remain outstanding.
+
+## Lesson motion and visual teaching research addendum — 27 December 2026
+
+### Verified product patterns
+
+- **Duolingo:** learners can disable lesson animations through account/device accessibility settings. Its design team describes animation as an attention-directing device, and Apple’s design feature describes character reactions as part of the lesson feedback experience. Rander should use motion to focus attention and communicate progress, while allowing a learner to reduce it.
+- **Khan Academy:** accessibility settings include reduced motion and alternatives for visually dependent content. Rander should not make learning information available only through movement or color.
+- **Brilliant:** its product description emphasizes step-by-step visual tutoring, sketching on a shared canvas, hints and adaptive learning plans. Rander can adopt the visual, interactive pacing principle without copying the product's content model; its own content remains bounded by the selected official textbook and activity-book evidence.
+
+### Risks and product responses
+
+| Risk to avoid | Rander design response |
+|---|---|
+| Motion becomes decoration and competes with the explanation | Animate only instructional events: reveal, sequence, transformation, comparison, focus and feedback |
+| Learners cannot control pace | Keep pause, restart, scene navigation, seeking and selectable playback speed visible |
+| Motion sensitivity or accessibility needs | Respect OS reduced-motion preferences and provide an in-player override; preserve equivalent information |
+| Dense scenes overwhelm smaller screens | Use responsive reflow and eventually scene-specific compact layouts; do not simply shrink all text |
+| Heavy animation harms low-powered devices | Prefer bounded CSS/SVG animation, avoid unnecessary continuous loops, and measure performance on representative tablets |
+| Student loses their place | Display current scene, total scenes and overall progress; future student route must persist resumable progress server-side |
+
+These are product design decisions derived from documented product features and accessibility guidance. They are not claims that user testing has already validated Rander's implementation. Iraqi student/teacher usability testing and device-performance measurements are still required.
+
+Sources:
+- Duolingo animation settings: https://duolingotest.zendesk.com/hc/en-us/articles/360058189572-How-do-I-enable-disable-animations
+- Duolingo visual design and attention: https://blog.duolingo.com/shape-language-duolingos-art-style/
+- Apple Developer, Behind the Design: Duolingo: https://developer.apple.com/news/?id=jhkvppla
+- Khan Academy accessibility settings: https://support.khanacademy.org/hc/en-us/articles/360015623271-Khan-Academy-s-accessibility-settings
+- Brilliant interactive tutoring product description: https://play.google.com/store/apps/details?id=org.brilliant.android
+
+### Rander implementation follow-through
+
+The reusable lesson player now includes 0.75×–1.5× playback speed, a learner-facing full/reduced motion override, restart, and explicit scene position. The presentation editor continues to preview the same player, so teachers review the learner-facing timing rather than a separate approximation. Student-facing published lesson routing, server authorization, durable progress/resume, responsive scene reflow and device performance testing remain outstanding.
