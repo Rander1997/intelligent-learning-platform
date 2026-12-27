@@ -83,3 +83,8 @@ The presentation schema now accepts a typed `geometry` visual. Validation delega
 A focused Node test file has been added at `apps/web/tests/lesson-presentation-engine.test.mjs` with 35 declarations. It covers schema/source validation, scene and visual identity, normalized geometry, safe element types, connector integrity, narration, animation bounds, transition overlap, reduced motion, seeking, deterministic layer order, supported visual families, geometry provenance, construction dependencies and duration limits. The React player is a reusable component and is not yet integrated into a student-facing lesson route.
 
 These tests are **written but not executed** in the current environment. Typecheck, lint and production build are also unverified. GitHub Actions were not invoked.
+
+
+## Source-preserving storyboard planning
+
+The presentation timeline describes how authored visuals move over time; a separate pedagogical storyboard now describes why each teaching scene exists and which original lesson block it presents. The storyboard planner maps each supported block family to a scene role, transition intent, learner-action flag and initial pacing suggestion. It keeps exact block IDs and source/page citation keys and does not synthesize any teaching text or assessment material. This separation prevents the animation timeline from becoming the source of pedagogical truth. See [Lesson storyboard planner](LESSON_STORYBOARD_ENGINE.md).
