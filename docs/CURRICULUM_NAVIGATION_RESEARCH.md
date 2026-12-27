@@ -54,3 +54,23 @@ This is product/workflow research based on vendor documentation, not independent
 - Diffit chapter and source workflows: https://web.diffit.me/diffit-certified-educator-course/create
 - Diffit curriculum alignment: https://web.diffit.me/aligned-resources
 - Moodle Lesson authoring and sequencing: https://docs.moodle.org/26/en/Lesson_questions
+
+
+## Practice, feedback and recommendations research (27 December 2026)
+
+### Khan Academy
+Its learner guidance connects course/unit selection to lessons, practice exercises, quizzes and unit tests. Its mastery model tracks a progression from not started through attempted/familiar/proficient/mastered, and can recommend lessons after activity results. Rander should adopt the clear next action and evidence-based progression, while retaining exact textbook provenance for every official exercise. Sources: https://www.khanacademy.org/resources/students/resources-for-students/a/getting-started-with-khan-academy and https://support.khanacademy.org/hc/en-us/articles/115002552631-What-are-Course-and-Unit-Mastery.
+
+### IXL
+IXL describes recommendations that update with diagnostic and practice evidence, including introductory skills, prerequisite building blocks, continued practice and next skills. Rander should borrow the idea of explaining *why* an item is recommended, but not import generic recommendations that drift outside the selected curriculum lesson. Sources: https://www.ixl.com/diagnostic and https://au.ixl.com/help-centre/article/2956951/what_are_ixl_recommendations.
+
+### Moodle
+Moodle exposes granular review controls for whether a learner sees their response, correctness, marks, specific feedback, general feedback and the right answer. It also supports saving an attempt and returning later. Rander should provide similarly clear review states and resumable progress, but avoid exposing answer keys before the intended review moment. Sources: https://docs.moodle.org/501/en/Quiz_configuration and https://docs.moodle.org/502/en/Using_Quiz.
+
+### Quizlet
+Quizlet offers multiple study modes and practice tests based on uploaded notes or sets, with configurable question counts/types and post-test review. The useful principle is flexible practice and review; the risk for Rander is that AI-generated material can diverge from an official book's exact question inventory. Rander's official-curriculum pathway therefore consumes only human-approved activity items with source/page evidence; it does not generate replacements. Sources: https://help.quizlet.com/hc/en-us/articles/25946589648013-Studying-with-Practice-Tests and https://help.quizlet.com/hc/en-us/articles/360030841732-Studying-on-Quizlet.
+
+### Rander product decision
+The new activity pathway keeps the strengths of immediate practice, transparent progress, resumability and a recommended next item. Its stricter distinction is that source authenticity and owner approval are hard gates, not optional alignment hints. The pathway is a pure engine contract at this stage; learner UI, durable event storage and answer submission are not connected yet.
+
+These pages describe product capabilities, not independent evidence that one product produces better learning outcomes.
