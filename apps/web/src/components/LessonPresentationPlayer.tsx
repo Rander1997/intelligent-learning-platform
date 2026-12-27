@@ -12,6 +12,7 @@ import {
   type VisualPlaybackState,
 } from "../lib/lesson-presentation-engine";
 import type { UniversalLesson } from "../lib/learning-content";
+import { compileGeometryConstruction, getGeometryConstructionState, type GeometryPrimitive } from "../lib/lesson-visual-construction-engine";
 import styles from "./LessonPresentationPlayer.module.css";
 
 type Props = {
@@ -155,6 +156,53 @@ function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>, pro
   );
 }
 
+
+function renderGeometry(visual: Extract<PresentationVisual, { type: "geometry" }>) {
+  const compiled = compileGeometryConstruction(visual.construction.lessonId, visual.sourceBlockIds, visual.construction);
+  const primitives = getGeometryConstructionState(compiled, visual.construction.stepCount - 1);
+  const anchorFor = (id: string) => {
+    const target = primitives.find((item) => item.id === id);
+    if (!target) return { x: 0.5, y: 0.5 };
+    if (target.kind === "point") return { x: target.x, y: target.y };
+    if (target.kind === "circle") return target.center;
+    if (target.kind === "angle") return target.vertex;
+    if (target.kind === "path") return target.points[0] ?? { x: 0.5, y: 0.5 };
+    return { x: 0.5, y: 0.5 };
+  };
+  const xy = (point: { x: number; y: number }) => `${point.x * 1000},${point.y * 1000}`;
+  const anglePath = (item: Extract<GeometryPrimitive, { kind: "angle" }>) => {
+    const a = Math.atan2(item.from.y - item.vertex.y, item.from.x - item.vertex.x);
+    const b = Math.atan2(item.to.y - item.vertex.y, item.to.x - item.vertex.x);
+    let delta = b - a;
+    while (delta <= -Math.PI) delta += Math.PI * 2;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    const start = { x: item.vertex.x + Math.cos(a) * item.radius, y: item.vertex.y + Math.sin(a) * item.radius };
+    const end = { x: item.vertex.x + Math.cos(a + delta) * item.radius, y: item.vertex.y + Math.sin(a + delta) * item.radius };
+    return `M ${xy(start)} A ${item.radius * 1000} ${item.radius * 1000} 0 ${Math.abs(delta) > Math.PI ? 1 : 0} ${delta >= 0 ? 1 : 0} ${xy(end)}`;
+  };
+  return <svg className={styles.geometrySvg} viewBox="0 0 1000 1000" role="img" aria-label={visual.altText}>
+    {primitives.map((item) => {
+      const opacity = item.emphasis === "ghost" ? 0.28 : 1;
+      const strokeWidth = item.emphasis === "focus" ? 7 : 4;
+      if (item.kind === "point") return <g key={item.id} opacity={opacity}>
+        <circle cx={item.x * 1000} cy={item.y * 1000} r="9" fill="currentColor" />
+        {item.label && <text x={item.x * 1000 + 14} y={item.y * 1000 - 14}>{item.label}</text>}
+      </g>;
+      if (item.kind === "path") return <g key={item.id} opacity={opacity}>
+        <polyline points={item.points.map(xy).join(" ")} fill={item.closed ? "rgb(49 93 232 / 10%)" : "none"} stroke="currentColor" strokeWidth={strokeWidth} strokeLinejoin="round" />
+        {item.label && <text x={item.points[0].x * 1000} y={item.points[0].y * 1000 - 14}>{item.label}</text>}
+      </g>;
+      if (item.kind === "circle") return <g key={item.id} opacity={opacity}>
+        <circle cx={item.center.x * 1000} cy={item.center.y * 1000} r={item.radius * 1000} fill="none" stroke="currentColor" strokeWidth={strokeWidth} />
+        {item.label && <text x={item.center.x * 1000 + item.radius * 1000} y={item.center.y * 1000}>{item.label}</text>}
+      </g>;
+      if (item.kind === "angle") return <path key={item.id} d={anglePath(item)} fill="none" stroke="currentColor" strokeWidth={strokeWidth} opacity={opacity} />;
+      const anchor = anchorFor(item.targetId);
+      return <text key={item.id} x={(anchor.x + item.offset.x) * 1000} y={(anchor.y + item.offset.y) * 1000} opacity={opacity}>{item.text}</text>;
+    })}
+  </svg>;
+}
+
 function VisualElement({
   visual,
   state,
@@ -195,7 +243,7 @@ function VisualElement({
           : <div className={styles.missingAsset} role="img" aria-label={visual.altText}>الصورة غير متاحة في هذا العرض</div>
       )}
       {visual.type === "formula" && <div className={styles.formulaVisual} dir="auto"><span>{visual.expression}</span><small>{visual.description}</small></div>}
-      {visual.type === "shape" && renderShape(visual)}
+      {visual.type === "shape" && renderShape(visual)}\n      {visual.type === "geometry" && renderGeometry(visual)}
       {visual.type === "connector" && from && to && (
         <svg className={styles.connectorSvg} viewBox="0 0 1000 1000" aria-hidden="true">
           {visual.routing === "elbow" ? (
