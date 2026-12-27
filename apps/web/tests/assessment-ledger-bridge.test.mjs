@@ -28,7 +28,7 @@ const feedback = overrides => ({
 });
 const context = {
   learnerId: "learner-1", lessonId: "lesson-1", contentScope: "official-curriculum",
-  actorId: "learner-1", itemId: "question-1",
+  actorId: "learner-1", itemId: "question-1", activitySourceBlockId: "exercise-1",
   occurredAt: "2020-01-01T11:59:00.000Z", recordedAt: "2020-01-01T12:00:00.000Z",
   assistance: "none", learningMode: "retrieval", responseTimeMs: 4200, selfConfidence: .8
 };
@@ -87,4 +87,26 @@ test("same attempt ID with changed evidence is rejected as a conflict", () => {
     feedback(), lesson, first.append.ledger, { ...context, itemId: "different-question" }
   );
   assert.equal(changed.accepted, false);
+});
+
+test("rejects progress evidence from an unapproved lesson", () => {
+  const result = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), { ...lesson, status: "draft" }, emptyLedger(), context
+  );
+  assert.equal(result.accepted, false);
+});
+
+test("requires every criterion to reference the approved activity exercise block", () => {
+  const result = bridge.appendFinalizedAssessmentToLedger(
+    feedback({ criteria: [{ ...feedback().criteria[0], sourceRefs: ["explain-1"] }] }),
+    lesson, emptyLedger(), context
+  );
+  assert.equal(result.accepted, false);
+});
+
+test("rejects an activity source that is not an exercise block in the lesson", () => {
+  const result = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), lesson, emptyLedger(), { ...context, activitySourceBlockId: "explain-1" }
+  );
+  assert.equal(result.accepted, false);
 });
