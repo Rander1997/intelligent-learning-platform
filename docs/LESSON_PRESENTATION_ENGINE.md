@@ -348,7 +348,7 @@ The design adopts Mathpix's separate text/layout confidence and its preservation
 
 ### Regression coverage added
 
-- OCR provider-neutral evidence contract: 9 test declarations.
+- OCR provider-neutral evidence contract: 10 test declarations.
 - OCR immutable review ledger: 11 test declarations.
 
 These are test declarations only; they have not been executed in this environment. Native provider adapters and the review UI are still outstanding.
@@ -370,7 +370,7 @@ Reference schema: https://docs.mathpix.com/reference/post-v3-pdf (PDF lines data
 
 ### Regression coverage
 
-- Mathpix PDF adapter: 9 test declarations.
+- Mathpix PDF adapter: 12 test declarations.
 - OCR provider-neutral evidence contract: 9 test declarations.
 - OCR immutable review ledger: 11 test declarations.
 
