@@ -136,11 +136,19 @@ export function createDiagramTeachingPlan(document: TextbookDiagramDocument, exp
     id: "focus-" + node.id, kind: "part-focus", focusNodeIds: [node.id],
     focusRelationIds: [], explanationBlockIds: node.explanationBlockIds.filter((id) => ids.includes(id)),
   });
-  for (const relation of document.relations) steps.push({
-    id: "relation-" + relation.id, kind: "relationship",
-    focusNodeIds: [relation.fromNodeId, relation.toNodeId],
-    focusRelationIds: [relation.id], explanationBlockIds: relation.explanationBlockIds.filter((id) => ids.includes(id)),
-  });
+  // Batch relation walkthroughs so the compiled plan stays within MAX_STEPS
+  // even for the largest accepted textbook diagrams.
+  const relationBatchSize = 10;
+  for (let offset = 0; offset < document.relations.length; offset += relationBatchSize) {
+    const batch = document.relations.slice(offset, offset + relationBatchSize);
+    steps.push({
+      id: "relations-" + (Math.floor(offset / relationBatchSize) + 1),
+      kind: "relationship",
+      focusNodeIds: [...new Set(batch.flatMap((relation) => [relation.fromNodeId, relation.toNodeId]))],
+      focusRelationIds: batch.map((relation) => relation.id),
+      explanationBlockIds: [...new Set(batch.flatMap((relation) => relation.explanationBlockIds))].filter((id) => ids.includes(id)),
+    });
+  }
   const rebuiltNodeIds = new Set<string>();
   for (let index = 0; index < document.nodes.length; index += 1) {
     rebuiltNodeIds.add(document.nodes[index].id);
