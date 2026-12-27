@@ -225,3 +225,20 @@ test("rejects OCR confidence values outside the normalized zero-to-one range", (
   assert.equal(item.reviewState, "blocked");
   assert.ok(item.issues.includes("low-ocr-confidence"));
 });
+
+
+test("falls back to safe defaults when question engine limits are non-finite", () => {
+  const blocks = Array.from({ length: 101 }, (_, index) => ({
+    id: "bounded-vocab-" + index,
+    type: "vocabulary",
+    term: "term-" + index,
+    meaning: "meaning-" + index,
+    citations: [citation],
+  }));
+  const items = engine.generateCurriculumQuestionCandidates(blocks, {
+    maximumCandidates: Number.NaN,
+    maximumTextLength: Number.NaN,
+    minimumOcrConfidence: Number.NaN,
+  });
+  assert.equal(items.length, 100);
+});
