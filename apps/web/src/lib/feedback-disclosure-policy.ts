@@ -93,6 +93,15 @@ export function createFeedbackDisclosurePlan(input:FeedbackDisclosureInput):Feed
     }
     const list=assetsByItem.get(asset.itemId)??[];list.push(asset);assetsByItem.set(asset.itemId,list);
   }
+  for(const [itemId,list] of assetsByItem){
+    const hints=list.filter(a=>a.kind==="hint").map(a=>a.stage as number).sort((a,b)=>a-b);
+    const explanations=list.filter(a=>a.kind==="explanation");
+    const answers=list.filter(a=>a.kind==="answer-key");
+    const correctness=list.filter(a=>a.kind==="correctness").map(a=>a.outcome);
+    if(explanations.length>1||answers.length>1||new Set(correctness).size!==correctness.length||
+      new Set(hints).size!==hints.length||hints.some((stage,index)=>stage!==index+1))
+      return fail(input.learnerId,input.lessonId,"أصول التغذية الراجعة للسؤال "+itemId+" تحتوي مراحل مفقودة أو تعريفات متعارضة.");
+  }
   const disclosures:FeedbackDisclosure[]=[];
   for(const item of input.items){
     if(!item.approved||item.lessonId!==input.lessonId)continue;
