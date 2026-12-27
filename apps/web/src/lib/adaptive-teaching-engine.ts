@@ -87,15 +87,19 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   const independentSuccessCount = currentItemEvidence.filter((a) => a.assistance === "none" && a.result === "correct").length;
   const assisted = currentItemEvidence.filter((a) => a.assistance !== "none" && a.result === "correct");
   const latest = attempts[attempts.length-1];
+  const unresolvedReviewAttempt = currentItemEvidence
+    .filter((attempt) => attempt.result === "needs-review")
+    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt))
+    .at(-1);
   const allBlocks = unique(attempts.flatMap((a) => a.sourceBlockIds));
   const issuesBlocks = unique(attempts.filter((a) => a.result !== "correct").flatMap((a) => a.sourceBlockIds));
   const byId = new Map(input.sourceBlocks.map((b) => [b.id,b]));
   let action: AdaptiveAction, reasonCode: string, explanation: string, sourceBlockIds: string[];
   let requiresTeacherReview = false;
-  if (attempts.some((a) => a.result === "needs-review")) {
+  if (unresolvedReviewAttempt) {
     action="teacher-review"; reasonCode="assessment-needs-review";
-    explanation="نتيجة التقييم غير محسومة؛ لا نستنتج سبب الخطأ آلياً.";
-    sourceBlockIds=latest?.sourceBlockIds ?? allBlocks; requiresTeacherReview=true;
+    explanation="توجد نتيجة تقييم حديثة غير محسومة؛ لا نستنتج سبب الخطأ آلياً.";
+    sourceBlockIds=unresolvedReviewAttempt.sourceBlockIds; requiresTeacherReview=true;
   } else if (!latest) {
     action="independent-check"; reasonCode="no-attempt-evidence";
     explanation="لا توجد محاولة مسجلة؛ ابدأ بفحص مستقل من تدريب معتمد في الدرس.";
