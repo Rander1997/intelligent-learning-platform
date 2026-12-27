@@ -49,6 +49,21 @@ test("calculates long-term mastery only when retrieval, transfer and activity mo
   assert.equal(skill.masteryAssessment.independentAttemptCount, 5);
 });
 
+test("repeated attempts on one question cannot unlock the long-term mastery model", () => {
+  const dates = ["2026-12-01T10:00:00.000Z","2026-12-09T10:00:00.000Z","2026-12-10T10:00:00.000Z","2026-12-11T10:00:00.000Z","2026-12-12T10:00:00.000Z"];
+  const modes = ["retrieval","retrieval","practice","transfer","practice"];
+  const events = dates.map((occurredAt, index) => ({
+    ...event("repeat-" + index, index + 1, "q1"),
+    occurredAt, recordedAt: new Date(Date.parse(occurredAt) + 1000).toISOString(),
+    payload: { ...event("repeat-" + index, index + 1, "q1").payload, learningMode: modes[index] },
+  }));
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledgerWith(events)], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.masteryAssessment, null);
+  assert.equal(skill.masteryEvidenceStatus, "insufficient-question-diversity");
+});
+
 test("does not infer retrieval or transfer when older ledger events lack explicit learning mode", () => {
   const ledger = ledgerWith([event("legacy-1", 1, "q1"), event("legacy-2", 2, "q2")]);
   const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
