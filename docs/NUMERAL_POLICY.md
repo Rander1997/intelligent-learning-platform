@@ -28,4 +28,4 @@ Official textbook evidence, OCR source captures, exact quotations, and immutable
 
 ## Required verification
 
-Every new text-generation or display pipeline must include tests for both forbidden digit ranges and mixed Arabic/English text. Review new or modified user-facing strings for non-ASCII digits before committing. This rule is mandatory for every human and AI agent, across current and future sessions, and must not be removed without explicit owner approval.
+Every new text-generation or display pipeline must include tests for both forbidden digit ranges and mixed Arabic/English text. The forbidden glyphs may appear in source only inside the conversion map, regression-test fixtures, or policy documentation that explicitly explains the prohibition. Review new or modified user-facing strings for non-ASCII digits before committing. This rule is mandatory for every human and AI agent, across current and future sessions, and must not be removed without explicit owner approval.
