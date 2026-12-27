@@ -12,6 +12,11 @@
 - Added local notebook management: create a notebook, rename the selected notebook, and delete a notebook with its associated drawing data. The notebook list is persisted in localStorage.
 - Added a visible local-save status indicator.
 
+- Added a subject-neutral lesson presentation engine with bounded scene timelines, typed text/formula/shape/chart/table/timeline/geometry visuals, deterministic transitions and animation tracks, seekable playback, reduced-motion handling and source-block attribution.
+- Added a typed geometry construction compiler and progressive SVG rendering for source-linked points, paths, circles, angles, polygons and derived parallel/perpendicular constructions.
+- Added a teacher-facing presentation editor inside the admin lesson-factory draft workflow: scene/visual management, duration and transition controls, animation presets and keyframe timing, timed source-linked captions, live preview, and bounded undo/redo.
+- Presentation edits are currently retained by the lesson factory's browser-local draft storage on the current device. Submitting a lesson with a presentation now checks its structure and compiled timeline first.
+
 ## Important current limitations
 
 - Local drawings are stored only in the current browser profile on the current device. They are not synced to an account or another device.
