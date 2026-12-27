@@ -16,6 +16,8 @@ export type AdaptiveSourceBlock = {
   id: string;
   kind: "explanation" | "diagram" | "map" | "worked-example" | "vocabulary" | "exercise" | "other";
   citationKeys: string[];
+  /** Assessment item IDs explicitly authored for this exercise block. */
+  assessmentItemIds?: string[];
 };
 export type AdaptiveTeachingInput = {
   lessonId: string; lessonStatus: "draft" | "needs-review" | "approved" | "published";
@@ -50,11 +52,26 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
       new Set(blockIds).size !== blockIds.length)
     return invalidPlan(input.lessonId, "توجد كتل مصدر مفقودة أو مكررة أو بلا إحالات موثقة.");
   const allowed = new Set(blockIds);
+  const itemToExerciseBlock = new Map<string, string>();
+  for (const block of input.sourceBlocks) {
+    if (block.kind === "exercise") {
+      if (!Array.isArray(block.assessmentItemIds) || block.assessmentItemIds.length === 0 ||
+          block.assessmentItemIds.some((id) => !isText(id))) {
+        return invalidPlan(input.lessonId, "كل كتلة تدريب تحتاج معرّفات أسئلة معتمدة وصريحة.");
+      }
+      for (const itemId of block.assessmentItemIds) {
+        if (itemToExerciseBlock.has(itemId)) return invalidPlan(input.lessonId, "معرّف السؤال مرتبط بأكثر من كتلة تدريب.");
+        itemToExerciseBlock.set(itemId, block.id);
+      }
+    } else if (block.assessmentItemIds !== undefined) {
+      return invalidPlan(input.lessonId, "لا يمكن ربط معرّفات الأسئلة بكتلة ليست تدريباً.");
+    }
+  }
   const attemptIds = input.attempts.map((a) => a?.id);
   if (input.attempts.some((a) => !a || !isText(a.id) || !isText(a.itemId) || !validDate(a.occurredAt) ||
       !["correct", "partially-correct", "incorrect", "needs-review"].includes(a.result) ||
       !["none", "hint", "guided"].includes(a.assistance) || !Array.isArray(a.sourceBlockIds) ||
-      a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !allowed.has(id)) ||
+      a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !allowed.has(id)) ||\n      !itemToExerciseBlock.has(a.itemId) || !a.sourceBlockIds.includes(itemToExerciseBlock.get(a.itemId)!) ||
       (a.diagnosedError !== undefined && !["concept", "procedure", "vocabulary", "representation", "calculation", "reading", "unknown"].includes(a.diagnosedError))) ||
       new Set(attemptIds).size !== attemptIds.length)
     return invalidPlan(input.lessonId, "سجل المحاولات غير صالح أو يشير إلى محتوى خارج الدرس.");
