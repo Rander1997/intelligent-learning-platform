@@ -48,3 +48,12 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - Preserve figure-caption, footnote, heading and containment relationships only when the provider explicitly supplies their endpoints. Never infer semantic links from visual proximity alone.
 - Reject duplicate region/relation IDs, invalid endpoints, cross-page references, malformed confidence, invalid geometry, and oversized page payloads. Keep rejected counts and actionable warnings.
 - The normalized contract is not a provider integration by itself. Provider-specific adapters must map native payloads explicitly and retain source provenance before this normalizer is called.
+
+## Immutable OCR teacher-review ledger
+
+- Keep the normalized provider OCR page as an immutable original snapshot. Teacher corrections must be append-only review events; never overwrite original OCR text, confidence, page identity, geometry, parse status or fallback references.
+- Record every review decision with a unique event ID, contiguous revision, actor ID, timestamp, reason and accepted/rejected decision. Rejected proposals remain auditable and must not affect the projected page.
+- Replay accepted events deterministically to produce the reviewed projection. Revalidate the full event log on every append; fail closed on duplicate IDs, skipped revisions, malformed metadata or invalid changes.
+- Support bounded text/kind corrections, same-page parent corrections and explicit relationship add/remove operations. Reject missing endpoints, duplicate relation IDs and parent cycles.
+- Distinguish provider-declared relationships (provider-explicit) from teacher-created relationships (teacher-reviewed). Never relabel human review as provider evidence.
+- A reviewed OCR projection is still not proof of semantic correctness or authorization to publish official curriculum content. It must pass the existing source-integrity and teacher/owner publication gates.
