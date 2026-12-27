@@ -89,7 +89,8 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
     if (!isRecord(raw) || !isText(raw.id) || !isText(raw.label) ||
         !["part", "landmark", "symbol", "stage", "label"].includes(String(raw.kind)) || !validEvidence(raw.evidence) || !finite(raw.confidence) || raw.confidence < 0 || raw.confidence > 1 ||
         !Array.isArray(raw.explanationBlockIds) || !raw.explanationBlockIds.length ||
-        raw.explanationBlockIds.some((id) => !lessonBlockIds.includes(String(id))) ||
+        raw.explanationBlockIds.some((id) => !isText(id) || !lessonBlockIds.includes(id)) ||
+        new Set(raw.explanationBlockIds).size !== raw.explanationBlockIds.length ||
         (raw.shape !== undefined && !validPolygon(raw.shape)) || (raw.cropAssetRef !== undefined && !isText(raw.cropAssetRef))) {
       issues.push(issue("invalid-diagram-node", "يوجد عنصر لا يطابق مخطط العناصر الموثقة.", isRecord(raw) && isText(raw.id) ? raw.id : undefined));
       continue;
@@ -109,7 +110,8 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
         !["part-of", "located-at", "connects-to", "flows-to", "sequence", "compares"].includes(String(raw.kind)) ||
         !validEvidence(raw.evidence) || !finite(raw.confidence) || raw.confidence < 0 || raw.confidence > 1 ||
         !Array.isArray(raw.explanationBlockIds) || !raw.explanationBlockIds.length ||
-        raw.explanationBlockIds.some((id) => !lessonBlockIds.includes(String(id)))) {
+        raw.explanationBlockIds.some((id) => !isText(id) || !lessonBlockIds.includes(id)) ||
+        new Set(raw.explanationBlockIds).size !== raw.explanationBlockIds.length) {
       issues.push(issue("invalid-diagram-relation", "توجد علاقة غير صالحة بين عناصر الرسم.", isRecord(raw) && isText(raw.id) ? raw.id : undefined));
       continue;
     }
@@ -167,7 +169,7 @@ export function inspectDiagramTeachingPlan(document: TextbookDiagramDocument, le
         !["overview", "part-focus", "relationship", "reconstruction", "active-recall"].includes(String(raw.kind)) ||
         !Array.isArray(raw.focusNodeIds) || !raw.focusNodeIds.length || !raw.focusNodeIds.every((id) => nodeIds.has(String(id))) ||
         !Array.isArray(raw.focusRelationIds) || !raw.focusRelationIds.every((id) => relationIds.has(String(id))) ||
-        !Array.isArray(raw.explanationBlockIds) || !raw.explanationBlockIds.every((id) => blockIds.has(String(id)))) {
+        !Array.isArray(raw.explanationBlockIds) || !raw.explanationBlockIds.every((id) => isText(id) && blockIds.has(id))) {
       issues.push(issue("invalid-teaching-step", "خطوة التدريس تشير إلى عنصر أو علاقة أو كتلة شرح غير موجودة.", isRecord(raw) && isText(raw.id) ? raw.id : undefined));
       continue;
     }
