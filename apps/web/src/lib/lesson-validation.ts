@@ -115,10 +115,13 @@ export function validateUniversalLesson(value: unknown): value is UniversalLesso
       !Array.isArray(value.curriculum.textbookIds) || !value.curriculum.textbookIds.every(isText) ||
       !isRecord(value.review) || typeof value.review.required !== "boolean") return false;
 
-  const blockIds = new Set((value.blocks as LearningBlock[]).map(block => block.id));
+  const blocksById = new Map((value.blocks as LearningBlock[]).map(block => [block.id, block]));
   for (const block of value.blocks as LearningBlock[]) {
     if (block.type === "exercise" && block.evidenceBlockIds !== undefined &&
-        (block.evidenceBlockIds.includes(block.id) || block.evidenceBlockIds.some(id => !blockIds.has(id)))) return false;
+        (block.evidenceBlockIds.includes(block.id) || block.evidenceBlockIds.some(id => {
+          const evidence = blocksById.get(id);
+          return !evidence || evidence.type === "exercise";
+        }))) return false;
   }
 
   const curriculum = value.curriculum;
