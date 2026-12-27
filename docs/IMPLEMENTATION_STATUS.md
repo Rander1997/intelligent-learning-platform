@@ -1,0 +1,1182 @@
+# Implementation Status
+
+## Completed in this branch
+
+- Created a pnpm workspace.
+- Added a Next.js App Router web application using TypeScript.
+- Added an Arabic RTL learning workspace with a Notability-inspired notebook layout.
+- Added a minimal health endpoint at `/api/health`.
+- Added an environment-variable template and ignore rules.
+- Added an interactive drawing canvas supporting pointer/touch input, pen colors, translucent highlighting, erasing, and undo.
+- Added page-scoped local autosave for notebook drawings using browser localStorage. Drawings are keyed by note ID and page number, restored on reload, and retained when switching between notebooks/pages in the same browser profile.
+- Added local notebook management: create a notebook, rename the selected notebook, and delete a notebook with its associated drawing data. The notebook list is persisted in localStorage.
+- Added a visible local-save status indicator.
+
+## Important current limitations
+
+- Local drawings are stored only in the current browser profile on the current device. They are not synced to an account or another device.
+- The three original lesson examples and three-page lesson structure remain demonstration content. New notebooks are personal blank notebooks with a generic writing page; sharing and server-side notebook records are not implemented.
+- The drawing layer stores strokes only. Text insertion, shapes, image/PDF placement, handwriting recognition, and object selection are not implemented.
+- Browser storage can be cleared by the user/browser and is subject to browser quota. The UI reports storage errors but does not provide cloud backup.
+- The virtual teacher is a visual placeholder; no real avatar animation, speech, or motion engine is implemented.
+
+## Not implemented yet
+
+- Database, migrations, authentication, or role-based access.
+- PDF upload/storage, malware scanning, OCR, or extraction workers.
+- Curriculum registry and textbook edition management.
+- AI generation, retrieval, tutoring, or provider integrations.
+- Audio generation, synchronization, or animated character runtime.
+- Student assessment persistence and progress analytics.
+- Production deployment, monitoring, and automated test pipeline.
+
+## Local development
+
+Requirements: Node.js 20.9+ and pnpm 10+.
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:3000`.
+
+Useful checks:
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm build
+```
+
+Health check: `GET http://localhost:3000/api/health`.
+
+## Next engineering gate
+
+Before adding AI or PDF processing, approve the storage/database design and textbook rights workflow. The next product slice should introduce real notebook/page records and a migration path from browser-local drafts to authenticated server storage. After that, implement the admin-only textbook ingestion pipeline:
+
+1. Admin-only textbook upload with strict file validation.
+2. Private object storage and upload metadata.
+3. Background ingestion job and page-level extraction records.
+4. OCR fallback and extraction confidence.
+5. Reviewable extracted text linked to original page numbers.
+
+Do not expose an upload control that appears functional until the server-side upload, storage, validation, and authorization path exists.
+
+
+## Product direction clarified
+
+The intended product has three connected experiences, not just a notebook canvas:
+
+1. **Smart lesson factory:** select subject, book type, unit, and lesson; use the Student Book as the primary conceptual source and the linked Activity Book for related exercises; generate explanation, notes, summary, examples, and questions with source traceability.
+2. **Complete-book library:** display the whole book with crisp page rendering, navigation, zoom, and search where supported. Preserve the original file and keep enhanced scan derivatives separate.
+3. **Study workspace:** allow private PDF import and editable annotation overlays (pen, highlighter, eraser, text, shapes, images, blank pages, notebooks, save, and export).
+
+A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`.
+
+## Current implementation status after this clarification
+
+- The existing web app still has its prototype notebook/drawing canvas and local notebook management described above.
+- The current canvas is **not** a PDF annotation system and does not yet provide a complete-book reader or Notability-level editing tools.
+- No scan-enhancement pipeline, OCR, textbook catalogue, Activity Book mapping, lesson-generation backend, or cloud document storage has been implemented yet.
+- The new requirements are documented only; they must not be described as shipped functionality.
+
+## Revised next engineering priorities
+
+1. Curriculum and book catalogue schema, including separate linked Student Book and Activity Book records.
+2. Source ingestion, rights metadata, page extraction, and traceability.
+3. A working lesson-generation vertical slice for one unit/lesson and its linked activity exercises.
+4. Complete-book PDF reader and page-render pipeline.
+5. Scan enhancement with original/derivative comparison and review.
+6. Private student PDF import and persistent editable annotation workspace.
+
+
+## Curriculum catalogue vertical slice added
+
+- Added typed curriculum catalogue records in `apps/web/src/lib/curriculum.ts`.
+- Added a responsive selection screen at `/curriculum` for curriculum, grade, subject, book, unit, and lesson.
+- Added separate Student Book and Activity Book demo records with explicit companion-book links.
+- Added a navigation link from the existing study workspace to the catalogue.
+- The screen is explicitly marked as demo data. Its unit/lesson names are placeholders, not verified textbook content or a claim that official Iraqi books have been loaded.
+- No database, admin ingestion, actual PDF files, source page mappings, or AI lesson generation are connected yet.
+
+
+## Local textbook PDF intake prototype added
+
+- Added `/admin/ingest` with book metadata fields (title, grade, subject, book role).
+- Added browser-side PDF text extraction using Mozilla PDF.js 4.10.38, retaining extracted text by page number and showing page-by-page review.
+- Added basic candidate heading detection and JSON export of the extraction draft, metadata, page text, and candidate headings.
+- Added navigation from the curriculum catalogue to the intake screen.
+- The selected PDF is processed in the browser only. It is not uploaded or persisted; closing/reloading the page loses the imported file and extracted draft unless the user downloads the JSON export.
+- Native PDF text only is extracted. Scanned image pages return empty text; OCR, visual page analysis, true table/math reconstruction, unit/lesson confirmation, database storage, and AI lesson generation are not implemented.
+- This is a prototype intake/review tool, not a secure production admin workflow. Authentication, role authorization, malware scanning, server-side storage, and copyright approval are still required before accepting official books into a shared platform catalogue.
+
+
+## Textbook heading review improvements
+
+- Fixed candidate-heading matching so Arabic labels (الوحدة، الدرس، الفصل، تمارين، مراجعة) are detected using explicit following whitespace/end-of-line checks rather than relying on the Latin-oriented word-boundary token.
+- Candidate headings can now be edited by an administrator in the browser and individually marked as reviewed.
+- JSON export preserves each candidate's page number, edited text, and a boolean `confirmed` review flag. Unreviewed suggestions remain explicitly unconfirmed; this does not create an authoritative curriculum index.
+- Review edits remain in page state only until export; there is still no server persistence, OCR, or automatic semantic classification.
+
+
+## Browser OCR prototype added
+
+- Added Tesseract.js 6.0.1 as a browser-side OCR dependency.
+- The intake screen now offers OCR for pages whose native PDF text layer is empty, using Arabic and English recognition models (`ara+eng`).
+- Each scanned page is rendered by PDF.js to an in-memory canvas and passed to Tesseract.js; recognized text is added to that page's extracted text and included in JSON export.
+- OCR runs only after the user explicitly starts it. The original PDF bytes remain in browser memory; the PDF is not uploaded to the platform server.
+- The browser may download OCR engine assets and language traineddata from the configured Tesseract.js distribution source when OCR is first used. This requires a network connection and should be reviewed before production deployment; OCR output is probabilistic and must be checked by a human.
+- This is a client-side prototype, not a scalable ingestion worker. Large books can consume substantial memory and processing time. There is no OCR confidence review UI, page-image retention, background queue, server persistence, or automated tests yet.
+
+
+## OCR visual review improvements
+
+- Added a side-by-side review workspace for the selected PDF page: the rendered source page is shown next to its extracted text.
+- Extracted text can be edited manually before JSON export; each page records whether its text came from the native PDF layer, OCR, manual correction, or remains empty.
+- Tesseract's page-level confidence value is retained in the extraction JSON and displayed as an approximate OCR confidence indicator. It is a machine estimate, not a guarantee of correctness.
+- The original PDF remains in browser memory only. The preview is rendered on demand for the selected page; there is still no server upload, persistent review database, or OCR background queue.
+- Build/typecheck and a real scanned-book OCR run have not yet been executed, so runtime compatibility and recognition quality remain unverified.
+
+
+## PDF preview lifecycle correction and CI setup
+
+- Corrected the page-preview effect so it waits until the extraction view is mounted; this avoids attempting to draw into a canvas before the review panel exists.
+- Reset the previous PDF/OCR state when a new file is selected and delayed revoking the JSON download object URL to improve browser download reliability.
+- Added GitHub Actions checks for typecheck, lint, and production build. The first runs exposed workflow configuration issues (duplicate pnpm version declaration, then pnpm cache requiring a lockfile that is not yet committed); both workflow configuration issues were corrected in the branch.
+- The workflow has not yet completed a successful run. Typecheck, lint, and build results remain unverified until a run executes with the latest workflow revision.
+
+
+## TypeScript validation follow-up
+
+- A GitHub Actions run reached TypeScript and exposed invalid newline escaping in the PDF ingestion page. The source had literal line breaks inserted inside string and regular-expression literals.
+- Corrected the newline handling in heading detection and PDF text line reconstruction to use explicit escaped newline sequences.
+- A fresh workflow run was queued for the corrected revision. Its final TypeScript, lint, and production-build results are pending; do not treat the build as passing until GitHub reports success.
+
+
+## Exercise alignment baseline added
+
+- Lesson draft generation now returns a separate `exerciseAlignment` list for Activity Book / Workbook blocks.
+- The current matching baseline uses normalized token overlap (Jaccard) between each exercise page block and Student Book page blocks. It requires at least two shared terms and a minimum overlap threshold; weak matches remain explicitly unmatched.
+- Suggested matches retain both sides' page citations, overlap percentage, shared terms, and a teacher-review warning. This is a transparent lexical heuristic, not semantic AI, and must not be presented as verified lesson mapping.
+- Matching is page-level and browser-local. Per-question segmentation, multilingual semantic matching, teacher approval UI, database persistence, and real-textbook validation remain future work.
+
+
+## Numbered exercise segmentation added
+
+- Added `exerciseItems` to the lesson draft. It splits activity/workbook text only when multiple explicit question or numbering markers appear at line starts; otherwise it preserves the full page as one item.
+- Each item retains its parent page-block ID and original page citation. Lexical candidate matching now evaluates each item separately against Student Book page blocks.
+- Segmentation is heuristic and does not infer boundaries from layout, images, or meaning. It requires teacher verification; unnumbered and multi-column questions may remain grouped.
+
+
+## Provider-neutral account and sync foundation
+
+- Added `apps/web/src/lib/account-data.ts` with provider-neutral types for internal learner accounts, external identity links, learner-owned records, learning progress, sync operations, sync states, and a repository contract.
+- This is a domain-contract foundation only. It does not add Google OAuth, sign-in UI, a database, API endpoints, cloud storage, or cross-device synchronization.
+- Google account linking is intentionally deferred. When implemented later, the external identity will map to an internal learner ID; learner records will remain keyed to that internal ID rather than an email address.
+- Existing notebook and lesson-factory data remain browser-local until a later persistence migration. No current data is being represented as cloud-backed.
+
+
+## Page annotation data model foundation
+
+- Added typed, page-scoped annotation records for text and geometric shapes (rectangle, ellipse, and line), stored separately from freehand pen strokes.
+- The learner workspace snapshot now has a version-compatible `annotations` map; older snapshots without that field load with an empty map and remain readable.
+- Save calls that have not yet been updated to supply annotations safely persist an empty annotation map.
+- The study UI can add text by clicking a page, edit selected text, add a rectangle/ellipse/line at a clicked position, select annotation objects, drag text and shapes with the cursor tool (mouse or touch), resize selected shapes using the corner handle, and delete the selected object. Dragged positions and resized dimensions are stored relative to the page and autosaved with the learner workspace. The initial shape choice uses a simple prompt; freehand shape drawing and multiple resize handles are not implemented yet. Images can be inserted from the device, downscaled to a maximum 1600-pixel edge and JPEG-compressed before being stored as page annotations. Images can be selected, moved, resized from the corner handle, and autosaved locally. Large source images above 8 MB are rejected; image data remains in browser storage and may be limited by available localStorage quota.
+- Data remains browser-local under the device-local learner workspace. No cloud sync, database, or Google sign-in is added.
+
+## Learner-scoped local workspace and notebook progress
+
+- Added `apps/web/src/lib/local-learner-store.ts` with a device-local internal learner ID and a versioned learner workspace snapshot.
+- Notebook metadata, page drawings, selected notebook, current page, and per-notebook reading progress are now stored together in the learner workspace.
+- Per-notebook progress records the last page, visited page numbers, and last-opened timestamp. The workspace shows the visited-page count for the selected notebook.
+- Added a one-time compatibility read for the previous notebook and drawing localStorage keys. Existing data is loaded into the new workspace snapshot when no new snapshot exists.
+- The learner ID is a local device identifier only. It is not authenticated, portable to another device, or a security boundary. Browser storage remains clearable and quota-limited.
+- This change does not add a database, server-side authorization, Google sign-in, cloud backup, or cross-device sync. Those remain deferred.
+- GitHub Actions checks for the latest workspace changes are pending; do not claim typecheck, lint, or build success until the runs complete.
+
+
+## Local PDF reader
+- Added `/reader` as a local PDF library and reader. PDF files are stored as binary data in IndexedDB, separate from the learner workspace's localStorage snapshot.
+- Supports importing PDF files up to 100 MB, listing and deleting imported files, page navigation, and zoom controls. PDF.js renders pages on demand in the browser.
+- Files remain on the current browser/device; there is no server upload, account sync, or cloud backup. The reader is currently a separate reading surface; annotation overlays and linking imported books directly to curriculum notebooks remain future work.
+
+- The PDF reader now supports per-page pen, highlighter, eraser, and undo overlays. Ink coordinates are normalized to the page and stored separately in IndexedDB, preserving the original PDF bytes.\n- PDF pages also support text notes (double-click to edit), rectangle/ellipse markers, image insertion (up to 8 MB source, resized and JPEG-compressed), selection, and deleting a selected object. These objects and freehand ink are stored together per page in IndexedDB and remain local to the browser/device. Selected PDF text, shape, and image objects can now be dragged with pointer/touch input; selected shapes and images expose a corner resize handle. Text objects can be moved but are not resizable. These interactions are stored in normalized page-relative coordinates.
+
+- PDF documents can be associated with an existing local learner notebook from the reader toolbar. The association is stored in the local PDF IndexedDB record and references the notebook ID from the learner workspace; it does not upload or duplicate the PDF and remains device/browser-local. This is an initial organizational link, not yet a unified PDF-backed notebook canvas.
+
+## Linked textbook pages inside the learner notebook
+
+- The study workspace now looks up locally imported PDF documents associated with the selected notebook.
+- When a linked document exists, its original PDF page is rendered directly as the notebook page surface; page navigation follows the PDF's actual page count.
+- Existing notebook drawing strokes and text/shape/image annotations remain separate overlays above the rendered PDF. The PDF source bytes are not modified.
+- Page-specific work continues to save through the existing local learner workspace. The PDF itself and its link remain in IndexedDB on the current browser/device.
+- This is the first visual integration slice: PDF page rendering and notebook overlays share one study surface, but PDF-reader ink/annotations are still stored in the reader's separate page-ink records rather than automatically migrated or merged into notebook annotations. Unlinking or deleting a PDF and storage lifecycle handling need additional safeguards before production.
+- No Google OAuth, database, server upload, or cloud synchronization has been introduced.
+
+## PDF full-text search and deletion cleanup
+
+- Added an in-reader search field that extracts text page-by-page with PDF.js and finds case-insensitive phrase matches in the imported PDF's text layer.
+- Results show the matching page number and a short surrounding excerpt; selecting a result navigates directly to that page.
+- Search progress is reported during long scans. Search works only where the PDF contains an extractable text layer; scanned image-only pages still require OCR and will not be found by this search.
+- Deleting a PDF now also deletes its page ink and annotation records from the local IndexedDB store. If the deleted PDF was open, the reader clears its active page, overlays, and search results.
+- All search and deletion behavior is local to the browser. No document is uploaded and no cloud service is used.
+
+## Interface redesign inspired by modern note-taking workflows
+
+- Reworked the study workspace visual system with a tablet-first layout, calmer neutral canvas, clearer typography, larger touch targets, refined paper surface, and consistent spacing, borders, and elevation.
+- Added persistent primary navigation for Study Space, Curriculum Library, and PDF Books.
+- Refreshed the PDF reader and curriculum selection screens to use the same visual language.
+- Existing notebook drawing, annotation, PDF reading, search, and local persistence behaviors are retained; this change is primarily a presentation and navigation redesign.
+- The design takes inspiration from common productivity patterns observed in Notability's public product materials, but does not copy its branding or proprietary assets.
+- This is not feature parity with Notability. Audio recording/transcription, handwriting recognition, side-by-side documents, AI study tools, and cloud sync remain separate future capabilities; no such functionality is claimed by this redesign.
+
+
+## SVG-first interface policy
+- The platform interface uses a shared inline SVG icon component at `apps/web/src/components/icon.tsx`.
+- Navigation, editing tools, file actions, upload, search, paging and decorative interface marks use consistent SVG artwork rather than emoji or Unicode icon substitutes.
+- Icons are decorative to assistive technology; controls retain explicit accessible labels.
+- This is an interface iconography rule. Student freehand ink and PDF page annotations remain user-created drawing data and are not replaced by icons.
+
+
+## Linked PDF split study view
+- A notebook linked to a local PDF can switch between a single-page reading view and a side-by-side study layout.
+- Split view keeps the source PDF page and the learner's note page visible together, with a shared page selector so both panes follow the same page number.
+- The PDF pane is read-only in this layout; handwriting, text, shape and image annotations remain on the notebook surface. The original PDF remains unchanged.
+- The layout is responsive: two columns on larger screens and stacked panels on narrow screens.
+- This is a local-device workflow; it does not introduce account sync or cloud storage.
+
+
+## Pen and highlighter controls
+- Added adjustable pen colors (blue, black, red, green) and four pen widths.
+- Added three translucent highlighter colors and three highlighter widths.
+- Settings are applied to new strokes while preserving the exact color and width on each saved stroke, so changing the active tool settings does not restyle previous writing.
+- Color and width previews are inline SVG artwork; no emoji or Unicode icon substitutes are used.
+- The four drawing preferences are saved under a versioned browser-local key and restored when the workspace opens. They remain device/browser-local and are not synchronized across devices.
+
+
+## Smart freehand geometry recognition
+- Added an offline, on-device geometry recognizer in `apps/web/src/lib/shape-recognition.ts`; it uses stroke simplification, closure detection, corner counting, straightness, and arrowhead geometry checks. It does not send handwriting to a cloud AI service.
+- With Smart Shapes enabled, a completed pen stroke can be converted immediately into an editable vector annotation: line, arrow, ellipse/circle, rectangle/square, triangle, diamond, pentagon, or hexagon.
+- Recognized geometry is stored as a normal page annotation, selected automatically, and can be moved and resized with the existing selection tool. SVG renders the final geometry cleanly.
+- Ambiguous or unsupported strokes remain untouched as freehand ink; recognition is heuristic and intentionally avoids forcing a shape when confidence is low.
+- Smart Shapes can be switched off from the toolbar; the preference is stored with the local drawing-tool settings.
+- This first pass is active in the notebook workspace. PDF-reader ink recognition and advanced per-vertex editing/rotation handles remain follow-up work.
+
+
+## Smart geometry recognition in PDF reader
+- Extended the same offline freehand recognizer to the PDF annotation layer.
+- Pen strokes on PDF pages can now snap to editable SVG geometry; highlighting and erasing remain freehand operations.
+- Recognized PDF shapes are saved with the page annotations in IndexedDB, and can be selected, moved, and resized like other PDF objects.
+- The smart conversion switch shares the notebook preference and can be disabled from the PDF toolbar.
+
+
+- Added a distinct circle classification in addition to ellipses. Resizing recognized circles and squares preserves their equal physical width and height, so they do not accidentally become ovals or rectangles.
+
+
+## Direct vector geometry editing
+- Selected recognized lines, arrows, rectangles, squares, triangles, diamonds, pentagons, and hexagons expose SVG control points.
+- Dragging an individual control point reshapes that segment or vertex directly; arrow shaft and arrowhead points can be adjusted independently.
+- Control-point coordinates are stored with the annotation, so edits persist with the learner's local notebook snapshot.
+- Circle and ellipse remain resizeable as complete curves; vertex editing is not applied to smooth curves.
+- The same direct control-point editing is available in the PDF reader; edited points are stored with the PDF page annotations in IndexedDB.
+
+
+## Selected-shape finishing controls
+- Notebook and PDF annotations now expose a dedicated rotation grip on a selected vector shape. Drag around the shape centre to rotate it continuously; the rotation angle is persisted with the annotation.
+- Selected shapes expose an inline palette and four stroke-width presets. Changes update the SVG vector stroke without changing the geometry.
+- Notebook style and rotation settings persist in the learner workspace snapshot. PDF style and rotation settings persist in the IndexedDB page-annotation record.
+- Controls are SVG-based and support pointer/touch interaction; they do not introduce emoji or rasterized shape artwork.
+
+
+## Smooth curve and arc recognition
+- Smart shape recognition now detects smooth open strokes as either a quadratic arc or cubic Bézier curve, while leaving sharp or ambiguous strokes as freehand.
+- Arc editing exposes start, curvature-control, and end points. Cubic curves expose two endpoints and two tangent/control handles.
+- Bézier control handles are stored in local shape coordinates, including valid control positions outside the visible bounds where required by the curve geometry.
+- The same curve recognition and direct handle editing work in the notebook and PDF reader. The SVG construction guides are visible only while the curve is selected.
+- Recognition remains a fast offline heuristic; it does not claim machine-learning accuracy. Curves with strong corners or ambiguous geometry are intentionally not converted.
+
+
+## Polygon angle measurements and geometry marks
+- Added a shared geometry measurement utility for closed polygons: triangle, rectangle, square, diamond, pentagon, and hexagon.
+- Selecting a supported polygon exposes independent controls for degree labels and geometric angle marks in both the notebook and PDF reader.
+- Degree labels are calculated from the editable vertices, so they update when a student drags a vertex or changes the shape.
+- Right angles display a square-corner marker; matching angles within a small tolerance receive matching double-arc marks. Other angles receive a single arc.
+- Measurement overlays are SVG and are saved as display preferences on the annotation. The underlying source drawing remains unchanged.
+
+
+## Interactive geometry instruments
+- Added a shared SVG geometry-instrument panel to both the notebook study page and PDF reader.
+- Ruler: draggable and rotatable visual scale guide; the action creates a straight editable vector line on the page. The instrument panel stops pointer clicks from triggering the underlying page annotation tool.
+- Protractor: draggable and rotatable semicircular degree scale for visual angle reading.
+- Compass: adjustable radius control and circle creation. The resulting circle is a regular editable annotation, so it can be selected, moved, resized, recolored, and retained with the page.
+- Instrument overlays are transient UI guides; created line/circle annotations are stored with the existing local notebook/PDF annotation data.
+- All instrument artwork is inline SVG; no emoji or raster icons are used.
+
+
+## Three-point angle measurement
+- The geometry instrument panel now offers a three-point angle measuring tool in both notebook and PDF reader.
+- User taps the first ray endpoint, vertex, and second ray endpoint; the app computes the smaller included angle in degrees.
+- The result is a persisted SVG angle annotation with two editable rays, a measured arc, and a degree label.
+- Control points can be dragged to refine the rays; the degree label and arc recalculate from the updated geometry.
+- The PDF remains unchanged; the measurement is stored as a separate page annotation in IndexedDB. Notebook annotations remain in the existing local workspace store.
+
+
+## Direct geometry placement on notebook and PDF
+- Ruler line placement is now a direct pointer gesture: choose the ruler action, press on the page, drag to set the line direction and length, then release.
+- Compass circle placement is now centered on the exact page point chosen by the user; dragging from the center to the circumference sets the radius.
+- The compass radius slider remains as a fallback radius for a tap-only gesture and is bounded to the page edges.
+- Placement supports pointer input (mouse, touch, and stylus), captures the pointer during the gesture, and can be cancelled from the instrument panel.
+- Both tools save ordinary editable SVG shape annotations in the existing local notebook store or PDF page annotation store. The original PDF is not modified.
+- New line endpoints are stored as editable control points; circles retain a circular physical diameter on non-square pages by storing width and height in page-relative units.
+
+
+## Polygon side, perimeter, and area measurements
+- Closed editable polygons expose separate controls for side lengths and area/perimeter measurements in the notebook and PDF reader.
+- Side lengths account for the rendered shape aspect ratio rather than treating the SVG coordinate grid as square.
+- Measurements are shown in relative drawing units (u and u²), not centimeters or square centimeters; physical units require a known calibration reference.
+- Measurements update live as polygon vertices are edited and their display preferences are saved with each annotation.
+
+
+## Direct polygon construction tools
+- The geometry instrument panel can now create triangle, rectangle, square, diamond, pentagon, and hexagon shapes by dragging a bounding area directly on notebook or PDF pages.
+- Each generated polygon is stored as an editable SVG shape annotation with draggable control points, resize/rotation controls, and the existing angle and side/area measurement overlays.
+- Square creation uses the physical page bounds to preserve equal width and height in rendered pixels.
+
+
+## Real-unit calibration for polygon measurements
+- Closed polygon annotations in notebooks and PDF pages can be calibrated by entering the real length of the first side with a unit (mm, cm, or m).
+- Side lengths and perimeter are then displayed in the selected real unit; area is scaled quadratically and displayed in the corresponding square unit.
+- Calibration is stored with the individual shape annotation and survives local workspace or IndexedDB reloads.
+- Calibration can be cleared to return to the relative drawing-unit display. Invalid or non-positive inputs are rejected without changing the shape.
+- Geometry remains based on the editable polygon control points; measurements recalculate as vertices are adjusted.
+
+
+## Polygon classification and worked analysis
+- The notebook and PDF reader now expose an on-demand "تحليل الشكل" panel for selected closed polygons.
+- Triangles are classified by side equality and angle type (equilateral/isosceles/scalene, acute/right/obtuse).
+- Quadrilaterals are checked for right angles, equal sides, and parallel opposite sides to identify squares, rectangles, rhombi, parallelograms, trapezoids, or irregular quadrilaterals.
+- Regular-looking pentagons and hexagons are identified by vertex count and approximate side equality; other polygons are named by side count.
+- The analysis displays side lengths, measured angles, the expected interior-angle sum, perimeter, and area as ordered Arabic steps.
+- Analysis respects page-rendered aspect ratio and any real-unit calibration attached to the shape. It is calculated from current editable control points and is not a general-purpose symbolic geometry solver.
+
+## Geometry validation and reflex-angle accuracy
+- Polygon analysis now validates finite coordinates, minimum edge length, non-zero area, and non-adjacent edge intersections before calculating classifications or measurements.
+- Invalid, self-intersecting, or degenerate polygons display an Arabic explanation instead of a potentially misleading classification in both the notebook and PDF reader.
+- Interior-angle measurement now distinguishes reflex angles on simple concave polygons using polygon winding, while preserving ordinary convex-angle results.
+- Validation runs against the current editable control points, so moving a vertex immediately updates whether analysis is safe to display.
+
+## Worked triangle and quadrilateral solutions
+- Triangle analysis now expands into a worked solution using the measured side lengths: semiperimeter and Heron's area formula, with a comparison against the coordinate-based area.
+- For a triangle whose measured angle is within the right-angle tolerance, the panel identifies the longest side as the candidate hypotenuse and checks the Pythagorean relation using squared side lengths.
+- If the angle appears nearly right but side lengths do not agree with the theorem within tolerance, the explanation warns the learner to review the drawing or calibration instead of presenting the theorem as confirmed.
+- Convex quadrilaterals now show an area decomposition into two triangles using a diagonal and Heron's formula for each triangle. Concave quadrilaterals explicitly retain coordinate-based area to avoid choosing a diagonal outside the polygon.
+- Calculations respect the selected mm/cm/m calibration, including squared units for area. The original polygon geometry remains editable and all results update from its current vertices.
+
+## Polygon triangulation and composite area explanations
+- The geometry engine now uses ear-clipping triangulation to decompose validated simple polygons (convex or concave) into non-overlapping triangles while preserving original vertex indices.
+- Each triangle's area is calculated with Heron's formula from its three measured side lengths; the panel lists the component triangle areas and their sum.
+- The decomposed total is compared with the coordinate-based polygon area. A verification note is shown only when the two methods agree within tolerance; otherwise the coordinate result is retained with a warning.
+- If a safe triangulation cannot be found, the panel explains that it is falling back to coordinate-based area rather than inventing a decomposition.
+
+
+## Interactive geometry problem builder
+- Added a reusable guided problem builder to both the notebook workspace and PDF reader.
+- Learners can construct a new exercise by selecting Pythagoras (solve for the hypotenuse or a missing leg), triangle area, or rectangle area/perimeter; enter the known values and units; and edit the problem statement.
+- The panel validates positive inputs and impossible right-triangle relationships before showing a result.
+- Worked solutions display the known data, formula, substitution, arithmetic, units, and a verification step. Triangle area explicitly reminds learners that height must be perpendicular to the base.
+- The builder is client-side and does not upload or persist learner-entered problem data; closing/reloading resets the example. This is an initial guided solver for these three formula families, not a general symbolic algebra engine.
+
+## Algebra equations and structured word-problem solver
+- Added a reusable algebra builder to the notebook workspace and PDF reader, alongside the geometry problem builder.
+- One-variable linear equations support the form ax + b = cx + d, including unique-solution, no-solution, and infinitely-many-solutions cases.
+- Two-variable systems support two linear equations in x and y. Cramer's rule displays the determinants, computed values, and substitution checks; singular systems are classified as consistent or inconsistent, including the all-zero coefficient case.
+- Structured word problems support four explicit templates: an unknown plus a known amount, an unknown minus a known amount, a known multiple of an unknown, and twice an unknown plus a known amount. The learner can edit the natural-language statement and see the corresponding equation, transformations, result, and substitution check.
+- The solver validates incomplete input and uses a numerical tolerance for zero determinants. It is a deterministic local solver for the listed equation forms; it does not parse arbitrary natural-language word problems or solve general nonlinear/multi-variable algebra.
+- Entered examples are held in component state only; no server, external AI service, account, or cloud persistence is involved.
+
+## Arabic word-problem text analysis (conservative first pass)
+- The algebra panel now accepts a multi-line Arabic word-problem statement and offers an explicit "analyze and suggest equation" action.
+- Added a local parser that normalizes Arabic-Indic and Persian digits, common hamza/alif variants, diacritics, and a small supported vocabulary of number words.
+- It recognizes a limited set of explicit templates for addition, subtraction, multiplication/multiples, and twice-a-number-plus-a-constant. It proposes the equation and fills the editable numeric fields; the learner must review the suggestion before the solution is used.
+- Ambiguous or unsupported wording is reported instead of silently generating an equation. The parser is rule-based, not a general Arabic language model; it does not claim to understand arbitrary prose, multi-step stories, ratios, ages, rates, or hidden assumptions.
+- All parsing runs locally in the browser. No text is sent to a server or external AI service.
+
+### Applied word-problem templates (expanded)
+- Extended the local Arabic rule parser with bounded templates for:
+  - speed × time = distance, when speed, duration, and requested distance are explicitly named;
+  - quantity × unit price = total cost, when quantity and unit price are explicitly identified;
+  - profit/loss from an explicitly ordered purchase price followed by a sale price;
+  - two ages from their sum and difference;
+  - two ages when one is explicitly twice the other and their sum is given;
+  - two values from a stated ratio and their total.
+- Each recognized template produces a displayed equation/law, extracted values, arithmetic steps, and a result in the algebra panel.
+- The parser rejects missing or invalid values and reports ambiguity rather than guessing. These are phrase-pattern templates, not general natural-language understanding. Word order and explicit cue words matter; unsupported phrasings should be reworded or solved with the manual tools.
+- All processing remains local in the browser; no external AI or server upload is involved.
+
+## Multi-unknown Arabic word problems
+- Expanded the local word-problem parser to recognize two bounded relationship patterns involving two unknown values:
+  - the sum and difference of two numbers;
+  - the sum of two numbers when one is explicitly twice the other.
+- For these patterns, the parser extracts and displays the known data, names the unknowns, writes the two-equation system, solves by elimination/substitution, and verifies the resulting values against the original relationships.
+- The result view separates givens, unknowns, equation system, worked steps, and final values.
+- Ambiguous, invalid, or unsupported wording is rejected with a clarification message. This remains a deterministic phrase-pattern parser; it does not infer arbitrary relationships or claim unrestricted multi-step language understanding.
+- The parser and solver run locally in the browser without external AI calls or uploading student text.
+
+### Three-unknown ratio problems
+- Added an additional explicit Arabic pattern for a three-part ratio written numerically (for example: "النسبة ٢ إلى ٣ إلى ٤ ومجموعها ٩٠").
+- The parser extracts all three ratio parts and the total, calculates the unit share, derives each of the three unknown values, and verifies their sum.
+- The result panel identifies three unknowns and displays the ratio and total equations before the worked arithmetic.
+- The accepted format is deliberately explicit; other wordings are not silently interpreted.
+
+## Subject-agnostic multi-curriculum architecture
+- The platform's core learning-content model is no longer designed around mathematics or a fixed list of school subjects.
+- Added `apps/web/src/lib/learning-content.ts` with a versioned `UniversalLesson` envelope and extensible typed learning blocks for explanations, vocabulary, formulas, worked examples, experiments, timelines, maps, diagrams, tables, exercises, media, source analysis, and custom renderers.
+- Learning capabilities are independent of subject names. A curriculum subject can declare an open `domain` identifier and any combination of capabilities; new subject identifiers do not require changing a closed subject enum.
+- Added capability profiles for language learning, mathematical reasoning, experimental sciences, humanities, and a general fallback. These are reusable teaching/assessment capabilities, not a closed catalogue of subjects. A subject may combine multiple profiles or use custom blocks.
+- Curriculum ingestion now accepts a free-form subject name with suggestions rather than restricting the editor to a hardcoded dropdown. This allows entering any current or future school subject.
+- The existing curriculum browser still contains only clearly marked Iraqi demo seed data; this change does not claim that all countries, grades, subjects, textbooks, or official lesson content have already been imported. Full coverage requires loading and verifying the relevant curricula and editions.
+- The intended hierarchy remains country/curriculum → stage/grade → subject → textbook/edition → unit/chapter → lesson, with page-level source citations and teacher review across every subject.
+
+
+## تجربة الرئيسية الجديدة (Dashboard)
+- إضافة `/dashboard` كمدخل واضح للمنصة قبل الدخول إلى أدوات التدوين.
+- ترتيب الواجهة حول إجراء أساسي واحد (فتح مساحة الدراسة)، ثم وصول سريع للمناهج والكتب والدفاتر.
+- عرض مجموعات المواد بشكل شامل: اللغات، الرياضيات، العلوم الطبيعية، العلوم الإنسانية، التقنية، والفنون والمهارات؛ وكلها تقود إلى مكتبة المناهج العامة دون افتراض أن بيانات جميع المناهج قد أُدخلت بالفعل.
+- تصميم متجاوب RTL، مع حالات تركيز مرئية، ودعم تقليل الحركة، وأيقونات SVG من مكتبة المنصة فقط.
+- لا توجد بيانات تقدم أو إنجازات وهمية في لوحة الطالب. وتظل حدود الحفظ المحلي الحالية موضحة بوضوح.
+
+
+## إعادة تصميم مكتبة المناهج
+- تحويل اختيار المنهج إلى تجربة إرشادية واضحة: شريط تقدم، مراحل اختيار مرئية، وحقول مترابطة تتحدث تلقائياً عند تغيير الصف أو المادة أو الكتاب.
+- إضافة بطاقة ملخص جانبية تعرض الدرس والمسار الدراسي والكتاب المرتبط، مع بيان أن بيانات الكتالوج الحالية تجريبية.
+- حذف بطاقات الشرح التقنية غير الضرورية من مسار الطالب، والإبقاء على تنبيه صريح بشأن حالة البيانات.
+- واجهة RTL متجاوبة مع الهاتف واللوحي، وتركيز لوحة المفاتيح، وأيقونات SVG من مكوّن المنصة.
+
+- توحيد رأس قارئ PDF مع تنقل المنصة، وتخفيف ازدحام أدوات القراءة عبر وضع أدوات الحل الهندسي والجبرية داخل مجموعة اختيارية مطوية لا تظهر إلا عند طلب الطالب.
+
+
+## هوية راندَر البصرية — مساحة الدراسة
+- اعتماد نظام بصري مميز لمساحة الدراسة: لوحة جانبية ليلية عميقة، تدرجات نيليّة هادئة ولمسات فيروزية، ورقة دافئة للقراءة، وشريط أدوات زجاجي خفيف.
+- إضافة شبكة هندسية دقيقة وخلفية ضوئية منخفضة التباين لإحساس استوديو رقمي متطور دون تشتيت الانتباه عن المحتوى.
+- توحيد الحالات النشطة والتنقل والأزرار والورقة ومؤشرات الحفظ تحت ألوان وهوية راندَر، مع استجابة خاصة للهاتف واحترام إعداد تقليل الحركة.
+- لم تتغير آليات الرسم أو التخزين أو بيانات الطالب؛ التحديث بصري أساساً.
+
+- توحيد هوية راندَر عبر لوحة الطالب ومكتبة المناهج وقارئ PDF، وإضافة علامة تطبيق SVG خاصة بالمنصة وربطها ببيانات metadata وtheme color للمتصفح.
+
+## تحسين التفاعل في مساحة الدراسة
+- إضافة اختصارات لوحة مفاتيح للأدوات الأساسية: V للتحديد، P للقلم، H للتمييز، E للممحاة، T للنص، S للأشكال، وCtrl/Cmd+Z للتراجع عن آخر خط مرسوم.
+- مفتاح Escape يلغي وضع إنشاء الأشكال الهندسية أو قياس الزوايا ويعيد أداة التحديد، مع تجاهل الاختصارات عند الكتابة داخل حقول الإدخال.
+- شريط الأدوات أصبح قابلاً للتمرير أفقياً على الشاشات الصغيرة، وثابتاً أعلى مساحة العمل أثناء التمرير، مع حالات تركيز مرئية ودعم تقليل الحركة.
+
+
+## أدوات سياقية للعناصر المحددة
+- عند تحديد نص أو شكل أو صورة في صفحة الدفتر، تظهر لوحة إجراءات صغيرة داخل الصفحة فقط أثناء وجود عنصر محدد.
+- النص يتيح التعديل، وجميع الأنواع تتيح إنشاء نسخة مستقلة مزاحة قليلاً أو حذف العنصر، مع زر لإغلاق اللوحة وإلغاء التحديد.
+- نقل إجراءات التعديل والحذف من شريط الأدوات العام يقلل ازدحام الشريط ويجعل الأوامر مرتبطة مباشرة بالعنصر المقصود.
+- اللوحة تدعم RTL واللمس والشاشات الصغيرة، وتستخدم مكوّنات SVG المعتمدة دون رموز تعبيرية.
+
+
+## تحسين الكتابة بالقلم وسجل التراجع والاستعادة
+- أضيف محرك رسم مشترك يستخدم منحنيات تربيعية لتنعيم المسارات بين نقاط القلم، مع الحفاظ على نقاط البداية والنهاية والتوافق مع القلم والتمييز والممحاة.
+- يستخدم الدفتر وقارئ PDF محرك الرسم نفسه لتقليل اختلاف الإحساس بين مساحتي الكتابة.
+- أضيف سجل إعادة مستقل لكل صفحة في الدفتر؛ التراجع ينقل آخر خط إلى سجل الإعادة، والإعادة تسترجعه، وأي خط جديد يمحو سجل الإعادة لتلك الصفحة فقط.
+- أضيف لقارئ PDF تراجعاً وإعادة لخطوط الحبر والتظليل والممحاة على الصفحة الحالية، ويُصفّر سجل الإعادة عند تحميل صفحة أو بياناتها.
+- اختصارات الدفتر: Ctrl/Cmd+Z للتراجع، وCtrl/Cmd+Shift+Z أو Ctrl/Cmd+Y للإعادة.
+- نطاق التراجع الحالي هو خطوط الرسم الحرة؛ لا يشمل بعد كل عمليات تحرير الكائنات الهندسية أو النصوص والصور.
+- التخزين يبقى محلياً: بيانات الدفتر في مساحة الطالب المحلية، وحبر PDF في IndexedDB.
+
+
+## توحيد إجراءات العناصر في قارئ PDF
+- أصبحت إجراءات الكائن المحدد في قارئ PDF تظهر داخل صفحة الكتاب، لا كأمر حذف عام في شريط الأدوات.
+- النص المحدد يتيح التعديل، وجميع أنواع العناصر (نص/شكل/صورة) تتيح النسخ المستقل والحذف وإغلاق التحديد.
+- أزيل زر الحذف العام من شريط الأدوات لتقليل احتمالات حذف عنصر غير مقصود، وتوحّدت تجربة الإجراءات السياقية مع مساحة الدفتر.
+- تبقى عناصر التعليقات منفصلة عن ملف PDF الأصلي ومحفوظة في IndexedDB المحلي.
+
+- يستفيد إدخال القلم الآن من عينات Pointer Events المجمّعة (coalesced events) عندما يوفرها المتصفح، ما يحافظ على تفاصيل حركة القلم السريعة بدلاً من الاكتفاء بعينة واحدة لكل حدث.
+- يدعم قارئ PDF أيضاً اختصارات التراجع والإعادة عبر Ctrl/Cmd+Z وCtrl/Cmd+Shift+Z أو Ctrl/Cmd+Y، مع تجاهلها عند الكتابة داخل الحقول.
+
+
+## تحديد العناصر كمجموعة
+- مساحة الدفتر وقارئ PDF يدعمان الآن تحديد عدة تعليقات وعناصر باستخدام `Shift` مع النقر.
+- يمكن سحب أي عنصر ضمن التحديد لتحريك المجموعة كلها مع الحفاظ على المسافات النسبية بين العناصر.
+- شريط الإجراءات يعرض عدد العناصر المحددة، ويدعم نسخ المجموعة إلى نسخ مستقلة أو حذفها دفعة واحدة.
+- يبقى تحرير النص متاحاً عند تحديد عنصر نصي واحد فقط، وتظل مقابض تعديل الأشكال وتدويرها وتغيير حجمها مرتبطة بالعنصر النشط.
+- التحديد مؤقت في الواجهة ولا يغيّر نموذج التخزين؛ تحركات المجموعة تحفظ عبر آليات الحفظ المحلية الحالية.
+
+- وضع التحديد المتعدد له مفتاح تشغيل ظاهر في شريط إجراءات العنصر، ليعمل بالنقر واللمس على الأجهزة اللوحية والهواتف دون الحاجة إلى لوحة مفاتيح؛ ويظل `Shift` اختصاراً إضافياً على أجهزة الكمبيوتر.
+
+
+## سجل التعديلات الموحد (Undo / Redo)
+- أضيفت أداة مشتركة `apps/web/src/lib/use-edit-history.ts` لإدارة سجل التعديلات حسب الصفحة أو المفتاح النشط، بحد أقصى افتراضي 100 خطوة.
+- تجمع الأداة تغييرات المؤشر المتتابعة ضمن عملية واحدة بعد توقف قصير؛ لذلك لا تتحول حركة القلم أو سحب العنصر إلى مئات خطوات التراجع.
+- سجل مساحة الدفتر يشمل الآن خطوط القلم والتظليل والممحاة والعناصر النصية والأشكال والصور، بما في ذلك الإضافة والحذف والنسخ والتحريك وتغيير الحجم وتعديل خصائص الأشكال.
+- سجل قارئ PDF يشمل حبر الصفحة وعناصرها النصية والهندسية والصور والتعديلات عليها، ويحفظ الاستعادة عبر مخزن IndexedDB المحلي الموجود.
+- اختصارات Ctrl/Cmd+Z للتراجع وCtrl/Cmd+Shift+Z أو Ctrl/Cmd+Y للإعادة تعمل مع السجل الموحد، وأزرار الشريط تتعطل عندما لا توجد خطوة متاحة.
+- السجل مؤقت في ذاكرة جلسة الصفحة ويُصفّر عند تغيير الصفحة/المستند أو إعادة تحميل التطبيق؛ أما محتوى الصفحة المستعاد فيُحفظ تلقائياً في التخزين المحلي المعتاد.
+- لا يشمل السجل حالياً تغييرات إعدادات الأدوات العامة أو عمليات إدارة الدفاتر والملفات؛ كما أن المزامنة بين الأجهزة غير متاحة في المرحلة المحلية الحالية.
+
+
+## بحث المقارنة المرجعي لتجربة المكتبة والدفاتر والصفحات
+تمت مراجعة المصادر الرسمية المتاحة في Goodnotes وNotability وMicrosoft OneNote وMyScript Notes (Nebo سابقاً) وFlexcil قبل تصميم نظام الصفحات. المراجعة ركزت على نماذج تنظيم المحتوى والتنقل، لا على نسخ واجهات أو أصول بصرية.
+- OneNote: هيكل الدفاتر والأقسام والصفحات والصفحات الفرعية، مع البحث والوسوم والصفحات الحرة.
+- Goodnotes: مكتبة الدفاتر والمجلدات، البحث في الكتابة اليدوية، أدوات تنظيم الصفحات والوثائق.
+- Notability: المكتبة والمجلدات المتداخلة، إدارة المحتوى والتنقل إلى الصفحات المعلّمة أو المشروحة.
+- MyScript Notes: فصل أنواع المحتوى إلى دفاتر ووثائق ولوحات وملفات PDF، معاينات الصفحات، المجلدات والمجموعات، الفرز والبحث الشامل، ونقل/نسخ الملاحظات.
+- Flexcil: جعل PDF والملاحظات والمراجع مرتبطة ضمن مساحة دراسة واحدة، مع روابط مرجعية وعرض صفحات متعددة.
+- اتجاه راندَر: إضافة طبقة تنظيم تعليمية أعلى من الملفات التقليدية، بحيث يمكن ربط الدفتر بالمادة والمنهج والكتاب والوحدة والدرس، مع الحفاظ على أدوات الدراسة الحرة.
+- لا ندّعي أن راندَر تتفوق حالياً على جميع هذه التطبيقات؛ المقارنة توجه خارطة الطريق وتساعد في اختيار تحسينات قابلة للاختبار.
+
+## إدارة صفحات الدفاتر المحلية
+- أضيفت `apps/web/src/lib/notebook-pages.ts` لعمليات آمنة على بيانات الصفحات، مع إبقاء الرسومات والتعليقات مرتبطة بصفحتها.
+- أصبح لكل دفتر `pageCount` و`pageTitles` اختياريان ومتوافقان مع البيانات القديمة؛ الدفاتر القديمة تحتفظ افتراضياً بالثلاث صفحات التجريبية، والدفاتر الجديدة تبدأ بصفحة واحدة.
+- إزالة القيد التجريبي الثابت من تنقل صفحات الدفتر، مع حد حماية محلي قدره 500 صفحة للدفتر الواحد.
+- إضافة صفحة جديدة، ونسخ الصفحة الحالية بما فيها الرسومات والتعليقات، وإعادة تسمية الصفحة، وحذف الصفحة مع ضغط أرقام الصفحات، ونقل الصفحة للأمام أو الخلف مع محتوياتها.
+- إضافة شريط تنقل مصغر يعرض صفحات الدفتر، عنوان كل صفحة، وعدد عناصرها، مع الانتقال المباشر لأي صفحة.
+- تحديث سجل التقدم عند حذف الصفحات أو إعادة ترتيبها.
+- هذه المرحلة محلية على الجهاز؛ لم تتم إضافة مزامنة سحابية أو حسابات أو قاعدة بيانات.
+
+- البحث في مكتبة الدفاتر يطابق الآن عناوين الصفحات أيضاً، ويعرض الصفحة التي تطابق البحث مع الانتقال المباشر إليها عند فتح الدفتر.
+
+- أضيفت مجلدات محلية للمكتبة: إنشاء مجلد، إعادة تسميته، حذفه مع إبقاء دفاتره دون تصنيف، عرض عدد الدفاتر، تصفية المكتبة حسب المجلد أو جميع الدفاتر أو غير المصنف، ونقل الدفتر من محدد المجلد في رأس الدفتر.
+- أضيفت بيانات المجلدات إلى snapshot المحلي مع ترحيل تلقائي للنسخ السابقة التي لا تحتوي على حقل folders.
+- المجلدات حالياً مستوى واحد؛ لا توجد مجلدات متداخلة أو مجموعات عليا بعد.
+
+
+## المجلدات المتداخلة والمفضلة والإشارات المرجعية
+تم توسيع تجربة المكتبة بعد مراجعة نماذج Goodnotes وOneNote وNotability وMyScript Notes:
+- `LocalFolder.parentId` يدعم المجلدات الهرمية، مع طي/فتح الفروع وإظهار مستوى كل مجلد.
+- إنشاء مجلد فرعي داخل المجلد المحدد، مع الحفاظ على الدفاتر والمجلدات الفرعية عند حذف مجلد أب.
+- نقل الدفتر إلى أي مجلد فرعي من قائمة المجلدات.
+- تصفية محتويات المكتبة حسب المجلد، وتشمل دفاتر المجلدات التابعة له.
+- إضافة/إزالة الدفتر من المفضلة، وقائمة مفضلة مستقلة.
+- إضافة/إزالة إشارة مرجعية للصفحة الحالية؛ تنتقل الإشارات مع إعادة ترتيب الصفحات وتُعاد فهرستها عند حذف صفحة.
+- تظهر علامات الإشارات المرجعية في معاينات الصفحات.
+- الحقول الجديدة اختيارية ومتوافقة مع snapshots السابقة؛ لم تتغير هوية الطالب المحلية أو آلية التخزين.
+- المجلدات لا تزال تنظيماً محلياً في مستوى هرمي مفتوح، ولا يوجد حتى الآن سحب وإفلات للمجلدات أو مزامنة بين الأجهزة.
+
+- أضيف تحديد متعدد لصفحات الدفتر من معاينات الصفحات، مع تمييز الصفحات المختارة وحذفها دفعة واحدة.
+- الحذف الجماعي يعيد ترقيم الصفحات ويحافظ على تطابق الرسومات والتعليقات وعناوين الصفحات والإشارات المرجعية والتقدم، مع حماية تمنع حذف كل صفحات الدفتر.
+- تحديد الصفحات ينتهي عند تبديل الدفتر؛ ولا يشمل هذا الإجراء صفحات PDF الأصلية.
+
+- أضيف مرشح سريع في شريط الصفحات لعرض الصفحات المحفوظة في الإشارات المرجعية فقط، مع الرجوع إلى جميع الصفحات بنقرة واحدة.
+
+
+## ربط الدفاتر بالمنهج ومصدر الدرس
+- أضيف نموذج اختياري NotebookCurriculumLink إلى بيانات الدفتر المحلية، ويحتفظ بمسار المنهج/الدولة والمرحلة والصف والمادة والكتاب والطبعة والوحدة والدرس وصفحات المصدر.
+- أضيف محرر سياقي داخل مساحة الدراسة لربط الدفتر بالدرس أو تعديل بيانات الارتباط، مع ملخص ظاهر لمسار الدراسة ومراجع صفحات الكتاب.
+- الحقول نصية مفتوحة عمداً؛ لا تُقيّد المنصة بالكتالوج التجريبي الحالي ولا تفترض أن جميع المناهج قد أُدخلت. يمكن ربط أي مادة أو منهج حاضر أو مستقبلي.
+- إزالة الارتباط لا تحذف الدفتر أو ملاحظاته. البيانات تحفظ ضمن snapshot الطالب المحلي وتظل متوافقة مع الدفاتر القديمة التي لا تحتوي على هذا الحقل.
+- هذا يضيف طبقة وصف وربط منهجي للدفتر، لكنه لا ينشئ بعد روابط عميقة تلقائية إلى صفحات PDF ولا يستورد محتوى الدرس أو يثبت صحة بيانات الطبعة؛ يجب إدخال بيانات المصدر ومراجعتها.
+- استُلهمت أنماط الروابط الداخلية في Goodnotes وOneNote، والربط المرجعي بين PDF والملاحظات في Flexcil، ثم وُسّعت لتشمل سياق المنهج الدراسي ومراجع صفحات الكتاب.
+
+
+## الإحالة المباشرة من الدرس إلى صفحات PDF
+- توسع NotebookCurriculumLink ليحتفظ بمعرّف ملف PDF المرتبط ورقم صفحة البداية والنهاية داخل الملف، منفصلة عن أرقام الصفحات المطبوعة في الكتاب.
+- محرر ارتباط المنهج يعرض ملف PDF المرتبط وعدد صفحاته، ويتيح تعيين نطاق الصفحات الفعلي مع التحقق من الأعداد الصحيحة والحدود المتاحة.
+- يظهر ملخص الدفتر أرقام الصفحات المطبوعة وأرقام صفحات PDF كلٌ على حدة، ويتيح زر «فتح مصدر الدرس» فتح نطاق البداية مباشرة.
+- في العرض المقسوم أصبح ترقيم صفحات PDF مستقلاً عن صفحة دفتر الملاحظات؛ أضيفت أزرار تنقل خاصة بصفحات الكتاب، حتى لا يؤدي الانتقال في أحد الجانبين إلى تغيير موضع الجانب الآخر.
+- إذا تغيّر ملف PDF المرتبط عن الملف الذي سُجل عليه المرجع، لا يفتح النظام موضعاً قد يكون خاطئاً؛ يعرض تنبيهاً لتحديث الارتباط.
+- استُلهمت روابط المستندات والصفحات الداخلية في Goodnotes، وعرض PDF والملاحظات معاً وإدارة الصفحات في Flexcil، ثم أضيف التمييز بين الصفحة المطبوعة ورقم صفحة الملف الفعلي.
+- لا تزال بيانات الارتباط محلية على الجهاز، ولا توجد مزامنة سحابية. كما أن أرقام الصفحات المطبوعة لا تُستخرج تلقائياً من PDF؛ يحددها المستخدم، ويجب مراجعة موضع PDF الصحيح.
+
+
+## مدير مكتبة المناهج والكتب
+- أضيفت صفحة إدارة جديدة على المسار /admin/curriculum-library، مع رابط من مكتبة الطالب ومن شاشة إدخال الكتب.
+- أضيف نموذج مفتوح متعدد المستويات: دولة/منهج ← صف ← مادة ← كتاب ← وحدة/فصل ← درس. يمكن إضافة العناصر وإعادة تسميتها وحذفها مع حذف العناصر التابعة من الفهرس فقط.
+- أضيفت إحصاءات تلقائية لعدد المناهج والصفوف والمواد والكتب والوحدات والدروس، مع تحديد سياق العنصر الحالي.
+- يمكن ربط سجل الكتاب بملف PDF موجود في مخزن الكتب المحلي IndexedDB دون نسخ الملف أو حذفه عند تغيير الارتباط.
+- لكل كتاب حقول الطبعة واللغة ونوع الكتاب وحالة حقوق الاستخدام (بانتظار التحقق/مصرّح/مقيّد). اختيار «مصرّح» هو تسجيل قرار بشري ولا يمنح ترخيصاً قانونياً تلقائياً.
+- لكل درس رقم صفحة PDF البداية والنهاية وحالة مراجعة (بانتظار المراجعة/تمت المراجعة/معتمد من المعلم). النطاق يُتحقق منه كأرقام صحيحة موجبة ومتسلسلة.
+- أضيف تصدير واستيراد JSON لمشاركة بنية الفهرس أو الاحتفاظ بنسخة احتياطية، مع تحقق من schemaVersion وتفرّد المعرّفات وصحة العلاقات ونطاقات الصفحات قبل الاستيراد.
+- تخزين الفهرس محلياً بإصدار rander.curriculum-registry.v1؛ لا توجد قاعدة بيانات أو مشاركة تلقائية بين الأجهزة، وملفات PDF الثنائية لا تدخل في JSON.
+- استُلهم التنظيم الهرمي وإدارة الأقسام والمصادر وتتبع التقدم من بنية Moodle الرسمية للدورات والأقسام والموارد، مع تحويلها إلى شجرة مناهج وكتب ودروس ومراجع صفحات ملائمة لمسار المدرسة. راجع وثائق Moodle حول إدارة الدورات والأقسام المخصصة.
+- هذه الصفحة لا تنشر الكتب للطلاب ولا تستورد المحتوى النصي آلياً ولا تعتمد الدرس تلقائياً. لا تزال عملية استخراج الكتاب ومراجعة OCR والمحتوى وإثبات الحقوق خطوات مستقلة.
+
+- رُبط محرر ارتباط دفتر الطالب بمدير مكتبة المناهج؛ يستطيع الطالب/المعلم اختيار المنهج والصف والمادة والكتاب والوحدة والدرس من الفهرس، فتُملأ بيانات الدفتر ونطاق صفحات PDF المسجل في الدرس تلقائياً.
+- يتحقق المحرر من اختلاف معرّف ملف المصدر عن PDF المرتبط بالدفتر ويعرض تنبيهاً بدلاً من حفظ مرجع مضلل. يجب ربط ملف الكتاب نفسه بالدفتر قبل فتح مصدر الدرس.
+
+## Smart drawing interaction refinement
+
+- The study workspace now reports the recognized shape in Arabic after a high-confidence conversion (confidence threshold 0.82), so the learner receives immediate confirmation that a rough stroke became editable geometry.
+- Pointer cancellation now discards the unfinished stroke instead of committing a partial drawing. Normal pointer release retains the existing local, offline recognition flow.
+- Recognition remains conservative: strokes below the threshold or without a recognized candidate stay as freehand ink. This is a deterministic geometric baseline, not semantic diagram understanding; real-device gesture evaluation and automated recognition tests are still required.
+
+## Learner data integrity and universal lesson validation
+
+- Device-local workspace loading now validates notebook identifiers and metadata, bounds drawing stroke sizes and coordinates, validates annotation variants, and sanitizes progress records.
+- Recovery is granular for drawings and annotations: malformed entries are skipped while valid pages and the rest of the learner workspace remain available.
+- Added a subject-neutral runtime validator for all universal lesson block types, including citation metadata, structured tables, experiments, media, exercises, and custom blocks.
+- Added non-blocking editorial quality checks for missing objectives, empty lessons, uncited content, and teacher review requirements.
+- These checks are data-integrity and editorial safeguards; they do not imply cloud backup, authenticated accounts, or automated fact verification.
+
+
+## Lesson source validation and multilingual alignment hardening
+
+- Hardened the lesson factory's extraction JSON boundary: validates source metadata types, supported book roles, optional schema/review metadata, page-count bounds, maximum page batch size, duplicate page numbers, per-page text size, extraction-method values, character counts, and OCR confidence range.
+- Validation preserves the original extracted page text; it rejects malformed metadata rather than silently rewriting source content. Existing optional metadata remains optional for compatibility with earlier exports.
+- Fixed multilingual token normalization and newline parsing in exercise segmentation. Unicode letter/number matching now works for Arabic and English, and explicit question markers are split on actual line boundaries rather than escaped backslash sequences.
+- Fixed TypeScript narrowing in the universal lesson validator so table column counts and nested curriculum/review fields are checked safely.
+- GitHub Actions previously failed in TypeScript on the validator's unknown nested fields. A corrective run was triggered; latest status must be checked before treating the branch as green.
+- These changes strengthen validation and lexical alignment only. They do not provide semantic AI matching, automatic correctness verification, cloud persistence, or textbook rights clearance.
+
+
+## Teacher-facing lesson draft integrity and quality review
+
+- Added a structural integrity validator for generated lesson drafts before accepting newly generated output and when restoring saved drafts from browser storage.
+- The validator checks unique source block IDs, non-empty source text, valid page citations and book roles, exercise parent references, unique exercise item IDs, valid alignment targets, bounded confidence values, and one alignment record per exercise item.
+- Saved teacher decisions are restored only when their exercise IDs still exist in the validated draft. Unknown or malformed decisions are discarded.
+- Added a teacher-facing quality panel to the lesson factory with source-page counts, exercise counts, suggested alignment counts, and editorial warnings for low-confidence OCR or unspecified extraction methods.
+- The review interface now shows the actual source exercise text beside each proposed Student Book match so a teacher can judge the suggestion in context.
+- Corrected the explicit numbered-question marker expression so segmentation recognizes actual digits and whitespace in Arabic/English line starts. Segmentation remains intentionally conservative and does not infer question boundaries from paragraph meaning.
+- Quality checks are advisory. They do not verify factual correctness, replace review against original textbook page images, publish lessons, or provide server-side persistence.
+
+## Universal lesson approval lifecycle foundation
+
+- Added a provider-neutral lifecycle service for the subject-neutral `UniversalLesson` model: draft → needs-review → approved → published.
+- Review submission and publication are explicit transitions; approval requires a named reviewer and a valid timestamp, while publication is blocked until the lesson is approved and has no blocking editorial issues (missing objectives, missing content, or uncited blocks).
+- Every transition appends an immutable-style audit event containing actor, timestamp, previous/new status, lesson version, and optional note. The service validates the lifecycle envelope before accepting it.
+- Added a controlled revision operation: revised content receives a new version, returns to draft, clears stale approval metadata, and preserves the prior audit trail.
+- The lifecycle service is a domain foundation and is not yet connected to a database, authenticated teacher identity, or a student-facing publish endpoint. Callers must supply the actor and timestamp; production authorization and server-side persistence remain required.
+- This lifecycle applies to all subject IDs and capability profiles; it does not hard-code a subject or curriculum.
+
+## Lesson factory integration with teacher review workflow
+
+- Connected source-grounded factory drafts to the universal lesson model through `convertGeneratedDraftToUniversalLesson`. Source text is carried into typed lesson blocks without inventing explanations or answers; page-level citations retain source title, role-derived source identity, and page number.
+- Added teacher-provided subject identifier, language, and learning objectives before conversion. Objectives are deliberately not fabricated; the approval quality gate blocks approval when none are supplied.
+- Connected the lesson factory UI to the lifecycle service: create draft, submit for review, approve, publish, or return to draft. Each transition requires a named actor and appends an audit event.
+- The UI displays lifecycle state, version, curriculum metadata, and review history, and exports a package containing the source draft, universal lesson, and lifecycle record.
+- Lifecycle records are persisted in browser local storage on the current device only. This is a functional local workflow, not server persistence, authenticated authorization, multi-device sync, or a public student publication endpoint.
+- Existing exercise-alignment decisions remain teacher-controlled and are included in the exported package.
+
+
+## Immutable published lesson version history
+
+- Added `apps/web/src/lib/lesson-versioning.ts` to separate a published lesson release from its next editable draft.
+- A version series starts only from a structurally valid, published lifecycle record. Each release stores its own lesson snapshot, content version number, publication timestamp, and publishing actor.
+- Starting the next version creates a separate draft with the same stable lesson ID, clears stale reviewer metadata, and leaves every prior published snapshot intact.
+- Publishing the draft appends a new snapshot; it never edits or replaces the earlier published release. The series validator checks ordered unique version progression, lesson identity, publication metadata, and draft/lifecycle consistency.
+- Tightened lifecycle audit validation: only an explicit `revised` event may increment the workflow version, and it must increment it by exactly one. All other transitions must retain the current version. Optional event notes are type-checked.
+- This is a domain-layer versioning capability. It is not yet wired to a database, authenticated permissions, concurrent-write protection, or the student-facing release API. The series must be persisted atomically by a future server-side repository before production use.
+
+
+## Curriculum registry integrity and recovery hardening
+
+- Strengthened `apps/web/src/lib/curriculum-registry.ts` with actionable registry issue reporting, globally unique stable IDs, positive and unique ordering at each hierarchy level, strict country-code and timestamp checks, capability validation, source-page range validation, and linked-book consistency checks.
+- Added a publishing gate helper: a textbook source is eligible for published lessons only when its rights status is explicitly approved. Pending and restricted sources are surfaced as warnings during registry inspection.
+- Damaged or invalid local registry JSON is now copied untouched to a separate recovery key before the loader falls back to an empty working registry. Added APIs to retrieve and clear the recovery payload after an administrator exports or reviews it. The original key is not overwritten by the loader.
+- Import errors now include the first actionable validation findings rather than a generic schema mismatch.
+- This remains browser-local storage, not a central authoritative curriculum service. Recovery storage is subject to browser quota and may not be writable when storage is full; the loader never claims a cloud backup exists.
+
+
+## Learner workspace recovery safeguard
+
+- The device-local learner workspace loader now preserves the untouched raw snapshot under a separate recovery key when JSON parsing or structural validation fails, before falling back to legacy or starter data.
+- Added read and clear functions for the recovery payload so a future recovery UI can let the learner export the original bytes before attempting repair.
+- Valid workspace snapshots are not copied into the recovery slot. The original workspace key is not overwritten by the loader.
+- This is a best-effort browser-local recovery safeguard. If browser storage is full or unavailable, the recovery copy may not be writable; it is not a substitute for tested external backup or cloud replication.
+
+
+## Local workspace overwrite protection — December 2026
+
+- Added a separate previous-snapshot safety key for the learner workspace. On a subsequent save, the current committed JSON is copied to the safety key before the new snapshot is written.
+- If the safety copy cannot be written (for example, storage quota exhaustion), the save is rejected and the current workspace is not overwritten.
+- If the new workspace write fails, the previous workspace and its safety copy remain available.
+- Added runtime validation for folders, drawings, annotations, progress, learner scope, and the current page before saving. Invalid payloads are rejected with actionable Arabic errors rather than serialized.
+- Exposed the previous snapshot through `getLocalWorkspaceBackup()` and added `restoreLocalWorkspaceBackup()`, which validates the snapshot and preserves the current copy before restoring.
+- Restore rejects malformed snapshots, snapshots belonging to another local learner, and broken notebook/folder references.
+- This is a one-generation, same-browser safety copy, not cloud backup, cross-device sync, a transactional database, or a guarantee against browser data clearing. Large image annotations can still exhaust browser quota; users need an export workflow and external backup before production.
+
+
+## Data integrity hardening — December 26, 2026
+
+- Workspace loading now validates a normalized candidate before returning it. Older snapshots receive defaults only for fields absent in their historical schema; malformed fields that are present cause the untouched raw JSON to be preserved in the recovery slot instead of being partially sanitized and silently accepted.
+- Workspace validation now checks active notebook references, notebook-to-folder links, folder parent links and cycles, progress references, page bounds, and timestamp validity.
+- PDF storage validates file metadata, binary length, page count, and timestamps before writing; reads reject malformed stored records rather than treating them as empty files.
+- IndexedDB connections close on version changes and report blocked upgrades. Quota failures return an actionable Arabic message. PDF annotation and stroke writes validate coordinates, sizes, types, IDs, and collection limits before committing.
+- IndexedDB read/write transactions remain the atomic unit for each PDF or page-record write. This does not yet provide cross-device sync, multi-version document history, or a user-facing export/recovery center.
+- No automated unit-test runner is currently configured in the web package; CI typecheck/lint/build is the current automated gate. Add a dedicated test runner and browser quota/fault-injection tests before production claims.
+
+
+## Learner recovery controls — December 26, 2026
+
+- Added a recovery panel to the study workspace when damaged raw data or a prior safety snapshot exists.
+- Learners can export the untouched recovery payload as JSON, and the UI requires a successful export action plus explicit confirmation before clearing that recovery copy.
+- Learners can export the previous safety snapshot or restore it after a confirmation prompt. Restore validates the snapshot and preserves the current workspace in the safety slot first.
+- Automatic saving is paused while an unrepaired recovery payload exists. This prevents starter/default state from overwriting the original damaged workspace before the learner exports or reviews it.
+- Save failures now surface the actual storage/validation error instead of a generic quota-only message.
+
+
+- PDF page reads now validate the complete stored ink/annotation record before returning content. Malformed records raise an explicit recovery error instead of appearing as empty pages; shape metadata, measurement fields, IDs, and geometry are validated as well.
+
+
+- Added a manual export action for the current validated workspace as JSON. It is disabled while damaged source data awaits export so the fallback workspace cannot be mistaken for the original damaged data.
+
+## PDF page-record overwrite protection — December 26, 2026
+
+- Page ink and annotation updates now validate the existing IndexedDB record inside the same read/write transaction before changing either field.
+- If the stored record is malformed, the transaction is aborted. Saving new strokes can no longer silently erase unreadable annotations, and saving annotations can no longer silently erase unreadable ink.
+- The existing record remains untouched for manual recovery/export or a future explicit repair workflow. This protects against destructive partial updates; it does not automatically repair damaged records or create an external backup.
+
+## Automated regression tests added — December 26, 2026
+
+- Added a Node.js built-in test runner for deterministic regression coverage without adding a new runtime dependency.
+- Added learner-workspace tests for valid save/load round trips, rejection of invalid saves without replacing the committed snapshot, preservation of malformed raw workspace data, and validated backup restore while retaining the displaced current snapshot.
+- Added curriculum-registry tests for subject-neutral hierarchy validation, globally duplicated IDs, invalid source-page ranges, publication rights gating, and missing companion-book references.
+- Added `pnpm test` at the workspace root and integrated the test suite into GitHub Actions before type checking, lint, and production build.
+- The TypeScript modules are transpiled in-memory by the test helper using the existing TypeScript dev dependency; no generated files or extra test framework are required.
+- These tests cover domain validation and localStorage lifecycle behavior. IndexedDB browser behavior, quota fault injection, crash interruption, Apple Pencil latency, and real iPad performance still require browser/device-level test coverage.
+
+### Test-runner correction
+
+- The first CI execution of the new regression suite correctly failed before running assertions because the test fixtures used an incorrect relative path to the TypeScript source modules.
+- Corrected both fixture paths to resolve from `apps/web/tests` into `apps/web/src/lib`. The failing run is retained as evidence; the corrected suite must pass in a subsequent CI run before the test gate is considered green.
+
+- Expanded the regression suite with PDF persistence validator tests: binary size must match metadata, page counts must be valid, stroke coordinates must be finite, and annotation IDs/geometry must pass validation. The validators are exported for deterministic testing; IndexedDB transaction behavior still needs a real browser-backed integration suite.
+- The first regression CI attempt exposed a missing `order` value in the system fixture. The fixture now reflects the registry's ordered-hierarchy contract. Subsequent CI must confirm all tests, type checking, lint, and build together.
+
+
+## IndexedDB integration coverage — December 26, 2026
+
+- Added `fake-indexeddb` as a development-only test dependency and a separate Node test suite that exercises the actual PDF-store API against an IndexedDB-compatible in-memory implementation.
+- Added end-to-end storage checks for PDF binary round trips, document listing, notebook linking, deletion, independent ink/annotation transactions, invalid-write non-mutation, damaged-record preservation, and document-key isolation.
+- Fixed an abort-path defect in annotation persistence: aborted transactions now always settle the returned promise, close the database connection, and report a useful Arabic error. The ink path now reports the same explicit corruption reason instead of an empty transaction error.
+- This materially improves coverage beyond pure validators, but fake-indexeddb is not Safari/WebKit, does not model iPadOS quota eviction, filesystem durability, app suspension, or Apple Pencil event latency. A real-browser and real-device matrix remains required.
+
+
+## PDF library lifecycle integrity — December 26, 2026
+
+- PDF library listing now validates every stored document before presenting it as healthy; malformed records raise a visible recovery error rather than being silently displayed as normal metadata.
+- Updating a PDF-to-notebook link now rejects missing or damaged source records and settles the abort path with a specific error, preserving the original stored bytes.
+- Deleting a PDF and all of its page-ink/annotation records now happens in one IndexedDB read/write transaction. This prevents orphaned page data and partial deletion if the transaction aborts.
+- Added integration tests for atomic document-plus-page deletion, prefix-safe document isolation, damaged-document link protection, and corruption detection during library listing.
+
+
+## Corruption-safe PDF replacement and read transaction completion — December 26, 2026
+
+- Saving/importing a PDF with an existing ID now reads the current record in the same read/write transaction. A healthy record may be replaced, but a damaged record causes an explicit abort so the only recoverable original is not silently overwritten.
+- Read paths for PDF documents, page ink, and annotations now handle transaction error and abort events explicitly, close database connections, and reject instead of relying on request events alone.
+- The standalone page-ink deletion helper now also handles transaction aborts and reports a useful error.
+- Added tests for refusing replacement of a damaged document, allowing replacement of a healthy document, and confirming reads remain usable after an aborted transaction.
+
+
+## Runtime validation of malformed IndexedDB values — December 26, 2026
+
+- Hardened the PDF document validator to accept unknown runtime input and return `false` for null, undefined, primitives, or malformed objects instead of throwing while processing damaged IndexedDB rows.
+- Added regression tests for malformed values in both the library listing and single-document read paths. The goal is a surfaced recovery error, not an uncaught callback exception that leaves a UI operation unresolved.
+- This remains corruption detection rather than automatic repair: malformed source records are preserved for recovery and are not rewritten as empty documents.
+
+
+## Curriculum registry resource and metadata hardening — December 26, 2026
+
+- Added a bounded traversal policy for curriculum hierarchy collections: each collection is limited to 5,000 entries and the complete hierarchy to 50,000 visited items; oversized arrays/registries produce explicit `collection-too-large` or `registry-too-large` validation issues rather than being fully traversed.
+- Added field-size and normalization limits for stable IDs, titles, system/book metadata, subject domains, capabilities, and linked-book references. This reduces malformed-import risk and prevents oversized strings from being accepted as valid catalogue metadata.
+- Subject capability lists are limited to 100 unique, non-empty values; source page references are limited to a documented safe upper bound of 1,000,000; ordering values must be safe positive integers.
+- Added regression tests for oversized collections, excessive metadata, unsafe page references, and imprecise numeric order values.
+- These are input-integrity and resource-bound safeguards, not a claim that localStorage is secure, that the registry is centrally administered, or that official curriculum content has been ingested.
+
+
+## Curriculum import and persistence resource safeguards — December 26, 2026
+
+- Capped serialized curriculum-registry payloads at 2,000,000 JavaScript characters before JSON parsing, import acceptance, or local persistence. Oversized imports fail with an actionable Arabic message; oversized locally stored data is copied to the recovery key when possible and the original key is left untouched.
+- Added a pre-parse guard to local registry loading so an unexpectedly large payload is not parsed and traversed on the main thread.
+- Refused oversized local saves before calling localStorage.setItem; browser quota errors remain visible to the caller rather than being represented as a successful save.
+- Fixed companion-book validation bookkeeping so it only retains the bounded subset of books that can actually be traversed under the remaining registry item budget. This avoids a multiplicative allocation pattern when many subjects each contain a large book list.
+- Added regression tests for oversized imports, preservation of oversized local data, and rejection of oversized saves without mutating storage.
+- The local recovery key is best-effort browser storage, not a durable backup: it can still be unavailable when quota is exhausted, browser data is cleared, or the device is lost. A versioned export/restore system and server-side durable backup remain separate work.
+
+
+## Curriculum editor save-path consistency and legacy migration — December 26, 2026
+
+- Found and fixed a contract mismatch: the validator required a positive order at every hierarchy level, while the admin editor did not create order values for systems, grades, subjects, or books. New records now receive deterministic one-based order values, and their TypeScript types require the field.
+- Added a safe v1 compatibility migration for imported and locally loaded registries: only absent order fields are backfilled from existing array positions. Explicit invalid values are never silently repaired.
+- Bounded migration traversal with the same per-collection and total-item limits as validation, so compatibility handling cannot become an unbounded pre-validation walk.
+- Added regression coverage for successful legacy migration and rejection of explicitly invalid order metadata.
+
+
+## Managed-to-learner curriculum publication flow — December 26, 2026
+
+- Connected the learner curriculum page to the locally managed curriculum registry instead of always reading only the static demo seed.
+- Added a learner-catalogue projection that exposes only rights-approved books and lessons marked approved with explicit source page ranges. Pending/restricted sources and unreviewed or untraceable lessons remain in administration and are not shown as published learning content.
+- Added selection of the education system/curriculum when multiple managed systems exist, with dependent grade/subject/book/unit/lesson selections reset when the parent changes.
+- Added an explicit empty publication state that directs administrators to review and approve content rather than presenting unapproved material as a finished lesson.
+- Added regression coverage for rights gates, lesson review gates, and source-page traceability.
+- This remains a same-browser local registry integration. It does not yet provide authenticated multi-user publishing, server-side authorization, or cross-device distribution.
+
+
+## Learner publication wiring and administrator recovery controls — December 26, 2026
+
+- Replaced the learner catalogue's permanent demo-only source with the managed local registry when one exists. Multiple education systems can now be selected, and downstream selections reset with their parent.
+- Learner-facing data is projected through strict publication gates: only rights-approved books and lessons marked approved with a source-page range are displayed. If a managed registry exists but contains no publishable lesson, the learner sees an explicit empty state linking back to curriculum administration rather than a misleading demo lesson.
+- Added administrator controls to download a preserved recovery payload and separately delete that copy only after an explicit confirmation. The recovery copy is no longer silently hidden behind a library helper.
+- Added an 8 MB file-size guard before reading imported curriculum files into memory, in addition to the serialized-character guard in the parser.
+- Local browser storage remains a single-device editing store. These changes do not implement server authorization, shared publication, or cloud synchronization.
+
+- Follow-up hardening: new items now receive `max(existing order) + 1`, not `array.length + 1`, so deleting an item cannot cause a duplicate order value and block the next save.
+
+
+## Versioned editable page recovery — December 26, 2026
+
+- Upgraded the local PDF IndexedDB database from schema version 2 to 3 and added a dedicated page-snapshot object store indexed by page ID.
+- Every distinct successful page-ink or page-annotation update now checkpoints the previous validated editable page record in the same IndexedDB read-write transaction as the new page write. If the checkpoint cannot be read or written, the page update aborts rather than silently overwriting the previous state.
+- Retains the newest 12 snapshots per page. Snapshot history has deterministic timestamp ordering, validates every stored revision, and refuses to continue if the history itself contains a damaged record.
+- Added APIs to list validated revisions and restore a selected revision. Restore first checkpoints the current page so the displaced state remains recoverable.
+- Deleting a source PDF also deletes its page ink and page snapshots in the same transaction, preventing orphaned revision data.
+- Added automated tests for editable revision round-tripping, restoration, bounded retention, and damaged-current-record protection.
+
+### Scope and remaining limits
+
+- These revisions are local to the current browser profile/device. They are not cloud backups, do not sync across devices, and can still be lost if browser site data is cleared or the device is lost.
+- The 12-version cap is per page; large image annotations can still consume substantial browser quota. A quota failure intentionally aborts the page write and leaves the prior committed version intact.
+- A learner-facing revision-history panel is now available in the PDF reader; an exportable full-notebook editable archive remains to be built.
+- fake-indexeddb tests validate IndexedDB transaction logic in Node, not Safari/WebKit lifecycle behavior, real iPadOS quota pressure, crashes, battery impact, or Apple Pencil latency. Those require physical-device testing.
+
+
+### Learner-facing revision history panel
+
+- The PDF reader now loads the current page's validated revision list alongside its editable ink and annotations.
+- Added a page-toolbar control that opens a compact revision panel showing local timestamp, stroke count, and annotation count for each version.
+- Learners can restore a selected editable version. The displaced current page is retained as another revision, and the panel refreshes after restoration.
+- The panel resets on page/document navigation and is disabled when no PDF is open.
+- Revision history remains per-page and device-local; no cross-device restore or account-level history is implied.
+
+
+### Portable editable PDF backup and atomic restore
+
+- Added a versioned `rander-editable-pdf-backup` JSON archive for one selected local PDF.
+- The archive contains the original PDF bytes, validated current page ink and annotations, and the page's retained editable revision history. It is distinct from flattened PDF export.
+- Export refuses to produce a partial archive if the source document, a page record, or a revision is invalid.
+- Import validates format/version, SHA-256 archive integrity, metadata types, base64 structure, PDF signature, page/snapshot schemas, document ownership prefixes, duplicate record IDs, and configured size/count limits before writing.
+- The reader also parses the embedded PDF with PDF.js and checks its actual page count before import is allowed to commit. The import then writes the document, page records, and snapshots in one IndexedDB read-write transaction. Existing document IDs are never overwritten; any collision aborts the import.
+- Added learner-facing export and restore controls in the PDF library, with local-storage disclosure and size limits.
+- The archive includes a SHA-256 checksum over its canonical JSON payload; altered or truncated content is rejected before database writes. This is corruption/tampering detection, not encryption or a signature proving who created the file.
+- This is a portable per-document archive, not cloud backup, background backup, account sync, or conflict resolution. Large archives are memory-intensive because the current JSON/base64 representation temporarily holds encoded and decoded data in memory.
+
+## PDF archive memory and page-integrity hardening — December 26, 2026
+
+- Changed single-document backup export from `getAll()` over the complete page-ink and snapshot stores to cursor-based traversal. The exporter now retains only records belonging to the selected document instead of materializing every other book's potentially large image/ink payload in memory.
+- Export now verifies that each included page and snapshot has a canonical `<documentId>:<1-based-page-number>` identifier within the source PDF's declared page count. Corrupt/out-of-range page records stop export rather than being silently packaged.
+- Import applies the same page-number ownership check after checksum validation and before opening the write transaction. A correctly checksummed but structurally inconsistent archive is rejected.
+- Added regression tests for export and import rejection of out-of-range page identifiers.
+- This reduces unnecessary peak memory from unrelated library records; it does not yet make the archive streaming. The selected document's PDF bytes, its own annotations/revisions, JSON payload, and final Blob still require memory. The 160 MB archive ceiling and 100 MB source-PDF ceiling remain.
+- No cloud backup or sync is implied. Real Safari/iPadOS memory, quota, and suspension behavior still requires physical-device validation.
+
+## Product scope correction — December 26, 2026
+
+- The binding product direction is now recorded in `docs/PRODUCT_DIRECTION_DECISIONS.md`.
+- Earlier planning sections describing a student PDF annotation workspace as a core experience are superseded. The core student journey is curriculum selection → structured, source-grounded lesson → guided/independent practice → feedback and mastery-based revision.
+- Existing PDF reader, annotation, archive, and local notebook code remains prototype code in the branch; its presence does not make it the core product direction or production-ready functionality. Do not expand this work as the default next step.
+- PDF tooling may continue only where it supports textbook ingestion, OCR, source verification, or an explicitly requested secondary workflow. Student notes and practice attempts remain separate from official textbook source content.
+- The next product-critical vertical slice is one approved multi-block lesson, with page-level provenance, teacher review, linked Activity Book exercises, student practice, and persisted mastery evidence.
+
+
+## Source provenance and OCR approval hardening — December 26, 2026
+
+- Lesson citations now retain source book role, edition, page number, extraction method, and normalized OCR confidence.
+- Tesseract confidence is normalized from its 0–100 percentage scale into the lesson contract's 0–1 scale at the ingestion boundary; the reviewer UI converts it back to a percentage for display.
+- Missing OCR confidence is treated as unknown. OCR confidence below 0.85 or missing confidence blocks teacher approval until the extracted content is corrected and re-imported as manually verified.
+- Approval blockers are centralized in `getLessonApprovalBlockers` so the editor and lifecycle share the same readiness policy.
+- Added regression coverage for source metadata preservation, invalid confidence values, missing/low confidence, manual verification, and confidence normalization.
+- Added a December 2026 evidence update to the competitive research register, including documented concerns about wrong AI answers, source mismatch, adaptive-feature discoverability, and tutor hallucinations/latency.
+- CI runs triggered by the latest commits were still queued at the time of this update. Do not treat the changes as fully validated or deployed until the final branch run completes successfully.
+
+
+## AI tutor quality and publication gate hardening — December 26, 2026
+
+- Added `docs/AI_TUTOR_QUALITY_STANDARD.md` with evidence-based tutor interaction, subject-specific verification, source integrity, accessibility, teacher workflow, and release acceptance criteria.
+- Updated competitive research with December 2026 evidence on AI answer accuracy versus student-reasoning evaluation, teacher-supported engagement, app-review complaints, and teacher workflow regressions.
+- Fixed a CI type-check regression: lesson publishing had retained a reference to the old quality inspector after approval checks were centralized.
+- Approval and publication now call the same `getLessonApprovalBlockers` policy. Incomplete choice exercises are also included in the blocker list.
+- Added lifecycle regression tests for low-confidence OCR rejection, missing-confidence rejection, successful reviewed publication, and rechecking quality at publish time.
+- Latest test run must be checked before claiming validation. Earlier run `51942682648` passed all 57 automated tests but failed TypeScript because of the stale inspector reference; that compile error has been corrected in subsequent commits.
+
+
+## Evidence-first assessment feedback and exercise integrity — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-feedback.ts`, a subject-neutral contract for evidence-backed assessment feedback. It requires criterion-level expected and observed evidence, validates normalized confidence values, detects verdict/evidence conflicts, flags unassessed criteria, and routes low-confidence or incomplete results to human review.
+- Added `apps/web/tests/assessment-feedback.test.mjs` covering safe finalization, invalid confidence, contradictory verdicts, low-confidence escalation, missing evidence, duplicate criteria, and unassessed criteria.
+- Strengthened lesson quality checks: multiple-choice exercises now require at least two distinct, non-empty options and an answer key that exactly matches one of those options. This is a publication gate, not a general answer grader.
+- Research basis: Cambridge's December 2026 small controlled comparison reported different accuracy for answer generation and student-reasoning evaluation; OECD 2026 identifies hallucination and language fairness risks in dialogue-based tutors.
+- The assessment contract validates structure and internal consistency only. It does not establish factual grading accuracy or replace subject-specific verification and teacher oversight.
+- Latest CI runs for these changes are queued/in progress; do not claim the new tests, typecheck, lint, or build have passed until the run for the latest commit completes.
+
+
+## Correct-answer trap and sustained tutoring safety — December 26, 2026
+
+- Extended the assessment feedback contract with explicit assessment modes: `answer-only`, `worked-solution`, and `explanation`.
+- Worked-solution assessments now require separate evidence criteria for final-answer correctness and reasoning-step validity. A correct final answer with flawed reasoning triggers `correct-answer-flawed-reasoning` and cannot be automatically finalized.
+- Added regression tests for correct-answer/flawed-reasoning, missing reasoning criteria, missing final-answer criteria, and a valid fully supported worked solution.
+- Research basis: UCL/Eedi's 2026 correct-answer-trap study; EMNLP 2026 SafeTutors benchmark; BEA 2026 evidence that valid-but-suboptimal reasoning and incorrect reasoning are often misclassified.
+- These rules validate the completeness and consistency of assessment feedback. They do not independently prove factual correctness; subject validators and teacher-labelled evaluation are still required.
+- CI for the newest code commits must be checked before declaring the current branch green.
+
+
+## Learner error diagnosis foundation — December 26, 2026
+
+- Added `apps/web/src/lib/learner-error-diagnosis.ts`: a subject-neutral contract for observable evidence, skill-linked diagnosis, confidence, alternative hypotheses, human-review gates, and targeted intervention.
+- Added categories spanning conceptual, procedural, calculation, reading, representation, units, recall, language, strategy, omission, and other errors.
+- Added safe intervention routing and progressive hint withdrawal; only independently correct attempts reduce the hint level, and maximum hinting requires an independent retry.
+- Added `apps/web/tests/learner-error-diagnosis.test.mjs` for valid evidence-backed diagnosis, missing evidence, low confidence, competing explanations, unsupported alternatives, over-scaffolding, and intervention routing.
+- Research notes added from the 2026 LLM feedback benchmark, scaffolded correction experiment, OECD Digital Education Outlook, and negative homework-app review sample.
+- Scope limitation: this module is not yet connected to live answer capture, OCR/handwriting interpretation, subject-specific verifiers, or longitudinal mastery storage. Those integrations are required before describing it as an active adaptive tutoring feature.
+
+## Learning attempts and mastery foundation — 26 Dec 2026
+
+Implemented on feat/mvp-foundation:
+- Subject-neutral learning-attempt/1.0 contract covering learner, curriculum/edition, lesson, exercise, subject, skill, response type, assistance, criterion evidence, assessment confidence/review state, session and timestamp.
+- Strict structural and verdict/evidence consistency validation. A correct verdict requires every criterion to be met; incorrect requires an explicit unmet criterion; low-confidence or unassessed work requires review.
+- Independent-versus-assisted attempt distinction. Hints, worked examples and answer reveals never count toward independent mastery.
+- Explainable skill-progress derivation with a configurable, explicitly provisional threshold: three independent correct attempts, across two study days, with the latest three independent attempts correct.
+- Deterministic spaced-review heuristic (1/3/7/14/30 days for independent success; earlier review after incorrect, assisted or escalated work).
+- Device-local append-only attempt storage with attemptId idempotency, backup snapshots and malformed-data recovery protection.
+- Tests covering evidence validation, mastery, assistance, cross-subject identifiers, review dates, duplicate submissions and damaged-storage recovery.
+
+Not yet integrated: student answer submission UI, subject-specific verifiers, live lesson/skill binding, teacher dashboard, authenticated cloud sync, and calibrated mastery thresholds. The local adapter is not a cross-device or server backup. See docs/LEARNING_ATTEMPTS_AND_MASTERY.md.
+
+## Safe exercise runtime — 26 Dec 2026
+
+Implemented on feat/mvp-foundation:
+- Added optional exercise skill IDs, teacher-authored accepted text answers and explicit numeric tolerance to the universal lesson block schema, preserving backwards compatibility.
+- Added a deterministic exercise runtime for exact normalized multiple-choice grading, unambiguous numeric grading (including Arabic-Indic/Persian digits), and exact matching against teacher-authored accepted answers.
+- Ambiguous numeric formats, free text without accepted answers, oral answers, drawings and custom responses fail closed into review instead of being guessed by a generic model.
+- Converts exercise results into source-linked LearningAttempt records; unassigned skills are visibly recorded as unmapped rather than fabricated.
+- Added tests for choice ambiguity, Arabic/Persian digits, numeric tolerance, safe text matching, unsupported response modes, source traceability and attempt conversion.
+
+Not yet integrated into a learner-facing lesson execution page. The current curriculum selector still contains demo content unless a managed published registry is loaded. No production AI grader, teacher review UI, authenticated persistence or cross-device sync is claimed. See docs/EXERCISE_RUNTIME_AND_SAFE_GRADING.md.
+
+### Learner exercise interaction — follow-up
+
+- Added reusable client component `apps/web/src/components/LearningExercise.tsx` for choice, numeric and short-text responses.
+- The component submits through `submitLearningExercise`, shows a clear result/next step, and reports that the record is device-local.
+- Drawing, oral and custom formats are not represented by a misleading text field; the component explicitly states that a dedicated input tool is required.
+- The component is not mounted on the curriculum route yet because the current catalogue does not deliver published UniversalLesson records. The runtime and component are ready to be embedded by that future lesson route.
+
+### Learner progress and mastery overview — 26 Dec 2026
+
+- Added pure projection layer `learning-progress.ts` over validated learning attempts.
+- The learner dashboard now shows mastered skills, skills in progress, review due, total attempts and independent attempts, plus per-skill evidence.
+- Mastery requires repeated independent correct work across distinct days and a clean recent window; hints, worked examples, answer reveals and review-required answers cannot count as independent mastery.
+- Review queue prioritizes review-required or overdue skills. Unmapped skill placeholders remain visible in total attempts but are not misrepresented as named mastery skills.
+- Dashboard labels storage as device-local and preserves the existing recovery-required state without overwriting damaged attempt history.
+- Added deterministic tests for mastery thresholds, assisted answers, unsupported responses, unmapped skills, due reviews and invalid records.
+
+Limits: current skill labels are derived from IDs until a localized skill registry exists; records remain local to one browser/device; no authenticated learner identity, cloud sync, teacher/parent access or delayed transfer test is implemented. Current mastery thresholds and review intervals are provisional product policy, not validated psychometric standards.
+
+### Notability-inspired typography — 26 Dec 2026
+
+- Added shared typography tokens in apps/web/src/app/globals.css and unified UI/control font inheritance.
+- On Apple devices, native system text faces are preferred; IBM Plex Sans Arabic remains the cross-platform Arabic fallback.
+- Notebook typed content, text annotations and PDF text annotations use a consistent 16px (12pt CSS reference) regular-weight note size with a 1.85 line-height. Compact controls and metadata retain their smaller hierarchy.
+- Removed the lesson factory's isolated Arial override so it follows the shared application font stack.
+- The system is Notability-inspired, not a claim to reproduce Notability's proprietary font binaries or exact native point rendering. Browser CSS pixels and native app points can vary by device, OS and display scale.
+- Research-informed guardrails: Notability's official help supports text font/size styles and up to three quick favorite styles; community feedback reports frustration with forced title font changes, inconsistent defaults, line spacing and text-to-ink size. Rander therefore uses a stable default scale and shared inheritance rather than changing type styles unpredictably. References: https://support.gingerlabs.com/en-us/articles/16300260-text-and-text-boxes ; https://www.reddit.com/r/notabilityapp/comments/1rmiqxm/ ; https://www.reddit.com/r/notabilityapp/comments/1rr3fnr/ ; https://www.reddit.com/r/notabilityapp/comments/1qzjzq5/
+
+### Notebook typography and text consistency — 26 Dec 2026
+
+- Added named typography presets (title, heading, body, caption) and bounded custom font-size/line-height helpers.
+- Text annotations now store optional style preset, line height and font weight; legacy annotations remain valid and receive stable body defaults.
+- Selected text annotations expose direct preset, size and line-spacing controls. Size/spacing edits switch to custom style rather than unexpectedly changing unrelated formatting.
+- Workspace validation bounds optional typography metadata; existing recovery and backup logic remains unchanged.
+- Added unit tests for presets, clamping, line-height normalization and workspace persistence/backward compatibility.
+- Research and limitations are documented in `docs/NOTEBOOK_TYPOGRAPHY_STANDARD.md`.
+
+Limits: font metrics vary by OS/browser; no proprietary Notability font assets are copied; text annotations remain plain text rather than rich-text spans; local workspace remains device-only; cross-device synchronization and ink/text coordinate parity are not implemented.
+
+### Ink rendering and pen quality — 26 Dec 2026
+
+- Added display-only corner-aware stroke smoothing; raw samples remain unchanged for recognition, history and persistence.
+- Added adjustable smoothing (0–100%, default 25%) and fine pen-width control (1.0–8.0 in 0.2 increments); both preferences persist locally and old settings remain compatible.
+- Added finite/duplicate sample filtering and a 12,000-point cap for long gestures.
+- Added unit coverage for endpoint preservation, corner preservation, raw mode, invalid samples, bounded samples and preference normalization.
+- Competitive findings and limitations: docs/INK_RENDERING_AND_PEN_QUALITY.md.
+
+Limits: browser digitizer latency, Apple Pencil pressure/tilt and palm rejection are outside this geometric renderer; the current canvas still redraws its annotation layer when React stroke state changes. Dedicated live-ink rendering and iPad Safari hardware testing remain necessary.
+
+### Dedicated live-ink rendering — 26 Dec 2026
+
+- Added a transparent live canvas above the committed annotation canvas.
+- Pointer movement now mutates an in-progress stroke ref and queues samples for requestAnimationFrame; it no longer triggers React state updates per movement.
+- Coalesced Pointer Events are consumed when supported, with defensive fallback; pointer-up samples are flushed before commit.
+- Historical strokes are redrawn on the persistent layer only when committed strokes/settings change, not on every pointer movement.
+- Live layer handles device-pixel-ratio sizing and replays the active stroke after resize.
+- Automated coverage added for coalesced-event fallback, coordinate mapping, invalid samples, incremental segments and tap dots.
+
+Limits: main-thread canvas remains; committed smoothing can subtly differ from raw live ink; no pressure/tilt or hardware palm rejection. Eraser preview is a temporary canvas composite and requires real iPad/Pencil latency and long-stroke profiling. See docs/INK_RENDERING_AND_PEN_QUALITY.md.
+
+- Pointer ownership now binds every stroke to its initiating pointer ID; secondary pointers cannot hijack or end the active stroke. Optional touch filtering lets users ignore finger contacts while retaining pen/mouse input. This is not a substitute for OS-level palm rejection.
+
+- The optional ignore-touch-during-drawing preference is saved locally and remains available after reload; storage failure does not disable drawing.
+
+- Pen strokes now preserve PointerEvent pressure metadata and replay bounded variable-width segments on live and committed canvases. Neutral/missing pressure preserves the chosen base width, so pressure-insensitive styluses remain legible; legacy strokes retain their original renderer.
+\n- Smart-shape recognition now uses stricter closure/path-length checks and geometric fit tests for circles, ellipses, rectangles, squares, diamonds, pentagons and hexagons; ambiguous quadrilaterals remain freehand. Dedicated shape-recognition regression tests added. Thresholds are provisional pending a labelled real-stroke benchmark.\n
+- Polygonal shape conversions now retain their detected normalized SVG vertices, preserving rotation and approximate proportions rather than forcing default axis-aligned templates. Ellipse recognition also handles elongated curves that simplify to five or six dominant vertices.
+
+- Arrow conversion now preserves the detected shaft start, tip, and both head-wing points as editable SVG control points, maintaining the drawn arrowhead shape and orientation rather than substituting a generic arrow template. Regression tests cover arrow geometry and V-mark false positives. Multi-stroke connectors and shape attachment remain future work.
+
+
+## Learner progress history safeguards
+
+- The dashboard learning-progress panel now offers a JSON archive download containing the current attempt log, previous backup, and preserved recovery snapshot.
+- When the current attempt log is malformed, the UI blocks further writes and offers restoration from the last validated backup when available.
+- Recovery preserves the damaged raw snapshot before replacing the active log; restoration is refused if that preservation cannot be verified.
+- The archive is export-only at this stage. Import, account-level storage, cloud backup, and cross-device synchronization remain unimplemented.
+- Added regression coverage for successful backup recovery, archive export, and failure to preserve a damaged log. These tests are authored but have not been executed in this environment.
+
+- The progress panel also supports searching skills by display name, identifier, or status, and expanding beyond the initial eight priority-ranked results. This avoids hiding older skills behind a fixed short list.
+
+
+### Mastery evidence isolation — 26 Dec 2026
+
+- Fixed a cross-context data-integrity risk: the same skill ID can occur in different subjects, learners, curricula or textbook editions and must not share mastery evidence.
+- Added optional learner/subject/curriculum/edition scope filters to the mastery derivation API without breaking existing unscoped callers.
+- The progress projection now creates distinct skill records for each learning context, derives review dates from that context only, and sorts deterministically.
+- The learner panel uses stable composite keys, displays the subject and available curriculum/edition context, and includes those identifiers in search.
+- Added regression tests proving that three Biology successes cannot mark a same-ID History skill as mastered, and that one textbook edition cannot inherit another edition's mastery.
+- Tests were added to the repository but were not executed in this session; typecheck, lint and build remain unverified.
+
+
+### Learner experience research and scope hardening — 26 Dec 2026
+
+- Added `docs/LEARNER_EXPERIENCE_RESEARCH.md` to preserve evidence-based product guardrails from Canvas, Google Classroom, Moodle and Anki user feedback and research.
+- Translated reported pain points into concrete requirements: consistent curriculum hierarchy, contextual search, restrained notifications, explainable mastery, catch-up review, mobile task completion, accessibility and offline/data-safety clarity.
+- Hardened scope matching so records with missing curriculum or textbook-edition metadata cannot inherit evidence from a named curriculum/edition.
+- Added regression cases for cross-learner, cross-subject, cross-edition and versioned-versus-unversioned isolation.
+- Progress search now includes textbook edition as well as skill, subject, curriculum and status.
+- No test, typecheck, lint or build command was run. The new tests are committed but remain unexecuted.
+
+
+
+## Lesson-bound assessment source traceability — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-source-traceability.ts` to resolve every assessment criterion's source references against the exact lesson under assessment.
+- Stable lesson block IDs and source-document IDs cited by that lesson are accepted. Missing references and dangling references are reported explicitly; title-based or fuzzy matching is deliberately not used.
+- Added `canFinalizeAssessmentAgainstLesson`, which requires both the existing evidence-consistency finalization gate and successful lesson-source resolution.
+- Added `apps/web/tests/assessment-source-traceability.test.mjs` for valid block/source IDs, missing references, dangling references, and invalid input.
+- Added `docs/ASSESSMENT_TRACEABILITY_RESEARCH.md` with Canvas course-design guidance, 1EdTech QTI 3.0 interoperability principles, 2026 assessment research, and anecdotal user complaints about inconsistent navigation and cumbersome quiz workflows. Findings are directional, not prevalence estimates.
+- This is a pure validation capability and is not yet wired into a live student submission or persistent grading service. A valid source ID does not establish factual grading accuracy.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or Actions workflow was triggered.
+
+
+- Follow-up compatibility fix: the exercise runtime emits page-level source references as `sourceId:page:pageNumber`; the resolver now recognizes that exact form and rejects incorrect page numbers. Added regression tests for both cases.
+- The resolver remains an explicit validation API and is not yet invoked by the existing browser-local `submitLearningExercise` path; integration into a trusted server-side grading/finalization boundary is future work.
+
+
+## Subject-neutral question bank foundation — December 26, 2026
+
+- Added `apps/web/src/lib/question-bank.ts` with a versioned question contract, lifecycle states (draft / needs-review / approved / retired), subject/curriculum/edition/grade/lesson alignment, skill and objective mapping, difficulty and cognitive-demand labels, source references, tags, and optional estimated time.
+- Added strict validation for supported interaction/scoring combinations. Choice items require unique option IDs and normalized option text plus an answer key that points to an existing option. Numeric items require finite accepted values and nonnegative tolerance. Short-text items require accepted answers. Essay, drawing, matching and ordering are manual-scored unless a future specialized engine is explicitly introduced.
+- Added Arabic-aware Unicode normalization and a content fingerprint scoped to subject, curriculum, grade and textbook edition.
+- Added immutable revision validation: stable question ID, exactly incremented version, and mandatory return to `needs-review` after an approved item changes. Added an explicit lifecycle transition graph that prevents draft-to-approved shortcuts and reopening retired items. Authorization remains a trusted server responsibility.\n- Added a pure bulk-transfer planner: multi-select approved questions, report missing/unapproved/context-mismatched IDs, and prevent duplicates in the destination bank. Destination subject, curriculum, textbook edition and grade are explicit even when the destination is empty. It does not mutate persistence.
+- Added `apps/web/tests/question-bank.test.mjs` covering validation, scoring contracts, Arabic normalization, edition isolation, bulk transfer, duplicate detection and fail-closed cross-curriculum/edition/grade protection, immutable revision checks and lifecycle transitions.
+- Added `docs/QUESTION_BANK_RESEARCH_AND_DESIGN.md` based on 1EdTech QTI 3.0 guidance and public Canvas/Moodle user reports. Reports are anecdotal, not prevalence estimates.
+- Boundaries: no live bank UI, database persistence, server authorization, QTI importer/exporter or psychometric calibration is implemented in this slice. Official bank owner-only permissions must be enforced by a trusted server boundary; student personal content remains separate. Cross-curriculum transfer requires explicit re-alignment/re-review; the planner now blocks context mismatch by default.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Assessment blueprint assembly and item analysis — December 26, 2026
+
+- Extended `apps/web/src/lib/question-bank.ts` with `assembleAssessmentFromBlueprint`: deterministic seeded assessment assembly using a capacitated matching/flow network, exact objective quotas, optional exact difficulty quotas, allowed interaction filters, prior-question exclusions and strict subject/curriculum/edition/grade alignment.
+- The planner only selects approved and valid items, removes duplicate content, reports why candidates were rejected, and returns objective-level shortages when a complete form cannot be built. It never silently weakens blueprint constraints. The algorithm is a pure plan and does not persist or deliver an exam.
+- Added `analyzeQuestionResponses` for empirical difficulty index, upper/lower 27% discrimination and point-biserial correlation, with warnings for small samples, duplicate learners, extreme facility, negative discrimination and zero score variance. Statistics are diagnostic signals and never auto-approve or retire an item.
+- Added eight test cases for overlapping objective matching, difficulty quotas, deterministic seed behavior, exclusions and candidate rejection, shortage behavior, invalid quota totals, item analysis and small-sample handling.
+- Expanded research with 1EdTech QTI accessibility requirements and Canvas migration/import reports: bank links and question groups can be lost, duplicate imports can create copies, and edits may not survive exports. See `docs/QUESTION_BANK_RESEARCH_AND_DESIGN.md`.
+- Limitations: no exam persistence/delivery, question reservation, server authorization, QTI package implementation or accessibility authoring/review UI yet. Point-biserial requires meaningful total scores and sufficient sample size. Official-bank permissions remain a trusted server responsibility.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Assessment result release policy — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-result-release.ts`: independent visibility rules for score, question text, student response, correctness, correct answer and feedback.
+- Each channel supports never, immediate, after-final-attempt or scheduled release with an optional exclusive hide time.
+- The projection validates canonical UTC timestamps and attempt context, rejects malformed payloads, and omits hidden properties entirely rather than returning hidden answer data as null fields.
+- Added regression tests for immediate/never release, final-attempt gating, schedule boundaries, invalid policies, attempt mismatch and answer-field non-disclosure.
+- Research documents Canvas result-visibility controls and institutional reports of feedback-release behavior that can diverge from grade posting settings. Sources and limitations are in `docs/ASSESSMENT_RESULT_RELEASE_RESEARCH.md`.
+- Important boundary: this is a pure domain projection, not a live exam integration or authorization boundary. Production must load policy and authoritative attempt state on the server; client-provided final-attempt/time values must never be trusted.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Learning-attempt retry integrity — December 26, 2026
+
+- Hardened `local-learning-attempt-store.ts`: the same attemptId is considered an idempotent retry only when the complete validated attempt payload is equivalent.
+- Reusing an attemptId with a changed response, score, evidence or metadata now throws a typed `LearningAttemptIdempotencyConflictError`; the original current and backup snapshots are not overwritten.
+- Canonical comparison recursively sorts object keys, avoiding false conflicts from property insertion order while preserving array order.
+- Added regression cases for changed-answer conflicts, changed-grading conflicts, property-order invariance and snapshot preservation.
+- Research added on autosave/log ambiguity, attempt/gradebook divergence and save-progress-and-exit patterns. See `docs/LEARNING_ATTEMPT_RETRY_INTEGRITY_RESEARCH.md`.
+- Limitation: localStorage is not transactional across tabs or devices. Production needs a server-side unique constraint and transactional immutable submission receipt. Tests were authored but not executed; typecheck, lint and build were not run.
+
+
+## Immutable assessment-attempt snapshots — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-snapshot.ts`: a complete attempt snapshot pins the exact approved question payload, question ID/version, objective assignment, item order, curriculum context, blueprint ID, deterministic seed and canonical UTC start timestamp.
+- Snapshot creation rejects incomplete plans, duplicate question IDs, unapproved/invalid questions, objective assignments absent from the question, and subject/curriculum/textbook-edition/grade mismatches.
+- Snapshot validation checks each embedded question, identity/version, context, order, full question-content digest and whole-snapshot integrity digest. Pinned retrieval validates the complete snapshot and returns the stored payload without resolving against the mutable question bank.
+- Added regression tests for immutable retrieval after bank revision, stem/scoring-key tampering, duplicate/reordered items, invalid context/date, wrong objective mapping, and unapproved or cross-edition questions.
+- Research and production boundaries: `docs/ASSESSMENT_ATTEMPT_SNAPSHOTS.md`. The integrity digest is a non-cryptographic corruption checksum, not a signature. This is a pure domain layer; it does not persist attempts, authenticate learners, hide answer keys, or deliver exams. Production must atomically persist the snapshot server-side and project only permitted fields to the learner.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+Added exact objective quotas and optional difficulty quotas to the persisted snapshot contract; both creation and validation verify that the pinned items satisfy the blueprint distribution, not merely the total question count.
+
+
+## Assessment attempt autosave, resume and finalization runtime — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-runtime.ts`: a pure aggregate for in-progress, submitted and expired attempts around a pinned assessment snapshot.
+- Answer saves use unique command IDs and an expected aggregate revision. Identical retries return already-applied; reusing an ID with different content conflicts; stale tabs cannot overwrite a newer answer.
+- The runtime rejects answers for IDs outside the pinned question set, invalid JSON payloads, writes after submission and writes at/after the configured deadline.
+- Final submission freezes the answer map, records a submission receipt ID and answer digest, rejects stale revisions, and recognizes identical retries. A later mutation invalidates the final digest.
+- Expiry is a separate transition requiring trusted server time. The learner projection strips the scoring object from every question.
+- Added tests for autosave, retry idempotency, changed retry conflict, stale tabs, unknown question IDs, finalization, stale submission, expiry, answer-key non-disclosure and post-submit tampering.
+- Research and production requirements: `docs/ASSESSMENT_ATTEMPT_AUTOSAVE_AND_RESUME.md`. This remains a pure domain layer, not a live UI, server endpoint, database transaction, offline queue or cross-device resume implementation. The trusted service must fully validate the snapshot before runtime creation, persist state and receipts atomically using compare-and-swap plus a unique (attemptId, commandId) constraint, and keep scoring keys server-side.
+- Tests were authored but not executed; typecheck, lint and build were not run. No deployment or GitHub Actions workflow was triggered.
+
+
+## Assessment-attempt database persistence foundation — December 26, 2026
+
+- Added `apps/web/db/migrations/0001_assessment_attempt_persistence.sql` with PostgreSQL tables for immutable attempt snapshots/current aggregate state, idempotency receipts and append-only audit metadata.
+- Composite ownership keys scope attempts by tenant + learner + attempt. Composite receipt keys enforce one durable command receipt per command ID. Revision/status/snapshot identity checks tie JSON aggregate state to relational columns; indexes support learner attempt history and active deadline scans.
+- Audit events reject UPDATE and DELETE through a database trigger. Event metadata is explicitly designed to avoid storing raw answer text.
+- Added `docs/ASSESSMENT_ATTEMPT_PERSISTENCE_CONTRACT.md` with transaction sequencing for create/save/submit/expire, compare-and-swap or row-lock strategy, exact retry semantics, offline replay ordering, user-visible save states, security, privacy, operations and recovery expectations.
+- Research references include Canvas save/resume guidance, Moodle quiz autosave documentation, user reviews describing navigation/upload/crash/notification friction, and PostgreSQL MVCC. User reports are qualitative signals, not prevalence estimates.
+- Critical boundary: this is a PostgreSQL schema foundation and integration contract only. The repository currently has no identified learner-authentication schema or connected database provider; no RLS policy, DB roles, API endpoints, local IndexedDB outbox, UI autosave indicator or cross-device sync was added. The migration has not been applied to a live database.
+- Migration consistency checks were tightened to bind attempt, blueprint, status and revision identifiers and to require expiry metadata for expired attempts.
+- No tests, SQL migration, typecheck, lint or build were run. No deployment or GitHub Actions workflow was triggered.
+
+- Follow-up runtime hardening: command IDs are bounded to the same 200-character limit as the persistence schema, expected revisions must be safe integers, and expiry retries are idempotent only for the exact same trusted timestamp. A conflicting expiry timestamp cannot rewrite the recorded terminal state. Added a regression test for both retry paths; test not executed.
+
+## Assessment-attempt IndexedDB offline outbox — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-outbox.ts`: versioned IndexedDB command store with transactional enqueue, auto-increment FIFO sequence, unique (attemptId, commandId) index, canonical payload retry comparison, bounded JSON payload validation and attempt isolation.
+- Added queue-head dispatch contract: later commands cannot leapfrog earlier commands. Transient network failures can increment retry metadata without deleting the command.
+- Added conflict containment: a server revision conflict marks the command and blocks every later command for that attempt. No automatic last-write-wins, rebasing or silent deletion is performed.
+- Acknowledgement deletes a pending command only when the supplied server revision is exactly the expected next revision. The future sync layer must validate the server-issued receipt before calling this method.
+- Added storage diagnostics and an explicit persistent-storage request helper. These are advisory only; IndexedDB remains subject to quota, browser eviction and user-cleared site data.
+- Added `apps/web/tests/assessment-attempt-outbox.test.mjs` with nine regression cases for retry identity, FIFO ordering, exact acknowledgement, conflict blocking, retry metadata, invalid/oversized payloads, attempt isolation and storage capability fallbacks.
+- Research: MDN documents IndexedDB transactions, same-origin storage and the fact that IndexedDB does not synchronize with a server; MDN/web.dev document best-effort storage eviction and the optional persistent-storage request. Rander must never label a local queue entry as cloud-saved.
+- Boundary: this is not a network worker, API route, UI integration or cross-device sync. The repository has no identified assessment endpoint/authentication/database connection. No tests, typecheck, lint or build were run.
+
+## Assessment-attempt outbox transport adapter — December 26, 2026
+
+- Added `apps/web/src/lib/assessment-attempt-outbox-sync.ts`: a sequential flush adapter with an injected authenticated transport. It sends only the current queue head, preserves retry identity after unknown network outcomes, validates receipt attempt/command identity, canonical server timestamp and exact expected-next revision, then acknowledges the local item.
+- Server conflicts/rejections block the command and all later commands for that attempt. Malformed receipts remain queued and stop the flush; the adapter never reports them as saved.
+- Flushes are bounded (1–100 commands; default 20) to avoid monopolizing a foreground interaction. It is explicit-call driven and does not depend on Background Sync, timers or unload events.
+- Added five tests for sequential success, network failure retention, conflict blocking, malformed receipt handling, empty queue and bounded batches.
+- Boundary: the transport is injected and no API URL, HTTP implementation, authentication, server endpoint, UI lifecycle integration or background registration exists yet. No tests, typecheck, lint or build were run.
+
+- Follow-up hardening: local outbox indexes and all read/write operations now require an opaque account scope plus attempt ID, preventing accidental cross-account queue visibility on shared browser profiles. This is local data partitioning only, not server authorization. Quota and IndexedDB transaction failures now surface typed errors; failed queue writes do not remove existing pending commands.
+- The sync adapter validates conflict receipt reasons before changing queue state; malformed conflict responses remain pending and stop the flush rather than being trusted.
+- Final authored regression coverage for this stage: 9 IndexedDB outbox tests and 6 transport-adapter tests. These have not been executed.
+
+
+## Assessment persistence hardening — December 26, 2026
+
+- Added PostgreSQL migration `0002_assessment_attempt_immutability.sql` to freeze attempt identity and both copies of the pinned question snapshot, enforce one-step revision increments, prohibit edits after submission/expiry, validate submission/expiry transitions, assign update timestamps from the database clock, and make command receipts append-only.
+- Added `assessment-attempt-immutability-migration.test.mjs` with five regression checks for the new database invariants.
+- This is a schema-level guardrail only. No database is provisioned or connected; migrations are not applied; there is no authenticated API, tenant-membership check, RLS policy, or UI wiring yet.
+- Tests were authored but not run. No typecheck, lint, build, GitHub Actions, or deployment was run.
+
+
+## Network-aware learner experience — December 26, 2026
+
+- Added a global accessible offline notice that listens to browser online/offline events and cleans up its event listeners.
+- The notice explicitly distinguishes the browser's network hint from Rander backend availability and does not claim synchronization.
+- Added `docs/NETWORK_AWARE_UX.md` with competitive review signals, current limitations, and acceptance criteria for future upload/sync workflows.
+- No upload retry engine, backend health probe, cloud synchronization, or new persistence behavior was added.
+- No tests, typecheck, lint, or build were run.

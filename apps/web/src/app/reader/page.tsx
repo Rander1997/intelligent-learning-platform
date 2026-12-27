@@ -1,0 +1,1202 @@
+"use client";
+
+import Link from "next/link";
+import NextImage from "next/image";
+import { Icon } from "../../components/icon";
+import GeometryInstruments from "../../components/GeometryInstruments";
+import GeometryProblemBuilder from "../../components/GeometryProblemBuilder";
+import AlgebraProblemBuilder from "../../components/AlgebraProblemBuilder";
+import { defaultShapeControlPoints, editableShapePath, recognizeGeometry } from "../../lib/shape-recognition";
+import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape, measurePolygonAngles, measurePolygonGeometry, measureThreePointAngle, parsePolygonCalibration, formatPolygonMeasure } from "../../lib/geometry-measurements";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
+import type { PdfInkStroke, PdfPageAnnotation, PdfPageSnapshot, PdfOcrWordBox } from "../../lib/local-pdf-store";
+import type { LocalPdfDocument } from "../../lib/local-pdf-store";
+import "./reader.css";
+import { drawSmoothStroke } from "../../lib/smooth-stroke";
+import { useEditHistory } from "../../lib/use-edit-history";
+import { analyzePdfPageText } from "../../lib/pdf-page-study-analysis";
+import type { PdfPageStudyAnalysis } from "../../lib/pdf-page-study-analysis";
+import { assessPdfOcr, normalizeOcrText } from "../../lib/pdf-ocr-quality";
+import type { PdfOcrQuality } from "../../lib/pdf-ocr-quality";
+import { parsePdfOcrHocr } from "../../lib/pdf-ocr-layout";
+import { findPdfOcrPhraseWordIndexes } from "../../lib/pdf-ocr-search";
+import { analyzePdfOcrPageStructure } from "../../lib/pdf-ocr-structure";
+import { detectPdfOcrTableCandidates } from "../../lib/pdf-ocr-table";
+import PdfOcrTableReview from "../../components/PdfOcrTableReview";
+import PdfLearningGraphReview from "../../components/PdfLearningGraphReview";
+
+const MAX_PDF_BYTES = 100 * 1024 * 1024;
+
+export default function PdfReaderPage() {
+  const [documents, setDocuments] = useState<LocalPdfDocument[]>([]);
+  const [notebooks, setNotebooks] = useState<Array<{ id: string; title: string }>>([]);
+  const [activeId, setActiveId] = useState("");
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageCount, setPageCount] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [status, setStatus] = useState("اختر كتاب PDF لبدء القراءة.");
+  const [pageSnapshots, setPageSnapshots] = useState<PdfPageSnapshot[]>([]);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [restoringSnapshot, setRestoringSnapshot] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Array<{ page: number; snippet: string }>>([]);
+  const [searching, setSearching] = useState(false);
+  const [pageStudyAnalysis, setPageStudyAnalysis] = useState<PdfPageStudyAnalysis | null>(null);
+  const [analyzingPage, setAnalyzingPage] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [pageOcrQuality, setPageOcrQuality] = useState<PdfOcrQuality | null>(null);
+  const [pageOcrText, setPageOcrText] = useState("");
+  const [ocrEditedText, setOcrEditedText] = useState("");
+  const [ocrSavedAt, setOcrSavedAt] = useState<string | null>(null);
+  const [ocrPersistedText, setOcrPersistedText] = useState("");
+  const [ocrSaving, setOcrSaving] = useState(false);
+  const [ocrIndexCount, setOcrIndexCount] = useState(0);
+  const [ocrWordLayout, setOcrWordLayout] = useState<PdfOcrWordBox[]>([]);
+  const [ocrWordLayoutKey, setOcrWordLayoutKey] = useState("");
+  const [ocrWordOverlayEnabled, setOcrWordOverlayEnabled] = useState(false);
+  const [selectedOcrWordIndex, setSelectedOcrWordIndex] = useState<number | null>(null);
+  const [ocrProgress, setOcrProgress] = useState<{ completed: number; total: number } | null>(null);
+  const ocrRequestRef = useRef(0);
+  const ocrWorkerRef = useRef<Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null>(null);
+  const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
+  const [smartShapes, setSmartShapes] = useState(true);
+  const [ink, setInk] = useState<PdfInkStroke[]>([]);
+  const [inkLoadedKey, setInkLoadedKey] = useState("");
+  const [pageAnnotations, setPageAnnotations] = useState<PdfPageAnnotation[]>([]);
+  const [annotationTool, setAnnotationTool] = useState<"off" | "text" | "rectangle" | "ellipse">("off");
+  const [selectedAnnotation, setSelectedAnnotation] = useState<string | null>(null);
+  const [selectedAnnotationIds, setSelectedAnnotationIds] = useState<string[]>([]);
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
+  const [geometryAnalysisOpen, setGeometryAnalysisOpen] = useState(false);
+  const [measuringAngle, setMeasuringAngle] = useState(false);
+  const [anglePoints, setAnglePoints] = useState<Array<{ x: number; y: number }>>([]);
+  const [geometryPlacement, setGeometryPlacement] = useState<{ kind: "line" } | { kind: "circle"; radiusPercent: number } | { kind: "polygon"; shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square" } | null>(null);
+  const geometryPlacementStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const imagePickerRef = useRef<HTMLInputElement>(null);
+  const backupPickerRef = useRef<HTMLInputElement>(null);
+  const objectDragRef = useRef<{ ids: string[]; pointerId: number; startX: number; startY: number; origins: Array<{ id: string; x: number; y: number }> } | null>(null);
+  const objectResizeRef = useRef<{ id: string; pointerId: number; startX: number; startY: number; width: number; height: number } | null>(null);
+  const shapePointDragRef = useRef<{ id: string; pointIndex: number; pointerId: number } | null>(null);
+  const shapeRotationDragRef = useRef<{ id: string; pointerId: number; centerX: number; centerY: number; startAngle: number; startRotation: number } | null>(null);
+  const [currentInk, setCurrentInk] = useState<PdfInkStroke | null>(null);
+  const inkCanvasRef = useRef<HTMLCanvasElement>(null);
+  const inkKey = activeId ? `${activeId}:${pageNumber}` : "";
+
+  const pdfHistorySnapshot = useMemo(() => ({ ink, annotations: pageAnnotations }), [ink, pageAnnotations]);
+  const restorePdfHistory = useCallback((snapshot: typeof pdfHistorySnapshot) => {
+    setInk(snapshot.ink);
+    setPageAnnotations(snapshot.annotations);
+    setStatus("تمت استعادة خطوة من سجل تعديلات الصفحة.");
+  }, []);
+  const history = useEditHistory(inkKey, pdfHistorySnapshot, restorePdfHistory, Boolean(inkKey && inkLoadedKey === inkKey));
+
+  useEffect(() => {
+    ocrRequestRef.current += 1;
+    const runningWorker = ocrWorkerRef.current;
+    ocrWorkerRef.current = null;
+    if (runningWorker) void runningWorker.terminate().catch(() => undefined);
+    setOcrBusy(false);
+    setAnalyzingPage(false);
+    setPageOcrQuality(null);
+    setPageOcrText("");
+    setOcrEditedText("");
+    setOcrSavedAt(null);
+    setOcrPersistedText("");
+    setOcrWordLayout([]);
+    setOcrWordLayoutKey("");
+    setOcrWordOverlayEnabled(false);
+    setSelectedOcrWordIndex(null);
+    setOcrProgress(null);
+    setPageStudyAnalysis(null);
+  }, [activeId, pageNumber]);
+
+  useEffect(() => {
+    if (!activeId) { setOcrIndexCount(0); return; }
+    let cancelled = false;
+    const document = documents.find((item) => item.id === activeId);
+    if (!document) return;
+    void Promise.all([
+      readPdfOcrPage(activeId, pageNumber, document.size, document.pageCount),
+      listPdfOcrPages(activeId),
+    ]).then(([record, records]) => {
+      if (cancelled) return;
+      setOcrIndexCount(records.length);
+      setOcrWordLayout(record?.layout ?? []);
+      setOcrWordLayoutKey(`${activeId}:${pageNumber}`);
+      setSelectedOcrWordIndex(null);
+      if (!record) return;
+      setPageOcrText(record.originalText);
+      setOcrEditedText(record.text);
+      setPageOcrQuality({ confidence: record.confidence, band: record.band, wordCount: record.wordCount, warnings: record.warnings });
+      setOcrSavedAt(record.updatedAt);
+      setOcrPersistedText(record.text);
+      setPageStudyAnalysis(analyzePdfPageText(pageNumber, record.text));
+    }).catch((error) => { if (!cancelled) setStatus(error instanceof Error ? error.message : "تعذر تحميل نص OCR المحفوظ."); });
+    return () => { cancelled = true; };
+  }, [activeId, pageNumber, documents]);
+
+  useEffect(() => {
+    setSelectedAnnotation(null);
+    setSelectedAnnotationIds([]);
+    setMultiSelectMode(false);
+    setPageSnapshots([]);
+    setSnapshotsOpen(false);
+    objectDragRef.current = null;
+  }, [inkKey]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+
+  const refreshDocuments = useCallback(async () => {
+    try { setDocuments(await listLocalPdfs()); }
+    catch { setStatus("تعذر قراءة مكتبة PDF المحلية في هذا المتصفح."); }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("rander.drawing-tools.v1");
+      const settings = raw ? JSON.parse(raw) as { smartShapes?: unknown } : null;
+      if (typeof settings?.smartShapes === "boolean") setSmartShapes(settings.smartShapes);
+    } catch { /* Keep smart recognition enabled by default. */ }
+    void refreshDocuments();
+    try {
+      const raw = localStorage.getItem("rander.learner-workspace.v1");
+      const parsed = raw ? JSON.parse(raw) as { notebooks?: Array<{ id: string; title: string }> } : null;
+      if (Array.isArray(parsed?.notebooks)) setNotebooks(parsed.notebooks.filter((item) => item && typeof item.id === "string" && typeof item.title === "string"));
+    } catch { setNotebooks([]); }
+  }, [refreshDocuments]);
+
+  const openDocument = useCallback(async (id: string) => {
+    setBusy(true); setStatus("جارٍ فتح الكتاب…");
+    try {
+      const stored = await readLocalPdf(id);
+      if (!stored) throw new Error("لم يتم العثور على الملف المحفوظ.");
+      const pdfjs = await import("pdfjs-dist");
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+      const loaded = await pdfjs.getDocument({ data: new Uint8Array(stored.data), isEvalSupported: false }).promise;
+      setPdf(loaded); setActiveId(id); setPageCount(loaded.numPages); setPageNumber(1); setInkTool("off"); setStatus("");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر فتح الكتاب."); }
+    finally { setBusy(false); }
+  }, []);
+
+  async function exportEditableBackup() {
+    if (!activeId || busy) return;
+    setBusy(true);
+    setStatus("جارٍ تجهيز نسخة احتياطية قابلة للتحرير…");
+    try {
+      const backup = await exportLocalPdfArchive(activeId);
+      const url = URL.createObjectURL(backup);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = (activeDocument?.name ?? "book").replace(/\.pdf$/i, "") + ".rander-backup.json";
+      window.document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      setStatus("تم تجهيز النسخة الاحتياطية الأصلية. احتفظ بها خارج هذا الجهاز.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "تعذر إنشاء النسخة الاحتياطية.");
+    } finally { setBusy(false); }
+  }
+
+  async function importEditableBackup(file?: File) {
+    if (!file) return;
+    if (file.size > 160 * 1024 * 1024) { setStatus("حجم النسخة الاحتياطية يتجاوز الحد المدعوم (160 ميغابايت)."); return; }
+    setBusy(true);
+    setStatus("جارٍ التحقق من النسخة الاحتياطية واستعادة بياناتها…");
+    try {
+      const restored = await importLocalPdfArchive(await file.text(), async (document) => {
+        const pdfjs = await import("pdfjs-dist");
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+        const checked = await pdfjs.getDocument({ data: new Uint8Array(document.data.slice(0)), isEvalSupported: false }).promise;
+        try {
+          if (checked.numPages !== document.pageCount) throw new Error("عدد صفحات PDF لا يطابق بيانات النسخة الاحتياطية.");
+        } finally { await checked.destroy(); }
+      });
+      await refreshDocuments();
+      await openDocument(restored.id);
+      setStatus("اكتملت الاستعادة: الكتاب والحبر والتعليقات وسجل الإصدارات محفوظة محلياً.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "تعذر استيراد النسخة الاحتياطية.");
+    } finally { setBusy(false); }
+  }
+  async function importPdf(file?: File) {
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) { setStatus("اختر ملف PDF صالحاً."); return; }
+    if (file.size > MAX_PDF_BYTES) { setStatus("الحد الأقصى لحجم الملف 100 ميغابايت."); return; }
+    setBusy(true); setStatus("جارٍ فحص ملف PDF وحفظه محلياً…");
+    try {
+      const bytes = await file.arrayBuffer();
+      const pdfjs = await import("pdfjs-dist");
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+      const loaded = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+      const item: LocalPdfDocument = { id: crypto.randomUUID(), name: file.name, size: file.size, pageCount: loaded.numPages, updatedAt: new Date().toISOString() };
+      await saveLocalPdf({ ...item, data: bytes });
+      await loaded.destroy();
+      await refreshDocuments();
+      await openDocument(item.id);
+    } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر استيراد الكتاب. تحقق من مساحة التخزين."); }
+    finally { setBusy(false); }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    async function renderPage() {
+      if (!pdf || !canvasRef.current) return;
+      renderTaskRef.current?.cancel();
+      try {
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: zoom * Math.min(1.5, 1000 / page.getViewport({ scale: 1 }).width) });
+        const canvas = canvasRef.current;
+        if (!canvas || cancelled) return;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر تجهيز مساحة عرض الصفحة.");
+        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+        const task = page.render({ canvasContext: context, viewport });
+        renderTaskRef.current = task;
+        await task.promise;
+        if (!cancelled) setStatus("");
+      } catch (error) {
+        if (error instanceof Error && error.name !== "RenderingCancelledException" && !cancelled) setStatus("تعذر عرض هذه الصفحة.");
+      }
+    }
+    void renderPage();
+    return () => { cancelled = true; renderTaskRef.current?.cancel(); };
+  }, [pdf, pageNumber, zoom]);
+
+  async function searchDocument() {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!pdf || !query) {
+      setSearchResults([]);
+      if (!query) setStatus("اكتب كلمة أو عبارة للبحث داخل الكتاب.");
+      return;
+    }
+    setSearching(true);
+    setSearchResults([]);
+    setStatus("جارٍ البحث داخل صفحات الكتاب…");
+    const matches: Array<{ page: number; snippet: string }> = [];
+    try {
+      for (let pageIndex = 1; pageIndex <= pdf.numPages; pageIndex += 1) {
+        const page = await pdf.getPage(pageIndex);
+        const content = await page.getTextContent();
+        const text = content.items
+          .filter((item): item is typeof item & { str: string } => "str" in item)
+          .map((item) => item.str)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const normalized = text.toLocaleLowerCase();
+        const matchIndex = normalized.indexOf(query);
+        if (matchIndex >= 0) {
+          const start = Math.max(0, matchIndex - 65);
+          const end = Math.min(text.length, matchIndex + query.length + 100);
+          matches.push({ page: pageIndex, snippet: `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}` });
+        }
+        if (pageIndex % 20 === 0) setStatus(`جارٍ فحص الصفحة ${pageIndex} من ${pdf.numPages}…`);
+      }
+      let ocrIndexUnavailable = false;
+      if (activeId) {
+        try {
+          const indexedOcr = await listPdfOcrPages(activeId);
+          const matchedPages = new Set(matches.map((match) => match.page));
+          for (const record of indexedOcr) {
+            if (matchedPages.has(record.pageNumber)) continue;
+            const text = record.text;
+            const matchIndex = text.toLocaleLowerCase().indexOf(query);
+            if (matchIndex < 0) continue;
+            const start = Math.max(0, matchIndex - 65);
+            const end = Math.min(text.length, matchIndex + query.length + 100);
+            matches.push({ page: record.pageNumber, snippet: `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""} · OCR` });
+          }
+        } catch { ocrIndexUnavailable = true; }
+      }
+      matches.sort((a, b) => a.page - b.page);
+      setSearchResults(matches);
+      setStatus(ocrIndexUnavailable
+        ? `اكتمل البحث في النص المضمّن (${matches.length} نتيجة)، لكن تعذرت قراءة فهرس OCR.`
+        : matches.length ? `عُثر على ${matches.length} نتيجة في النص المضمّن وOCR المحفوظ.`
+          : "لم نعثر على العبارة في النص المضمّن أو صفحات OCR المفهرسة.");
+    } catch {
+      setStatus("تعذر إكمال البحث داخل هذا الملف.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  async function recognizeCurrentPage() {
+    if (!pdf || ocrBusy) return;
+    const requestId = ++ocrRequestRef.current;
+    setOcrBusy(true);
+    setPageOcrQuality(null);
+    setPageStudyAnalysis(null);
+    setStatus("جارٍ تجهيز الصفحة للتعرف الضوئي محلياً…");
+    let worker: Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null = null;
+    try {
+      const page = await pdf.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(2.2, 2400 / baseViewport.width);
+      const viewport = page.getViewport({ scale });
+      const canvas = window.document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("تعذر تجهيز صورة الصفحة للتعرف الضوئي.");
+      await page.render({ canvasContext: context, viewport }).promise;
+      if (requestId !== ocrRequestRef.current) return;
+      setStatus("جارٍ تحميل محرك التعرف العربي والإنجليزي…");
+      const tesseract = await import("tesseract.js");
+      worker = await tesseract.createWorker("ara+eng");
+      ocrWorkerRef.current = worker;
+      if (requestId !== ocrRequestRef.current) return;
+      setStatus("جارٍ التعرف على النص في الصفحة؛ قد يستغرق ذلك وقتاً بحسب دقة الصورة والجهاز…");
+      const result = await worker.recognize(canvas, {}, { hocr: true });
+      if (requestId !== ocrRequestRef.current) return;
+      const recognizedText = normalizeOcrText(result.data.text);
+      const quality = assessPdfOcr(recognizedText, result.data.confidence);
+      const layout = parsePdfOcrHocr(result.data.hocr ?? "", canvas.width, canvas.height);
+      setOcrWordLayout(layout);
+      setOcrWordLayoutKey(`${activeId}:${pageNumber}`);
+      setSelectedOcrWordIndex(null);
+      const analysis = analyzePdfPageText(pageNumber, recognizedText);
+      setPageOcrText(recognizedText);
+      setOcrEditedText(recognizedText);
+      setPageOcrQuality(quality);
+      setPageStudyAnalysis(analysis);
+      if (activeDocument) {
+        const savedAt = new Date().toISOString();
+        await savePdfOcrPage({ id: `${activeId}:${pageNumber}`, documentId: activeId, pageNumber, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: recognizedText, originalText: recognizedText, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt, layout });
+        if (requestId !== ocrRequestRef.current) return;
+        setOcrSavedAt(savedAt);
+        setOcrPersistedText(recognizedText);
+        setOcrIndexCount((await listPdfOcrPages(activeId)).length);
+        if (requestId !== ocrRequestRef.current) return;
+        setStatus(quality.band === "high" ? "اكتمل التعرف الضوئي وحُفظ النص محلياً. راجعه قبل الاعتماد عليه." : "اكتمل التعرف الضوئي وحُفظ محلياً مع تحذيرات؛ راجع النص يدوياً.");
+      } else {
+        setStatus("اكتمل التعرف الضوئي، لكن لم يتوفر سجل الكتاب لحفظ النص.");
+      }
+    } catch (error) {
+      if (requestId === ocrRequestRef.current) setStatus(error instanceof Error ? error.message : "تعذر التعرف الضوئي على هذه الصفحة.");
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch { /* Cleanup must not hide the OCR result. */ } if (ocrWorkerRef.current === worker) ocrWorkerRef.current = null; }
+      if (requestId === ocrRequestRef.current) setOcrBusy(false);
+    }
+  }
+  async function indexEntireDocument() {
+    if (!pdf || !activeDocument || ocrBusy) return;
+    const requestId = ++ocrRequestRef.current;
+    setOcrBusy(true);
+    setPageOcrQuality(null);
+    setPageOcrText("");
+    setOcrEditedText("");
+    setPageStudyAnalysis(null);
+    let worker: Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null = null;
+    try {
+      const existing = await listPdfOcrPages(activeId);
+      const indexedPages = new Set(existing.map((record) => record.pageNumber));
+      const total = pdf.numPages;
+      let completed = indexedPages.size;
+      setOcrProgress({ completed, total });
+      setStatus("جارٍ إعداد فهرسة الكتاب. ستُتجاوز الصفحات المفهرسة مسبقاً.");
+      if (completed >= total) {
+        setStatus("كل صفحات هذا الكتاب مفهرسة بالفعل. يمكنك البحث في النص المحفوظ.");
+        return;
+      }
+      const tesseract = await import("tesseract.js");
+      worker = await tesseract.createWorker("ara+eng");
+      ocrWorkerRef.current = worker;
+      for (let pageNumberToScan = 1; pageNumberToScan <= total; pageNumberToScan += 1) {
+        if (requestId !== ocrRequestRef.current) break;
+        if (indexedPages.has(pageNumberToScan)) continue;
+        const page = await pdf.getPage(pageNumberToScan);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.2, 2400 / baseViewport.width);
+        const viewport = page.getViewport({ scale });
+        const canvas = window.document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("تعذر تجهيز إحدى صفحات الكتاب للتعرف الضوئي.");
+        await page.render({ canvasContext: context, viewport }).promise;
+        if (requestId !== ocrRequestRef.current) { canvas.width = 0; canvas.height = 0; break; }
+        setStatus("جارٍ فهرسة الصفحة " + pageNumberToScan + " من " + total + "…");
+        const result = await worker.recognize(canvas, {}, { hocr: true });
+        const renderedWidth = canvas.width;
+        const renderedHeight = canvas.height;
+        canvas.width = 0;
+        canvas.height = 0;
+        if (requestId !== ocrRequestRef.current) break;
+        const text = normalizeOcrText(result.data.text);
+        const quality = assessPdfOcr(text, result.data.confidence);
+        const layout = parsePdfOcrHocr(result.data.hocr ?? "", renderedWidth, renderedHeight);
+        if (pageNumberToScan === pageNumber) {
+          setOcrWordLayout(layout);
+          setOcrWordLayoutKey(`${activeId}:${pageNumberToScan}`);
+          setSelectedOcrWordIndex(null);
+        }
+        const savedAt = new Date().toISOString();
+        await savePdfOcrPage({ id: activeId + ":" + pageNumberToScan, documentId: activeId, pageNumber: pageNumberToScan, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text, originalText: text, confidence: quality.confidence, band: quality.band, wordCount: quality.wordCount, warnings: quality.warnings, updatedAt: savedAt, layout });
+        completed += 1;
+        indexedPages.add(pageNumberToScan);
+        setOcrProgress({ completed, total });
+      }
+      if (requestId === ocrRequestRef.current) {
+        setOcrIndexCount((await listPdfOcrPages(activeId)).length);
+        setStatus(completed >= total ? "اكتملت فهرسة الكتاب: " + completed + " من " + total + " صفحة." : "توقفت الفهرسة بعد حفظ " + completed + " من " + total + " صفحة. يمكنك المتابعة لاحقاً دون إعادة الصفحات المحفوظة.");
+      }
+    } catch (error) {
+      if (requestId === ocrRequestRef.current) setStatus(error instanceof Error ? error.message : "تعذرت فهرسة الكتاب.");
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch { /* Keep saved OCR records even if worker cleanup fails. */ } }
+      if (ocrWorkerRef.current === worker) ocrWorkerRef.current = null;
+      if (requestId === ocrRequestRef.current) {
+        try { setOcrIndexCount((await listPdfOcrPages(activeId)).length); } catch { /* Keep the last known index count. */ }
+        setOcrBusy(false);
+        setOcrProgress(null);
+      }
+    }
+  }
+
+  function cancelOcrIndexing() {
+    if (!ocrProgress) return;
+    ocrRequestRef.current += 1;
+    const worker = ocrWorkerRef.current;
+    ocrWorkerRef.current = null;
+    if (worker) void worker.terminate().catch(() => undefined);
+    setOcrBusy(false);
+    setOcrProgress(null);
+    void listPdfOcrPages(activeId).then((records) => setOcrIndexCount(records.length)).catch(() => undefined);
+    setStatus("أوقفت الفهرسة. الصفحات التي اكتمل حفظها باقية، ويمكنك متابعة الباقي لاحقاً.");
+  }
+
+  async function analyzeCorrectedOcrText() {
+    const requestId = ocrRequestRef.current;
+    const documentId = activeId;
+    const page = pageNumber;
+    const corrected = normalizeOcrText(ocrEditedText);
+    setOcrEditedText(corrected);
+    setPageStudyAnalysis(analyzePdfPageText(pageNumber, corrected));
+    if (!activeDocument || !pageOcrQuality) { setStatus("تم تحديث المعاينة؛ لم تتوفر بيانات كافية لحفظ التصحيح."); return; }
+    setOcrSaving(true);
+    try {
+      const correctedQuality = assessPdfOcr(corrected, pageOcrQuality.confidence === null ? null : pageOcrQuality.confidence * 100);
+      const savedAt = new Date().toISOString();
+      const previousRecord = await readPdfOcrPage(documentId, page, activeDocument.size, activeDocument.pageCount);
+      await savePdfOcrPage({ id: `${documentId}:${page}`, documentId, pageNumber: page, sourceSize: activeDocument.size, sourcePageCount: activeDocument.pageCount, text: corrected, originalText: pageOcrText, confidence: correctedQuality.confidence, band: correctedQuality.band, wordCount: correctedQuality.wordCount, warnings: correctedQuality.warnings, updatedAt: savedAt, ...(previousRecord?.layout ? { layout: previousRecord.layout } : {}) });
+      if (requestId !== ocrRequestRef.current) return;
+      setPageOcrQuality(correctedQuality);
+      setOcrSavedAt(savedAt);
+      setOcrPersistedText(corrected);
+      setStatus("تم حفظ النص المصحح محلياً لهذا الكتاب والصفحة. ملف PDF الأصلي لم يتغير.");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر حفظ تصحيح OCR."); }
+    finally { setOcrSaving(false); }
+  }
+
+  async function searchSavedOcr() {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!activeId || !query) return;
+    setSearching(true);
+    try {
+      const records = await listPdfOcrPages(activeId);
+      const results = records.flatMap((record) => {
+        const index = record.text.toLocaleLowerCase().indexOf(query);
+        if (index < 0) return [];
+        const start = Math.max(0, index - 65);
+        return [{ page: record.pageNumber, snippet: record.text.slice(start, Math.min(record.text.length, index + query.length + 90)) }];
+      });
+      setSearchResults(results);
+      setStatus(results.length ? `عُثر على العبارة في ${results.length} صفحة مفهرسة بـ OCR.` : "لم يُعثر على العبارة في صفحات OCR المحفوظة. نفّذ OCR للصفحات غير المفهرسة.");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "تعذر البحث في فهرس OCR."); }
+    finally { setSearching(false); }
+  }
+
+  async function copyOcrText() {
+    try {
+      await navigator.clipboard.writeText(ocrEditedText);
+      setStatus("تم نسخ النص المعترف به بعد مراجعتك.");
+    } catch {
+      setStatus("تعذر النسخ تلقائياً؛ يمكنك تحديد النص ونسخه يدوياً.");
+    }
+  }
+
+  async function analyzeCurrentPage() {
+    if (!pdf || analyzingPage) return;
+    const requestId = ocrRequestRef.current;
+    setAnalyzingPage(true);
+    setPageOcrQuality(null);
+    setPageOcrText("");
+    setOcrEditedText("");
+    setPageStudyAnalysis(null);
+    try {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      if (requestId !== ocrRequestRef.current) return;
+      const extracted = content.items.map((item) => {
+        if (!("str" in item)) return "";
+        return item.str + ("hasEOL" in item && item.hasEOL ? "\n" : " ");
+      }).join("");
+      if (requestId === ocrRequestRef.current) setPageStudyAnalysis(analyzePdfPageText(pageNumber, extracted));
+    } catch {
+      setStatus("تعذر فحص النص المستخرج من الصفحة. يمكنك متابعة قراءة ملف PDF.");
+    } finally {
+      if (requestId === ocrRequestRef.current) setAnalyzingPage(false);
+    }
+  }
+
+  async function linkDocumentToNotebook(notebookId: string) {
+    if (!activeId) return;
+    try {
+      await updateLocalPdfNotebookLink(activeId, notebookId || null);
+      await refreshDocuments();
+      setStatus(notebookId ? "تم ربط الكتاب بالدفتر الدراسي على هذا الجهاز." : "تم إلغاء ربط الكتاب بالدفتر.");
+    } catch { setStatus("تعذر حفظ ربط الكتاب بالدفتر."); }
+  }
+
+  async function restorePageRevision(snapshot: PdfPageSnapshot) {
+    if (restoringSnapshot) return;
+    setRestoringSnapshot(true);
+    try {
+      await restorePdfPageSnapshot(snapshot.id);
+      const [restoredInk, restoredAnnotations, revisions] = await Promise.all([
+        readPdfPageInk(snapshot.pageId), readPdfPageAnnotations(snapshot.pageId), listPdfPageSnapshots(snapshot.pageId),
+      ]);
+      setInk(restoredInk);
+      setPageAnnotations(restoredAnnotations);
+      setPageSnapshots(revisions);
+      setSelectedAnnotation(null);
+      setSelectedAnnotationIds([]);
+      setStatus("تمت استعادة إصدار الصفحة، وحُفظت الحالة التي استُبدلت ضمن سجل الإصدارات.");
+      setSnapshotsOpen(false);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "تعذرت استعادة إصدار الصفحة.");
+    } finally { setRestoringSnapshot(false); }
+  }
+
+  async function removeDocument(id: string) {
+    if (!window.confirm("حذف نسخة PDF المحفوظة من هذا الجهاز؟")) return;
+    await deletePdfInkForDocument(id);
+    await deleteLocalPdf(id);
+    if (activeId === id) { setPdf(null); setActiveId(""); setPageCount(0); setPageNumber(1); setInk([]); setPageAnnotations([]); setSearchResults([]); }
+    await refreshDocuments();
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!inkKey) { setInk([]); setInkLoadedKey(""); return; }
+    setInkLoadedKey("");
+    Promise.all([readPdfPageInk(inkKey), readPdfPageAnnotations(inkKey), listPdfPageSnapshots(inkKey)]).then(([savedInk, savedAnnotations, snapshots]) => { if (!cancelled) { setInk(savedInk); setPageAnnotations(savedAnnotations); setPageSnapshots(snapshots); setSelectedAnnotation(null); setInkLoadedKey(inkKey); } }).catch(() => { if (!cancelled) setStatus("تعذر تحميل ملاحظات الصفحة أو سجل إصداراتها."); });
+    return () => { cancelled = true; };
+  }, [inkKey]);
+
+  useEffect(() => {
+    const canvas = inkCanvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * ratio));
+      canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, rect.width, rect.height);
+      [...ink, ...(currentInk ? [currentInk] : [])].forEach((stroke) => {
+        if (!stroke.points.length) return;
+        context.save();
+        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
+        context.strokeStyle = stroke.color; context.lineWidth = stroke.width;
+        context.lineCap = "round"; context.lineJoin = "round";
+        drawSmoothStroke(context, stroke.points.map((point) => ({ x: point.x * rect.width, y: point.y * rect.height })));
+        context.restore();
+      });
+    };
+    draw();
+    const observer = new ResizeObserver(draw); observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [ink, currentInk, pdf, pageNumber, zoom]);
+
+  useEffect(() => {
+    if (!inkKey || currentInk || inkLoadedKey !== inkKey) return;
+    const timeout = window.setTimeout(() => {
+      void (async () => {
+        try { await savePdfPageInk(inkKey, ink); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
+        catch { setStatus("تعذر حفظ حبر الصفحة أو إنشاء إصدار آمن له."); }
+      })();
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [inkKey, ink, currentInk, inkLoadedKey]);
+
+
+  useEffect(() => {
+    if (!inkKey || inkLoadedKey !== inkKey) return;
+    const timeout = window.setTimeout(() => {
+      void (async () => {
+        try { await savePdfPageAnnotations(inkKey, pageAnnotations); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
+        catch { setStatus("تعذر حفظ عناصر الصفحة أو إنشاء إصدار آمن لها."); }
+      })();
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [inkKey, pageAnnotations, inkLoadedKey]);
+
+
+  function addGeometryLine() {
+    setMeasuringAngle(false);
+    setAnglePoints([]);
+    setInkTool("off");
+    setAnnotationTool("off");
+    setGeometryPlacement({ kind: "line" });
+    setStatus("المسطرة جاهزة: اسحب على الصفحة من نقطة البداية إلى النهاية.");
+  }
+
+  function addGeometryPolygon(shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") {
+    setMeasuringAngle(false);
+    setAnglePoints([]);
+    setInkTool("off");
+    setAnnotationTool("off");
+    setGeometryPlacement({ kind: "polygon", shape });
+    setStatus("اسحب على الصفحة لتحديد حجم ومكان الشكل الهندسي.");
+  }
+
+  function addCompassCircle(radiusPercent: number) {
+    setMeasuringAngle(false);
+    setAnglePoints([]);
+    setInkTool("off");
+    setAnnotationTool("off");
+    setGeometryPlacement({ kind: "circle", radiusPercent });
+    setStatus("الفرجار جاهز: اسحب من مركز الدائرة إلى محيطها.");
+  }
+
+  function cancelGeometryPlacement() {
+    geometryPlacementStart.current = null;
+    setGeometryPlacement(null);
+    setStatus("تم إلغاء أداة الرسم الهندسي.");
+  }
+
+  function startGeometryPlacement(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!geometryPlacement || (event.target as HTMLElement).closest(".geometry-instruments, .pdf-object")) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    geometryPlacementStart.current = {
+      pointerId: event.pointerId,
+      x: ((event.clientX - bounds.left) / bounds.width) * 100,
+      y: ((event.clientY - bounds.top) / bounds.height) * 100,
+    };
+  }
+
+  function finishGeometryPlacement(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = geometryPlacementStart.current;
+    const mode = geometryPlacement;
+    if (!start || !mode || start.pointerId !== event.pointerId) return;
+    geometryPlacementStart.current = null;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const end = {
+      x: Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100)),
+      y: Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100)),
+    };
+    let item: PdfPageAnnotation;
+    if (mode.kind === "line") {
+      const width = Math.max(2, Math.abs(end.x - start.x));
+      const height = Math.max(2, Math.abs(end.y - start.y));
+      const x = Math.max(width / 2, Math.min(100 - width / 2, (start.x + end.x) / 2));
+      const y = Math.max(height / 2, Math.min(100 - height / 2, (start.y + end.y) / 2));
+      const controlPoints = [start, end].map((point) => ({
+        x: Math.max(0, Math.min(100, ((point.x - (x - width / 2)) / width) * 100)),
+        y: Math.max(0, Math.min(100, ((point.y - (y - height / 2)) / height) * 100)),
+      }));
+      if (Math.hypot(end.x - start.x, end.y - start.y) < 1) {
+        setStatus("اسحب لمسافة أطول لرسم الخط.");
+        return;
+      }
+      item = { id: crypto.randomUUID(), type: "shape", shape: "line", x, y, width, height, controlPoints, color: "#2457d6", strokeWidth: 2.5 };
+    } else if (mode.kind === "polygon") {
+      const minX = Math.min(start.x, end.x);
+      const maxX = Math.max(start.x, end.x);
+      const minY = Math.min(start.y, end.y);
+      const maxY = Math.max(start.y, end.y);
+      let width = Math.max(3, maxX - minX);
+      let height = Math.max(3, maxY - minY);
+      if (mode.shape === "square") {
+        const side = Math.min(width * bounds.width / 100, height * bounds.height / 100);
+        width = side / bounds.width * 100;
+        height = side / bounds.height * 100;
+      }
+      if (maxX - minX < 2 || maxY - minY < 2) { setStatus("اسحب لمسافة أكبر لإنشاء الشكل."); return; }
+      item = { id: crypto.randomUUID(), type: "shape", shape: mode.shape, x: (minX + maxX) / 2, y: (minY + maxY) / 2, width, height, controlPoints: defaultShapeControlPoints(mode.shape), color: "#2457d6", strokeWidth: 2.5 };
+    } else {
+      const radiusPx = Math.hypot((end.x - start.x) * bounds.width / 100, (end.y - start.y) * bounds.height / 100);
+      const fallbackRadius = mode.radiusPercent * bounds.width / 100;
+      const radius = Math.min(radiusPx < 8 ? fallbackRadius : radiusPx,
+        start.x * bounds.width / 100, (100 - start.x) * bounds.width / 100,
+        start.y * bounds.height / 100, (100 - start.y) * bounds.height / 100);
+      if (radius < 4) {
+        setStatus("اختر مركزاً بعيداً قليلاً عن حواف الصفحة لرسم الدائرة.");
+        return;
+      }
+      const diameter = radius * 2;
+      item = { id: crypto.randomUUID(), type: "shape", shape: "circle", x: start.x, y: start.y, width: diameter / bounds.width * 100, height: diameter / bounds.height * 100, color: "#2457d6", strokeWidth: 2.5 };
+    }
+    setPageAnnotations((items) => [...items, item]);
+    setSelectedAnnotation(item.id);
+    setGeometryPlacement(null);
+    setStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : mode.kind === "polygon" ? "تم إنشاء الشكل الهندسي." : "تم رسم الدائرة من المركز الذي اخترته.");
+  }
+
+  function addPageAnnotation(event: React.MouseEvent<HTMLDivElement>) {
+    if (measuringAngle) {
+      if ((event.target as HTMLElement).closest(".pdf-object, .geometry-instruments")) return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      const point = {
+        x: Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100)),
+        y: Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100)),
+      };
+      const next = [...anglePoints, point];
+      if (next.length < 3) {
+        setAnglePoints(next);
+        setStatus(`تحديد الزاوية: النقطة ${next.length} من 3`);
+        return;
+      }
+      const angle = createAngleShape(next);
+      setAnglePoints([]);
+      setMeasuringAngle(false);
+      if (!angle) {
+        setStatus("النقاط غير صالحة لقياس الزاوية. حاول مرة أخرى.");
+        return;
+      }
+      const item: PdfPageAnnotation = {
+        id: crypto.randomUUID(), type: "shape", shape: "angle",
+        x: angle.x, y: angle.y, width: angle.width, height: angle.height,
+        controlPoints: angle.controlPoints, color: "#2457d6", strokeWidth: 2.5,
+      };
+      setPageAnnotations((items) => [...items, item]);
+      setSelectedAnnotation(item.id);
+      setStatus(`قياس الزاوية: ${Math.round(angle.degrees)}°`);
+      return;
+    }
+    if (annotationTool === "off") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+    if (annotationTool === "text") {
+      const text = window.prompt("اكتب ملاحظتك على الصفحة:");
+      if (!text?.trim()) return;
+      const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), color: "#1f2937" };
+      setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id);
+    } else {
+      const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "shape", shape: annotationTool, x, y, width: 18, height: 10, color: "#315de8", strokeWidth: 2.8 };
+      setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id);
+    }
+  }
+  function addPageImage(file?: File) {
+    if (!file || !file.type.startsWith("image/")) return;
+    if (file.size > 8 * 1024 * 1024) { setStatus("حجم الصورة يجب ألا يتجاوز 8 ميغابايت."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d"); if (!context) return;
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const item: PdfPageAnnotation = { id: crypto.randomUUID(), type: "image", x: 50, y: 50, width: 24, height: 22, dataUrl: canvas.toDataURL("image/jpeg", .8), alt: file.name };
+        setPageAnnotations((items) => [...items, item]); setSelectedAnnotation(item.id); setAnnotationTool("off");
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function startObjectDrag(event: React.PointerEvent<HTMLButtonElement>, item: PdfPageAnnotation) {
+    if ((event.target as HTMLElement).closest(".pdf-object-resize")) return;
+    event.stopPropagation();
+    if ((event.shiftKey || multiSelectMode) && selectedAnnotationIds.includes(item.id)) {
+      const remaining = selectedAnnotationIds.filter((id) => id !== item.id);
+      setSelectedAnnotationIds(remaining);
+      setSelectedAnnotation(remaining.at(-1) ?? null);
+      return;
+    }
+    const ids = event.shiftKey || multiSelectMode
+      ? [...selectedAnnotationIds, item.id]
+      : (selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) ? selectedAnnotationIds : [item.id];
+    setSelectedAnnotationIds(ids);
+    setSelectedAnnotation(ids.includes(item.id) ? item.id : ids.at(-1) ?? null);
+    if (!ids.length) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    objectDragRef.current = {
+      ids,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      origins: pageAnnotations.filter((entry) => ids.includes(entry.id)).map((entry) => ({ id: entry.id, x: entry.x, y: entry.y })),
+    };
+  }
+  function moveObjectPointer(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = objectDragRef.current; const resize = objectResizeRef.current; if (!drag && !resize) return;
+    const page = event.currentTarget.parentElement?.parentElement; if (!page) return; const bounds = page.getBoundingClientRect();
+    if (drag && drag.pointerId === event.pointerId) {
+      let dx = ((event.clientX - drag.startX) / bounds.width) * 100; let dy = ((event.clientY - drag.startY) / bounds.height) * 100;
+      const minX = Math.min(...drag.origins.map((origin) => origin.x)); const maxX = Math.max(...drag.origins.map((origin) => origin.x));
+      const minY = Math.min(...drag.origins.map((origin) => origin.y)); const maxY = Math.max(...drag.origins.map((origin) => origin.y));
+      dx = Math.max(-minX, Math.min(100 - maxX, dx)); dy = Math.max(-minY, Math.min(100 - maxY, dy));
+      const origins = new Map(drag.origins.map((origin) => [origin.id, origin]));
+      setPageAnnotations((items) => items.map((item) => {
+        const origin = origins.get(item.id);
+        return origin ? { ...item, x: Math.max(0, Math.min(100, origin.x + dx)), y: Math.max(0, Math.min(100, origin.y + dy)) } : item;
+      }));
+    } else if (resize && resize.pointerId === event.pointerId) {
+      const dw = ((event.clientX - resize.startX) / bounds.width) * 100; const dh = ((event.clientY - resize.startY) / bounds.height) * 100;
+      setPageAnnotations((items) => items.map((item) => {
+        if (item.id !== resize.id) return item;
+        const width = Math.max(3, Math.min(90, resize.width + dw));
+        const height = Math.max(3, Math.min(90, resize.height + dh));
+        if (item.type === "shape" && (item.shape === "square" || item.shape === "circle")) {
+          const sidePixels = Math.max(width * bounds.width / 100, height * bounds.height / 100);
+          return { ...item, width: Math.min(90, sidePixels / bounds.width * 100), height: Math.min(90, sidePixels / bounds.height * 100) };
+        }
+        return { ...item, width, height };
+      }));
+    }
+  }
+  function startObjectResize(event: React.PointerEvent<HTMLSpanElement>, item: PdfPageAnnotation) {
+    event.preventDefault(); event.stopPropagation(); (event.currentTarget.parentElement as HTMLButtonElement | null)?.setPointerCapture(event.pointerId); objectDragRef.current = null;
+    objectResizeRef.current = { id: item.id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, width: item.width ?? 18, height: item.height ?? 10 };
+  }
+  function finishObjectPointer(event: React.PointerEvent<HTMLButtonElement>) { if (objectDragRef.current?.pointerId === event.pointerId) objectDragRef.current = null; if (objectResizeRef.current?.pointerId === event.pointerId) objectResizeRef.current = null; }
+
+  function startPdfShapePointEdit(event: React.PointerEvent<SVGCircleElement>, itemId: string, pointIndex: number) {
+    event.preventDefault(); event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    shapePointDragRef.current = { id: itemId, pointIndex, pointerId: event.pointerId };
+    setSelectedAnnotation(itemId);
+  }
+  function movePdfShapePoint(event: React.PointerEvent<SVGCircleElement>) {
+    const drag = shapePointDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    event.preventDefault(); event.stopPropagation();
+    const bounds = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
+    if (!bounds || !bounds.width || !bounds.height) return;
+    const point = { x: Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100)), y: Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100)) };
+    setPageAnnotations((items) => items.map((item) => {
+      if (item.id !== drag.id || item.type !== "shape" || !item.shape) return item;
+      const points = item.controlPoints ?? defaultShapeControlPoints(item.shape);
+      return { ...item, controlPoints: points.map((entry, index) => index === drag.pointIndex ? point : entry) };
+    }));
+  }
+  function finishPdfShapePointEdit(event: React.PointerEvent<SVGCircleElement>) {
+    if (shapePointDragRef.current?.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    shapePointDragRef.current = null;
+  }
+
+  function startPdfShapeRotation(event: React.PointerEvent<HTMLSpanElement>, item: PdfPageAnnotation) {
+    event.preventDefault(); event.stopPropagation();
+    const bounds = event.currentTarget.closest(".pdf-annotated-page")?.getBoundingClientRect();
+    if (!bounds) return;
+    const centerX = bounds.left + (item.x / 100) * bounds.width;
+    const centerY = bounds.top + (item.y / 100) * bounds.height;
+    shapeRotationDragRef.current = { id: item.id, pointerId: event.pointerId, centerX, centerY, startAngle: Math.atan2(event.clientY - centerY, event.clientX - centerX), startRotation: item.rotation ?? 0 };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setSelectedAnnotation(item.id);
+  }
+  function movePdfShapeRotation(event: React.PointerEvent<HTMLSpanElement>) {
+    const drag = shapeRotationDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    event.preventDefault(); event.stopPropagation();
+    const angle = Math.atan2(event.clientY - drag.centerY, event.clientX - drag.centerX);
+    let angleDelta = angle - drag.startAngle;
+    if (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+    if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+    const rotation = drag.startRotation + (angleDelta * 180) / Math.PI;
+    setPageAnnotations((items) => items.map((item) => item.id === drag.id ? { ...item, rotation } : item));
+  }
+  function finishPdfShapeRotation(event: React.PointerEvent<HTMLSpanElement>) {
+    if (shapeRotationDragRef.current?.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    shapeRotationDragRef.current = null;
+  }
+  function updateSelectedPdfShape(patch: Partial<PdfPageAnnotation>) {
+    if (!selectedAnnotation) return;
+    setPageAnnotations((items) => items.map((item) => item.id === selectedAnnotation && item.type === "shape" ? { ...item, ...patch } : item));
+  }
+
+  function duplicateSelectedPdfAnnotation() {
+    const ids = selectedAnnotationIds.length ? selectedAnnotationIds : selectedAnnotation ? [selectedAnnotation] : [];
+    const copies = pageAnnotations.filter((item) => ids.includes(item.id)).map((source) => ({
+      ...source, id: crypto.randomUUID(), x: Math.min(94, source.x + 3), y: Math.min(94, source.y + 3),
+    }));
+    if (!copies.length) return;
+    setPageAnnotations((items) => [...items, ...copies]);
+    setSelectedAnnotationIds(copies.map((item) => item.id));
+    setSelectedAnnotation(copies[0].id);
+    setStatus(copies.length > 1 ? "تم نسخ العناصر المحددة كمجموعة." : "تم إنشاء نسخة مستقلة من العنصر.");
+  }
+
+  function editSelectedPdfAnnotation() {
+    const source = pageAnnotations.find((item) => item.id === selectedAnnotation);
+    if (!source || source.type !== "text") return;
+    const value = window.prompt("تعديل الملاحظة:", source.text ?? "");
+    if (value?.trim()) setPageAnnotations((items) => items.map((item) => item.id === source.id ? { ...item, text: value.trim() } : item));
+  }
+
+  function deleteSelectedPdfAnnotation() {
+    const ids = selectedAnnotationIds.length ? selectedAnnotationIds : selectedAnnotation ? [selectedAnnotation] : [];
+    if (!ids.length) return;
+    setPageAnnotations((items) => items.filter((item) => !ids.includes(item.id)));
+    setSelectedAnnotation(null);
+    setSelectedAnnotationIds([]);
+  }
+
+
+  function calibrateSelectedPdfShape() {
+    if (!selectedPdfShape?.shape || !isClosedPolygonShape(selectedPdfShape.shape)) return;
+    const page = canvasRef.current?.getBoundingClientRect();
+    const aspect = page && selectedPdfShape.width && selectedPdfShape.height ? (selectedPdfShape.width / selectedPdfShape.height) * (page.width / page.height) : (selectedPdfShape.width ?? 1) / (selectedPdfShape.height ?? 1);
+    const measure = measurePolygonGeometry(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape), aspect);
+    const firstSide = measure?.sides[0]?.length ?? 0;
+    if (firstSide <= 0) return;
+    const entered = window.prompt("أدخل الطول الحقيقي للضلع الأول مع الوحدة، مثل: 5 cm أو 120 mm أو 1.2 m", selectedPdfShape.measurementScale && selectedPdfShape.measurementUnit ? `5 ${selectedPdfShape.measurementUnit}` : "5 cm");
+    if (entered === null) return;
+    const calibration = parsePolygonCalibration(entered, firstSide);
+    if (!calibration) {
+      window.alert("صيغة غير صحيحة. استخدم رقماً موجباً مع mm أو cm أو m، مثل 5 cm.");
+      return;
+    }
+    updateSelectedPdfShape({ measurementScale: calibration.scale, measurementUnit: calibration.unit, showSideMeasures: true, showAreaMeasures: true });
+  }
+
+  function clearSelectedPdfShapeCalibration() {
+    updateSelectedPdfShape({ measurementScale: undefined, measurementUnit: undefined });
+  }
+  function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (inkTool === "off") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const erase = inkTool === "eraser";
+    setCurrentInk({ points: [{ x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }], color: inkTool === "highlight" ? "rgba(255, 215, 55, .38)" : "#2457d6", width: inkTool === "highlight" ? 16 : erase ? 20 : 2.5, erase });
+  }
+  function moveInk(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!currentInk) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const nativeEvent = event.nativeEvent;
+    const samples = typeof nativeEvent.getCoalescedEvents === "function" ? nativeEvent.getCoalescedEvents() : [nativeEvent];
+    const points = samples.map((sample) => ({
+      x: Math.max(0, Math.min(1, (sample.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (sample.clientY - rect.top) / rect.height)),
+    }));
+    setCurrentInk((stroke) => stroke ? { ...stroke, points: [...stroke.points, ...points] } : null);
+  }
+  function finishInk() {
+    if (currentInk) {
+      const rect = inkCanvasRef.current?.getBoundingClientRect();
+      const canRecognize = smartShapes && inkTool === "pen" && !currentInk.erase;
+      const recognized = canRecognize && rect
+        ? recognizeGeometry(currentInk.points.map((point) => ({ x: point.x * rect.width, y: point.y * rect.height })))
+        : null;
+      if (recognized && rect && rect.width > 0 && rect.height > 0) {
+        const item: PdfPageAnnotation = {
+          id: crypto.randomUUID(), type: "shape", shape: recognized.shape,
+          x: (recognized.centerX / rect.width) * 100,
+          y: (recognized.centerY / rect.height) * 100,
+          width: Math.max(2, (recognized.width / rect.width) * 100),
+          height: Math.max(1.5, (recognized.height / rect.height) * 100),
+          color: currentInk.color, strokeWidth: currentInk.width, rotation: recognized.rotation,
+          ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
+        };
+        setPageAnnotations((items) => [...items, item]);
+        setSelectedAnnotation(item.id);
+        setInkTool("off");
+        setStatus("تم تحويل الرسم إلى شكل هندسي قابل للتحريك وتغيير الحجم.");
+      } else {
+        setInk((existing) => [...existing, currentInk]);
+      }
+    }
+    setCurrentInk(null);
+  }
+  function toggleSmartShapes() {
+    setSmartShapes((value) => {
+      const next = !value;
+      try {
+        const raw = localStorage.getItem("rander.drawing-tools.v1");
+        const existing = raw ? JSON.parse(raw) as Record<string, unknown> : {};
+        localStorage.setItem("rander.drawing-tools.v1", JSON.stringify({ ...existing, smartShapes: next }));
+      } catch { /* The current session setting still works if storage is unavailable. */ }
+      return next;
+    });
+  }
+  const undoInk = history.undo;
+  const redoInkStroke = history.redo;
+
+  useEffect(() => {
+    const handleInkHistoryKeys = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [contenteditable='true']"))) return;
+      if (!(event.metaKey || event.ctrlKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && event.shiftKey || key === "y") {
+        event.preventDefault();
+        redoInkStroke();
+      } else if (key === "z") {
+        event.preventDefault();
+        undoInk();
+      }
+    };
+    window.addEventListener("keydown", handleInkHistoryKeys);
+    return () => window.removeEventListener("keydown", handleInkHistoryKeys);
+  }, [undoInk, redoInkStroke]);
+
+  const activeDocument = documents.find((item) => item.id === activeId);
+  const selectedPdfAnnotation = pageAnnotations.find((item) => item.id === selectedAnnotation);
+  const selectedPdfShape = pageAnnotations.find((item) => item.id === selectedAnnotation && item.type === "shape");
+  const ocrLayoutIsCurrent = Boolean(inkKey && ocrWordLayoutKey === inkKey);
+  const selectedOcrWord = !ocrLayoutIsCurrent || selectedOcrWordIndex === null ? null : ocrWordLayout[selectedOcrWordIndex] ?? null;
+  const ocrSearchMatchIndexes = useMemo(() => findPdfOcrPhraseWordIndexes(ocrWordLayout, searchQuery), [ocrWordLayout, searchQuery]);
+  const ocrPageStructure = useMemo(() => ocrLayoutIsCurrent ? analyzePdfOcrPageStructure(ocrWordLayout) : null, [ocrLayoutIsCurrent, ocrWordLayout]);
+  const ocrTableCandidates = useMemo(() => ocrLayoutIsCurrent ? detectPdfOcrTableCandidates(ocrWordLayout) : [], [ocrLayoutIsCurrent, ocrWordLayout]);
+  return (
+    <main className="pdf-reader" dir="rtl">
+      <header className="pdf-reader-header">
+        <Link href="/dashboard" className="pdf-reader-brand"><span className="pdf-reader-brand-mark"><Icon name="brand" size={22} /></span><span>راندَر<small>منصة التعلّم الذكي</small></span></Link>
+        <nav className="pdf-reader-nav" aria-label="التنقل الرئيسي">
+          <Link href="/dashboard"><Icon name="home" size={15} /> الرئيسية</Link>
+          <Link href="/curriculum"><Icon name="library" size={15} /> المناهج</Link>
+          <Link href="/" ><Icon name="pen" size={15} /> مساحة الدراسة</Link>
+        </nav>
+      </header>
+      <section className="pdf-reader-intro">
+        <span>مكتبة الكتب · قارئ PDF</span>
+        <h1>اقرأ كتابك داخل مساحة الدراسة</h1>
+        <p>استورد ملفات PDF واعرض صفحاتها مع التنقل والتكبير. تُحفظ الملفات في قاعدة بيانات المتصفح على هذا الجهاز فقط.</p>
+      </section>
+      <section className="pdf-library-panel">
+        <label className="pdf-import-button"><Icon name="plus" size={16} /> استيراد كتاب PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={(event) => { void importPdf(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
+        <span className="pdf-local-note">حتى 100 ميغابايت · لا يتم رفع الملف إلى الخادم</span>
+        <div className="pdf-backup-actions"><button type="button" onClick={() => void exportEditableBackup()} disabled={!activeId || busy}>إنشاء نسخة احتياطية قابلة للتحرير</button><label className="pdf-import-backup-button">استعادة نسخة احتياطية<input ref={backupPickerRef} type="file" accept=".rander-backup.json,application/json" disabled={busy} onChange={(event) => { void importEditableBackup(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label></div>
+        {documents.length > 0 ? <div className="pdf-document-list">{documents.map((item) => <div className={activeId === item.id ? "pdf-document active" : "pdf-document"} key={item.id}><button onClick={() => void openDocument(item.id)} disabled={busy}><strong>{item.name}</strong><small>{item.pageCount} صفحة · {(item.size / 1024 / 1024).toFixed(1)} MB</small></button><button className="pdf-delete" onClick={() => void removeDocument(item.id)} aria-label="حذف الكتاب"><Icon name="x" size={16} /></button></div>)}</div> : <p className="pdf-empty">لم تستورد أي كتاب بعد.</p>}
+      </section>
+      <section className="pdf-viewer">
+        <div className="pdf-viewer-toolbar">
+          <strong>{activeDocument?.name ?? "معاينة الكتاب"}</strong>
+          <div className="pdf-viewer-controls">
+            <button onClick={() => setZoom((value) => Math.max(.6, +(value - .1).toFixed(1)))} disabled={!pdf} aria-label="تصغير"><Icon name="minus" size={15} /></button>
+            <span>{Math.round(zoom * 100)}%</span>
+            <button onClick={() => setZoom((value) => Math.min(2, +(value + .1).toFixed(1)))} disabled={!pdf} aria-label="تكبير"><Icon name="plus" size={15} /></button>
+            <button onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={!pdf || pageNumber <= 1}>السابق</button>
+            <span>{pdf ? `صفحة ${pageNumber} / ${pageCount}` : "—"}</span>
+            <button onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount}>التالي</button>
+          </div>
+          <label className="pdf-notebook-link">ربط بالدفتر
+            <select value={activeDocument?.linkedNotebookId ?? ""} disabled={!activeId || notebooks.length === 0} onChange={(event) => void linkDocumentToNotebook(event.target.value)}>
+              <option value="">بدون ربط</option>
+              {notebooks.map((notebook) => <option key={notebook.id} value={notebook.id}>{notebook.title}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="pdf-search-panel">
+          <form className="pdf-search-form" onSubmit={(event) => { event.preventDefault(); void searchDocument(); }}>
+            <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="ابحث عن كلمة أو عبارة داخل الكتاب…" disabled={!pdf || searching} aria-label="البحث داخل الكتاب" />
+            <button type="submit" disabled={!pdf || searching || !searchQuery.trim()}>{searching ? "جارٍ البحث…" : "بحث في الكتاب"}</button>
+          </form>
+          <div className="pdf-ocr-index-tools"><span>{ocrIndexCount} صفحة مفهرسة بنص OCR محفوظ</span><button type="button" disabled={!activeId || searching || !searchQuery.trim()} onClick={() => void searchSavedOcr()}>بحث في OCR المحفوظ</button></div>
+          {searchResults.length > 0 && <div className="pdf-search-results" aria-live="polite">
+            {searchResults.map((result) => <button key={result.page} type="button" onClick={() => setPageNumber(result.page)} className={pageNumber === result.page ? "active" : ""}><strong>صفحة {result.page}</strong><span>{result.snippet}</span></button>)}
+          </div>}
+        </div>
+        <section className="pdf-study-analysis" aria-label="فحص محتوى الصفحة">
+          <div className="pdf-study-analysis-heading">
+            <div><strong>فهم محتوى الصفحة</strong><small>استخراج النص والتعرف الضوئي يعملان داخل المتصفح؛ لا يغيّران الملف الأصلي.</small></div>
+            <div className="pdf-study-analysis-actions">
+              <button type="button" onClick={() => void analyzeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{analyzingPage ? "جارٍ فحص الصفحة…" : "فحص النص المضمّن"}</button>
+              <button type="button" onClick={() => void recognizeCurrentPage()} disabled={!pdf || analyzingPage || ocrBusy}>{ocrBusy && !ocrProgress ? "جارٍ التعرف الضوئي…" : "OCR الصفحة الحالية"}</button>
+              {ocrProgress ? <button type="button" onClick={cancelOcrIndexing}>إيقاف الفهرسة</button> : <button type="button" onClick={() => void indexEntireDocument()} disabled={!pdf || !activeDocument || ocrBusy}>فهرسة الصفحات غير المفهرسة</button>}
+            </div>
+          </div>
+          {ocrProgress && <div className="pdf-ocr-progress" role="status" aria-live="polite"><div><span>تقدم فهرسة الكتاب</span><strong>{ocrProgress.completed} / {ocrProgress.total}</strong></div><progress max={ocrProgress.total} value={ocrProgress.completed} /><small>تُحفظ كل صفحة بعد اكتمالها؛ إذا أوقفت العملية فلن تفقد الصفحات التي حُفظت.</small></div>}
+          {pageStudyAnalysis && <div className="pdf-study-analysis-result" aria-live="polite">
+            <div className="pdf-study-analysis-meta"><span>الصفحة {pageStudyAnalysis.pageNumber}</span><span>{pageStudyAnalysis.wordCount} كلمة مستخرجة</span><span>{pageStudyAnalysis.characterCount} حرفاً</span></div>
+            {pageOcrQuality && <div className={"pdf-ocr-quality " + pageOcrQuality.band}><strong>نتيجة OCR: {pageOcrQuality.band === "high" ? "جيدة مبدئياً" : pageOcrQuality.band === "review" ? "تحتاج مراجعة" : "غير موثوقة"}</strong><span>الثقة: {pageOcrQuality.confidence === null ? "غير متاحة" : Math.round(pageOcrQuality.confidence * 100) + "٪"}</span><span>{pageOcrQuality.wordCount} كلمة</span>{pageOcrQuality.warnings.length > 0 && <ul>{pageOcrQuality.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}</div>}
+            {pageOcrQuality && <section className="pdf-ocr-text-review" aria-label="مراجعة نص التعرف الضوئي">
+              <div className="pdf-ocr-text-review-heading"><div><strong>النص المستخرج من الصفحة</strong><small>راجع الكلمات والأرقام والرموز. تُحفظ التصحيحات محلياً مع الكتاب ولا تغيّر ملف PDF الأصلي.</small></div><span>{pageOcrText.length.toLocaleString("ar-IQ")} حرفاً</span></div>
+              <textarea dir="auto" value={ocrEditedText} onChange={(event) => setOcrEditedText(event.target.value)} rows={8} spellCheck={false} aria-label="النص المستخرج القابل للتصحيح" />
+              <div className="pdf-ocr-text-actions"><button type="button" onClick={() => void analyzeCorrectedOcrText()} disabled={!ocrEditedText.trim() || ocrSaving}>{ocrSaving ? "جارٍ حفظ التصحيح…" : "حفظ التصحيح وتحديث نقاط المذاكرة"}</button><button type="button" onClick={() => void copyOcrText()} disabled={!ocrEditedText}>نسخ النص</button><button type="button" onClick={() => setOcrEditedText(pageOcrText)} disabled={ocrEditedText === pageOcrText}>استعادة نص OCR الأصلي</button></div><small className="pdf-ocr-saved-state">{ocrEditedText === ocrPersistedText && ocrSavedAt ? `محفوظ محلياً: ${new Date(ocrSavedAt).toLocaleString("ar-IQ")}` : "توجد تعديلات غير محفوظة"}</small>
+            </section>}
+            {pageStudyAnalysis.quality === "usable" ? <p className="pdf-study-quality">النص المستخرج مناسب لمعاينة نقاط المذاكرة، مع ضرورة مراجعته بصرياً.</p> : <p className="pdf-study-quality warning">{pageStudyAnalysis.quality === "scanned-or-empty" ? "لم يظهر نص قابل للاستخراج. قد تحتاج الصفحة إلى OCR؛ لم نخترع نصاً بديلاً." : "جودة الاستخراج محدودة. راجع الصفحة الأصلية قبل الاعتماد على أي نقطة."}</p>}
+            {pageStudyAnalysis.warnings.length > 0 && <ul className="pdf-study-warnings">{pageStudyAnalysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
+            {pageStudyAnalysis.keyPoints.length > 0 && <><h4>مقاطع بارزة من النص الأصلي</h4><ol>{pageStudyAnalysis.keyPoints.map((point) => <li key={point.startOffset}><button type="button" onClick={() => setPageNumber(point.pageNumber)}>{point.text}</button><small>المصدر: الصفحة {point.pageNumber} · موضع المقطع في النص المستخرج {point.startOffset}–{point.endOffset}</small></li>)}</ol><h4>مراجعة ذاتية من النص</h4><ul>{pageStudyAnalysis.reviewPrompts.map((prompt) => <li key={prompt.startOffset}>{prompt.text}</li>)}</ul></>}
+            <p className="pdf-study-disclaimer">نتيجة OCR تقديرية وليست ضماناً لصحة النص. راجع الأسماء والأرقام والمعادلات والرسوم بصرياً. هذه معاينة استخراج محلية وليست شرحاً مولداً بالذكاء الاصطناعي أو اختباراً بإجابات معتمدة.</p>
+          </div>}
+        </section>
+        {activeDocument && <PdfLearningGraphReview
+          documentId={activeDocument.id}
+          pageNumber={pageNumber}
+          pageCount={activeDocument.pageCount}
+          sourceText={pageOcrText}
+          words={ocrLayoutIsCurrent ? ocrWordLayout : []}
+          confidence={pageOcrQuality?.confidence ?? null}
+        />}
+        <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>تصفح</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>قلم</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>تمييز</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>ممحاة</button><button onClick={undoInk} disabled={!history.canUndo} title="تراجع عن آخر تعديل" aria-label="تراجع"><Icon name="undo" size={15} /></button><button onClick={redoInkStroke} disabled={!history.canRedo} title="إعادة آخر تعديل" aria-label="إعادة"><Icon name="redo" size={15} /></button><button type="button" disabled={!pdf} onClick={() => setSnapshotsOpen((value) => !value)} aria-expanded={snapshotsOpen} aria-controls="pdf-page-revisions" title="سجل إصدارات الصفحة">الإصدارات ({pageSnapshots.length})</button><button className={smartShapes ? "active smart-pdf-shapes" : "smart-pdf-shapes"} onClick={toggleSmartShapes} aria-pressed={smartShapes}>تحويل ذكي</button>{selectedPdfShape && <><span className="pdf-tool-divider" /><div className="pdf-shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="pdf-shape-edit-colors">{["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"].map((color) => <button key={color} type="button" className={selectedPdfShape.color === color ? "active" : ""} style={{ backgroundColor: color }} onClick={() => updateSelectedPdfShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedPdfShape.color === color} />)}</div><div className="pdf-shape-edit-widths">{[1.5, 2.5, 4, 6].map((width) => <button key={width} type="button" className={(selectedPdfShape.strokeWidth ?? 2.8) === width ? "active" : ""} onClick={() => updateSelectedPdfShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={(selectedPdfShape.strokeWidth ?? 2.8) === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="pdf-angle-actions"><button type="button" className={selectedPdfShape.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMeasures: !selectedPdfShape.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedPdfShape.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMarks: !selectedPdfShape.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedPdfShape.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showSideMeasures: !selectedPdfShape.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedPdfShape.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAreaMeasures: !selectedPdfShape.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={calibrateSelectedPdfShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedPdfShape.measurementScale && <button type="button" onClick={clearSelectedPdfShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && selectedPdfShape.shape && isClosedPolygonShape(selectedPdfShape.shape) && (() => { const pageRect = canvasRef.current?.getBoundingClientRect(); const aspect = pageRect && selectedPdfShape.width && selectedPdfShape.height ? (selectedPdfShape.width / selectedPdfShape.height) * (pageRect.width / pageRect.height) : (selectedPdfShape.width ?? 1) / (selectedPdfShape.height ?? 1); const validation = validatePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape)); const analysis = validation ? null : analyzePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape), aspect, selectedPdfShape.measurementScale && selectedPdfShape.measurementUnit ? { scale: selectedPdfShape.measurementScale, unit: selectedPdfShape.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div></>}<span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>نص</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>مستطيل</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>دائرة</button><button onClick={() => imagePickerRef.current?.click()}>صورة</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>
+        <div className="pdf-ocr-word-toolbar" role="group" aria-label="طبقة كلمات OCR">
+          <button type="button" disabled={!ocrLayoutIsCurrent || !ocrWordLayout.length} className={ocrWordOverlayEnabled && ocrLayoutIsCurrent ? "active" : ""} aria-pressed={ocrWordOverlayEnabled} onClick={() => { setOcrWordOverlayEnabled((value) => !value); setSelectedOcrWordIndex(null); }}>
+            {ocrWordOverlayEnabled ? "إخفاء مواضع الكلمات" : "إظهار مواضع الكلمات"}{ocrWordLayout.length ? ` · ${ocrWordLayout.length.toLocaleString("ar-IQ")}` : ""}
+          </button>
+          {selectedOcrWord && <>
+            <span className="pdf-ocr-word-selected" dir="auto" aria-live="polite">{selectedOcrWord.text}</span>
+            <button type="button" onClick={() => { const word = selectedOcrWord; if (!word) return; if (!navigator.clipboard?.writeText) { setStatus("النسخ غير متاح في هذا السياق؛ حدد الكلمة وانسخها يدوياً."); return; } void navigator.clipboard.writeText(word.text).then(() => setStatus("تم نسخ الكلمة المحددة."), () => setStatus("تعذر نسخ الكلمة؛ تحقق من إذن الحافظة.")); }}>نسخ الكلمة</button>
+            <small>اتجاه {selectedOcrWord.direction === "rtl" ? "من اليمين إلى اليسار" : "من اليسار إلى اليمين"} · ثقة {selectedOcrWord.confidence === null ? "غير متاحة" : Math.round(selectedOcrWord.confidence * 100) + "٪"}</small>
+          </>}
+          {ocrWordOverlayEnabled && <small>انقر على كلمة لتحديدها ونسخها؛ الكلمات المطابقة لعبارات البحث تُبرز على الصفحة.</small>}
+          {ocrWordOverlayEnabled && ocrWordLayout.length > 5000 && <small>يُعرض أول 5,000 موضع للحفاظ على سرعة الصفحة.</small>}
+        </div>
+        {ocrPageStructure && ocrPageStructure.regions.length > 0 && <details className="pdf-ocr-structure">
+          <summary>بنية الصفحة المستخرجة · {ocrPageStructure.lines.length} سطراً · {ocrPageStructure.regions.length} مقطعاً</summary>
+          <p>تقسيم تقريبي يعتمد على مواقع الكلمات. افتح أي مقطع لتحديد بدايته على الصفحة؛ راجع الصورة الأصلية قبل اعتماد ترتيب الأعمدة أو الجداول.</p>
+          <ol>
+            {ocrPageStructure.regions.map((region, index) => {
+              const firstLine = ocrPageStructure.lines[region.lineIndexes[0]];
+              const firstWordIndex = firstLine?.wordIndexes[0];
+              return <li key={`${region.kind}-${index}`}>
+                <button type="button" disabled={firstWordIndex === undefined} onClick={() => {
+                  if (firstWordIndex === undefined) return;
+                  setOcrWordOverlayEnabled(true);
+                  setSelectedOcrWordIndex(firstWordIndex);
+                }}>
+                  <span>{region.kind === "heading" ? "عنوان محتمل" : region.kind === "short-line" ? "سطر قصير" : "فقرة محتملة"}</span>
+                  <strong dir="auto">{region.text.slice(0, 220)}</strong>
+                  {region.reviewSuggested && <small>يُنصح بمراجعة دقة OCR</small>}
+                </button>
+              </li>;
+            })}
+          </ol>
+          {ocrPageStructure.mixedDirection && <small>تحتوي الصفحة على أسطر عربية وإنجليزية؛ قد يحتاج ترتيب السطر المختلط إلى مراجعة.</small>}
+        </details>}
+        {ocrTableCandidates.length > 0 && <PdfOcrTableReview candidates={ocrTableCandidates} pageNumber={pageNumber} />}
+        {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="سجل إصدارات الصفحة"><div className="pdf-page-revisions-heading"><strong>إصدارات الصفحة الحالية</strong><span>نسخ قابلة للتحرير · محفوظة على هذا الجهاز</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("ar-IQ")}</strong><small>{snapshot.record.strokes.length} مسار قلم · {(snapshot.record.annotations ?? []).length} عنصر</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>استعادة هذا الإصدار</button></li>)}</ol> : <p>لا توجد إصدارات سابقة لهذه الصفحة بعد. ستظهر النسخة السابقة تلقائياً بعد أول تعديل محفوظ.</p>}</section>}<div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}><GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setAnnotationTool("off"); setInkTool("off"); }} measuringAngle={measuringAngle} />
+            <details className="problem-lab"><summary><Icon name="shapes" size={16} /> أدوات رياضية</summary><div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div></details><canvas ref={canvasRef} aria-label={`صفحة PDF رقم ${pageNumber}`} />
+            {ocrWordOverlayEnabled && ocrLayoutIsCurrent && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="مواضع الكلمات المستخرجة" dir="ltr">
+              {ocrWordLayout.slice(0, 5000).map((word, index) => {
+                const isSelected = selectedOcrWordIndex === index;
+                const isSearchHit = ocrSearchMatchIndexes.has(index);
+                return <button key={index} type="button" className={`pdf-ocr-word-box${isSelected ? " selected" : ""}${isSearchHit ? " search-hit" : ""}`} style={{ left: `${word.x * 100}%`, top: `${word.y * 100}%`, width: `${word.width * 100}%`, height: `${word.height * 100}%` }} title={`${word.text} · ${word.direction.toUpperCase()}${word.confidence === null ? "" : ` · ${Math.round(word.confidence * 100)}٪`}`} aria-label={`تحديد الكلمة: ${word.text}`} onClick={(event) => { event.stopPropagation(); setSelectedOcrWordIndex(index); }}>
+                  <span className="pdf-ocr-word-box-label">{word.text}</span>
+                </button>;
+              })}
+            </div>}
+            <div className="pdf-object-layer">{pageAnnotations.map((item) => <button key={item.id} type="button" className={`pdf-object ${item.type} ${item.shape ?? ""} ${(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) ? "selected" : ""}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: item.width ? `${item.width}%` : undefined, height: item.height ? `${item.height}%` : undefined, color: item.color, transform: item.type === "shape" ? `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` : undefined }} onPointerDown={(event) => startObjectDrag(event, item)} onPointerMove={moveObjectPointer} onPointerUp={finishObjectPointer} onPointerCancel={finishObjectPointer} onClick={(event) => { event.stopPropagation(); if (!event.shiftKey && !multiSelectMode) { setSelectedAnnotation(item.id); setSelectedAnnotationIds([item.id]); } }} onDoubleClick={(event) => { event.stopPropagation(); if (item.type === "text") { const value = window.prompt("تعديل الملاحظة:", item.text ?? ""); if (value?.trim()) setPageAnnotations((items) => items.map((entry) => entry.id === item.id ? { ...entry, text: value.trim() } : entry)); } }}>{item.type === "text" ? item.text : item.type === "image" ? <NextImage src={item.dataUrl ?? ""} alt={item.alt ?? "صورة مضافة"} width={1200} height={900} unoptimized /> : <svg className="pdf-recognized-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ strokeWidth: item.strokeWidth ?? 2.8 }}>{item.shape === "angle" ? <><path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />{(() => { const measurement = measureThreePointAngle(item.controlPoints ?? []); return measurement ? <><path className="angle-arc-marker" d={measurement.arcPath} /><text className="angle-degree-label" x={measurement.labelX} y={measurement.labelY}>{Math.round(measurement.degrees)}°</text></> : null; })()}</> : item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> : item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> : <path d={editableShapePath(item.shape ?? "rectangle", item.controlPoints ?? defaultShapeControlPoints(item.shape ?? "rectangle"))} />}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) && (item.shape === "arc" || item.shape === "curve") && <path className="pdf-shape-control-guide" d={item.shape === "arc" ? `M ${item.controlPoints?.[0]?.x ?? 0} ${item.controlPoints?.[0]?.y ?? 0} L ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} M ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} L ${item.controlPoints?.[2]?.x ?? 0} ${item.controlPoints?.[2]?.y ?? 0}` : `M ${item.controlPoints?.[0]?.x ?? 0} ${item.controlPoints?.[0]?.y ?? 0} L ${item.controlPoints?.[1]?.x ?? 0} ${item.controlPoints?.[1]?.y ?? 0} M ${item.controlPoints?.[3]?.x ?? 0} ${item.controlPoints?.[3]?.y ?? 0} L ${item.controlPoints?.[2]?.x ?? 0} ${item.controlPoints?.[2]?.y ?? 0}`} />}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) && (item.controlPoints ?? defaultShapeControlPoints(item.shape ?? "rectangle")).map((point, pointIndex) => <circle key={pointIndex} className="pdf-shape-control-point" cx={point.x} cy={point.y} r="3.5" onPointerDown={(event) => startPdfShapePointEdit(event, item.id, pointIndex)} onPointerMove={movePdfShapePoint} onPointerUp={finishPdfShapePointEdit} onPointerCancel={finishPdfShapePointEdit} />)}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) && item.type === "shape" && item.shape && isClosedPolygonShape(item.shape) && (item.showAngleMeasures || item.showAngleMarks) && <g className="shape-angle-overlay">{measurePolygonAngles(item.controlPoints ?? defaultShapeControlPoints(item.shape)).map((angle) => <g key={angle.index}>{item.showAngleMarks && (Math.abs(angle.degrees - 90) <= 4 ? <path className="right-angle-marker" d={angle.rightAnglePath} /> : <><path className="angle-arc-marker" d={angle.arcPath} />{angle.equalCount > 1 && <path className="angle-arc-marker" d={angle.equalArcPath} />}</>)}{item.showAngleMeasures && <text className="angle-degree-label" x={angle.labelX} y={angle.labelY}>{Math.round(angle.degrees)}°</text>}</g>)}</g>}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) && item.type === "shape" && item.shape && isClosedPolygonShape(item.shape) && (item.showSideMeasures || item.showAreaMeasures) && (() => { const page = canvasRef.current?.getBoundingClientRect(); const aspect = page && item.width && item.height ? (item.width / item.height) * (page.width / page.height) : (item.width ?? 1) / (item.height ?? 1); const measure = measurePolygonGeometry(item.controlPoints ?? defaultShapeControlPoints(item.shape), aspect); return measure ? <g className="polygon-dimension-overlay">{item.showSideMeasures && measure.sides.map((side) => <text key={`side-${side.index}`} className="polygon-side-label" x={side.labelX} y={side.labelY}>{(item.measurementScale ? formatPolygonMeasure(side.length * item.measurementScale) + " " + item.measurementUnit : side.length.toFixed(1) + " u")}</text>)}{item.showAreaMeasures && <><text className="polygon-area-label" x={measure.areaLabelX} y={measure.areaLabelY}>{item.measurementScale ? `A ${formatPolygonMeasure(measure.area * item.measurementScale * item.measurementScale)} ${item.measurementUnit}²` : `A ${measure.area.toFixed(1)} u²`}</text><text className="polygon-area-label" x={measure.areaLabelX} y={measure.areaLabelY + 8}>{item.measurementScale ? `P ${formatPolygonMeasure(measure.perimeter * item.measurementScale)} ${item.measurementUnit}` : `P ${measure.perimeter.toFixed(1)} u`}</text></>}</g> : null; })()}</svg>}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) && item.type === "shape" ? <span className="pdf-shape-rotate-handle" onPointerDown={(event) => startPdfShapeRotation(event, item)} onPointerMove={movePdfShapeRotation} onPointerUp={finishPdfShapeRotation} onPointerCancel={finishPdfShapeRotation} aria-label="تدوير الشكل"><Icon name="rotate-ccw" size={13} /></span> : null}{(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotation === item.id) && item.type !== "text" ? <span className="pdf-object-resize" onPointerDown={(event) => startObjectResize(event, item)} /> : null}</button>)}
+            {selectedPdfAnnotation && (selectedAnnotationIds.length > 0 || selectedAnnotation) && <div className="pdf-object-context-toolbar" role="toolbar" aria-label="إجراءات العنصر المحدد" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+              <span>{selectedAnnotationIds.length > 1 ? `${selectedAnnotationIds.length} عناصر محددة` : selectedPdfAnnotation.type === "text" ? "نص محدد" : selectedPdfAnnotation.type === "image" ? "صورة محددة" : "شكل محدد"}</span>
+              <button type="button" onClick={() => { if (!multiSelectMode) setSelectedAnnotationIds((ids) => ids.length ? ids : selectedAnnotation ? [selectedAnnotation] : []); setMultiSelectMode((value) => !value); }} aria-pressed={multiSelectMode}><Icon name="cursor" size={14} /><span>{multiSelectMode ? "إيقاف التحديد المتعدد" : "تحديد متعدد"}</span></button>
+              {selectedAnnotationIds.length === 1 && selectedPdfAnnotation.type === "text" && <button type="button" onClick={editSelectedPdfAnnotation}><Icon name="type" size={14} /><span>تعديل</span></button>}
+              <button type="button" onClick={duplicateSelectedPdfAnnotation}><Icon name="plus" size={14} /><span>نسخ</span></button>
+              <button type="button" className="danger" onClick={deleteSelectedPdfAnnotation}><Icon name="trash" size={14} /><span>حذف</span></button>
+              <button type="button" onClick={() => { setSelectedAnnotation(null); setSelectedAnnotationIds([]); }} aria-label="إغلاق أدوات العنصر"><Icon name="x" size={14} /></button>
+            </div>}
+            </div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="طبقة الكتابة والتظليل" /></div> : <div className="pdf-placeholder">ستظهر صفحات الكتاب هنا بعد الاستيراد.</div>}</div>
+        {status && <p className="pdf-status">{status}</p>}
+      </section>
+    </main>
+  );
+}

@@ -139,3 +139,26 @@ These are conceptual endpoints, not implemented routes:
 ## Scalability path
 
 Scale stateless web/API replicas first; scale workers by queue depth and job type. Split a module into a separate service only when independent scaling, reliability, deployment ownership, or security boundaries justify the operational cost.
+
+
+## Book library and study workspace domains
+
+Add three explicit domain areas alongside the lesson factory:
+
+- **Book catalogue:** curriculum hierarchy and distinct book roles/editions. A Student Book and its Activity Book are separate records linked by curriculum context and relationship metadata.
+- **Book reader and enhancement:** immutable original PDF, page extraction/render derivatives, enhancement versions, OCR text, page index, and quality-review state. Rendering and enhancement must never overwrite the source file.
+- **Study workspace:** private imported documents, notebooks, pages, and editable annotation overlays. Overlay records are tied to document version and page coordinate space; the original PDF remains unchanged.
+
+### Additional conceptual endpoints (not implemented)
+
+- `GET /v1/books/{id}`
+- `GET /v1/books/{id}/pages/{pageNumber}`
+- `POST /v1/admin/books/{id}/enhancement-jobs`
+- `POST /v1/me/study-documents`
+- `GET /v1/me/notebooks/{id}`
+- `PUT /v1/me/notebooks/{id}/pages/{pageId}/annotations`
+- `POST /v1/me/study-documents/{id}/exports`
+
+### Data and access boundaries
+
+Official source files, approved enhanced derivatives, student-imported PDFs, student annotations, and generated lessons require separate ownership/provenance and authorization rules. Student uploads are private by default and must never enter the public curriculum catalogue automatically. Cloud sync requires transparent disclosure and appropriate user consent. Rights metadata gates public display, redistribution, and download.

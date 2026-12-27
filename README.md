@@ -4,7 +4,7 @@ An AI-powered learning ecosystem that transforms official textbooks into structu
 
 > **Project status:** Strategic foundation  
 > **Current phase:** Product definition and architecture  
-> **Implementation policy:** Do not begin production application coding until the MVP scope, educational methodology, architecture, and quality gates are approved.
+> **Implementation policy:** Develop incrementally against the approved product direction. Validate locally and through direct code review; do not depend on GitHub Actions.
 
 ## Vision
 
@@ -32,6 +32,13 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [MVP roadmap](docs/MVP_ROADMAP.md)
 - [Initial data model](docs/DATA_MODEL.md)
 - [Safety, privacy, and intellectual property](docs/SAFETY_AND_IP.md)
+- [Smart drawing engine](docs/SMART_DRAWING_ENGINE.md)
+- [Competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md)
+- [Competitive UX reliability backlog](docs/COMPETITIVE_UX_RELIABILITY_BACKLOG.md)
+- [AI tutor quality standard](docs/AI_TUTOR_QUALITY_STANDARD.md)
+- [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
+- [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
+- [Personal PDF Study Workspace](docs/PERSONAL_PDF_STUDY_WORKSPACE.md)
 
 ## Proposed MVP
 
@@ -75,3 +82,79 @@ Implementation choices remain proposals until validated against the MVP requirem
 ## Contributing
 
 All product and technical changes should preserve curriculum traceability, accessibility, privacy, and reviewability. See the strategic documents before proposing implementation work.
+
+
+## Core student experience
+
+The primary student journey is curriculum-first:
+
+1. **Curriculum selection:** choose country/curriculum, grade, subject, book type, unit, and lesson.
+2. **Structured smart lesson:** learn from a source-grounded explanation, worked examples, subject-appropriate diagrams, guided practice, and checks for understanding.
+3. **Practice and mastery:** solve linked exercises, receive explanatory feedback, revisit weak concepts, and track evidence-based progress.
+
+The Student Book is the primary conceptual source; a linked Activity Book supplies aligned practice where available. The official textbook is a source for teaching—not a PDF canvas on which students are expected to write or draw as the main learning experience.
+
+PDF ingestion, OCR, page rendering, and source review support both owner-managed official textbook preparation and a distinct student-owned personal PDF workspace. The student workspace is a first-class capability alongside structured curriculum lessons; it must not be confused with, or write into, the official curriculum catalogue.
+
+See [binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md) and [competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md).
+
+## Textbook intake prototype
+
+The development branch includes a local PDF text-extraction/review prototype at `/admin/ingest`. It extracts embedded/native PDF text page by page in the browser and can export a JSON draft for downstream review. It does not upload or persist the source PDF, does not OCR scanned-image pages, and does not yet generate lessons. See [implementation status](docs/IMPLEMENTATION_STATUS.md).
+
+## Learning attempts and mastery
+
+See [Learning Attempts, Feedback and Mastery](docs/LEARNING_ATTEMPTS_AND_MASTERY.md) for the subject-neutral attempt contract, independent-mastery policy, review scheduling, local persistence safeguards and integration boundaries.
+
+## Safe exercise runtime
+
+See [Exercise Runtime and Safe Grading](docs/EXERCISE_RUNTIME_AND_SAFE_GRADING.md) for deterministic choice/numeric/accepted-answer grading, source-linked attempt creation, skill mapping metadata, and explicit review routing for unsupported response formats.
+
+## Learner progress and mastery
+
+See [Learner Progress and Mastery](docs/LEARNER_PROGRESS_AND_MASTERY.md). The dashboard now reads validated local attempt records and distinguishes independent mastery, assisted success, review-needed skills, and due review. It explicitly labels device-local storage and preserves recovery warnings.
+
+Notebook typography and formatting rules are documented in [NOTEBOOK_TYPOGRAPHY_STANDARD.md](docs/NOTEBOOK_TYPOGRAPHY_STANDARD.md), including stable presets, custom line spacing, backward compatibility and rendering limitations.
+
+Pen rendering and handwriting behavior are documented in [INK_RENDERING_AND_PEN_QUALITY.md](docs/INK_RENDERING_AND_PEN_QUALITY.md), including adjustable smoothing, fine pen sizing, source-point preservation, performance limits and competitive research.
+
+
+## Personal PDF study workspace
+
+Students can upload their own PDFs into a private workspace, annotate them without altering the original file, and use page-level study tools. This is a separate product domain from the official curriculum catalogue, which remains owner-managed. The current reader supports local PDF storage, page rendering, annotation layers, editable backups, and a conservative page-text inspection preview. The preview detects empty/scanned or low-quality extraction and preserves page offsets; it is not yet an AI tutor, OCR service, or validated quiz generator.
+
+The next implementation stages are OCR with per-page quality review, structured Arabic/English extraction, evidence-grounded AI explanations and summaries, and validated question generation. Never label a heuristic preview as AI-generated learning content.
+
+## Development and verification without GitHub Actions
+
+GitHub Actions is not a required development dependency. Commits on the active feature branch use the `[skip ci]` marker to avoid push-triggered workflows. Run unit tests, TypeScript, lint and production builds in a local development environment when available; report which checks were actually executed. Direct GitHub code commits and review do not, by themselves, prove a build or deployment is healthy.
+
+
+The personal PDF reader includes on-demand Arabic + English OCR and resumable whole-book indexing in the browser. Per-page OCR text and manual corrections are persisted in a private local index and included in portable backups. Word-level hOCR geometry and a baseline Arabic/English reading order are also stored as a sidecar; clickable visual word overlays, full multi-column reconstruction, cloud sync, and source-grounded AI study generation remain future work.
+
+
+### OCR review and correction
+
+The personal PDF reader exposes page-level Arabic/English OCR text for manual correction and copying before rebuilding the page study preview. Corrections are saved in the local OCR sidecar while preserving the original recognition text and never altering the original PDF. Word coordinates are persisted, while direct coordinate-aware selection remains future work.
+
+
+Personal PDF OCR now has a persistent per-page text index, editable corrections, page-level OCR search, and portable version 2 backups that include OCR records. Version 1 backups remain importable. The index covers only pages that the learner has explicitly OCR-processed.
+
+
+The reader also supports resumable whole-book OCR indexing: one reused OCR worker processes only pages not already indexed, saves each page incrementally, displays progress, and allows stopping without losing completed pages. This remains a user-triggered, device-local process.
+
+
+### OCR word-level geometry — 26 December 2026
+
+OCR now requests Tesseract.js hOCR output and persists validated word-level page-relative boxes, per-word confidence and basic Arabic RTL / English LTR reading order. Geometry remains a separate OCR sidecar and is included in the existing version-2 backup integrity checksum. The parser enforces input/word limits, strips markup rather than rendering it, and validates normalized coordinates. Clickable visual word overlays and full multi-column/table layout reconstruction are not yet implemented. See `docs/OCR_WORD_GEOMETRY_AND_READING_ORDER.md`; tests are committed but have not been executed locally.
+
+
+Selectable OCR word geometry is now exposed in the PDF reader: enable the word overlay on an OCR-indexed page, select a word at its detected page position, inspect direction/confidence, and copy it. Matching individual words are highlighted when a search query is entered. The overlay is capped at 5,000 rendered controls per page and yields to drawing/annotation tools to avoid intercepting pen input. See `docs/OCR_PRODUCT_RESEARCH_AND_FAILURE_MODES.md`.
+
+
+Personal PDF OCR now includes a conservative page-structure navigator derived from stored word geometry. It groups visual lines and provisional text regions for review without modifying the original PDF. It does not yet claim reliable table, column, equation or footnote reconstruction; see `docs/PERSONAL_PDF_STUDY_WORKSPACE.md` and `docs/OCR_PRODUCT_RESEARCH_AND_FAILURE_MODES.md`.
+
+
+## Network-aware experience
+
+The global app shell now displays an accessible offline notice based on the browser's online/offline hint. It does not claim backend availability or cloud synchronization. See [Network-aware learner experience](docs/NETWORK_AWARE_UX.md) for limitations and acceptance criteria for future reliable uploads and synchronization.

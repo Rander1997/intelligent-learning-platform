@@ -176,3 +176,16 @@ Add a country/curriculum only after its metadata, textbook rights, terminology, 
 The defensible value is the combination of verified curriculum mapping, high-quality Arabic teaching content, source traceability, review operations, and learner outcome data—not simply a chatbot or animated avatar.
 
 North-star measure: **learning objectives mastered per active learner**, measured through valid assessment evidence. Supporting metrics: lesson completion, delayed retention, question quality, source coverage, error/correction rate, tutor helpfulness, accessibility, latency, and cost per mastered objective.
+
+
+## 23. Complete-book library and student study workspace
+
+The student product also provides a complete-book reader and a private annotation workspace. These complement, rather than replace, the AI lesson journey.
+
+- Model the Student Book and Activity Book as distinct, linked sources for each subject/grade/edition. The Student Book grounds explanations; the Activity Book supplies related practice.
+- Display complete books with high-quality rendering, navigation, zoom, and search where text extraction permits.
+- Preserve original PDFs. Quality improvement (deskew, crop/dewarp, denoise, contrast, upscaling, sharpening, OCR) produces separate derivatives with review and comparison; it must not invent missing details or silently alter source content.
+- Allow students to import private PDFs or annotate eligible platform books using editable pen/highlighter/eraser/text/shape/image overlays, notebooks, blank pages, autosave, and export.
+- Separate official curriculum assets, enhanced derivatives, student-owned files, student annotations, and AI-generated lessons in storage, permissions, rights, and retention policies.
+
+Detailed requirements and staged delivery are defined in [Book Library and Study Workspace](BOOK_LIBRARY_AND_STUDY_WORKSPACE.md).
