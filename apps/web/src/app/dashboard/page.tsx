@@ -104,7 +104,10 @@ export default function DashboardPage() {
             <details className="orbit-new-menu">
               <summary className="orbit-primary"><Icon name="plus" size={17} /> New <Icon name="chevron-down" size={14} /></summary>
               <div className="orbit-new-menu-panel">
-                <Link href="/notebooks"><span className="orbit-menu-icon"><Icon name="pen" size={16} /></span><span><strong>New notebook</strong><small>Start with a blank notebook</small></span></Link>
+                <Link href="/notebooks?new=blank"><span className="orbit-menu-icon"><Icon name="pen" size={16} /></span><span><strong>Blank notebook</strong><small>Start with an empty page</small></span></Link>
+                <Link href="/notebooks?new=ruled"><span className="orbit-menu-icon"><Icon name="file-text" size={16} /></span><span><strong>Ruled notebook</strong><small>Classic writing lines</small></span></Link>
+                <Link href="/notebooks?new=english"><span className="orbit-menu-icon"><Icon name="book-open" size={16} /></span><span><strong>English notebook</strong><small>Language learning layout</small></span></Link>
+                <Link href="/notebooks?new=grid"><span className="orbit-menu-icon"><Icon name="grid-3x3" size={16} /></span><span><strong>Grid notebook</strong><small>For math and diagrams</small></span></Link>
                 <Link href="/gallery"><span className="orbit-menu-icon"><Icon name="upload" size={16} /></span><span><strong>Import PDF</strong><small>Open and organize a document</small></span></Link>
                 <Link href="/curriculum"><span className="orbit-menu-icon"><Icon name="graduation-cap" size={16} /></span><span><strong>From curriculum</strong><small>Choose a subject and lesson</small></span></Link>
               </div>
