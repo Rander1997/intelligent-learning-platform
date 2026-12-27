@@ -170,3 +170,33 @@ test("learner projection recursively strips answer-bearing metadata while preser
   assert.equal(view.questions[0].question.nested.publicLabel, "Grammar");
   assert.equal(builtSensitive.snapshot.items[0].question.correctAnswer, "goes");
 });
+
+
+test("answer values must be strict JSON data, not host objects or sparse arrays", () => {
+  const invalidValues = [new Date("2026-12-26T10:02:00.000Z"), new Map([["answer", "b"]]), new (class CustomAnswer { constructor() { this.value = "b"; } })()];
+  const sparse = [];
+  sparse.length = 1;
+  invalidValues.push(sparse);
+  for (const value of invalidValues) {
+    const result = runtime.saveAssessmentAttemptAnswer(initial, {
+      commandId: "invalid-" + String(invalidValues.indexOf(value)),
+      expectedRevision: 0, questionId: "q-1", value, savedAt: "2026-12-26T10:02:00.000Z",
+    });
+    assert.equal(result.status, "rejected");
+  }
+});
+
+test("command receipts and finalized answer digests use full SHA-256 length", () => {
+  const saved = runtime.saveAssessmentAttemptAnswer(initial, {
+    commandId: "sha-command", expectedRevision: 0, questionId: "q-1",
+    value: { answer: "b", confidence: 3 }, savedAt: "2026-12-26T10:02:00.000Z",
+  });
+  assert.equal(saved.status, "applied");
+  assert.match(saved.runtime.commandReceipts["sha-command"], /^[a-f0-9]{64}$/);
+  const submitted = runtime.submitAssessmentAttempt(saved.runtime, {
+    commandId: "sha-submit", expectedRevision: 1, submittedAt: "2026-12-26T10:03:00.000Z",
+  });
+  assert.equal(submitted.status, "applied");
+  assert.match(submitted.runtime.finalAnswerDigest, /^[a-f0-9]{64}$/);
+  assert.deepEqual(runtime.inspectAssessmentAttemptRuntime(submitted.runtime), []);
+});
