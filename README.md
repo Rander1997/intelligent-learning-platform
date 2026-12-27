@@ -183,3 +183,8 @@ The platform also provides a cross-subject review-session planner that groups du
 
 
 Duplicate review-task identifiers are excluded rather than arbitrarily selected, and the planner reports how many duplicate records were found.
+
+
+## Evidence-driven learner study plans
+
+The learner study-plan engine scopes attempts to the selected learner and optional curriculum before deriving progress, recommended next actions, and a time-budgeted cross-subject review session. Recommendations retain existing lesson, exercise, attempt, curriculum and textbook-edition references; they do not invent curriculum content. Human-review cases are escalated, resolved historical errors do not cause permanent reteaching, and malformed evidence is counted separately from valid records outside the selected learner/curriculum scope.
