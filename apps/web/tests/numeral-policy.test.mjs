@@ -33,6 +33,7 @@ test("detects forbidden numeral systems and accepts ASCII-only strings", () => {
 test("display normalization safely handles non-string input", () => {
   assert.equal(api.normalizeDisplayText(null), "");
   assert.equal(api.normalizeDisplayText(123), "");
+  assert.equal(api.containsNonAsciiDigits("Page ١"), true);
 });
 
 test("agent instructions permanently document ASCII-only digits", async () => {
@@ -45,4 +46,30 @@ test("agent instructions permanently document ASCII-only digits", async () => {
   assert.match(agents, /٠١٢٣٤٥٦٧٨٩/);
   assert.match(claude, /0123456789/);
   assert.match(claude, /٠١٢٣٤٥٦٧٨٩/);
+});
+
+test("normalizes nested presentation data without mutating source or changing identity fields", () => {
+  const source = {
+    id: "lesson-١",
+    title: "الدرس ٢",
+    blocks: [{ id: "block-۳", body: "احسب ٤ + ٥" }],
+    citations: [{ sourceId: "book-٦", pageNumber: ٧, sourceTitle: "كتاب ٨" }],
+  };
+  const display = api.normalizeDisplayTree(source);
+  assert.notEqual(display, source);
+  assert.equal(display.title, "الدرس 2");
+  assert.equal(display.blocks[0].body, "احسب 4 + 5");
+  assert.equal(display.citations[0].pageNumber, 7);
+  assert.equal(display.id, "lesson-١");
+  assert.equal(display.blocks[0].id, "block-۳");
+  assert.equal(display.citations[0].sourceId, "book-٦");
+  assert.equal(source.blocks[0].body, "احسب ٤ + ٥");
+});
+
+test("handles cyclic presentation objects without recursion failure", () => {
+  const source = { title: "الوحدة ١" };
+  source.self = source;
+  const display = api.normalizeDisplayTree(source);
+  assert.equal(display.title, "الوحدة 1");
+  assert.equal(display.self, display);
 });
