@@ -90,3 +90,9 @@ Preserve immutable official-source evidence and exact quotations when source fid
 - Preserve image-fallback crop URLs represented by text_display, including Mathpix LaTeX includegraphics syntax; never manufacture a crop URL.
 - Test against provider-native fixture shapes and field names.
 
+## OCR region geometry corrections
+
+- Allow teacher geometry corrections only as normalized x/y/width/height within the page bounds; reject zero/negative dimensions and out-of-page rectangles.
+- Store geometry changes as review events and preserve the original provider bbox.
+- Do not manufacture a bbox when the source crop cannot be verified. Keep it null.
+
