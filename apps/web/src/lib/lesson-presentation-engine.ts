@@ -9,6 +9,15 @@ import { inspectGeometryConstruction, type GeometryConstructionDocument } from "
 export type PresentationPoint = { x: number; y: number };
 export type PresentationRect = { x: number; y: number; width: number; height: number };
 export type PresentationEasing = "linear" | "ease-in" | "ease-out" | "ease-in-out" | "step";
+export type SemanticMathNode =
+  | { type: "identifier" | "number" | "operator"; text: string }
+  | { type: "row"; children: SemanticMathNode[] }
+  | { type: "fraction"; numerator: SemanticMathNode; denominator: SemanticMathNode }
+  | { type: "superscript" | "subscript"; base: SemanticMathNode; script: SemanticMathNode }
+  | { type: "square-root"; radicand: SemanticMathNode }
+  | { type: "root"; radicand: SemanticMathNode; index: SemanticMathNode }
+  | { type: "fenced"; open: "(" | "[" | "{"; close: ")" | "]" | "}"; children: SemanticMathNode[] };
+
 export type PresentationTransition =
   | { type: "cut"; durationMs: 0 }
   | { type: "fade" | "slide-left" | "slide-right" | "wipe"; durationMs: number };
@@ -24,7 +33,7 @@ type VisualBase = {
 export type PresentationVisual =
   | (VisualBase & { type: "text"; text: string; role?: "title" | "body" | "label" | "caption"; align?: "start" | "center" | "end" })
   | (VisualBase & { type: "image"; assetRef: string; fit?: "contain" | "cover" })
-  | (VisualBase & { type: "formula"; expression: string; description: string })
+  | (VisualBase & { type: "formula"; expression: string; description: string; semantic?: SemanticMathNode })
   | (VisualBase & { type: "shape"; shape: "rectangle" | "ellipse" | "line" | "triangle" | "polygon"; points?: PresentationPoint[]; fill?: string; stroke?: string; strokeWidth?: number })
   | (VisualBase & { type: "connector"; fromElementId: string; toElementId: string; routing?: "straight" | "elbow" })
   | (VisualBase & { type: "chart"; chartType: "bar" | "line" | "pie"; title?: string; xLabel?: string; yLabel?: string; categories: string[]; series: Array<{ id: string; label: string; values: number[] }> })
@@ -158,6 +167,51 @@ function validAnimation(value: unknown, sceneDurationMs: number): value is Prese
       inRange(value.from, -1, 2) && inRange(value.to, -1, 2)) &&
     (value.property !== "rotation" || inRange(value.from, -3600, 3600) && inRange(value.to, -3600, 3600));
 }
+const MAX_MATH_DEPTH = 12;
+const MAX_MATH_NODES = 250;
+const MAX_MATH_TEXT_LENGTH = 80;
+
+/** Validates a bounded semantic math tree before it reaches the MathML renderer. */
+export function isValidSemanticMath(value: unknown): value is SemanticMathNode {
+  let visited = 0;
+  const ancestors = new Set<object>();
+  const visit = (node: unknown, depth: number): boolean => {
+    if (!isRecord(node) || depth > MAX_MATH_DEPTH || ++visited > MAX_MATH_NODES || ancestors.has(node)) return false;
+    ancestors.add(node);
+    let valid = false;
+    switch (node.type) {
+      case "identifier": case "number": case "operator":
+        valid = boundedText(node.text, MAX_MATH_TEXT_LENGTH);
+        break;
+      case "row":
+        valid = Array.isArray(node.children) && node.children.length > 0 && node.children.length <= 100 &&
+          node.children.every((child) => visit(child, depth + 1));
+        break;
+      case "fraction":
+        valid = visit(node.numerator, depth + 1) && visit(node.denominator, depth + 1);
+        break;
+      case "superscript": case "subscript":
+        valid = visit(node.base, depth + 1) && visit(node.script, depth + 1);
+        break;
+      case "square-root":
+        valid = visit(node.radicand, depth + 1);
+        break;
+      case "root":
+        valid = visit(node.radicand, depth + 1) && visit(node.index, depth + 1);
+        break;
+      case "fenced":
+        valid = ["(", "[", "{"].includes(String(node.open)) &&
+          [")", "]", "}"].includes(String(node.close)) &&
+          Array.isArray(node.children) && node.children.length > 0 && node.children.length <= 100 &&
+          node.children.every((child) => visit(child, depth + 1));
+        break;
+    }
+    ancestors.delete(node);
+    return valid;
+  };
+  return visit(value, 0);
+}
+
 function validVisual(value: unknown, sceneDurationMs: number): value is PresentationVisual {
   if (!isRecord(value) || !boundedText(value.id, 200) || !validRect(value.bounds) ||
       !uniqueStrings(value.sourceBlockIds) || !boundedText(value.altText, 500)) return false;
@@ -187,7 +241,8 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
       return boundedText(value.assetRef, 200) && !/^(?:https?:|data:|javascript:)/i.test(value.assetRef) &&
         (value.fit === undefined || ["contain", "cover"].includes(String(value.fit)));
     case "formula":
-      return boundedText(value.expression, 2000) && boundedText(value.description, 1000);
+      return boundedText(value.expression, 2000) && boundedText(value.description, 1000) &&
+        (value.semantic === undefined || isValidSemanticMath(value.semantic));
     case "shape":
       return ["rectangle", "ellipse", "line", "triangle", "polygon"].includes(String(value.shape)) &&
         (value.points === undefined || Array.isArray(value.points) &&
