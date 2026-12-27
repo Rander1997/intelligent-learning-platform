@@ -3,7 +3,7 @@ import {
   inspectCurriculumQuestionCandidate,
   type CurriculumQuestionCandidate,
   type QuestionQualityIssue,
-} from "./curriculum-question-engine";
+} from "./curriculum-question-engine.js";
 
 export type LessonReviewIssueCode =
   | "lesson-id-missing"
