@@ -94,6 +94,20 @@ test("requires two distinct independently answered approved items before demonst
   assert.deepEqual(skill.evidence.attemptEventIds, ["attempt-1", "attempt-2"]);
 });
 
+test("question identity is scoped by lesson when item IDs are reused", () => {
+  const secondLessonItem = { ...registry[0], lessonId: "lesson-2", sourceBlockIds: ["exercise-x"] };
+  const secondLessonEvent = { ...event("lesson-2-attempt", 1, "q1", "correct", "none", ["exercise-x"]),
+    lessonId: "lesson-2" };
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum",
+    ledgers: [ledgerWith([event("lesson-1-attempt", 1, "q1")]), ledgerWith([secondLessonEvent]) .lessonId === "lesson-2"
+      ? { ...ledgerWith([secondLessonEvent]), lessonId: "lesson-2" } : ledgerWith([secondLessonEvent])],
+    assessmentRegistry: [...registry, secondLessonItem] });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.evidence.distinctQuestionIds, 2);
+  assert.equal(skill.status, "demonstrated");
+});
+
 test("assisted answers do not count as independent mastery evidence", () => {
   const ledger = ledgerWith([
     event("attempt-1", 1, "q1", "correct", "hint"),
