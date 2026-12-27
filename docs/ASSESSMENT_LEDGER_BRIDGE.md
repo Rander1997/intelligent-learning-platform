@@ -35,3 +35,12 @@ The bridge deliberately requires all criteria to resolve to actual lesson block 
 The bridge now also requires a server-loaded `assessment-activity-blueprint/1.0` with approved status, approving teacher identity and approval time. The selected item ID must exist exactly once in that blueprint, and its source exercise block and learning mode must match the attempt context. The approval time cannot be later than the server recording time. The referenced lesson block must actually be an exercise, the lesson must be approved or published, and every assessment criterion must cite that exact exercise block.
 
 This validates consistency between the assessment event and the trusted activity definition. It does not cryptographically prove that a browser did not forge the blueprint: the production caller must load it from the authoritative server-side curriculum/activity store and must never accept a client-submitted blueprint as trusted input.
+
+
+## Activity blueprint generation from reviewed lesson content
+
+`buildApprovedAssessmentActivityBlueprint` now derives the approved activity allow-list from the reviewed lesson itself. It accepts only approved/published lessons with reviewer identity and review timestamp, and includes only exercise blocks with an explicitly authored `learningMode` plus non-empty `evidenceBlockIds` resolving to other blocks in the same lesson. Legacy exercises are excluded rather than assigned an inferred learning mode. The blueprint item identity is the exercise block ID, and its activity source is that same exact block.
+
+The exercise content contract now supports optional `learningMode` and `evidenceBlockIds`. When present, `exercise-runtime` carries those exact IDs into `LearningAttempt.sourceBlockIds` and criterion `sourceRefs`, together with the exercise block ID. Bibliographic page citations remain present but are not substituted for lesson block evidence. This creates a concrete provenance path from authored exercise → learner attempt → approved activity blueprint → progress ledger.
+
+Important boundary: the builder is deterministic domain logic, not approval authority. Production must load the reviewed lesson and its review metadata from the trusted server store; never accept a browser-supplied lesson or blueprint as proof of approval. Exercises without explicit evidence remain usable for local practice but cannot claim long-term learning-mode mastery evidence.
