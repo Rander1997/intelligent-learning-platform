@@ -12,7 +12,7 @@ This is a pure domain reducer, not a database, audit service or authentication s
 - Retries with the same event ID and identical content are idempotent. Reusing an ID with different content is rejected.
 - Events outside the ledger's learner, lesson or content scope are rejected.
 - Future timestamps, invalid chronology, duplicate source IDs and sequence gaps are rejected.
-- Learners cannot forge teacher diagnoses or unresolved grading decisions. Teacher-review events require a teacher actor and must target an earlier assessment event in the same ledger.
+- Learners cannot forge teacher diagnoses or unresolved grading decisions. Teacher-review events require a teacher actor, must target an earlier assessment event in the same ledger, and must include the teacher's explicit resolved outcome. A generic 'resolved' flag never fabricates a score.
 - Review decisions append new events; they do not rewrite or delete original assessment evidence.
 - Only assessment-attempt events are projected into adaptive evidence. Navigation, hint and completion events remain available for analytics without inflating mastery.
 
