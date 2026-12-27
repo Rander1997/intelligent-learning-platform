@@ -1805,3 +1805,5 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Confirmed the current Next.js configuration uses output: export. An authenticated server API route cannot be added safely without first changing the hosting/runtime architecture; the existing IndexedDB outbox and sync transport remain unconnected primitives.
 - The local practice component receives the exercise object and its deterministic answer key in the browser. This is acceptable only for formative/local practice; it is not a secure exam delivery path. Secure exams still require server-side answer-key isolation, authenticated learner ownership, transactionally persisted revisions, and server-enforced disclosure.
 - Component-level browser testing and local package tests have not been run in this environment. No GitHub Actions, CI, deployment, or merge was triggered.
+
+- Added a synchronous submission guard so rapid repeated clicks cannot create duplicate attempts before React commits the disabled state; retry resets the guard only after the user explicitly starts a new attempt.
