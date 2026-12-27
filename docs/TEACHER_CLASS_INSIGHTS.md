@@ -8,6 +8,7 @@ This domain projection aggregates individual learner skill reports into a teache
 
 - Reports must match the requested content scope and must not be future-dated.
 - Duplicate learner identities invalidate all reports for that identity in the aggregation. The engine never chooses an arbitrary "latest" report.
+- Learner report schema versions, skill-key identity tuples, status values and non-negative integer evidence counters are validated. Conflicting metadata for the same skill key is not merged.
 - Class-wide concern is shown only after a configurable minimum cohort (default 3) and a configurable concern ratio (default 30%) are both met.
 - Small cohorts are labelled `insufficient-cohort`, not "class struggling".
 - Unresolved teacher-review cases have a separate queue, preserving learner, skill, lesson and source-block references.
