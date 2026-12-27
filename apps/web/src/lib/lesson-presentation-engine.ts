@@ -108,6 +108,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
+function boundedText(value: unknown, maxLength: number): value is string {
+  return isText(value) && value.length <= maxLength;
+}
+function safeColor(value: unknown): boolean {
+  return value === undefined || value === "none" ||
+    typeof value === "string" && /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/.test(value);
+}
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -148,8 +155,8 @@ function validAnimation(value: unknown, sceneDurationMs: number): value is Prese
     (value.property !== "rotation" || inRange(value.from, -3600, 3600) && inRange(value.to, -3600, 3600));
 }
 function validVisual(value: unknown, sceneDurationMs: number): value is PresentationVisual {
-  if (!isRecord(value) || !isText(value.id) || !validRect(value.bounds) ||
-      !uniqueStrings(value.sourceBlockIds) || !isText(value.altText)) return false;
+  if (!isRecord(value) || !boundedText(value.id, 200) || !validRect(value.bounds) ||
+      !uniqueStrings(value.sourceBlockIds) || !boundedText(value.altText, 500)) return false;
   if (value.layer !== undefined && !inRange(value.layer, -10000, 10000)) return false;
   if (value.animations !== undefined &&
       (!Array.isArray(value.animations) || value.animations.length > MAX_ANIMATIONS_PER_VISUAL ||
@@ -169,18 +176,20 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
   }
   switch (value.type) {
     case "text":
-      return isText(value.text) &&
+      return boundedText(value.text, 10000) &&
         (value.role === undefined || ["title", "body", "label", "caption"].includes(String(value.role))) &&
         (value.align === undefined || ["start", "center", "end"].includes(String(value.align)));
     case "image":
-      return isText(value.assetRef) && (value.fit === undefined || ["contain", "cover"].includes(String(value.fit)));
+      return boundedText(value.assetRef, 200) && !/^(?:https?:|data:|javascript:)/i.test(value.assetRef) &&
+        (value.fit === undefined || ["contain", "cover"].includes(String(value.fit)));
     case "formula":
-      return isText(value.expression) && isText(value.description);
+      return boundedText(value.expression, 2000) && boundedText(value.description, 1000);
     case "shape":
       return ["rectangle", "ellipse", "line", "triangle", "polygon"].includes(String(value.shape)) &&
         (value.points === undefined || Array.isArray(value.points) &&
           value.points.length >= 2 && value.points.length <= 200 &&
           value.points.every((point) => isRecord(point) && inRange(point.x, 0, 1) && inRange(point.y, 0, 1))) &&
+        safeColor(value.fill) && safeColor(value.stroke) &&
         (value.strokeWidth === undefined || inRange(value.strokeWidth, 0, 40));
     case "connector":
       return isText(value.fromElementId) && isText(value.toElementId) &&
@@ -192,7 +201,11 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
         Array.isArray(value.series) && value.series.length > 0 && value.series.length <= 20 &&
         value.series.every((series) => isRecord(series) && isText(series.id) && isText(series.label) &&
           Array.isArray(series.values) && series.values.length === value.categories.length &&
-          series.values.every(finite));
+          series.values.every(finite)) &&
+        new Set(value.series.map((series) => (series as Record<string, unknown>).id)).size === value.series.length &&
+        (value.chartType !== "pie" || value.series.every((series) =>
+          (series as { values: number[] }).values.every((item) => item >= 0) &&
+          (series as { values: number[] }).values.some((item) => item > 0)));
     case "table":
       return Array.isArray(value.columns) && value.columns.length > 0 && value.columns.length <= 30 &&
         value.columns.every(isText) && Array.isArray(value.rows) && value.rows.length <= 200 &&
@@ -244,7 +257,7 @@ export function inspectLessonPresentation(
         ...(isRecord(rawScene) && isText(rawScene.id) ? { sceneId: rawScene.id } : {}) });
       continue;
     }
-    if (sceneIds.has(rawScene.id)) {
+    if (!boundedText(rawScene.title, 300)) {\n      issues.push({ code: "invalid-scene-title", message: "عنوان المشهد يتجاوز الحد المسموح.", sceneId: rawScene.id });\n    }\n    if (sceneIds.has(rawScene.id)) {
       issues.push({ code: "duplicate-scene-id", message: "معرّف المشهد مكرر.", sceneId: rawScene.id });
     }
     sceneIds.add(rawScene.id);
