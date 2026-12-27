@@ -290,3 +290,15 @@ test("supports exercise and review nodes in the extracted publisher hierarchy", 
   ];
   assert.equal(registryApi.validateCurriculumRegistry(registry), true);
 });
+
+test("projects root-level approved lessons without inventing a publisher chapter or unit", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.structureNodes = [
+    { id: "root-lesson", title: "Introduction", kind: "lesson", order: 1, sourceStartPage: 1, sourceEndPage: 2, reviewStatus: "approved" },
+  ];
+  const catalogue = curriculumApi.toPublishedCurriculumCatalog(registry);
+  const section = catalogue[0].grades[0].subjects[0].books[0].units[0];
+  assert.equal(section.title, "دروس الكتاب");
+  assert.deepEqual(section.lessons.map((lesson) => lesson.id), ["root-lesson"]);
+});
