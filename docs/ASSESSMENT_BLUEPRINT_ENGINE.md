@@ -29,6 +29,15 @@ A test should not be a random pile of questions. Teachers need to specify what t
 
 Khan Academy demonstrates skill-level mastery and course/unit progress; Quizlet Learn varies response formats as familiarity improves; Brilliant uses short interactive problem-solving sequences. Rander combines these assessment-design ideas with an explicit blueprint, but only selects questions already approved for the exact curriculum lesson and edition. This prevents adaptive selection from silently crossing into another textbook or importing generic practice.
 
+### Learner-reported usability risks considered
+
+Public community discussions are anecdotal, not controlled evaluations, but they reveal friction worth designing around. Anki users describe FSRS settings and presets as confusing, and some report unexpectedly long review intervals or uncertainty about how to rate "Hard" versus "Again". Rander should therefore keep advanced scheduling settings behind a clear guided setup, explain the next review in plain language, and never let a self-rating alone count as demonstrated curriculum mastery.
+
+References:
+- Anki users discussing FSRS complexity and rating misconceptions: https://www.reddit.com/r/Anki/comments/1fhe1nd/
+- Anki users describing preset/settings confusion: https://www.reddit.com/r/Anki/comments/1cbf2o3/
+- Anki users discussing unexpectedly long intervals and workload: https://www.reddit.com/r/medicalschoolanki/comments/1stewos/
+
 ## Boundaries
 
 - The blueprint is a teacher-authored assessment specification, not an AI-inferred target.
