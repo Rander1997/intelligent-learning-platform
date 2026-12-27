@@ -94,7 +94,7 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
    if(seen.has(key)){issues.push({code:"duplicate-heading",pageNumber:page.pageNumber,detail:"تكرر العنوان: "+c.title});return;}seen.add(key);
    const method=page.extractionMethod??"unknown";const reasons=[...c.reasons];let confidence=c.confidence;
    if(method==="ocr"){confidence*=typeof page.ocrConfidence==="number"?clamp(page.ocrConfidence):.5;if(typeof page.ocrConfidence!=="number"||!Number.isFinite(page.ocrConfidence)||page.ocrConfidence<threshold||page.ocrConfidence>1)reasons.push("ocr-quality-below-threshold");}
-   if(page.reviewed===false){confidence*=.8;reasons.push("source-page-not-reviewed");}
+   if(page.reviewed===false||page.reviewed!==undefined&&typeof page.reviewed!=="boolean"){confidence*=.8;reasons.push("source-page-not-reviewed");}
    confidence=clamp(confidence);
    candidates.push({id:makeId(page.pageNumber,lineIndex+1,c.kind,c.title),kind:c.kind,title:c.title,normalizedTitle:clean(c.title).toLocaleLowerCase(),
     order:candidates.length+1,startPage:page.pageNumber,endPage:page.pageNumber,confidence,
