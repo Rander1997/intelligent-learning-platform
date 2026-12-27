@@ -14,6 +14,8 @@ export type AssessmentLedgerBridgeContext = {
   contentScope: "official-curriculum" | "learner-upload";
   actorId: string;
   itemId: string;
+  /** Exercise block selected by the approved activity blueprint for this item. */
+  activitySourceBlockId: string;
   occurredAt: string;
   recordedAt: string;
   assistance: "none" | "hint" | "guided";
@@ -48,11 +50,15 @@ export function appendFinalizedAssessmentToLedger(
     return fail("بنية الدرس غير صالحة.");
   }
   const typedLesson = lesson as UniversalLesson;
+  if (typedLesson.status !== "approved" && typedLesson.status !== "published") {
+    return fail("لا يمكن تسجيل دليل إتقان من درس غير معتمد أو غير منشور.");
+  }
   const typedFeedback = feedback as AssessmentFeedback;
   if (!context || ![context.learnerId, context.lessonId, context.actorId, context.itemId].every(
     value => typeof value === "string" && value.trim().length > 0
   ) || context.lessonId !== typedLesson.id ||
       !["official-curriculum", "learner-upload"].includes(context.contentScope) ||
+      typeof context.activitySourceBlockId !== "string" || !context.activitySourceBlockId.trim() ||
       !["none", "hint", "guided"].includes(context.assistance) ||
       !["retrieval", "practice", "transfer"].includes(context.learningMode) ||
       !Number.isFinite(Date.parse(context.occurredAt)) ||
@@ -72,14 +78,21 @@ export function appendFinalizedAssessmentToLedger(
   }
 
   const blockIds = new Set(typedLesson.blocks.map(block => block.id));
+  const activityBlock = typedLesson.blocks.find(block => block.id === context.activitySourceBlockId);
+  if (!activityBlock || activityBlock.type !== "exercise") {
+    return fail("معرّف النشاط لا يشير إلى كتلة تمرين معتمدة داخل الدرس.");
+  }
   const sourceBlockIds = [...new Set(typedFeedback.criteria.flatMap(criterion =>
     (criterion.sourceRefs ?? []).filter(reference => blockIds.has(reference))
   ))].sort();
   const criteriaWithoutBlockEvidence = typedFeedback.criteria.filter(criterion =>
     !(criterion.sourceRefs ?? []).some(reference => blockIds.has(reference))
   );
-  if (!sourceBlockIds.length || criteriaWithoutBlockEvidence.length) {
-    return fail("كل معيار تقييم يجب أن يرتبط مباشرة بكتلة محتوى حقيقية في الدرس؛ إحالة الكتاب أو الصفحة وحدها لا تكفي.");
+  const criteriaWithoutActivityEvidence = typedFeedback.criteria.filter(criterion =>
+    !(criterion.sourceRefs ?? []).includes(context.activitySourceBlockId)
+  );
+  if (!sourceBlockIds.length || criteriaWithoutBlockEvidence.length || criteriaWithoutActivityEvidence.length) {
+    return fail("كل معيار تقييم يجب أن يرتبط بكتلة محتوى حقيقية وبكتلة التمرين المحددة في مخطط النشاط؛ إحالة الكتاب أو الصفحة وحدها لا تكفي.");
   }
 
   const event = {
