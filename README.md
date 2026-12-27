@@ -37,6 +37,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Competitive research and product gaps](docs/COMPETITIVE_RESEARCH_AND_PRODUCT_GAPS.md)
 - [Competitive UX reliability backlog](docs/COMPETITIVE_UX_RELIABILITY_BACKLOG.md)
 - [AI tutor quality standard](docs/AI_TUTOR_QUALITY_STANDARD.md)
+- [Lesson presentation and motion engine](docs/LESSON_PRESENTATION_ENGINE.md)
 - [Learner error diagnosis and evaluation guide](docs/LEARNER_ERROR_DIAGNOSIS_GUIDE.md)
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
 - [Personal PDF Study Workspace](docs/PERSONAL_PDF_STUDY_WORKSPACE.md)
@@ -205,3 +206,8 @@ Malformed question candidate and block-evidence payloads are rejected or reporte
 ## Curriculum-aware learning paths
 
 Rander can evaluate a curriculum-authored prerequisite graph against one learner's evidence-derived progress. A lesson is unlocked only when its explicitly declared prerequisites are mastered in the same subject, curriculum and textbook edition. The planner preserves existing official lesson references, rejects duplicate or cyclic graph data, and does not invent prerequisite relationships or curriculum content.
+
+
+## Source-grounded lesson presentation and motion
+
+Universal lessons can now carry an optional typed presentation sequence. The domain engine validates source-linked visual elements, timed narration cues, bounded animation tracks, connectors, and scene transitions, then compiles a deterministic seekable timeline with reduced-motion support. Current visual primitives include text, image references, formulas, geometric shapes, connectors, charts, tables and timelines. This is a validated presentation contract and timeline compiler—not yet a rendered player, authoring UI, audio system or persisted publication workflow. See [Lesson Presentation and Motion Engine](docs/LESSON_PRESENTATION_ENGINE.md).
