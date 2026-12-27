@@ -1744,3 +1744,10 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Competitor review covered Khan Academy teacher class/individual reporting and interim assessment reporting, plus Google Classroom class insights and practice-set workflows. Sources are recorded in `docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md`.
 - New and expanded tests are authored but not executed. No GitHub Actions, CI, deployment or merge was run.
 - Remaining production blockers: authenticated class roster authorization, server-authoritative blueprint retrieval, transactional durable ledger writes with uniqueness/optimistic concurrency, and teacher/student UI integration.
+
+### Class-insight validation hardening
+
+- Class aggregation now requires the expected learner-skill-intelligence schema version and verifies that each skill key matches its subject/curriculum/edition/skill identity tuple.
+- Rejects invalid skill statuses, duplicate or blank source block IDs, negative/fractional evidence counters, and conflicting metadata for the same skill key.
+- Added tests for schema-version mismatch, identity-key mismatch and malformed evidence counters.
+- These safeguards reduce accidental or malformed aggregation; they do not replace server-side authorization or provenance of the learner reports.
