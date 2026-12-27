@@ -1379,3 +1379,7 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Vision and semantic verification receive the actual lesson block text, not only opaque IDs. The independent verifier must explicitly approve every node/relation-to-block mapping; missing, duplicate or extra mapping approvals block teaching publication.
 - Diagram test declarations now total 40: 18 domain, 5 OCR bridge, 17 extraction pipeline. None have been executed.
 - Research update: recent technical-diagram extraction surveys identify hallucinated labels, missed arrows, grouping and hierarchy as persistent failure modes; the design now treats relations and explanation mappings as separately verified objects. See the diagram engine research references and the cited 2026 survey.
+
+
+- Semantic verifier output is now strict-set validated: duplicate node/relation approvals, duplicate explanation mappings, malformed entries and extra approvals cannot be silently filtered into an apparently valid result.
+- Diagram focused test declarations: 41 total (18 domain, 5 OCR bridge, 18 extraction pipeline). Not executed.
