@@ -51,7 +51,8 @@ export default function TextbookIngestionPage() {
     return result.slice(0, 250);
   }, [pages]);
 
-  const structureProposal = useMemo(() => proposeCurriculumStructure(pages.map((page) => ({\n    pageNumber: page.pageNumber, text: page.text, extractionMethod: page.extractionMethod,
+  const structureProposal = useMemo(() => proposeCurriculumStructure(pages.map((page) => ({
+    pageNumber: page.pageNumber, text: page.text, extractionMethod: page.extractionMethod,
     ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}), reviewed: false,
   })), { maximumCandidates: 500 }), [pages]);
 
