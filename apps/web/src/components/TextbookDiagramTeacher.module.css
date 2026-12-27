@@ -37,7 +37,7 @@
 .focusedRegion { fill: rgba(35, 112, 198, .18); stroke: #236fc2; stroke-width: .006; }
 .connector { stroke: #b65b28; stroke-width: .003; stroke-dasharray: .012 .008; }
 .arrowHead { fill: #b65b28; }
-.diagramLabel { fill: #14243a; font-size: .025px; font-weight: 650; paint-order: stroke; stroke: white; stroke-width: .004; stroke-linejoin: round; }
+.diagramLabel { fill: #14243a; font-size: .025; font-weight: 650; paint-order: stroke; stroke: white; stroke-width: .004; stroke-linejoin: round; }
 .recallPrompt {
   position: absolute;
   inset-inline: .75rem;
