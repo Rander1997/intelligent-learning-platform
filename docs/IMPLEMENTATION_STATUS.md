@@ -1233,3 +1233,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Default time estimates are provisional heuristics and require calibration from real usage.
 - Competitor research refreshed for Khanmigo teacher tools, Quizlet AI practice tests and Anki FSRS workload trade-offs.
 - GitHub Actions were intentionally not used. Current changes have not yet been verified by a local test/typecheck/lint/build run in this environment.
+
+
+## Cross-subject learner review sessions — December 27, 2026
+
+- Added `apps/web/src/lib/learning-review-session.ts` to build a single bounded study session from existing skill progress across all subjects.
+- Human-review-required skills take priority, followed by oldest due review; future-due skills are not pulled forward.
+- Supports learner time budget, maximum skill count, per-subject time estimates, subject workload breakdown, overdue count and explicit deferred skill IDs.
+- Added `apps/web/tests/learning-review-session.test.mjs` for cross-subject ordering, human-review priority, time budgets, per-subject estimates, count caps, malformed inputs, immutability and empty/future queues.
+- The time estimates are provisional heuristics, not measured durations. No UI or persistence is connected.
