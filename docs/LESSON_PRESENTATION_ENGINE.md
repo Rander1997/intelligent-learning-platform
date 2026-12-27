@@ -282,7 +282,7 @@ The formula-review detector now recognizes short algebraic expressions such as `
 
 ### Resource bounds are explicit
 
-Both public geometry analyzers now reject inputs above 20,000 OCR word boxes with a clear range error. They do not silently truncate oversized pages or begin quadratic line/column grouping work on unbounded arrays. The hOCR parser and diagram bridge already apply matching word limits.
+The page-structure analyzer rejects inputs above 20,000 OCR word boxes, while the more expensive provisional table detector rejects inputs above 4,000 words. Both fail explicitly with a range error instead of silently truncating input. The hOCR parser and diagram bridge also apply a 20,000-word bound.
 
 ### Global product research and Rander's adaptation
 
