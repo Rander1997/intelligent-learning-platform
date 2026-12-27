@@ -95,16 +95,31 @@ export function buildCurriculumLearningPath(
 
   // Unknown prerequisites and cycles invalidate the affected graph rather than
   // silently unlocking lessons whose required knowledge is not represented.
-  const unknownPrerequisiteKeys = new Set<string>();
+  const invalidGraphKeys = new Set<string>();
   for (const node of uniqueNodes) {
     for (const prerequisite of node.prerequisiteSkillKeys) {
-      if (!nodeMap.has(prerequisite)) unknownPrerequisiteKeys.add(node.skillKey);
+      if (!nodeMap.has(prerequisite)) invalidGraphKeys.add(node.skillKey);
     }
   }
   const cycle = hasCycle(nodeMap);
-  const safeNodes = cycle
-    ? []
-    : uniqueNodes.filter((node) => !unknownPrerequisiteKeys.has(node.skillKey));
+  if (cycle) {
+    for (const key of nodeMap.keys()) invalidGraphKeys.add(key);
+  } else {
+    // A node depending on an invalid node is invalid too; propagate the block
+    // through the graph so no descendant appears to be a valid learning target.
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const node of uniqueNodes) {
+        if (!invalidGraphKeys.has(node.skillKey) &&
+            node.prerequisiteSkillKeys.some((key) => invalidGraphKeys.has(key))) {
+          invalidGraphKeys.add(node.skillKey);
+          changed = true;
+        }
+      }
+    }
+  }
+  const safeNodes = uniqueNodes.filter((node) => !invalidGraphKeys.has(node.skillKey));
 
   const progressCounts = new Map<string, number>();
   for (const card of progressCards) {
@@ -156,8 +171,7 @@ export function buildCurriculumLearningPath(
   const lockedCount = items.filter((item) => item.status === "locked").length;
   const invalidNodeCount = inputNodes.length - structurallyValidNodes.length +
     structurallyValidNodes.length - validNodes.length +
-    uniqueNodes.filter((node) => unknownPrerequisiteKeys.has(node.skillKey)).length +
-    (cycle ? uniqueNodes.length : 0);
+    invalidGraphKeys.size;
 
   return {
     items,
