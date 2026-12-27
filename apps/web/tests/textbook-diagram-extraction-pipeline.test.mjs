@@ -136,3 +136,12 @@ test("requires an independent semantic verifier and rejects malformed verificati
   assert.equal(result.status, "needs-review");
   assert.equal(result.diagram, null);
 });
+
+
+test("rejects model-selected explanation blocks outside the chosen lesson", async () => {
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].explanationBlockIds = ["another-lesson-block"];
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
