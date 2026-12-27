@@ -191,3 +191,6 @@ The learner study-plan engine scopes attempts to the selected learner and option
 
 
 The curriculum and teacher-review gates validate imported/generated lesson structures and malformed question/citation records before inspecting nested data, failing closed rather than relying on trusted AI output.
+
+
+Duplicate attempt IDs are excluded from learner progress aggregation so repeated records cannot falsely increase mastery evidence.
