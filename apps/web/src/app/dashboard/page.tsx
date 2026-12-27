@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";\nimport { listLocalPdfs, type LocalPdfDocument } from "../../lib/local-pdf-store";
+import { useEffect, useMemo, useState } from "react";
+import { listLocalPdfs, type LocalPdfDocument } from "../../lib/local-pdf-store";
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
 import "./dashboard.css";
@@ -29,7 +30,8 @@ export default function DashboardPage() {
   const [workspace, setWorkspace] = useState<LocalLearnerWorkspace | null>(null);
   const [query, setQuery] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [folderOpen, setFolderOpen] = useState(true);\n  const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);\n  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [folderOpen, setFolderOpen] = useState(true);
+  const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);\n  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } void listLocalPdfs().then(setPdfs).catch(() => setPdfs([])); const params = new URLSearchParams(window.location.search); setActiveFolderId(params.get("folder")); }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPickerOpen(false); };
@@ -38,7 +40,8 @@ export default function DashboardPage() {
   }, []);
   const notebooks = workspace?.notebooks ?? [];
   const folders = workspace?.folders ?? [];
-  const shown = useMemo(() => notebooks.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase())), [notebooks, query, activeFolderId]);\n  const shownPdfs = useMemo(() => pdfs.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && item.name.toLowerCase().includes(query.trim().toLowerCase())), [pdfs, query, activeFolderId]);
+  const shown = useMemo(() => notebooks.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase())), [notebooks, query, activeFolderId]);
+  const shownPdfs = useMemo(() => pdfs.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && item.name.toLowerCase().includes(query.trim().toLowerCase())), [pdfs, query, activeFolderId]);
   const last = notebooks.find((item) => item.id === workspace?.activeNotebookId) ?? notebooks[0];
   function createFolder() {
     if (!workspace) return;
