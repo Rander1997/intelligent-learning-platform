@@ -1430,3 +1430,17 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added 11 focused Node test declarations. They are authored but not executed. Typecheck, lint and build remain unverified. No GitHub Actions were invoked.
 - This remains a pure planner: no database persistence, authenticated server integration, student route wiring, item-bank adapter or empirical calibration is implemented.
 - Competitive research synthesis: Khan Academy personalized mastery/review, Quizlet adaptive question formats and source-material practice tests, Anki FSRS retention/workload controls, and Brilliant's visual stepwise tutor. Rander's differentiation is strict lesson-level source lineage and approved-item selection; empirical superiority is not claimed.
+
+
+## Learner progress event ledger — December 27, 2026
+
+- Added `apps/web/src/lib/learning-progress-ledger.ts`, a pure append-only event model scoped to one learner, lesson and content ownership domain.
+- Models assessment attempts, hint usage, scene views, completed learning steps and teacher review decisions.
+- Enforces stable event IDs, idempotent identical retries, conflict rejection, contiguous sequence numbers, learner/lesson/content-scope isolation, timestamp chronology and teacher-only review/diagnosis semantics.
+- Teacher resolution requires an explicit result (`correct`, `partially-correct` or `incorrect`); a generic resolved flag never invents a score. Review events append to the log and preserve the original assessment event.
+- Projects assessment events into the existing adaptive evidence contract while excluding navigation/hint/completion events from mastery calculations.
+- Added 14 focused test declarations. They are authored but not executed.
+- Also fixed adaptive runtime routing so a mastered learner with no currently due items remains in the mastered state, and due spaced retrieval is distinguished from new/recovery practice.
+- Made same-timestamp assessment ordering deterministic using stable event IDs; added regression declarations.
+- Competitive synthesis: ADL xAPI's actor/verb/object/result/timestamp model, Moodle granular activity logs, Khan Academy's skill mastery/history, and Anki FSRS's explicit retention/workload trade-off. Rander's key distinction is evidence lineage and keeping passive activity separate from demonstrated mastery.
+- No database/API persistence, authentication, authorization, atomic concurrent appends, UI integration or analytics dashboard is implemented. Typecheck, lint, build and tests remain unverified. GitHub Actions and deployment were not used.
