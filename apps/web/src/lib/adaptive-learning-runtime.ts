@@ -35,7 +35,6 @@ export type AdaptiveLearningRuntimePlan = {
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 const isDate = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value));
-const unique = (values: string[]) => [...new Set(values)];
 function blocked(input: AdaptiveRuntimeInput | null | undefined, issue: string): AdaptiveLearningRuntimePlan {
   const lessonId = isText(input?.lesson?.id) ? input!.lesson.id : "";
   const learnerId = isText(input?.learnerId) ? input!.learnerId : "";
@@ -170,14 +169,19 @@ export function createAdaptiveLearningRuntime(input: AdaptiveRuntimeInput): Adap
       ...(input.maxPracticeItems !== undefined ? { maxItems: input.maxPracticeItems } : {}),
     };
     practiceSequence = createAdaptivePracticeSequence(practiceInput);
-    if (!isAdaptivePracticeSequenceSafe(practiceSequence, practiceInput) || practiceSequence.issues.length) {
+    if (!isAdaptivePracticeSequenceSafe(practiceSequence, practiceInput) ||
+        (practiceSequence.issues.length > 0 && adaptivePlan.action !== "mastered")) {
       return blocked(input, practiceSequence.issues[0] ?? "تعذر التحقق من قائمة التدريب المختارة.");
     }
   }
   const selectedAssessmentItemIds = practiceSequence?.selected.map((item) => item.itemId) ?? [];
   let stepKind: AdaptiveRuntimeStepKind;
   if (adaptivePlan.action === "teacher-review") stepKind = "teacher-review";
-  else if (adaptivePlan.action === "mastered") stepKind = selectedAssessmentItemIds.length ? "review-due" : "mastered";
+  else if (adaptivePlan.action === "mastered") {
+    const selectedPriorities = practiceSequence?.selected.map((item) => item.priority) ?? [];
+    stepKind = selectedPriorities.length === 0 ? "mastered"
+      : selectedPriorities.every((priority) => priority === "overdue-review") ? "review-due" : "practice";
+  }
   else if (needsPractice) stepKind = "practice";
   else stepKind = "teach-source-scenes";
   const selectedScenes = stepKind === "teach-source-scenes"
