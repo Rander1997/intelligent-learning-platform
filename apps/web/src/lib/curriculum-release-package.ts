@@ -20,6 +20,7 @@ export type ApprovedActivityLink = {
   lessonId: string;
   activityBookId: string;
   studentBookId: string;
+  studentSourceId: string;
   sourceId: string;
   itemId: string;
   title: string;
@@ -181,7 +182,7 @@ export function buildCurriculumReleasePackage(input: {
     if (!link || !isNonEmpty(link.id) || activityIds.has(link.id) ||
         link.lessonId !== lesson.id || !isNonEmpty(link.activityBookId) ||
         !isNonEmpty(link.studentBookId) || !lesson.curriculum.textbookIds.includes(link.studentBookId) ||
-        !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
+        !isNonEmpty(link.studentSourceId) || !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
         !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
         link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
         !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt)) {
@@ -195,11 +196,11 @@ export function buildCurriculumReleasePackage(input: {
         if (!source.pageNumbers.includes(page)) { activityPagesPresent = false; break; }
       }
     }
-    const linkedStudentSource = (input.sources ?? []).find((candidate) =>
-      candidate.textbookId === link.studentBookId && candidate.role === "student" &&
-      candidate.rightsStatus === "approved");
+    const linkedStudentSource = sourceById.get(link.studentSourceId);
+    const studentSourceMatches = linkedStudentSource?.textbookId === link.studentBookId &&
+      linkedStudentSource.role === "student" && linkedStudentSource.rightsStatus === "approved";
     if (!source || source.textbookId !== link.activityBookId ||
-        source.linkedBookId !== link.studentBookId || !linkedStudentSource ||
+        source.linkedBookId !== link.studentBookId || !studentSourceMatches ||
         !["activity", "workbook"].includes(source.role) || !activityPagesPresent) {
       issue(issues, "activity-source-mismatch", "التمرين لا يطابق كتاب النشاط المرتبط بكتاب الطالب وصفحاته المعتمدة.", { itemId: link.id, sourceId: link.sourceId });
     } else if (source.rightsStatus !== "approved") {
@@ -304,14 +305,15 @@ export function validateCurriculumReleasePackage(value: unknown): value is Curri
     if (!isNonEmpty(link.id) || linkIds.has(link.id) ||
         link.lessonId !== candidate.lesson.id || !isNonEmpty(link.activityBookId) ||
         !isNonEmpty(link.studentBookId) || !candidate.lesson.curriculum.textbookIds.includes(link.studentBookId) ||
-        !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
+        !isNonEmpty(link.studentSourceId) || !isNonEmpty(link.itemId) || !isNonEmpty(link.title) ||
         !Number.isSafeInteger(link.pageStart) || !Number.isSafeInteger(link.pageEnd) ||
         link.pageStart < 1 || link.pageEnd < link.pageStart || link.pageEnd - link.pageStart > 100_000 ||
         !isNonEmpty(link.approvedBy) || !isDate(link.approvedAt) ||
         !source || source.textbookId !== link.activityBookId ||
         source.linkedBookId !== link.studentBookId ||
-        ![...sources.values()].some((studentSource) => studentSource.textbookId === link.studentBookId &&
-          studentSource.role === "student" && studentSource.rightsStatus === "approved") ||
+        (() => { const studentSource = sources.get(link.studentSourceId); return !studentSource ||
+          studentSource.textbookId !== link.studentBookId || studentSource.role !== "student" ||
+          studentSource.rightsStatus !== "approved"; })() ||
         !["activity", "workbook"].includes(source.role) ||
         !source.activityItems?.some((item) => item.itemId === link.itemId &&
           item.title === link.title && item.pageStart === link.pageStart && item.pageEnd === link.pageEnd)) return false;
