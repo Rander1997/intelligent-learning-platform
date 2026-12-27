@@ -222,17 +222,22 @@ export function generateCurriculumQuestionCandidates(
           const prompt = clean(block.prompt);
           if (!prompt) break;
           const answer = clean(block.answerKey);
+          const acceptedAnswers = Array.isArray(block.acceptedAnswers)
+            ? block.acceptedAnswers.map(clean).filter(Boolean) : [];
+          const answerValues = [...new Set([answer, ...acceptedAnswers].filter(Boolean))];
+          const answerKey = answerValues.length > 1 ? answerValues : answerValues[0];
           const choices = (block.choices ?? []).map(clean).filter(Boolean);
           const duplicateChoices = new Set(choices).size !== choices.length;
-          const answerMissingFromChoices = Boolean(answer) && !choices.some((choice) => choice === answer);
+          const answerMissingFromChoices = answerValues.length > 0 &&
+            answerValues.some((value) => !choices.includes(value));
           const choiceIssues = block.responseType === "choice" && (choices.length < 2 || duplicateChoices || answerMissingFromChoices)
             ? ["ambiguous-choice-set" as const] : [];
           const kind: QuestionKind = block.responseType === "numeric" ? "numeric"
             : block.responseType === "choice" ? "choice" : "teacher-authored";
-          add(candidate(block, citation, kind, prompt, answer || undefined,
-            [prompt, ...choices, answer].filter(Boolean).join("\n"),
+          add(candidate(block, citation, kind, prompt, answerKey,
+            [prompt, ...choices, ...answerValues].filter(Boolean).join("\n"),
             "existing-textbook-exercise", [...baseIssues, ...choiceIssues], "1",
-            answer ? "تم نقل مفتاح الإجابة من سجل التمرين الأصلي." : undefined,
+            answerValues.length ? "تم نقل الإجابات المقبولة من سجل التمرين الأصلي دون إنشاء إجابات بديلة." : undefined,
             choices.length ? choices : undefined));
           break;
         }
