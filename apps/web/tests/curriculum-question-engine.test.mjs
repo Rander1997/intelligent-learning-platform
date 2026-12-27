@@ -219,3 +219,17 @@ test("blocks OCR confidence outside the normalized zero-to-one range", () => {
     assert.ok(item.issues.includes("low-ocr-confidence"));
   }
 });
+
+
+test("fails safely on malformed top-level blocks and options", () => {
+  assert.deepEqual(engine.generateCurriculumQuestionCandidates(null), []);
+  assert.deepEqual(engine.generateCurriculumQuestionCandidates([null, {}], null), []);
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "safe-defaults",
+    type: "vocabulary",
+    term: "book",
+    meaning: "كتاب",
+    citations: [citation],
+  }], { maximumCandidates: Number.NaN, maximumTextLength: Number.NaN, minimumOcrConfidence: Number.NaN });
+  assert.equal(item.reviewState, "review-required");
+});
