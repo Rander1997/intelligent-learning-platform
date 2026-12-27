@@ -67,7 +67,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
   if (diagram.issues.length || !state) {
     return <section className={styles.unavailable} role="status">لا يمكن عرض هذا الرسم قبل استكمال التحقق من مصدره.</section>;
   }
-  const explanationMap = new Map(lessonBlocks.map((block) => [block.id, block]));
+  const explanationMap = new Map(lessonBlocks.map((block) => [block.id, block] as const));
   const explanations = state.step.explanationBlockIds
     .map((id) => explanationMap.get(id))
     .filter((block): block is LessonExplanation => Boolean(block));
@@ -87,7 +87,7 @@ export default function TextbookDiagramTeacher({ diagram, lessonBlocks, sourcePa
       </header>
 
       <div className={styles.stage} aria-label="الرسم التعليمي">
-        <svg viewBox="0 0 1 1" role="img" aria-label={diagram.title} preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="0 0 1 1" style={{ aspectRatio: String(diagram.pageAspectRatio) }} role="img" aria-label={diagram.title} preserveAspectRatio="xMidYMid meet">
           <defs>
             <marker id="diagram-arrow" markerWidth="0.025" markerHeight="0.025" refX="0.018" refY="0.0125" orient="auto">
               <path d="M 0 0 L 0.025 0.0125 L 0 0.025 z" className={styles.arrowHead} />
