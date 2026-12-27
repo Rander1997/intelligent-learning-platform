@@ -101,13 +101,14 @@ export default function DashboardPage() {
         <div className="orbit-content">
           <section className="orbit-welcome">
             <div><span className="orbit-eyebrow">YOUR LEARNING SPACE</span><h1>Welcome back</h1><p>Everything you need for a focused study session.</p></div>
-            <Link href="/notebooks" className="orbit-primary"><Icon name="plus" size={17} /> New note</Link>
-          </section>
-
-          <section className="orbit-quick-actions" aria-label="Quick actions">
-            <Link href="/notebooks"><span className="orbit-action-icon blue"><Icon name="pen" size={19} /></span><span><strong>New note</strong><small>Start writing</small></span><Icon name="arrow-up-right" size={16} /></Link>
-            <Link href="/gallery"><span className="orbit-action-icon violet"><Icon name="upload" size={19} /></span><span><strong>Import PDF</strong><small>Add a document</small></span><Icon name="arrow-up-right" size={16} /></Link>
-            <Link href="/curriculum"><span className="orbit-action-icon amber"><Icon name="graduation-cap" size={19} /></span><span><strong>Open curriculum</strong><small>Choose a lesson</small></span><Icon name="arrow-up-right" size={16} /></Link>
+            <details className="orbit-new-menu">
+              <summary className="orbit-primary"><Icon name="plus" size={17} /> New <Icon name="chevron-down" size={14} /></summary>
+              <div className="orbit-new-menu-panel">
+                <Link href="/notebooks"><span className="orbit-menu-icon"><Icon name="pen" size={16} /></span><span><strong>New notebook</strong><small>Start with a blank notebook</small></span></Link>
+                <Link href="/gallery"><span className="orbit-menu-icon"><Icon name="upload" size={16} /></span><span><strong>Import PDF</strong><small>Open and organize a document</small></span></Link>
+                <Link href="/curriculum"><span className="orbit-menu-icon"><Icon name="graduation-cap" size={16} /></span><span><strong>From curriculum</strong><small>Choose a subject and lesson</small></span></Link>
+              </div>
+            </details>
           </section>
 
           <section className="orbit-resume">
