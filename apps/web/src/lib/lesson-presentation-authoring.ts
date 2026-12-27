@@ -207,7 +207,7 @@ export function applyPresentationEdit(
       if (!validId(command.newVisualId) || scene.visuals.some((visual) => visual.id === command.newVisualId)) {
         return fail(current, "duplicate-visual-id", "معرّف النسخة الجديدة غير صالح أو مستخدم.");
       }
-      const clone = { ...source, id: command.newVisualId, bounds: { ...source.bounds, x: Math.min(0.95, source.bounds.x + 0.025), y: Math.min(0.95, source.bounds.y + 0.025) } } as PresentationVisual;
+      const clone = { ...source, id: command.newVisualId, bounds: { ...source.bounds, x: Math.min(1 - source.bounds.width, source.bounds.x + 0.025), y: Math.min(1 - source.bounds.height, source.bounds.y + 0.025) } } as PresentationVisual;
       next = updateScene(current, command.sceneId, (value) => ({ ...value, visuals: [...value.visuals, clone] }));
       break;
     }
