@@ -391,3 +391,27 @@ test("narration cues follow lesson source order within each scene",()=>{
  ]})]);
  assert.ok(engine.inspectLessonPresentation(extendedLesson,value).some(issue=>issue.code==="narration-source-order"));
 });
+
+
+test("returns synchronized narration cues and normalized progress at global playback time",()=>{
+ const first=scene();
+ const second=scene({id:"scene-2",narration:[
+  {id:"cue-2",blockId:"explain-1",startMs:1000,endMs:3000,text:"شرح متزامن"}
+ ]});
+ const compiled=engine.compileLessonPresentation(lesson,presentation([first,second]));
+ const active=engine.getActiveNarrationCues(compiled,5500);
+ assert.equal(active.length,1);
+ assert.equal(active[0].sceneId,"scene-2");
+ assert.equal(active[0].cue.text,"شرح متزامن");
+ assert.equal(active[0].localTimeMs,1500);
+ assert.equal(active[0].progress,0.25);
+ assert.deepEqual(engine.getActiveNarrationCues(compiled,7000),[]);
+});
+
+test("narration playback fails closed for invalid compiled timelines and timestamps",()=>{
+ const compiled=engine.compileLessonPresentation(lesson,presentation());
+ assert.deepEqual(engine.getActiveNarrationCues(null,0),[]);
+ assert.deepEqual(engine.getActiveNarrationCues(compiled,Number.NaN),[]);
+ assert.deepEqual(engine.getActiveNarrationCues(compiled,-1),[]);
+ assert.deepEqual(engine.getActiveNarrationCues({...compiled,issues:[{code:"invalid"}]},1000),[]);
+});
