@@ -207,7 +207,7 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
         value.categories.length <= 100 && value.categories.every(isText) &&
         Array.isArray(value.series) && value.series.length > 0 && value.series.length <= 20 &&
         value.series.every((series) => isRecord(series) && isText(series.id) && isText(series.label) &&
-          Array.isArray(series.values) && series.values.length === value.categories.length &&
+          Array.isArray(series.values) && series.values.length === (value.categories as unknown[]).length &&
           series.values.every(finite)) &&
         new Set(value.series.map((series) => (series as Record<string, unknown>).id)).size === value.series.length &&
         (value.chartType !== "pie" || value.series.length === 1 && value.series.every((series) =>
@@ -216,7 +216,7 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
     case "table":
       return Array.isArray(value.columns) && value.columns.length > 0 && value.columns.length <= 30 &&
         value.columns.every(isText) && Array.isArray(value.rows) && value.rows.length <= 200 &&
-        value.rows.every((row) => Array.isArray(row) && row.length === value.columns.length && row.every(isText));
+        value.rows.every((row) => Array.isArray(row) && row.length === (value.columns as unknown[]).length && row.every(isText));
     case "geometry":
       return isRecord(value.construction);
     case "timeline":
