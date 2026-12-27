@@ -219,20 +219,20 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
         reviewedRegions.set(event.change.regionId, event.change.disposition);
         acceptedChangeCount += 1;
       } else {
-        evidence = applyChange(evidence, event);
         const change = event.change;
+        const removedRelationship = change.type === "remove-relationship"
+          ? evidence.relationships.find((item) => item.id === change.relationshipId)
+          : undefined;
+        evidence = applyChange(evidence, event);
         if (change.type === "replace-text" || change.type === "set-kind" ||
             change.type === "set-parent" || change.type === "set-bbox") {
           reviewedRegions.delete(change.regionId);
         } else if (change.type === "add-relationship") {
           reviewedRegions.delete(change.relationship.sourceRegionId);
           reviewedRegions.delete(change.relationship.targetRegionId);
-        } else if (change.type === "remove-relationship") {
-          const previous = evidence.relationships.find((item) => item.id === change.relationshipId);
-          if (previous) {
-            reviewedRegions.delete(previous.sourceRegionId);
-            reviewedRegions.delete(previous.targetRegionId);
-          }
+        } else if (removedRelationship) {
+          reviewedRegions.delete(removedRelationship.sourceRegionId);
+          reviewedRegions.delete(removedRelationship.targetRegionId);
         }
         acceptedChangeCount += 1;
       }
