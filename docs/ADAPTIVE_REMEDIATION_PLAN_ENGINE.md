@@ -22,7 +22,7 @@ Khan Academy documents skill mastery, readiness checks and learning queues. Carn
 - MoodleDocs: [Learning plans](https://docs.moodle.org/501/en/Learning_plans).
 
 ## Tests
-11 test declarations cover prerequisite ordering, source lineage, baseline assessment, teacher-review blocking, missing assets, edition/scope/approval checks, duplicate IDs, identity mismatch, bounded selection, tamper detection and published assets. Tests have not been executed.
+12 test declarations cover prerequisite ordering, source lineage, baseline assessment, teacher-review blocking, missing assets, edition/scope/approval checks, duplicate IDs, identity mismatch, bounded selection, tamper detection and published assets. Tests have not been executed.
 
 ## Production gates
 Build a versioned owner-managed registry; authenticate approvals and learner identity server-side; integrate selected assets with the lesson presentation player; deliver independent checks through the safe assessment runtime; append results to the validated progress ledger; collect teacher overrides and outcome evidence. This module is not an AI tutor, database, scheduler, API, authoring interface or production integration.
