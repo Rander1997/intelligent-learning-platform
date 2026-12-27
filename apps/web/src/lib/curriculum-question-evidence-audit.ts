@@ -169,8 +169,10 @@ export function auditCurriculumQuestionEvidence(
     if (!excerpt) {
       add("missing-evidence-excerpt", "لا يوجد مقتطف يوضح الدليل الذي بُني عليه السؤال.");
     } else if (sourceBlock) {
-      const fragments = excerpt.split(/[\n|]/).flatMap((line) => line.split(/[:：]/))
-        .map((part) => normalizeQuestionEvidenceText(part))
+      const fragments = excerpt.split(/[\n|]/).map((part) => {
+        const separator = part.search(/[:：]/);
+        return separator >= 0 ? part.slice(separator + 1) : part;
+      }).map((part) => normalizeQuestionEvidenceText(part))
         .filter((part) => part.length >= 2);
       const unsupported = fragments.filter((fragment) =>
         !normalizedFragments.some((source) => source.includes(fragment)) && !sourceText.includes(fragment));
