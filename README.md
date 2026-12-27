@@ -177,3 +177,6 @@ The curriculum workflow is designed as a strict chain: selected curriculum scope
 ## Personal study review planning
 
 Personal-PDF activities can be organized into review sessions bounded by a learner-selected time budget and activity count. The planner prioritizes overdue approved activities, excludes future or unapproved material, estimates session duration transparently, and reports what remains due without mutating review history.
+
+
+The platform also provides a cross-subject review-session planner that groups due skills into a learner-selected time budget, prioritizes human-review cases and older due work, and reports deferred skills without altering learning history.
