@@ -54,7 +54,7 @@ function renderShape(visual: Extract<PresentationVisual, { type: "shape" }>) {
     <svg className={styles.shape} viewBox="0 0 1000 1000" role="img" aria-label={visual.altText}>
       {visual.shape === "rectangle" && <rect x="40" y="40" width="920" height="920" rx="8" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />}
       {visual.shape === "ellipse" && <ellipse cx="500" cy="500" rx="450" ry="450" fill={fill} stroke={stroke} strokeWidth={strokeWidth} />}
-      {visual.shape === "line" && <line x1={visual.points?.[0]?.x ? visual.points[0].x * 1000 : 40} y1={visual.points?.[0]?.y ? visual.points[0].y * 1000 : 500} x2={visual.points?.[1]?.x ? visual.points[1].x * 1000 : 960} y2={visual.points?.[1]?.y ? visual.points[1].y * 1000 : 500} stroke={stroke} strokeWidth={strokeWidth} />}
+      {visual.shape === "line" && <line x1={(visual.points?.[0]?.x ?? 0.04) * 1000} y1={(visual.points?.[0]?.y ?? 0.5) * 1000} x2={(visual.points?.[1]?.x ?? 0.96) * 1000} y2={(visual.points?.[1]?.y ?? 0.5) * 1000} stroke={stroke} strokeWidth={strokeWidth} />}
       {(visual.shape === "polygon" || visual.shape === "triangle") && (
         <polygon points={points ?? "500,40 960,960 40,960"} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       )}
@@ -65,6 +65,29 @@ function renderShape(visual: Extract<PresentationVisual, { type: "shape" }>) {
 function renderChart(visual: Extract<PresentationVisual, { type: "chart" }>) {
   const allValues = visual.series.flatMap((series) => series.values);
   const max = Math.max(1, ...allValues.map((value) => Math.abs(value)));
+  if (visual.chartType === "pie") {
+    const values = visual.series[0].values;
+    const total = values.reduce((sum, value) => sum + value, 0);
+    const circumference = 2 * Math.PI * 350;
+    let offset = 0;
+    const segments = values.map((value, index) => {
+      const length = value / total * circumference;
+      const segment = <circle key={visual.categories[index]} className={styles.pieSegment}
+        cx="500" cy="500" r="350" fill="none" strokeWidth="180"
+        strokeDasharray={String(length) + " " + String(circumference - length)}
+        strokeDashoffset={-offset} />;
+      offset += length;
+      return segment;
+    });
+    return (
+      <div className={styles.pieWrap}>
+        <svg className={styles.pieSvg} viewBox="0 0 1000 1000" role="img" aria-label={visual.title ?? visual.altText}>
+          <g transform="rotate(-90 500 500)">{segments}</g>
+        </svg>
+        <ul>{visual.categories.map((category, index) => <li key={category + index}>{category}: {values[index]}</li>)}</ul>
+      </div>
+    );
+  }
   if (visual.chartType === "line") {
     const width = 1000;
     const height = 620;
@@ -114,8 +137,9 @@ function VisualElement({
   const style: CSSProperties = {
     left: `${state.x * 100}%`,
     top: `${state.y * 100}%`,
-    width: `${visual.bounds.width * 100}%`,
-    height: `${visual.bounds.height * 100}%`,
+    width: isConnector ? "100%" : `${visual.bounds.width * 100}%`,
+    height: isConnector ? "100%" : `${visual.bounds.height * 100}%`,
+    ...(isConnector ? { left: "0%", top: "0%" } : {}),
     opacity: state.opacity,
     transform: `scale(${state.scale}) rotate(${state.rotation}deg)`,
     clipPath: `inset(0 ${(1 - state.reveal) * 100}% 0 0)`,
@@ -134,13 +158,20 @@ function VisualElement({
       {visual.type === "shape" && renderShape(visual)}
       {visual.type === "connector" && from && to && (
         <svg className={styles.connectorSvg} viewBox="0 0 1000 1000" aria-hidden="true">
-          <line
-            x1={(from.bounds.x + from.bounds.width / 2) * 1000}
-            y1={(from.bounds.y + from.bounds.height / 2) * 1000}
-            x2={(to.bounds.x + to.bounds.width / 2) * 1000}
-            y2={(to.bounds.y + to.bounds.height / 2) * 1000}
-            stroke="currentColor" strokeWidth="5" strokeDasharray={visual.routing === "elbow" ? "12 8" : undefined}
-          />
+          {visual.routing === "elbow" ? (
+            <polyline
+              points={String((from.bounds.x + from.bounds.width / 2) * 1000) + "," + String((from.bounds.y + from.bounds.height / 2) * 1000) + " " + String((from.bounds.x + from.bounds.width / 2) * 1000) + "," + String((to.bounds.y + to.bounds.height / 2) * 1000) + " " + String((to.bounds.x + to.bounds.width / 2) * 1000) + "," + String((to.bounds.y + to.bounds.height / 2) * 1000)}
+              fill="none" stroke="currentColor" strokeWidth="5"
+            />
+          ) : (
+            <line
+              x1={(from.bounds.x + from.bounds.width / 2) * 1000}
+              y1={(from.bounds.y + from.bounds.height / 2) * 1000}
+              x2={(to.bounds.x + to.bounds.width / 2) * 1000}
+              y2={(to.bounds.y + to.bounds.height / 2) * 1000}
+              stroke="currentColor" strokeWidth="5"
+            />
+          )}
         </svg>
       )}
       {visual.type === "chart" && renderChart(visual)}
@@ -246,7 +277,7 @@ export default function LessonPresentationPlayer({
 
   const active = compiled.scenes.filter((entry) =>
     timeMs >= entry.startMs && (timeMs < entry.endMs || timeMs === compiled.durationMs && entry.endMs === compiled.durationMs));
-  const visible = active.slice(-3);
+  const visible = active;
   const current = visible[visible.length - 1];
   const cue = current?.scene.narration?.find((item) => {
     const local = timeMs - current.startMs;
