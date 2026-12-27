@@ -87,6 +87,18 @@ test("duplicate block identifiers and questions pointing outside the lesson are 
   assert.ok(codes.includes("question-not-in-lesson"));
 });
 
+test("question evidence must match the exact cited source block", () => {
+  const wrongSource = { ...citation, sourceId: "different-book", pageNumber: 99 };
+  const report = review.createLessonReviewReport(lesson(), [{
+    id: "q-wrong-source", sourceBlockId: "vocab-1", kind: "short-answer",
+    prompt: "ما معنى usually؟", answerKey: "عادةً", evidenceExcerpt: "usually — عادةً",
+    citation: wrongSource, citations: [wrongSource],
+    reviewState: "review-required", issues: [], generationRule: "test",
+  }]);
+  assert.ok(report.issues.some((item) => item.code === "question-source-mismatch"));
+  assert.equal(report.readyForApproval, false);
+});
+
 test("blocked questions prevent lesson approval", () => {
   const [question] = engine.generateCurriculumQuestionCandidates([{
     id: "vocab-bad", type: "vocabulary", term: "word", meaning: "كلمة",
