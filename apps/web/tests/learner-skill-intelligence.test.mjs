@@ -74,7 +74,7 @@ test("independent incorrect evidence routes the learner back to the source lesso
 });
 
 test("unresolved teacher review takes precedence over provisional performance", () => {
-  let ledger = ledgerWith([event("attempt-1", 1, "q1", "needs-review")]);
+  let ledger = ledgerWith([{ ...event("attempt-1", 1, "q1", "needs-review"), actorId: "grader-1", actorRole: "system" }]);
   const reviewTime = "2026-12-27T10:00:03.000Z";
   ledger.events.push({ schemaVersion: "learning-progress-event/1.0", eventId: "review-1", sequence: 2,
     learnerId: "student-1", lessonId: "lesson-1", contentScope: "official-curriculum",
