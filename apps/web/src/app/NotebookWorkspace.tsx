@@ -50,7 +50,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
     title: "Subject and predicate",
     subtitle: "Arabic / Grade 8 / Grammar",
     heading: "The nominal sentence",
-    body: "The nominal sentence هي الجملة التي تبدأ باسم، وتتكون في صورتها الأساسية من مبتدأ وخبر، وكلاهما مرفوع.",
+    body: "The nominal sentence هي الجملة التي تبدأ باسم، وتتكون في صورتها الأساسية of مبتدأ وخبر، وكلاهما مرفوع.",
     example: "Knowledge is light.\nThe student is hardworking.",
     note: "Ask: Who or what are we talking about? That is the subject. What do we say about it? That is the predicate.",
   },
@@ -359,33 +359,33 @@ export default function HomePage() {
       activeNotebookId: selected, currentPage: page, updatedAt: new Date().toISOString(),
     };
     downloadWorkspaceSnapshot(JSON.stringify(snapshot, null, 2), `rander-workspace-${new Date().toISOString().slice(0, 10)}.json`);
-    setSaveStatus("تم تجهيز نسخة من Notebooks الحالية للتنزيل.");
+    setSaveStatus("تم تجهيز Duplicateة of Notebooks الحالية للتنزيل.");
   };
 
   const exportDamagedWorkspace = () => {
     if (!recoveryRaw) return;
     downloadWorkspaceSnapshot(recoveryRaw, `rander-workspace-recovery-${new Date().toISOString().slice(0, 10)}.json`);
-    if (window.confirm("تم طلب تنزيل ملف الاسترداد. هل تأكدت من ظهوره في التنزيلات وحفظه في مكان آمن؟")) {
+    if (window.confirm("تم طلب تنزيل ملف الاسترداد. هل تأكدت of ظهوره في التنزيلات وحفظه في مكان آمن؟")) {
       setRecoveryExported(true);
-      setSaveStatus("أكدت حفظ نسخة الاسترداد. يمكنك الآن مسح النسخة المحلية بعد مراجعتها.");
+      setSaveStatus("أكدت حفظ Duplicateة الاسترداد. يمكنك الآن مسح الDuplicateة المحلية بعد مراجعتها.");
     } else {
-      setSaveStatus("لم يتم تأكيد حفظ نسخة الاسترداد؛ ستبقى النسخة المحلية دون مسح.");
+      setSaveStatus("لم يتم تأكيد حفظ Duplicateة الاسترداد؛ ستبقى الDuplicateة المحلية دون مسح.");
     }
   };
 
   const clearExportedRecovery = () => {
     if (!recoveryRaw || !recoveryExported) return;
-    if (!window.confirm("هل صدّرت نسخة الاسترداد وتريد مسح النسخة المحلية؟ لا يمكن التراجع عن هذا الإجراء.")) return;
+    if (!window.confirm("هل صدّرت Duplicateة الاسترداد وتريد مسح الDuplicateة المحلية؟ لا يمكن التراجع عن هذا الإجراء.")) return;
     try { clearLocalWorkspaceRecovery(); }
-    catch { setSaveStatus("تعذر مسح نسخة الاسترداد؛ بقيت محفوظة على الجهاز."); return; }
+    catch { setSaveStatus("تعذر مسح Duplicateة الاسترداد؛ بقيت محفوظة على الجهاز."); return; }
     setRecoveryRaw(null);
     setRecoveryExported(false);
-    setSaveStatus("تم مسح نسخة الاسترداد المحلية بعد التصدير.");
+    setSaveStatus("تم مسح Duplicateة الاسترداد المحلية بعد التصدير.");
   };
 
   const restorePreviousWorkspace = () => {
     if (!backupRaw) return;
-    if (!window.confirm("سيتم استبدال Notebooks الحالية بالنسخة Previousة. ستُحفظ النسخة الحالية مكان نسخة الأمان قبل الاستعادة. هل تريد المتابعة؟")) return;
+    if (!window.confirm("سيتم استبدال Notebooks الحالية بالDuplicateة Previousة. ستُحفظ الDuplicateة الحالية مكان Duplicateة الأمان قبل الاستعادة. هل تريد المتابعة؟")) return;
     try {
       restoreLocalWorkspaceBackup();
       const restored = loadLocalLearnerWorkspace(initialNotes);
@@ -398,9 +398,9 @@ export default function HomePage() {
       setSelected(restored.activeNotebookId);
       setPage(restored.currentPage);
       setBackupRaw(getLocalWorkspaceBackup());
-      setSaveStatus("تمت استعادة النسخة Previousة والتحقق من سلامتها.");
+      setSaveStatus("تمت استعادة الDuplicateة Previousة والتحقق of سلامتها.");
     } catch (error) {
-      setSaveStatus(error instanceof Error ? error.message : "تعذرت استعادة النسخة Previousة.");
+      setSaveStatus(error instanceof Error ? error.message : "تعذرت استعادة الDuplicateة Previousة.");
     }
   };
 
@@ -416,14 +416,14 @@ export default function HomePage() {
       const next = [...anglePoints, point];
       if (next.length < 3) {
         setAnglePoints(next);
-        setSaveStatus(`Select الزاوية: النقطة ${next.length} من 3`);
+        setSaveStatus(`Select Angle: point ${next.length} of 3`);
         return;
       }
       const angle = createAngleShape(next);
       setAnglePoints([]);
       setMeasuringAngle(false);
       if (!angle) {
-        setSaveStatus("النقاط غير صالحة لقياس الزاوية. حاول مرة أخرى.");
+        setSaveStatus("These points cannot define an angle. Try again.");
         return;
       }
       const item: LocalAnnotation = {
@@ -463,7 +463,7 @@ export default function HomePage() {
     setAnglePoints([]);
     setActiveTool("cursor");
     setGeometryPlacement({ kind: "line" });
-    setSaveStatus("المسطرة جاهزة: اسحب على الصفحة من نقطة البداية إلى النهاية.");
+    setSaveStatus("المسطرة جاهزة: اسحب على الPage of نقطة البداية إلى النهاية.");
   };
 
   const addGeometryPolygon = (shape: "triangle" | "diamond" | "pentagon" | "hexagon" | "rectangle" | "square") => {
@@ -471,7 +471,7 @@ export default function HomePage() {
     setAnglePoints([]);
     setActiveTool("cursor");
     setGeometryPlacement({ kind: "polygon", shape });
-    setSaveStatus("اسحب على الصفحة لSelect حجم ومكان الشكل الهندسي.");
+    setSaveStatus("اسحب على الPage لSelect حجم ومكان الشكل الهندسي.");
   };
 
   const addCompassCircle = (radiusPercent: number) => {
@@ -479,7 +479,7 @@ export default function HomePage() {
     setAnglePoints([]);
     setActiveTool("cursor");
     setGeometryPlacement({ kind: "circle", radiusPercent });
-    setSaveStatus("الفرجار جاهز: اسحب من مركز الCircle إلى محيطها.");
+    setSaveStatus("الفرجار جاهز: اسحب of مركز الCircle إلى محيطها.");
   };
 
   const cancelGeometryPlacement = () => {
@@ -546,7 +546,7 @@ export default function HomePage() {
         start.x * bounds.width / 100, (100 - start.x) * bounds.width / 100,
         start.y * bounds.height / 100, (100 - start.y) * bounds.height / 100);
       if (radius < 4) {
-        setSaveStatus("اختر مركزاً بعيداً قليلاً عن حواف الصفحة لرسم الCircle.");
+        setSaveStatus("اختر مركزاً بعيداً قليلاً عن حواف الPage لرسم الCircle.");
         return;
       }
       const diameter = radius * 2;
@@ -555,7 +555,7 @@ export default function HomePage() {
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
     setSelectedAnnotationId(item.id);
     setGeometryPlacement(null);
-    setSaveStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : mode.kind === "polygon" ? "تم إنشاء الشكل الهندسي." : "تم رسم الCircle من المركز الذي اخترته.");
+    setSaveStatus(mode.kind === "line" ? "تم رسم الخط في الموضع المحدد." : mode.kind === "polygon" ? "تم إنشاء الشكل الهندسي." : "تم رسم الCircle of المركز الذي اخترته.");
   };
 
   const addImageFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -739,7 +739,7 @@ export default function HomePage() {
     setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), ...copies] }));
     setSelectedAnnotationIds(copies.map((item) => item.id));
     setSelectedAnnotationId(copies[0].id);
-    setSaveStatus(copies.length > 1 ? "تم نسخ العناصر المحددة كمجموعة." : "تم إنشاء نسخة مستقلة من العTextر.");
+    setSaveStatus(copies.length > 1 ? "تم Duplicate الitems المحددة كمجموعة." : "تم إنشاء Duplicateة مستقلة of الitems.");
   };
 
   const deleteSelectedAnnotation = () => {
@@ -957,7 +957,7 @@ export default function HomePage() {
         setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
         setSelectedAnnotationId(item.id);
         setActiveTool("cursor");
-        setSaveStatus(`حوّل الذكاء الرسم إلى ${shapeNames[recognized.shape] ?? "شكل هندسي"} قابل للتعديل.`);
+        setSaveStatus(`حوّل الذكاء الرسم إلى ${shapeNames[recognized.shape] ?? "شكل هندسي"} قابل للEdit.`);
         clearLiveCanvas();
       } else {
         setDrawings((existing) => ({
@@ -1046,7 +1046,7 @@ export default function HomePage() {
 
   const deleteActiveFolder = () => {
     const folder = folders.find((item) => item.id === activeFolderId);
-    if (!folder || !window.confirm(`حذف مجلد "${folder.title}"؟ ستبقى الدفاتر داخله في المكتبة دون مجلد.`)) return;
+    if (!folder || !window.confirm(`Delete مجلد "${folder.title}"؟ ستبقى الدفاتر داخله في المكتبة دون مجلد.`)) return;
     setFolders((items) => items.filter((item) => item.id !== folder.id).map((item) => item.parentId === folder.id ? { ...item, parentId: folder.parentId ?? null } : item));
     setNotebooks((items) => items.map((item) => item.folderId === folder.id ? { ...item, folderId: folder.parentId ?? null } : item));
     setExpandedFolderIds((items) => items.filter((id) => id !== folder.id));
@@ -1068,30 +1068,30 @@ export default function HomePage() {
     const source = activeNotebook?.curriculumLink;
     if (!linkedPdf || !source?.pdfPageStart) return;
     if (source.pdfDocumentId && source.pdfDocumentId !== linkedPdf.id) {
-      setSaveStatus("ملف PDF المرتبط تغير. حدّث ارتباط الدرس لSelect صفحات المصدر من الملف الحالي.");
+      setSaveStatus("ملف PDF المرتبط تغير. حدّث ارتباط الدرس لSelect صفحات المصدر of الملف الحالي.");
       return;
     }
     setSplitPdfPage(Math.min(Math.max(1, source.pdfPageStart), pdfPageCount || source.pdfPageStart));
     setSplitView(true);
-    setSaveStatus("تم فتح صفحة مصدر الدرس بجانب دفتر الملاحظات.");
+    setSaveStatus("تم فتح Page مصدر الدرس بجانب دفتر الملاحظات.");
   };
   const clearCurriculumLink = () => {
-    if (!window.confirm("إزالة ارتباط هذا الدفتر بالمنهج؟ لن تُحذف الملاحظات أو الصفحات.")) return;
+    if (!window.confirm("إزالة ارتباط هذا الدفتر بالمنهج؟ لن تُDelete الملاحظات أو الصفحات.")) return;
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, curriculumLink: undefined } : item));
     setShowCurriculumEditor(false);
   };
   const togglePageBookmark = () => setNotebooks((items) => items.map((item) => { if (item.id !== selected) return item; const pages = new Set(item.bookmarkedPages ?? []); if (pages.has(page)) pages.delete(page); else pages.add(page); return { ...item, bookmarkedPages: [...pages].sort((a, b) => a - b) }; }));
   const toggleFolderExpanded = (folderId: string) => setExpandedFolderIds((items) => items.includes(folderId) ? items.filter((id) => id !== folderId) : [...items, folderId]);
 
-  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "Personal notebook", heading: "My notes", body: "استخدم هذه الصفحة لتدوين أفكارك وملاحظاتك.", example: "", note: "يمكنك الرسم والكتابة بالPen على مساحة الصفحة." };
+  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "Personal notebook", heading: "My notes", body: "استخدم هذه الPage لتدوين أفكارك وملاحظاتك.", example: "", note: "يمكنك الرسم والكتابة بالPen على مساحة الPage." };
   const toolNames: Record<string, string> = {
     cursor: "Select", pen: "Pen", highlighter: "Highlighter", eraser: "Eraser", text: "Text",
-    shape: "Shapes", image: "Image", "blue-ink": "Blue ink", "black-ink": "Black ink", "yellow-highlight": "Highlighter أصفر",
+    shape: "Shapes", image: "Image", "blue-ink": "Blue ink", "black-ink": "Black ink", "yellow-highlight": "Highlighter Yellow",
   };
 
   const addNotebookPage = () => {
     if (linkedPdf || !activeNotebook) return;
-    if (pageCount >= 500) { window.alert("وصل الدفتر إلى الحد المحلي البالغ 500 صفحة."); return; }
+    if (pageCount >= 500) { window.alert("وصل الدفتر إلى الحد المحلي البالغ 500 Page."); return; }
     const nextPage = pageCount + 1;
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: nextPage, pageTitles: { ...item.pageTitles, [String(nextPage)]: "New page" } } : item));
     setPage(nextPage);
@@ -1102,21 +1102,21 @@ export default function HomePage() {
 
   const duplicateCurrentPage = () => {
     if (linkedPdf || !activeNotebook) return;
-    if (pageCount >= 500) { window.alert("وصل الدفتر إلى الحد المحلي البالغ 500 صفحة."); return; }
+    if (pageCount >= 500) { window.alert("وصل الدفتر إلى الحد المحلي البالغ 500 Page."); return; }
     const nextPage = pageCount + 1;
     setDrawings((items) => duplicateNotebookPage(items, selected, page, nextPage));
     setAnnotations((items) => duplicateNotebookPage(items, selected, page, nextPage));
-    const sourceTitle = activeNotebook.pageTitles?.[String(page)] ?? `صفحة ${page}`;
-    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: nextPage, pageTitles: { ...item.pageTitles, [String(nextPage)]: `${sourceTitle} - نسخة` } } : item));
+    const sourceTitle = activeNotebook.pageTitles?.[String(page)] ?? `Page ${page}`;
+    setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: nextPage, pageTitles: { ...item.pageTitles, [String(nextPage)]: `${sourceTitle} - Duplicateة` } } : item));
     setPage(nextPage);
     setSelectedAnnotationId(null);
     setSelectedAnnotationIds([]);
-    setSaveStatus("نُسخت الصفحة مع رسوماتها وتعليقاتها.");
+    setSaveStatus("نُسخت الPage مع رسوماتها وCaptionاتها.");
   };
 
   const deleteCurrentPage = () => {
     if (linkedPdf || !activeNotebook || pageCount <= 1) return;
-    if (!window.confirm(`هل تريد حذف الصفحة ${page} وكل ما تحتويه؟ لا يمكن التراجع عن حذف الصفحة بعد إغلاق سجلها.`)) return;
+    if (!window.confirm(`هل تريد Delete الPage ${page} وكل ما تحتويه؟ لا يمكن التراجع عن Delete الPage بعد إغلاق سجلها.`)) return;
     setDrawings((items) => deleteNotebookPage(items, selected, page));
     setAnnotations((items) => deleteNotebookPage(items, selected, page));
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: pageCount - 1, pageTitles: deletePageTitle(item.pageTitles, page), bookmarkedPages: (item.bookmarkedPages ?? []).filter((value) => value !== page).map((value) => value > page ? value - 1 : value) } : item));
@@ -1129,16 +1129,16 @@ export default function HomePage() {
     setPage((current) => Math.max(1, current > page ? current - 1 : current === page ? Math.min(page, pageCount - 1) : current));
     setSelectedAnnotationId(null);
     setSelectedAnnotationIds([]);
-    setSaveStatus("حُذفت الصفحة وأُعيد ترتيب الصفحات المتبقية.");
+    setSaveStatus("حُذفت الPage وأُعيد ترتيب الصفحات المتبقية.");
   };
 
   const togglePageSelection = (pageNumber: number) => setSelectedPageNumbers((items) => items.includes(pageNumber) ? items.filter((value) => value !== pageNumber) : [...items, pageNumber].sort((a, b) => a - b));
 
   const deleteSelectedPages = () => {
     if (linkedPdf || !activeNotebook || selectedPageNumbers.length === 0) return;
-    if (selectedPageNumbers.length >= pageCount) { window.alert("يجب أن يبقى في الدفتر صفحة واحدة على الأقل."); return; }
+    if (selectedPageNumbers.length >= pageCount) { window.alert("يجب أن يبقى في الدفتر Page واحدة على الأقل."); return; }
     const removed = [...selectedPageNumbers].sort((a, b) => b - a);
-    if (!window.confirm(`حذف ${removed.length} صفحات محددة مع جميع محتوياتها؟`)) return;
+    if (!window.confirm(`Delete ${removed.length} صفحات محددة مع جميع محتوياتها؟`)) return;
     setDrawings((current) => removed.reduce((map, pageNumber) => deleteNotebookPage(map, selected, pageNumber), current));
     setAnnotations((current) => removed.reduce((map, pageNumber) => deleteNotebookPage(map, selected, pageNumber), current));
     const removedAscending = [...removed].sort((a, b) => a - b);
@@ -1170,8 +1170,8 @@ export default function HomePage() {
 
   const renameCurrentPage = () => {
     if (linkedPdf || !activeNotebook) return;
-    const currentTitle = activeNotebook.pageTitles?.[String(page)] ?? `صفحة ${page}`;
-    const title = window.prompt("اسم الصفحة:", currentTitle);
+    const currentTitle = activeNotebook.pageTitles?.[String(page)] ?? `Page ${page}`;
+    const title = window.prompt("اسم الPage:", currentTitle);
     if (!title?.trim()) return;
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageTitles: { ...item.pageTitles, [String(page)]: title.trim() } } : item));
   };
@@ -1192,7 +1192,7 @@ export default function HomePage() {
     setPage(target);
     setSelectedAnnotationId(null);
     setSelectedAnnotationIds([]);
-    setSaveStatus("أُعيد ترتيب الصفحة مع محتوياتها.");
+    setSaveStatus("أُعيد ترتيب الPage مع محتوياتها.");
   };
 
   const undo = history.undo;
@@ -1258,14 +1258,14 @@ export default function HomePage() {
           <strong>Your data protection</strong>
           <button type="button" onClick={exportCurrentWorkspace} disabled={!learnerId || Boolean(recoveryRaw)}>تصدير Notebooks الحالية</button>
           {recoveryRaw && <div className="workspace-recovery-warning">
-            <p>عُثر على بيانات مساحة دراسة تحتاج إلى مراجعة. صدّر النسخة المتضررة قبل مسحها أو محاولة إصلاحها.</p>
-            <button type="button" onClick={exportDamagedWorkspace}>تصدير نسخة الاسترداد</button>
-            {recoveryExported && <button type="button" className="workspace-recovery-secondary" onClick={clearExportedRecovery}>مسح النسخة بعد التصدير</button>}
+            <p>Found بيانات مساحة دراسة تحتاج إلى مراجعة. صدّر الDuplicateة المتضررة قبل مسحها أو محاولة إصلاحها.</p>
+            <button type="button" onClick={exportDamagedWorkspace}>تصدير Duplicateة الاسترداد</button>
+            {recoveryExported && <button type="button" className="workspace-recovery-secondary" onClick={clearExportedRecovery}>مسح الDuplicateة بعد التصدير</button>}
           </div>}
           {backupRaw && <div className="workspace-recovery-backup">
-            <p>توجد نسخة أمان سابقة محفوظة على هذا الجهاز.</p>
-            <button type="button" onClick={restorePreviousWorkspace}>استعادة النسخة Previousة</button>
-            <button type="button" className="workspace-recovery-secondary" onClick={() => downloadWorkspaceSnapshot(backupRaw, `rander-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`)}>تصدير نسخة الأمان</button>
+            <p>توجد Duplicateة أمان سابقة محفوظة على هذا الجهاز.</p>
+            <button type="button" onClick={restorePreviousWorkspace}>استعادة الDuplicateة Previousة</button>
+            <button type="button" className="workspace-recovery-secondary" onClick={() => downloadWorkspaceSnapshot(backupRaw, `rander-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`)}>تصدير Duplicateة الأمان</button>
           </div>}
         </section>}
         <button className="new-note" onClick={() => { const title = window.prompt("اسم الدفتر الجديد؟", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "الآن", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
@@ -1282,7 +1282,7 @@ export default function HomePage() {
               <button className={activeFolderId === "__favorites__" ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId("__favorites__")}><Icon name="bookmark" size={14} /><span>Favorites</span><small>{notebooks.filter((note) => note.isFavorite).length}</small></button>
               {folderRows.map(({folder,depth}) => <div className="folder-filter-row" key={folder.id}>
                 <button className={activeFolderId === folder.id ? "folder-filter active" : "folder-filter"} style={{ paddingInlineStart: 9 + depth * 13 }} onClick={() => setActiveFolderId(folder.id)}><span className="folder-color-dot" style={{ background: folder.color }} /><span>{folder.title}</span><small>{notebooks.filter((note) => note.folderId === folder.id).length}</small></button>
-                <span className="folder-inline-actions"><button onClick={() => toggleFolderExpanded(folder.id)} title="فتح أو طي Folder" aria-label="فتح أو طي Folder"><Icon name={expandedFolderIds.includes(folder.id) ? "chevron-down" : "chevron-right"} size={12} /></button>{activeFolderId === folder.id && <><button onClick={createFolder} title="Create folder فرعي" aria-label="Create folder فرعي"><Icon name="plus" size={12} /></button><button onClick={renameActiveFolder} title="إعادة تسمية Folder" aria-label="إعادة تسمية Folder"><Icon name="type" size={12} /></button><button onClick={deleteActiveFolder} title="حذف Folder" aria-label="حذف Folder"><Icon name="trash" size={12} /></button></>}</span>
+                <span className="folder-inline-actions"><button onClick={() => toggleFolderExpanded(folder.id)} title="فتح أو طي Folder" aria-label="فتح أو طي Folder"><Icon name={expandedFolderIds.includes(folder.id) ? "chevron-down" : "chevron-right"} size={12} /></button>{activeFolderId === folder.id && <><button onClick={createFolder} title="Create folder فرعي" aria-label="Create folder فرعي"><Icon name="plus" size={12} /></button><button onClick={renameActiveFolder} title="إعادة تسمية Folder" aria-label="إعادة تسمية Folder"><Icon name="type" size={12} /></button><button onClick={deleteActiveFolder} title="Delete Folder" aria-label="Delete Folder"><Icon name="trash" size={12} /></button></>}</span>
               </div>)}
               <button className={activeFolderId === "__unfiled__" ? "folder-filter active" : "folder-filter"} onClick={() => setActiveFolderId("__unfiled__")}><Icon name="file" size={14} /><span>Unfiled</span><small>{notebooks.filter((note) => !note.folderId).length}</small></button>
             </div>
@@ -1306,9 +1306,9 @@ export default function HomePage() {
         <div className="document-header">
           <div><div className="document-kicker">Lesson notebook <span>•</span> {lesson.subtitle}</div><h1>{lesson.title}</h1></div>
           <div className="notebook-actions"><label className="notebook-folder-select"><span>Folder</span><select value={activeNotebook?.folderId ?? ""} onChange={(event) => moveNotebookToFolder(event.target.value)} aria-label="نقل الدفتر إلى مجلد"><option value="">No folder</option>{allFolderRows.map(({folder,depth}) => <option key={folder.id} value={folder.id}>{"— ".repeat(depth)}{folder.title}</option>)}</select></label><button className={activeNotebook?.isFavorite ? "small-action favorite-action active" : "small-action favorite-action"} onClick={toggleNotebookFavorite} aria-pressed={Boolean(activeNotebook?.isFavorite)} title="إضافة الدفتر إلى Favorites"><Icon name="bookmark" size={14} /> {activeNotebook?.isFavorite ? "في Favorites" : "إضافة للمفضلة"}</button>
-            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => { if (isSplitView) setPage(splitPdfPage); else setSplitPdfPage(page); setSplitView(!isSplitView); }}><Icon name="library" size={15} /> {isSplitView ? "عرض صفحة الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
-            <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "تعديل ارتباط المنهج" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
-            <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد حذف هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>حذف</button>
+            {linkedPdf && <button className={isSplitView ? "small-action split-view-toggle active" : "small-action split-view-toggle"} type="button" aria-pressed={isSplitView} onClick={() => { if (isSplitView) setPage(splitPdfPage); else setSplitPdfPage(page); setSplitView(!isSplitView); }}><Icon name="library" size={15} /> {isSplitView ? "عرض Page الكتاب فقط" : "تقسيم الكتاب والدفتر"}</button>}
+            <button className={activeNotebook?.curriculumLink ? "small-action curriculum-link-action active" : "small-action curriculum-link-action"} onClick={() => setShowCurriculumEditor((value) => !value)} aria-expanded={showCurriculumEditor}><Icon name="library" size={14} /> {activeNotebook?.curriculumLink ? "Edit ارتباط المنهج" : "ربط بالمنهج"}</button><button className="small-action" onClick={() => { const title = window.prompt("الاسم الجديد للدفتر:", lesson.title); if (title?.trim()) setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, title: title.trim() } : item)); }}>إعادة تسمية</button>
+            <button className="small-action danger-action" disabled={notebooks.length <= 1} onClick={() => { if (!window.confirm("هل تريد Delete هذا الدفتر ورسوماته المحفوظة؟")) return; setNotebooks((items) => items.filter((item) => item.id !== selected)); setDrawings((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); setAnnotations((items) => Object.fromEntries(Object.entries(items).filter(([key]) => !key.startsWith(selected + ":page:")))); const next = notebooks.find((item) => item.id !== selected); if (next) { setSelected(next.id); setPage(1); } }}>Delete</button>
           </div>
         </div>
         {showCurriculumEditor && activeNotebook && <CurriculumContextEditor value={activeNotebook.curriculumLink} defaultSubject={activeNotebook.subject} defaultGrade={activeNotebook.meta} linkedPdf={linkedPdf ? { ...linkedPdf, pageCount: pdfPageCount } : undefined} onSave={saveCurriculumLink} onCancel={() => setShowCurriculumEditor(false)} />}
@@ -1330,11 +1330,11 @@ export default function HomePage() {
           <span className="ribbon-divider" />
           {(activeTool === "pen" || activeTool === "highlighter") && <>
             <span className="ribbon-divider" />
-            <div className="stroke-settings" role="group" aria-label={activeTool === "pen" ? "إعدادات الPen" : "إعدادات الHighlighter"}>
-              <div className="stroke-colors" role="group" aria-label="لون الخط">
+            <div className="stroke-settings" role="group" aria-label={activeTool === "pen" ? "Pen settings" : "Highlighter settings"}>
+              <div className="stroke-colors" role="group" aria-label="Stroke color">
                 {(activeTool === "pen"
-                  ? [{ value: "#315de8", label: "أزرق" }, { value: "#242832", label: "أسود" }, { value: "#d64b55", label: "أحمر" }, { value: "#21866b", label: "أخضر" }]
-                  : [{ value: "rgba(255, 220, 74, 0.38)", label: "أصفر" }, { value: "rgba(111, 220, 167, 0.42)", label: "أخضر" }, { value: "rgba(255, 151, 190, 0.4)", label: "وردي" }]
+                  ? [{ value: "#315de8", label: "Blue" }, { value: "#242832", label: "Black" }, { value: "#d64b55", label: "Red" }, { value: "#21866b", label: "Green" }]
+                  : [{ value: "rgba(255, 220, 74, 0.38)", label: "Yellow" }, { value: "rgba(111, 220, 167, 0.42)", label: "Green" }, { value: "rgba(255, 151, 190, 0.4)", label: "Pink" }]
                 ).map((option) => {
                   const selectedColor = activeTool === "pen" ? penColor : highlighterColor;
                   const chooseColor = () => activeTool === "pen" ? setPenColor(option.value) : setHighlighterColor(option.value);
@@ -1343,7 +1343,7 @@ export default function HomePage() {
                   </button>;
                 })}
               </div>
-              <div className="stroke-widths" role="group" aria-label="سماكة الخط">
+              <div className="stroke-widths" role="group" aria-label="Stroke width">
                 {(activeTool === "pen" ? [1.6, 2.6, 4.2, 6] : [10, 18, 26]).map((width) => {
                   const selectedWidth = activeTool === "pen" ? penWidth : highlighterWidth;
                   const chooseWidth = () => activeTool === "pen" ? setPenWidth(width) : setHighlighterWidth(width);
@@ -1353,13 +1353,13 @@ export default function HomePage() {
                 })}
               </div>
               {activeTool === "pen" && <label className="stroke-smoothing-control">
-                <span>سماكة دقيقة</span>
-                <input type="range" min="1" max="8" step="0.2" value={penWidth} onChange={(event) => setPenWidth(Math.round(Number(event.target.value) * 10) / 10)} aria-label="سماكة الPen الدقيقة" />
+                <span>Fine width</span>
+                <input type="range" min="1" max="8" step="0.2" value={penWidth} onChange={(event) => setPenWidth(Math.round(Number(event.target.value) * 10) / 10)} aria-label="Pen width الدقيقة" />
                 <output>{penWidth.toFixed(1)}</output>
               </label>}
               {activeTool === "pen" && <label className="stroke-smoothing-control">
-                <span>تنعيم الPen</span>
-                <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="درجة تنعيم الPen" />
+                <span>Pen smoothing</span>
+                <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="درجة Pen smoothing" />
                 <output>{Math.round(strokeSmoothing * 100)}٪</output>
               </label>}
             </div>
@@ -1368,51 +1368,51 @@ export default function HomePage() {
           <label className="smart-shape-toggle" title="يتجاهل لمس الأصابع أثناء الرسم، مع إبقاء الPen والماوس يعملان"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>تجاهل لمس الأصابع أثناء الرسم</span></label>
           {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="إعدادات الشكل المحدد"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`لون ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"سماكة " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>قياس الزوايا</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>علامات الزوايا</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>قياس الأضلاع</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>المساحة والمحيط</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>معايرة الوحدة</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>تحليل الشكل</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>إلغاء المعايرة</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>تعذر التحليل الهندسي</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
           <div className="ribbon-spacer" />
-          <span className="active-tool-label">الأداة: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
-          <button className="undo-button" onClick={undo} title="تراجع (Ctrl/Cmd+Z)" aria-label="تراجع عن آخر تعديل" disabled={!history.canUndo}><Icon name="undo" size={17} /></button>
-          <button className="undo-button" onClick={redo} title="إعادة (Ctrl/Cmd+Shift+Z)" aria-label="إعادة آخر تعديل" disabled={!history.canRedo}><Icon name="redo" size={17} /></button>
+          <span className="active-tool-label">Tool: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
+          <button className="undo-button" onClick={undo} title="تراجع (Ctrl/Cmd+Z)" aria-label="Undo last edit" disabled={!history.canUndo}><Icon name="undo" size={17} /></button>
+          <button className="undo-button" onClick={redo} title="إعادة (Ctrl/Cmd+Shift+Z)" aria-label="Redo last edit" disabled={!history.canRedo}><Icon name="redo" size={17} /></button>
         </nav>
 
         <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
-          <section className="page-management" aria-label="إدارة صفحات الدفتر">
+          <section className="page-management" aria-label="Notebook pages">
             <div className="page-controls">
-              <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="الصفحة Previousة"><Icon name="chevron-right" size={16} /></button>
-              <span>{activeNotebook?.pageTitles?.[String(page)] ?? `صفحة ${page}`} · {page} / {pageCount}</span>
-              <button onClick={() => setPage(Math.min(pageCount, page + 1))} disabled={page >= pageCount} aria-label="الصفحة Nextة"><Icon name="chevron-left" size={16} /></button>
+              <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="Previous page"><Icon name="chevron-right" size={16} /></button>
+              <span>{activeNotebook?.pageTitles?.[String(page)] ?? `Page ${page}`} · {page} / {pageCount}</span>
+              <button onClick={() => setPage(Math.min(pageCount, page + 1))} disabled={page >= pageCount} aria-label="Next page"><Icon name="chevron-left" size={16} /></button>
               {!linkedPdf && <>
-                <button onClick={addNotebookPage} title="إضافة صفحة" aria-label="إضافة صفحة"><Icon name="plus" size={15} /></button>
-                <button onClick={duplicateCurrentPage} title="نسخ الصفحة الحالية" aria-label="نسخ الصفحة"><Icon name="copy" size={15} /></button>
-                <button onClick={renameCurrentPage} title="إعادة تسمية الصفحة" aria-label="إعادة تسمية الصفحة"><Icon name="type" size={15} /></button><button className={(activeNotebook?.bookmarkedPages ?? []).includes(page) ? "page-bookmark-button active" : "page-bookmark-button"} onClick={togglePageBookmark} aria-pressed={(activeNotebook?.bookmarkedPages ?? []).includes(page)} title="إضافة الصفحة إلى الإشارات المرجعية" aria-label="إضافة الصفحة إلى الإشارات المرجعية"><Icon name="bookmark" size={15} /></button>
-                <button onClick={() => reorderCurrentPage(-1)} disabled={page <= 1} title="نقل الصفحة للأمام" aria-label="نقل الصفحة للأمام"><Icon name="arrow-up" size={15} /></button>
-                <button onClick={() => reorderCurrentPage(1)} disabled={page >= pageCount} title="نقل الصفحة للخلف" aria-label="نقل الصفحة للخلف"><Icon name="arrow-down" size={15} /></button>
-                <button onClick={deleteCurrentPage} disabled={pageCount <= 1} title="حذف الصفحة" aria-label="حذف الصفحة"><Icon name="trash" size={15} /></button>
+                <button onClick={addNotebookPage} title="إضافة Page" aria-label="إضافة Page"><Icon name="plus" size={15} /></button>
+                <button onClick={duplicateCurrentPage} title="Duplicate الPage الحالية" aria-label="Duplicate الPage"><Icon name="copy" size={15} /></button>
+                <button onClick={renameCurrentPage} title="إعادة تسمية الPage" aria-label="إعادة تسمية الPage"><Icon name="type" size={15} /></button><button className={(activeNotebook?.bookmarkedPages ?? []).includes(page) ? "page-bookmark-button active" : "page-bookmark-button"} onClick={togglePageBookmark} aria-pressed={(activeNotebook?.bookmarkedPages ?? []).includes(page)} title="إضافة الPage إلى الإشارات المرجعية" aria-label="إضافة الPage إلى الإشارات المرجعية"><Icon name="bookmark" size={15} /></button>
+                <button onClick={() => reorderCurrentPage(-1)} disabled={page <= 1} title="نقل الPage للأمام" aria-label="نقل الPage للأمام"><Icon name="arrow-up" size={15} /></button>
+                <button onClick={() => reorderCurrentPage(1)} disabled={page >= pageCount} title="نقل الPage للخلف" aria-label="نقل الPage للخلف"><Icon name="arrow-down" size={15} /></button>
+                <button onClick={deleteCurrentPage} disabled={pageCount <= 1} title="Delete الPage" aria-label="Delete الPage"><Icon name="trash" size={15} /></button>
               </>}
-              <button onClick={() => { setShowPageNavigator((value) => !value); setPageSelectMode(false); setSelectedPageNumbers([]); }} aria-expanded={showPageNavigator} title="عرض كل الصفحات" aria-label="عرض كل الصفحات"><Icon name="layers" size={15} /></button>{!linkedPdf && <button className={pageSelectMode ? "page-select-toggle active" : "page-select-toggle"} onClick={() => { setPageSelectMode((value) => !value); setSelectedPageNumbers([]); setShowPageNavigator(true); }} aria-pressed={pageSelectMode} title="Select عدة صفحات"><Icon name="check" size={15} /></button>}{pageSelectMode && <button onClick={deleteSelectedPages} disabled={selectedPageNumbers.length === 0 || selectedPageNumbers.length >= pageCount} title="حذف الصفحات المحددة"><Icon name="trash" size={15} /> {selectedPageNumbers.length}</button>}
+              <button onClick={() => { setShowPageNavigator((value) => !value); setPageSelectMode(false); setSelectedPageNumbers([]); }} aria-expanded={showPageNavigator} title="Show all pages" aria-label="Show all pages"><Icon name="layers" size={15} /></button>{!linkedPdf && <button className={pageSelectMode ? "page-select-toggle active" : "page-select-toggle"} onClick={() => { setPageSelectMode((value) => !value); setSelectedPageNumbers([]); setShowPageNavigator(true); }} aria-pressed={pageSelectMode} title="Select عدة صفحات"><Icon name="check" size={15} /></button>}{pageSelectMode && <button onClick={deleteSelectedPages} disabled={selectedPageNumbers.length === 0 || selectedPageNumbers.length >= pageCount} title="Delete الصفحات المحددة"><Icon name="trash" size={15} /> {selectedPageNumbers.length}</button>}
             </div>
-            {showPageNavigator && <><div className="page-thumbnail-tools">{!linkedPdf && <button className={showBookmarkedOnly ? "active" : ""} onClick={() => setShowBookmarkedOnly((value) => !value)} aria-pressed={showBookmarkedOnly}><Icon name="bookmark" size={13} /> {showBookmarkedOnly ? "عرض كل الصفحات" : "الإشارات المرجعية"}</button>}<span>{visiblePageNumbers.length} صفحة</span></div><div className="page-thumbnail-strip">
+            {showPageNavigator && <><div className="page-thumbnail-tools">{!linkedPdf && <button className={showBookmarkedOnly ? "active" : ""} onClick={() => setShowBookmarkedOnly((value) => !value)} aria-pressed={showBookmarkedOnly}><Icon name="bookmark" size={13} /> {showBookmarkedOnly ? "Show all pages" : "الإشارات المرجعية"}</button>}<span>{visiblePageNumbers.length} Page</span></div><div className="page-thumbnail-strip">
               {visiblePageNumbers.map((pageNumber) => {
                 const key = `${selected}:page:${pageNumber}`;
                 const drawingCount = drawings[key]?.length ?? 0;
                 const annotationCount = annotations[key]?.length ?? 0;
                 return <button type="button" key={pageNumber} className={[ "page-thumbnail", pageNumber === page ? "active" : "", selectedPageNumbers.includes(pageNumber) ? "selected-for-bulk" : "" ].filter(Boolean).join(" ")} aria-pressed={pageSelectMode ? selectedPageNumbers.includes(pageNumber) : pageNumber === page} onClick={() => pageSelectMode ? togglePageSelection(pageNumber) : setPage(pageNumber)}>
                   <span className="page-thumbnail-preview"><Icon name="file-text" size={18} /></span>
-                  <strong>{(activeNotebook?.bookmarkedPages ?? []).includes(pageNumber) && <Icon name="bookmark" size={11} />} {activeNotebook?.pageTitles?.[String(pageNumber)] ?? `صفحة ${pageNumber}`}</strong>
-                  <small>{drawingCount + annotationCount} عTextر · {pageNumber}</small>
+                  <strong>{(activeNotebook?.bookmarkedPages ?? []).includes(pageNumber) && <Icon name="bookmark" size={11} />} {activeNotebook?.pageTitles?.[String(pageNumber)] ?? `Page ${pageNumber}`}</strong>
+                  <small>{drawingCount + annotationCount} items · {pageNumber}</small>
                 </button>;
               })}
             </div></>}
           </section>
-          {linkedPdf && !isSplitView && <div className="linked-book-label">الكتاب المرتبط: {linkedPdf.name}</div>}
+          {linkedPdf && !isSplitView && <div className="linked-book-label">Linked book: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${activeNotebook?.template ?? "blank"}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab">
-              <summary><Icon name="shapes" size={16} /> أدوات رياضية</summary>
+              <summary><Icon name="shapes" size={16} /> Math tools</summary>
               <div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div>
             </details>
             {pageAnnotations.map((item) => item.type === "text" ? (
-              <button key={item.id} type="button" className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: normalizeNotebookFontSize(item.fontSize), lineHeight: normalizeNotebookLineHeight(item.lineHeight), fontWeight: item.fontWeight ?? 400 }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={moveAnnotation} onPointerUp={() => { annotationGroupDrag.current = null; }} onPointerCancel={() => { annotationGroupDrag.current = null; }} onClick={(event) => { event.stopPropagation(); if (!event.shiftKey && !multiSelectMode) { setSelectedAnnotationId(item.id); setSelectedAnnotationIds([item.id]); } }} title="حدد مع Shift لإضافة عناصر إلى المجموعة">{item.text}</button>
+              <button key={item.id} type="button" className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: normalizeNotebookFontSize(item.fontSize), lineHeight: normalizeNotebookLineHeight(item.lineHeight), fontWeight: item.fontWeight ?? 400 }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={moveAnnotation} onPointerUp={() => { annotationGroupDrag.current = null; }} onPointerCancel={() => { annotationGroupDrag.current = null; }} onClick={(event) => { event.stopPropagation(); if (!event.shiftKey && !multiSelectMode) { setSelectedAnnotationId(item.id); setSelectedAnnotationIds([item.id]); } }} title="حدد مع Shift لإضافة items إلى المجموعة">{item.text}</button>
             ) : item.type === "shape" ? (
               <button key={item.id} type="button" aria-label={item.shape} className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); if (!event.shiftKey && !multiSelectMode) setSelectedAnnotationIds([item.id]); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ strokeWidth: item.strokeWidth ?? 2.8 }}>
                    {item.shape === "angle" ? <><path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />{(() => { const measurement = measureThreePointAngle(item.controlPoints ?? []); return measurement ? <><path className="angle-arc-marker" d={measurement.arcPath} /><text className="angle-degree-label" x={measurement.labelX} y={measurement.labelY}>{Math.round(measurement.degrees)}°</text></> : null; })()}</> : item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
@@ -1424,24 +1424,24 @@ export default function HomePage() {
             ) : (
               <button key={item.id} type="button" aria-label={`Image: ${item.alt}`} className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? "annotation-object image-annotation selected" : "annotation-object image-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); if (!event.shiftKey && !multiSelectMode) setSelectedAnnotationIds([item.id]); }}><NextImage src={item.dataUrl} alt={item.alt} width={1200} height={900} unoptimized draggable={false} /><span className="annotation-resize-handle" onPointerDown={(event) => startAnnotationResize(event, item)} aria-label="تغيير حجم الImage" /></button>
             ))}
-            {selectedAnnotation && (selectedAnnotationIds.length > 0 || selectedAnnotationId) && <div className="annotation-context-toolbar" role="toolbar" aria-label="إجراءات العTextر المحدد" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-              <span className="annotation-context-label">{selectedAnnotationIds.length > 1 ? `${selectedAnnotationIds.length} عناصر محددة` : selectedAnnotation.type === "text" ? "Text محدد" : selectedAnnotation.type === "image" ? "Image محددة" : "شكل محدد"}</span>
+            {selectedAnnotation && (selectedAnnotationIds.length > 0 || selectedAnnotationId) && <div className="annotation-context-toolbar" role="toolbar" aria-label="إجراءات الitems المحدد" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+              <span className="annotation-context-label">{selectedAnnotationIds.length > 1 ? `${selectedAnnotationIds.length} items محددة` : selectedAnnotation.type === "text" ? "Selected text" : selectedAnnotation.type === "image" ? "Selected imageة" : "Selected shape"}</span>
               <button type="button" onClick={() => { if (!multiSelectMode) setSelectedAnnotationIds((ids) => ids.length ? ids : selectedAnnotationId ? [selectedAnnotationId] : []); setMultiSelectMode((value) => !value); }} aria-pressed={multiSelectMode}><Icon name="cursor" size={15} /><span>{multiSelectMode ? "إيقاف الSelect المتعدد" : "Select متعدد"}</span></button>
               {selectedAnnotationIds.length === 1 && selectedAnnotation.type === "text" && <>
-                <label className="annotation-type-control"><span>النمط</span><select aria-label="نمط الText" value={selectedAnnotation.stylePreset ?? "custom"} onChange={(event) => {
+                <label className="annotation-type-control"><span>Style</span><select aria-label="Text style" value={selectedAnnotation.stylePreset ?? "custom"} onChange={(event) => {
                   const value = event.target.value as NotebookTextStyleId | "custom";
                   if (value !== "custom") updateSelectedTextAnnotation(getNotebookTextStylePatch(value));
                   else updateSelectedTextAnnotation({ stylePreset: undefined });
-                }}><option value="custom">مخصص</option><option value="title">عنوان رئيسي</option><option value="heading">عنوان فرعي</option><option value="body">Text أساسي</option><option value="caption">تعليق</option></select></label>
-                <label className="annotation-type-control"><span>الحجم</span><select aria-label="حجم الخط" value={String(normalizeNotebookFontSize(selectedAnnotation.fontSize))} onChange={(event) => updateSelectedTextAnnotation({ fontSize: normalizeNotebookFontSize(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_FONT_SIZES.map((size) => <option key={size} value={size}>{size}px</option>)}</select></label>
-                <label className="annotation-type-control"><span>تباعد الأسطر</span><select aria-label="تباعد الأسطر" value={String(normalizeNotebookLineHeight(selectedAnnotation.lineHeight))} onChange={(event) => updateSelectedTextAnnotation({ lineHeight: normalizeNotebookLineHeight(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_LINE_HEIGHTS.map((height) => <option key={height} value={height}>{height.toFixed(2)}×</option>)}</select></label>
-                <button type="button" onClick={editSelectedAnnotation}><Icon name="type" size={15} /><span>تعديل الText</span></button>
+                }}><option value="custom">Custom</option><option value="title">Title</option><option value="heading">Heading</option><option value="body">Body text</option><option value="caption">Caption</option></select></label>
+                <label className="annotation-type-control"><span>Size</span><select aria-label="حجم الخط" value={String(normalizeNotebookFontSize(selectedAnnotation.fontSize))} onChange={(event) => updateSelectedTextAnnotation({ fontSize: normalizeNotebookFontSize(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_FONT_SIZES.map((size) => <option key={size} value={size}>{size}px</option>)}</select></label>
+                <label className="annotation-type-control"><span>Line spacing</span><select aria-label="Line spacing" value={String(normalizeNotebookLineHeight(selectedAnnotation.lineHeight))} onChange={(event) => updateSelectedTextAnnotation({ lineHeight: normalizeNotebookLineHeight(Number(event.target.value)), stylePreset: undefined })}>{NOTEBOOK_LINE_HEIGHTS.map((height) => <option key={height} value={height}>{height.toFixed(2)}×</option>)}</select></label>
+                <button type="button" onClick={editSelectedAnnotation}><Icon name="type" size={15} /><span>Edit text</span></button>
               </>}
-              <button type="button" onClick={duplicateSelectedAnnotation}><Icon name="plus" size={15} /><span>نسخ</span></button>
-              <button type="button" className="annotation-context-danger" onClick={deleteSelectedAnnotation}><Icon name="trash" size={15} /><span>حذف</span></button>
-              <button type="button" className="annotation-context-close" onClick={() => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); }} aria-label="إغلاق أدوات العTextر"><Icon name="x" size={15} /></button>
+              <button type="button" onClick={duplicateSelectedAnnotation}><Icon name="plus" size={15} /><span>Duplicate</span></button>
+              <button type="button" className="annotation-context-danger" onClick={deleteSelectedAnnotation}><Icon name="trash" size={15} /><span>Delete</span></button>
+              <button type="button" className="annotation-context-close" onClick={() => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); }} aria-label="إغلاق أدوات الitems"><Icon name="x" size={15} /></button>
             </div>}
-            <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="مساحة الرسم والكتابة بالPen" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
+            <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="Drawing and handwriting area" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
               <div className="paper-topline"><span>Rander · دفتر المادة</span><span>{String(page).padStart(2, "0")} / 03</span></div>
@@ -1449,18 +1449,18 @@ export default function HomePage() {
               <h2>{page === 1 ? lesson.heading : page === 2 ? "أمثلة وتطبيق" : "اختبر فهمك"}</h2>
               {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">أمثلة</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>ملاحظة المدرّس</strong><p>{lesson.note}</p></div></div></> :
                 page === 2 ? <><p className="lesson-paragraph">لاحظ الأمثلة Nextة، ثم حاول Select القاعدة التي تنطبق عليها. اكتب خطوات الحل أو سبب اختيارك.</p><div className="example-panel"><span className="example-label">تطبيق موجّه</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
-                <><p className="lesson-paragraph">أجب عن السؤال Next للتأكد من فهمك للدرس.</p><div className="question-card"><strong>سؤال سريع</strong><p>{selected === "english" ? "اختر الجملة الصحيحة:" : selected === "math" ? "إذا كان س − ٣ = ٤، فما قيمة س؟" : "حدّد المبتدأ في: السماءُ صافيةٌ."}</p><div className="answer-placeholder">مساحة إجابتك</div></div></>}
-              <div className="paper-footer"><span>افهم الفكرة، ثم طبّقها بنفسك.</span><span>{page}</span></div>
+                <><p className="lesson-paragraph">أجب عن السؤال Next للتأكد of فهمك للدرس.</p><div className="question-card"><strong>سؤال سريع</strong><p>{selected === "english" ? "اختر الجملة الصحيحة:" : selected === "math" ? "إذا كان س − ٣ = ٤، فما قيمة س؟" : "حدّد المبتدأ في: السماءُ صافيةٌ."}</p><div className="answer-placeholder">مساحة إجابتك</div></div></>}
+              <div className="paper-footer"><span>Understand the idea, then apply it yourself.</span><span>{page}</span></div>
             </>}
           </article>
-          {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="الكتاب الدراسي">
-            <header className="split-pane-header"><span><Icon name="book" size={16} /> الكتاب الدراسي</span><strong>{linkedPdf.name}</strong></header>
+          {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="Study book">
+            <header className="split-pane-header"><span><Icon name="book" size={16} /> Study book</span><strong>{linkedPdf.name}</strong></header>
             <div className="split-pdf-page" style={{ aspectRatio: pdfAspectRatio }}><LinkedPdfPage documentId={linkedPdf.id} pageNumber={splitPdfPage} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} /></div>
-            <footer className="split-pane-footer"><button type="button" onClick={() => setSplitPdfPage((value) => Math.max(1, value - 1))} disabled={splitPdfPage <= 1} aria-label="صفحة الكتاب Previousة"><Icon name="chevron-right" size={15} /></button><span>صفحة الكتاب {splitPdfPage} من {pdfPageCount || "…"}</span><button type="button" onClick={() => setSplitPdfPage((value) => Math.min(pdfPageCount, value + 1))} disabled={!pdfPageCount || splitPdfPage >= pdfPageCount} aria-label="صفحة الكتاب Nextة"><Icon name="chevron-left" size={15} /></button></footer>
+            <footer className="split-pane-footer"><button type="button" onClick={() => setSplitPdfPage((value) => Math.max(1, value - 1))} disabled={splitPdfPage <= 1} aria-label="Page الكتاب Previousة"><Icon name="chevron-right" size={15} /></button><span>Page الكتاب {splitPdfPage} of {pdfPageCount || "…"}</span><button type="button" onClick={() => setSplitPdfPage((value) => Math.min(pdfPageCount, value + 1))} disabled={!pdfPageCount || splitPdfPage >= pdfPageCount} aria-label="Page الكتاب Nextة"><Icon name="chevron-left" size={15} /></button></footer>
           </aside>}
           </div>
         </div>
-        <footer className="statusbar"><span>دفتر دراسي</span><span>100%</span><span>العربية (العراق)</span><span className="status-spacer" /><span className="keyboard-hint">ارسم مباشرة على الصفحة · الحفظ تلقائي على هذا الجهاز</span></footer>
+        <footer className="statusbar"><span>Study notebook</span><span>100%</span><span>English (US)</span><span className="status-spacer" /><span className="keyboard-hint">ارسم مباشرة على الPage · الAuto-saved on this device</span></footer>
       </section>
     </main>
   );
