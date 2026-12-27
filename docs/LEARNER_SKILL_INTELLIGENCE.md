@@ -21,7 +21,7 @@ Turn validated learning-progress events into an explainable view of what a learn
 2. Every attempt must match a registered item for the exact lesson and scope, and its source block IDs must exactly match the approved item's source mapping.
 3. A skill identity is composite: content scope + subject + curriculum + textbook edition + skill ID. Similar skill IDs across editions or subjects are not silently merged.
 4. Only assessment attempts contribute to skill evidence. Scene views, hints and lesson-step completion never create mastery.
-5. Assisted correct answers are counted separately and do not count as independent correctness.
+5. Assisted answers are counted separately and do not count as independent correctness. Assisted incorrect/partial answers still trigger a practice recommendation without being mislabeled as independent failure.
 6. A skill is marked **demonstrated** only after two distinct approved question IDs have been answered correctly without assistance. This is a conservative initial evidence rule inherited from the adaptive teaching baseline, not a statistically calibrated mastery probability.
 7. Any unresolved teacher-review decision takes precedence. Independent incorrect or partially-correct evidence routes the learner back to the source lesson. One or more successful attempts without enough distinct independent evidence remain emerging.
 8. A teacher's later review decision is projected without deleting the original attempt.
@@ -42,7 +42,7 @@ Statuses intentionally avoid a fabricated percentage or probability: `not-starte
 
 ## Test coverage added
 
-`apps/web/tests/learner-skill-intelligence.test.mjs` contains 10 test declarations covering approved registry setup, two distinct independent items, assisted evidence, incorrect evidence, teacher review precedence, tampered/cross-learner/duplicate ledgers, unmapped questions/source mismatch, separation of personal uploads, invalid scope and passive activity exclusion.
+`apps/web/tests/learner-skill-intelligence.test.mjs` contains 12 test declarations covering approved registry setup, two distinct independent items, assisted evidence, incorrect evidence, teacher review precedence, tampered/cross-learner/duplicate ledgers, unmapped questions/source mismatch, separation of personal uploads, invalid scope and passive activity exclusion.
 
 **The tests are written but have not been executed in this environment.** Typecheck, lint and production build are also unverified.
 
