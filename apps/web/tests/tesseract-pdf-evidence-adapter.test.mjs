@@ -96,3 +96,15 @@ test("rejects malformed page identity and confidence values", () => {
   assert.equal(evidence.pageConfidence.text, null);
   assert.equal(evidence.regions[0].confidence.text, null);
 });
+
+test("warns when page-level or line-level confidence is malformed", () => {
+  const evidence = adapter.createTesseractPdfPageEvidence({
+    ...base,
+    pageConfidence: 1.4,
+    regions: [{ ...base.regions[0], confidence: 120 }],
+  });
+  assert.equal(evidence.pageConfidence.text, null);
+  assert.equal(evidence.regions[0].confidence.text, null);
+  assert.ok(evidence.warnings.some((warning) => warning.includes("Page-level Tesseract confidence")));
+  assert.ok(evidence.warnings.some((warning) => warning.includes("line confidence values")));
+});
