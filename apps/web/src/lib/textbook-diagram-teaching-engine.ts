@@ -10,12 +10,12 @@ export type DiagramKind = "anatomical" | "geographical-map" | "electrical-circui
 export type DiagramEvidence = { sourceId: string; pageNumber: number; quote: string; region: DiagramRegion };
 export type TextbookDiagramNode = {
   id: string; kind: "part" | "landmark" | "symbol" | "stage" | "label"; label: string;
-  evidence: DiagramEvidence[]; shape?: DiagramPoint[]; cropAssetRef?: string;
+  evidence: DiagramEvidence[]; confidence: number; shape?: DiagramPoint[]; cropAssetRef?: string;
 };
 export type TextbookDiagramRelation = {
   id: string; fromNodeId: string; toNodeId: string;
   kind: "part-of" | "located-at" | "connects-to" | "flows-to" | "sequence" | "compares";
-  evidence: DiagramEvidence[];
+  evidence: DiagramEvidence[]; confidence: number;
 };
 export type TextbookDiagramDocument = {
   schemaVersion: "textbook-diagram/1.0"; id: string; lessonId: string; kind: DiagramKind;
@@ -87,7 +87,7 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
   const nodeIds = new Set<string>(), nodes = new Map<string, Record<string, unknown>>();
   for (const raw of document.nodes) {
     if (!isRecord(raw) || !isText(raw.id) || !isText(raw.label) ||
-        !["part", "landmark", "symbol", "stage", "label"].includes(String(raw.kind)) || !validEvidence(raw.evidence) ||
+        !["part", "landmark", "symbol", "stage", "label"].includes(String(raw.kind)) || !validEvidence(raw.evidence) || !finite(raw.confidence) || raw.confidence < 0 || raw.confidence > 1 ||
         (raw.shape !== undefined && !validPolygon(raw.shape)) || (raw.cropAssetRef !== undefined && !isText(raw.cropAssetRef))) {
       issues.push(issue("invalid-diagram-node", "يوجد عنصر لا يطابق مخطط العناصر الموثقة.", isRecord(raw) && isText(raw.id) ? raw.id : undefined));
       continue;
@@ -95,6 +95,7 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
     if (nodeIds.has(raw.id)) issues.push(issue("duplicate-node-id", "معرّف عنصر الرسم مكرر.", raw.id));
     nodeIds.add(raw.id); nodes.set(raw.id, raw);
     inspectEvidence(raw.evidence as DiagramEvidence[], page, raw.id, issues);
+    if ((raw.confidence as number) < 0.75) issues.push(issue("low-confidence-node", "ثقة استخراج هذا الجزء منخفضة؛ يجب الامتناع عن تدريسه حتى تتم مراجعة الصورة.", raw.id));
     if (!(raw.evidence as DiagramEvidence[]).some((e) => e.quote.includes(raw.label as string))) {
       issues.push(issue("node-label-not-grounded", "اسم العنصر لا يظهر حرفياً في أدلته؛ لا يجوز اختراع تسمية للرسم.", raw.id));
     }
@@ -104,7 +105,7 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
     if (!isRecord(raw) || !isText(raw.id) || !isText(raw.fromNodeId) || !isText(raw.toNodeId) ||
         raw.fromNodeId === raw.toNodeId ||
         !["part-of", "located-at", "connects-to", "flows-to", "sequence", "compares"].includes(String(raw.kind)) ||
-        !validEvidence(raw.evidence)) {
+        !validEvidence(raw.evidence) || !finite(raw.confidence) || raw.confidence < 0 || raw.confidence > 1) {
       issues.push(issue("invalid-diagram-relation", "توجد علاقة غير صالحة بين عناصر الرسم.", isRecord(raw) && isText(raw.id) ? raw.id : undefined));
       continue;
     }
@@ -112,6 +113,7 @@ export function inspectTextbookDiagram(lessonId: string, lessonBlockIds: string[
     relationIds.add(raw.id);
     if (!nodes.has(raw.fromNodeId) || !nodes.has(raw.toNodeId)) issues.push(issue("unknown-relation-node", "العلاقة تشير إلى عنصر غير موجود في الرسم.", raw.id));
     inspectEvidence(raw.evidence as DiagramEvidence[], page, raw.id, issues);
+    if ((raw.confidence as number) < 0.75) issues.push(issue("low-confidence-relation", "ثقة استخراج العلاقة منخفضة؛ يجب الامتناع عن عرضها كحقيقة.", raw.id));
   }
   return issues;
 }
