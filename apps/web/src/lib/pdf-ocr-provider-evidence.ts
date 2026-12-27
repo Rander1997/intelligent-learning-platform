@@ -37,6 +37,7 @@ export type PdfOcrProviderPageEvidence = {
   provider: string;
   pageNumber: number;
   sourcePageRef: string | null;
+  pageConfidence: PdfOcrRegionConfidence;
   status: "review-required";
   regions: PdfOcrRegionEvidence[];
   relationships: PdfOcrExplicitRelationship[];
@@ -98,6 +99,18 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
   const warnings: string[] = Array.isArray(page.warnings)
     ? page.warnings.filter((warning): warning is string => typeof warning === "string" && warning.trim().length > 0 && warning.length <= 500).slice(0, 100)
     : [];
+  const rawPageConfidence = record(page.pageConfidence);
+  const pageConfidence = {
+    text: confidence(rawPageConfidence?.text),
+    layout: confidence(rawPageConfidence?.layout),
+    combined: confidence(rawPageConfidence?.combined),
+  };
+  if ((rawPageConfidence?.text != null && pageConfidence.text === null) ||
+      (rawPageConfidence?.layout != null && pageConfidence.layout === null) ||
+      (rawPageConfidence?.combined != null && pageConfidence.combined === null)) {
+    warnings.push("Page-level OCR confidence contains an invalid component; that component remains unknown.");
+  }
+
   const regions: PdfOcrRegionEvidence[] = [];
   const ids = new Set<string>();
   let rejectedRegionCount = 0;
@@ -201,7 +214,7 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
   return {
     schemaVersion: "rander-pdf-ocr-provider-evidence/1.0",
     provider, pageNumber: pageNumber as number,
-    sourcePageRef: boundedString(page.sourcePageRef, 2048), status: "review-required",
+    sourcePageRef: boundedString(page.sourcePageRef, 2048), pageConfidence, status: "review-required",
     regions, relationships, rejectedRegionCount, rejectedRelationshipCount,
     warnings: [...new Set(warnings)],
   };
