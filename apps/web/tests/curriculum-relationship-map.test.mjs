@@ -95,3 +95,20 @@ test("uses safe defaults for null and non-finite matching options", () => {
   assert.equal(result.relationships.length, 2);
 });
 
+test("does not emit candidate links when book roles or editions conflict", () => {
+  const wrongRole = engine.buildCurriculumRelationshipMap({ ...student, role: "activity" }, student);
+  assert.equal(wrongRole.relationships.length, 0);
+
+  const wrongEdition = engine.buildCurriculumRelationshipMap(student, { ...activity, editionId: "2025" });
+  assert.equal(wrongEdition.relationships.length, 0);
+
+  const wrongSourceEdition = {
+    ...activity,
+    nodes: activity.nodes.map((node, index) => index === 0
+      ? { ...node, source: { ...node.source, editionId: "2025" } } : node),
+  };
+  const sourceEditionResult = engine.buildCurriculumRelationshipMap(student, wrongSourceEdition);
+  assert.ok(sourceEditionResult.issues.some((item) => item.code === "invalid-source-range"));
+  assert.equal(sourceEditionResult.relationships[0].candidates.length, 0);
+});
+
