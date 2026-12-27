@@ -203,7 +203,7 @@ function validVisual(value: unknown, sceneDurationMs: number): value is Presenta
           Array.isArray(series.values) && series.values.length === value.categories.length &&
           series.values.every(finite)) &&
         new Set(value.series.map((series) => (series as Record<string, unknown>).id)).size === value.series.length &&
-        (value.chartType !== "pie" || value.series.every((series) =>
+        (value.chartType !== "pie" || value.series.length === 1 && value.series.every((series) =>
           (series as { values: number[] }).values.every((item) => item >= 0) &&
           (series as { values: number[] }).values.some((item) => item > 0)));
     case "table":
@@ -287,8 +287,8 @@ export function inspectLessonPresentation(
         }
       }
     }
-    if (rawScene.narration !== undefined && !Array.isArray(rawScene.narration)) {
-      issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة.", sceneId: rawScene.id });
+    if (rawScene.narration !== undefined && (!Array.isArray(rawScene.narration) || rawScene.narration.length > 500)) {
+      issues.push({ code: "invalid-narration-list", message: "قائمة إشارات الشرح الصوتي يجب أن تكون مصفوفة ضمن الحد المسموح.", sceneId: rawScene.id });
     }
     const narrationIds = new Set<string>();
     for (const rawCue of (Array.isArray(rawScene.narration) ? rawScene.narration : []) as unknown[]) {
