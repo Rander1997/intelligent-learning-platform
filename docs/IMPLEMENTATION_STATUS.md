@@ -1520,3 +1520,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Audio is explicitly deferred and is not required for lesson content or presentation readiness. A separate Audio Factory can be added when narration production begins.
 - Added 14 focused test declarations covering whole-book/range planning, missing and low-confidence pages, editorial boundaries, rights, duplicate records and stable generation keys. They are authored but have not been executed. No GitHub Actions, deployment or cloud upload was run.
 - This is a pure domain planner only. The current `/admin/ingest` remains browser-local; authenticated PDF upload, private object storage, malware scanning, persistent jobs, AI book understanding, lesson generation, visual asset production and editorial UI remain future implementation work.
+
+
+## Resumable Book Studio job orchestration — 27 December 2026
+
+- Added `book-studio-job-queue.ts`, a pure state-transition engine for per-lesson production jobs generated only from lessons that pass the Book Development Studio readiness gate.
+- Supports unique idempotency keys, source fingerprints, deterministic oldest-first claims, bounded worker leases, stale-worker rejection, lease recovery, bounded retry/backoff, terminal failures, cancellation and completion only after a durable result reference is supplied.
+- Expired final-attempt leases are transitioned to failed instead of remaining stuck indefinitely. Queue snapshots are validated before transitions and the pure API does not mutate caller-owned snapshots.
+- Added 14 focused test declarations, authored but not executed.
+- This is not a persistent queue, distributed lock, authenticated worker service or AI provider integration. A production adapter still needs transactional storage/CAS, server-generated lease tokens, PDF checksum calculation, object storage, worker execution, observability and dead-letter handling.
+- Audio jobs remain intentionally excluded; the future Audio Factory will have its own job type and lifecycle.
