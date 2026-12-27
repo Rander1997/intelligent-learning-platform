@@ -22,3 +22,11 @@ This toolbar is a permanent product requirement and must remain visually and beh
 - If a requested task would require changing the toolbar's position or design, stop and ask the repository owner for approval before making that change.
 
 Before changing notebook, PDF, image, editor-shell, or toolbar code, inspect the reference implementation and verify that the change preserves this rule. Do not treat this instruction as optional or override it with general design preferences.
+
+## Permanent Rule: ASCII Numerals Only
+
+Every number written or displayed anywhere in Rander must use ASCII digits `0123456789` only, including Arabic-language and RTL content. Never author Arabic-Indic digits `٠١٢٣٤٥٦٧٨٩` or Eastern Arabic/Persian digits `۰۱۲۳۴۵۶۷۸۹`.
+
+This applies to all UI text, AI-generated explanations, summaries, examples, exercises, questions, answers, dates, counters, metadata, code, comments, tests, documentation, and exports. All future AI coding agents and future ChatGPT sessions must follow this rule. Use `toAsciiDigits` and `containsNonAsciiDigits` from `apps/web/src/lib/numeral-policy.ts` for learner-facing text normalization and validation. Do not allow locale-sensitive formatting to emit non-ASCII digits; explicitly request Latin numbering and test it.
+
+Preserve immutable official-source evidence and exact quotations when source fidelity is required. Normalize only the learner-facing presentation copy; never rewrite the original source artifact or falsify a source quotation. See `AGENTS.md` and `docs/NUMERAL_POLICY.md`. This rule is mandatory and must not be weakened or removed without explicit owner approval.
