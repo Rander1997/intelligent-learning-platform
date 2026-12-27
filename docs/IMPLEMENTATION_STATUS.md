@@ -1875,3 +1875,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Expanded assessment-attempt-navigation.test.mjs for checkpoint round-trips, stale/mismatched checkpoint rejection, malformed state, and transition immutability.
 - Not yet integrated into a React student attempt screen, IndexedDB persistence, or trusted API. A checkpoint is view-state only and is not evidence of server persistence or deadline authority.
 - Tests/typecheck/build have not been executed in this session; GitHub Actions were not run.
+
+
+## Claim-level evidence policy audit added — 27 December 2026
+
+- Added `apps/web/src/lib/curriculum-claim-evidence.ts`, a deterministic audit contract for atomic curriculum claims and their evidence records.
+- Checks source allow-list membership, source role, Student Book versus Activity Book conceptual boundaries, page/section locators, precise text/visual evidence spans, OCR confidence, duplicate claim IDs, and explicit evidence relation outcomes.
+- Explicitly distinguishes metadata readiness for semantic review from semantic verification: a passing report always has `semanticallyVerified: false` and `publishable: false`.
+- Added adversarial unit-test declarations in `apps/web/tests/curriculum-claim-evidence.test.mjs` for out-of-scope sources, missing spans, wrong book role, external references, weak/unknown OCR, unsupported/contradicted/ambiguous evidence, and duplicate IDs.
+- This is a deterministic evidence-policy layer, not an LLM entailment verifier, not connected to lesson generation/readiness orchestration yet, and not production publication authorization.
+- Tests, typecheck, lint and build have not been executed in this environment. Do not report them as passing.
