@@ -329,3 +329,26 @@ The design follows Mathpix SuperNet-201's separate text/layout confidence, nulla
 - PDF OCR quality: 11 test declarations.
 
 These declarations have not been executed in this environment. Provider-native fixture compatibility and UI consumption remain subsequent work.
+
+## Immutable OCR teacher-review ledger — December 27, 2026
+
+A new domain module, pdf-ocr-review.ts, adds an append-only review workflow on top of the provider-neutral OCR evidence contract.
+
+- createPdfOcrReviewSession normalizes and snapshots the original provider page evidence.
+- appendPdfOcrReviewDecision records a new immutable decision with event ID, contiguous revision, actor, timestamp, reason and accepted/rejected status.
+- projectPdfOcrReviewSession deterministically replays the log and returns the current evidence, revision, accepted/rejected counts and review status.
+- Supported edits include OCR text correction, region-kind correction, same-page parent reassignment, and explicit relationship addition/removal.
+- Parent cycles, missing region references, invalid relationship endpoints, duplicate relationship IDs, oversized text, malformed audit metadata and non-contiguous revisions fail closed.
+- Rejected proposals remain in the audit history but are validated and never applied to the projected evidence.
+- Provider-authored links remain tagged provider-explicit; links authored by a teacher are tagged teacher-reviewed. The original page snapshot remains unchanged.
+
+This is a deterministic domain model, not yet a persisted server audit service or a mounted teacher review UI. Durable authorization, actor identity from authenticated sessions, append-only database constraints, source-image crop display, conflict handling and owner publication approval remain integration work. A teacher-reviewed correction does not by itself make a curriculum block or generated question publishable.
+
+The design adopts Mathpix's separate text/layout confidence and its preservation of failed table structures as image fallbacks, alongside Google's typed document-layout hierarchy. Rander adds a distinct correction provenance layer so human interpretation cannot be mistaken for provider output. References: https://docs.mathpix.com/reference/post-v3-pdf, https://mathpix.com/ocr, and https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk.
+
+### Regression coverage added
+
+- OCR provider-neutral evidence contract: 9 test declarations.
+- OCR immutable review ledger: 11 test declarations.
+
+These are test declarations only; they have not been executed in this environment. Native provider adapters and the review UI are still outstanding.
