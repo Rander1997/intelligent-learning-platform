@@ -278,3 +278,15 @@ test("a present but unapproved structural hierarchy never falls back to stale le
   const catalogue = curriculumApi.toPublishedCurriculumCatalog(registry);
   assert.equal(catalogue.length, 0);
 });
+
+test("supports exercise and review nodes in the extracted publisher hierarchy", () => {
+  const registry = validRegistry();
+  const book = registry.systems[0].grades[0].subjects[0].books[0];
+  book.structureNodes = [
+    { id: "chapter-2", title: "Chapter 2", kind: "chapter", order: 1, reviewStatus: "approved" },
+    { id: "lesson-2", title: "Lesson 2", kind: "lesson", order: 1, parentId: "chapter-2", reviewStatus: "approved", sourceStartPage: 4, sourceEndPage: 5 },
+    { id: "exercise-2", title: "Practice", kind: "exercise", order: 2, parentId: "lesson-2", reviewStatus: "approved", sourceStartPage: 6, sourceEndPage: 6 },
+    { id: "review-2", title: "Review", kind: "review", order: 3, parentId: "chapter-2", reviewStatus: "pending" },
+  ];
+  assert.equal(registryApi.validateCurriculumRegistry(registry), true);
+});
