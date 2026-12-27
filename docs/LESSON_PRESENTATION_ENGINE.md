@@ -266,3 +266,44 @@ These are test declarations, not execution results. No CI or Actions run is impl
 
 
 The extraction result now exposes an `ocrQuality` snapshot for downstream review interfaces: conservative confidence, a `high | review | low | unknown` band, recognized line count, and number of lines marked for review. This snapshot is returned for successful, abstained and review-required outcomes, so a UI can explain why extraction stopped without trying to reconstruct confidence from the source words.
+
+
+## PDF OCR and table extraction hardening — December 27, 2026
+
+### Confidence is conservative across table cells
+
+The shared `minimumKnownOcrConfidence` helper now treats missing, malformed and out-of-range scores as unknown evidence. It returns a minimum only when every required value is known and valid in the normalized 0..1 range.
+
+The provisional table detector no longer averages word scores within a cell. It uses the weakest word score, exposes each cell's confidence, and adds candidate-level `confidence` plus `confidenceUnknownCellCount`. If any cell is unknown, candidate confidence remains null and a source-image review warning is included. This avoids a strong OCR score masking a single misread term, number or column label.
+
+### Formula detection catches short expressions
+
+The formula-review detector now recognizes short algebraic expressions such as `a + b` and `x - 2`, even when no equals sign appears. This closes a regex escaping defect that caused the word-boundary and whitespace patterns to look for literal backslash sequences. Formula-like content still requires symbol-level verification against the original page image regardless of a high general OCR score.
+
+### Resource bounds are explicit
+
+Both public geometry analyzers now reject inputs above 20,000 OCR word boxes with a clear range error. They do not silently truncate oversized pages or begin quadratic line/column grouping work on unbounded arrays. The hOCR parser and diagram bridge already apply matching word limits.
+
+### Global product research and Rander's adaptation
+
+- Mathpix's September 2026 SuperNet-201 release exposes separate text and layout confidence, null for missing evidence, weakest-line page confidence, and image fallback for tables whose structure cannot be parsed. It also cautions that confidence is not a guarantee of completeness or correct reading order. Rander's table pipeline now applies the same conservative missing/weak evidence principle and keeps provisional table candidates review-required. Provider-specific layout confidence and image-fallback payloads are not yet wired into Rander's OCR adapters. References: https://website.mathpix.com/blog/supernet-2.1 and https://docs.mathpix.com/reference/post-v3-pdf.
+- Google Document AI's Gemini layout parser preserves document hierarchy and relationships between headings, paragraphs, tables and figures, then uses those relationships for coherent chunks. Rander should adopt typed figure-caption and table-heading links while retaining page/region evidence and not accepting generated descriptions as source facts. Reference: https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk.
+- Desmos Audio Trace makes graphs explorable through sound and keyboard navigation, with descriptions of points, curves and axes. This remains a design reference for a future accessible Rander diagram navigator; no audio graph playback is claimed as implemented by this change. Reference: https://help.desmos.com/hc/en-us/articles/37064105800333-Audio-Trace.
+
+### Regression coverage added in this tranche
+
+- PDF OCR quality: 11 test declarations.
+- PDF OCR structure and provisional table detection: 17 test declarations.
+- Diagram OCR bridge: 8 test declarations.
+- Diagram extraction pipeline: 24 test declarations.
+- Diagram teaching compiler: 21 test declarations.
+
+These are declarations in source files, not executed test results. The repository was edited through GitHub; no local test runner or CI execution was used.
+
+### Next engineering priorities
+
+- Add provider-neutral region records with separate text and layout confidence, parse status, and source image fallback references.
+- Preserve figure/caption/footnote relationships and heading ancestry as explicit typed links.
+- Add reviewed table structures for merged cells, wrapped cells, empty cells and cross-page continuation without guessing from geometry.
+- Build the source-image review surface for unknown or weak cells and figure labels.
+- Implement keyboard and screen-reader traversal for tables and diagrams, with reading order derived from page evidence.
