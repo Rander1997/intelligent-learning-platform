@@ -1242,3 +1242,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Supports learner time budget, maximum skill count, per-subject time estimates, subject workload breakdown, overdue count and explicit deferred skill IDs.
 - Added `apps/web/tests/learning-review-session.test.mjs` for cross-subject ordering, human-review priority, time budgets, per-subject estimates, count caps, malformed inputs, immutability and empty/future queues.
 - The time estimates are provisional heuristics, not measured durations. No UI or persistence is connected.
+
+
+- Both review planners now fail closed on duplicate activity IDs or skill keys: every copy of an ambiguous duplicate is excluded and the duplicate count is surfaced, preventing duplicated workload or inconsistent queue selection.
