@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+const engine = await loadTypeScriptModule(new URL("../src/lib/learning-progress-ledger.ts", import.meta.url));
+const scope = { learnerId: "student-1", lessonId: "lesson-1", contentScope: "official-curriculum", now: "2026-12-27T12:00:00.000Z" };
+const base = { schemaVersion: "learning-progress-event/1.0", eventId: "event-1", sequence: 1,
+ learnerId: "student-1", lessonId: "lesson-1", contentScope: "official-curriculum",
+ actorId: "student-1", actorRole: "learner", occurredAt: "2026-12-27T11:00:00.000Z",
+ recordedAt: "2026-12-27T11:00:01.000Z", eventType: "assessment-attempt-recorded",
+ payload: { itemId: "q1", result: "correct", assistance: "none", sourceBlockIds: ["exercise-1"] } };
+const add = (ledger, event = base) => engine.appendLearningProgressEvent(ledger, event, scope.now);
+
+test("creates an empty learner- and lesson-scoped ledger", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ assert.equal(ledger.events.length, 0);
+ assert.equal(ledger.learnerId, "student-1");
+ assert.equal(ledger.contentScope, "official-curriculum");
+});
+test("appends a valid assessment event and preserves the original snapshot", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ const result = add(ledger);
+ assert.equal(result.status, "appended");
+ assert.equal(result.ledger.events.length, 1);
+ assert.equal(ledger.events.length, 0);
+});
+test("treats an identical retry as idempotent", () => {
+ const ledger = add(engine.createLearningProgressLedger(scope)).ledger;
+ const retry = add(ledger);
+ assert.equal(retry.status, "duplicate");
+ assert.equal(retry.ledger.events.length, 1);
+});
+test("rejects event ID reuse with a different payload", () => {
+ const ledger = add(engine.createLearningProgressLedger(scope)).ledger;
+ const conflict = add(ledger, { ...base, payload: { ...base.payload, result: "incorrect" } });
+ assert.equal(conflict.status, "rejected");
+});
+test("rejects cross-learner, cross-lesson and cross-content-scope events", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ for (const event of [
+  { ...base, learnerId: "student-2" }, { ...base, lessonId: "lesson-2" },
+  { ...base, contentScope: "learner-upload" },
+ ]) assert.equal(add(ledger, event).status, "rejected");
+});
+test("rejects future timestamps, out-of-order sequence and learner-forged diagnoses", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ assert.equal(add(ledger, { ...base, occurredAt: "2026-12-28T00:00:00Z" }).status, "rejected");
+ assert.equal(add(ledger, { ...base, sequence: 2 }).status, "rejected");
+ assert.equal(add(ledger, { ...base, payload: { ...base.payload, diagnosedError: "concept" } }).status, "rejected");
+});
+test("requires teacher or system role for unresolved grading", () => {
+ const ledger = engine.createLearningProgressLedger(scope);
+ assert.equal(add(ledger, { ...base, payload: { ...base.payload, result: "needs-review" } }).status, "rejected");
+});
+test("requires a teacher identity and an existing target attempt for review decisions", () => {
+ const ledger = add(engine.createLearningProgressLedger(scope)).ledger;
+ const review = { ...base, eventId: "review-1", sequence: 2, actorId: "teacher-1", actorRole: "teacher",
+  eventType: "teacher-review-recorded", payload: { targetEventId: "event-1", decision: "resolved" } };
+ assert.equal(add(ledger, review).status, "appended");
+ const orphan = { ...review, eventId: "review-2", sequence: 2, payload: { targetEventId: "missing", decision: "resolved" } };
+ assert.equal(add(ledger, orphan).status, "rejected");
+});
+test("projects only assessment events into adaptive attempts", () => {
+ let ledger = add(engine.createLearningProgressLedger(scope)).ledger;
+ const hint = { ...base, eventId: "hint-1", sequence: 2, eventType: "hint-used",
+  payload: { itemId: "q1", hintId: "hint-a", sourceBlockId: "exercise-1" } };
+ ledger = add(ledger, hint).ledger;
+ const projection = engine.projectLearningProgressToAdaptiveAttempts(ledger, scope);
+ assert.equal(projection.attempts.length, 1);
+ assert.equal(projection.attempts[0].itemId, "q1");
+ assert.equal(projection.ignoredEventCount, 1);
+});
+test("teacher review decisions change the projected grading state without deleting evidence", () => {
+ let ledger = add(engine.createLearningProgressLedger(scope), { ...base, payload: { ...base.payload, result: "needs-review" }, actorRole: "system" }).ledger;
+ const review = { ...base, eventId: "review-1", sequence: 2, actorId: "teacher-1", actorRole: "teacher",
+  eventType: "teacher-review-recorded", payload: { targetEventId: "event-1", decision: "resolved" } };
+ ledger = add(ledger, review).ledger;
+ const projection = engine.projectLearningProgressToAdaptiveAttempts(ledger, scope);
+ assert.equal(projection.attempts[0].result, "partially-correct");
+});
+test("rejects invalid ledger snapshots and sequence gaps", () => {
+ const ledger = add(engine.createLearningProgressLedger(scope)).ledger;
+ assert.equal(engine.isLearningProgressLedgerSafe(ledger, scope.now), true);
+ assert.equal(engine.isLearningProgressLedgerSafe({ ...ledger, events: [{ ...ledger.events[0], sequence: 4 }] }, scope.now), false);
+});
+test("keeps official curriculum and learner-upload progress in separate ledgers", () => {
+ const ledger = engine.createLearningProgressLedger({ ...scope, contentScope: "learner-upload" });
+ assert.equal(add(ledger).status, "rejected");
+});
