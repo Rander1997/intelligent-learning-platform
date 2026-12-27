@@ -58,7 +58,7 @@ function normalizeKey(value: unknown): string {
   return clean(value).normalize("NFKC")
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
-    .replace(/\\s+/g, " ").toLocaleLowerCase();
+    .replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 function stableId(blockId: string, rule: string, suffix = "1"): string {
