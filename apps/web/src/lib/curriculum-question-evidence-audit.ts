@@ -19,7 +19,9 @@ export type QuestionEvidenceIssueCode =
   | "evidence-excerpt-not-in-source"
   | "answer-not-in-source"
   | "choice-not-in-source"
-  | "candidate-already-blocked";
+  | "candidate-already-blocked"
+  | "invalid-question-shape"
+  | "invalid-choice-set";
 
 export type QuestionEvidenceIssue = {
   code: QuestionEvidenceIssueCode;
@@ -122,6 +124,10 @@ export function auditCurriculumQuestionEvidence(
     const add = (code: QuestionEvidenceIssueCode, detail: string) =>
       issues.push({ code, candidateId, ...(sourceBlockId ? { sourceBlockId } : {}), detail });
 
+    if (candidateId === "*" || !sourceBlockId || !clean(candidate.prompt) ||
+        !clean(candidate.kind) || !Array.isArray(candidate.issues)) {
+      add("invalid-question-shape", "يجب أن يحتوي السؤال على معرّف ونوع ونص ومصدر وقائمة مشكلات صالحة.");
+    }
     if (candidateId !== "*") {
       if (candidateIds.has(candidateId)) add("duplicate-candidate-id", "معرّف السؤال مكرر داخل دفعة التدقيق.");
       candidateIds.add(candidateId);
@@ -188,6 +194,13 @@ export function auditCurriculumQuestionEvidence(
         add("answer-not-in-source", "مفتاح الإجابة لا يظهر في محتوى كتلة المصدر المحددة.");
       }
       const choices = Array.isArray(candidate.choices) ? candidate.choices.map(clean).filter(Boolean) : [];
+      if (candidate.kind === "choice") {
+        const normalizedChoices = choices.map(normalizeQuestionEvidenceText);
+        if (choices.length < 2 || new Set(normalizedChoices).size !== normalizedChoices.length ||
+            answers.some((answer) => !normalizedChoices.includes(normalizeQuestionEvidenceText(answer)))) {
+          add("invalid-choice-set", "سؤال الاختيار يجب أن يحتوي بدائل فريدة كافية، وأن تكون كل الإجابات المقبولة ضمنها.");
+        }
+      }
       if (choices.some((choice) => !sourceText.includes(normalizeQuestionEvidenceText(choice)))) {
         add("choice-not-in-source", "أحد بدائل الإجابة غير موجود في كتلة المصدر؛ لا تُنشأ مشتتات من خارج الكتاب.");
       }
