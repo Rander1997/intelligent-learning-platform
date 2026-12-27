@@ -242,3 +242,42 @@ test("falls back to safe defaults when question engine limits are non-finite", (
   });
   assert.equal(items.length, 100);
 });
+
+
+test("fails safely on malformed block containers, options, and nested source arrays",()=>{
+ assert.deepEqual(engine.generateCurriculumQuestionCandidates(null),[]);
+ assert.deepEqual(engine.generateCurriculumQuestionCandidates([null,{}, {id:"bad",type:"formula",expression:"x",variables:[null],conditions:null,citations:[citation]}],null),[]);
+ const [timeline]=engine.generateCurriculumQuestionCandidates([{
+  id:"timeline-null-events",type:"timeline",events:[null,{title:"حدث صحيح"}],citations:[citation]
+ }]);
+ assert.equal(timeline,undefined);
+ const [exercise]=engine.generateCurriculumQuestionCandidates([{
+  id:"exercise-null-choices",type:"exercise",prompt:"سؤال",responseType:"choice",choices:null,citations:[citation]
+ }]);
+ assert.equal(exercise.answerKey,undefined);
+ assert.ok(exercise.issues.includes("missing-answer-evidence"));
+});
+
+test("independent inspection validates all accepted choice answers and citation uniqueness",()=>{
+ const duplicateCitation={...citation};
+ const base={
+  id:"choice-array-answer",sourceBlockId:"exercise",kind:"choice",prompt:"اختر",answerKey:["أ","ب"],
+  choices:["أ","ب","ج"],evidenceExcerpt:"أ ب ج",citation,citations:[citation,duplicateCitation],
+  reviewState:"review-required",issues:[],generationRule:"existing-textbook-exercise"
+ };
+ const duplicateIssues=engine.inspectCurriculumQuestionCandidate(base);
+ assert.ok(duplicateIssues.includes("missing-source"));
+ const valid={...base,citations:[citation]};
+ assert.deepEqual(engine.inspectCurriculumQuestionCandidate(valid),[]);
+ const missingPrimary=engine.inspectCurriculumQuestionCandidate({...valid,citation:undefined});
+ assert.ok(missingPrimary.includes("missing-source"));
+});
+
+test("independent inspection rejects unknown kinds, review states, and malformed issue arrays",()=>{
+ const base={
+  id:"bad-inspection",sourceBlockId:"v",kind:"invented",prompt:"سؤال",answerKey:"إجابة",
+  evidenceExcerpt:"إجابة",citation,citations:[citation],reviewState:"approved",issues:null,generationRule:"rule"
+ };
+ const issues=engine.inspectCurriculumQuestionCandidate(base);
+ assert.ok(issues.includes("missing-answer-evidence"));
+});
