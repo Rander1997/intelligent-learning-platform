@@ -147,7 +147,7 @@ test("assessment blueprint satisfies exact difficulty quotas", () => {
   ];
   const plan = bank.assembleAssessmentFromBlueprint(items, {
     id: "difficulty-blueprint", title: "Difficulty balance", context: destination, questionCount: 2,
-    objectiveTargets: { "present-simple-third-person": 2 },
+    objectiveTargets: { "objective-verb-agreement": 2 },
     difficultyTargets: { introductory: 1, advanced: 1 }, seed: "difficulty-seed",
   });
   assert.equal(plan.complete, true, JSON.stringify(plan));
@@ -176,7 +176,7 @@ test("assessment assembly excludes unapproved, wrong-context, excluded and dupli
   ];
   const plan = bank.assembleAssessmentFromBlueprint(items, {
     id: "filters", title: "Filtered test", context: destination, questionCount: 1,
-    objectiveTargets: { "present-simple-third-person": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
+    objectiveTargets: { "objective-verb-agreement": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
   });
   assert.equal(plan.complete, true, JSON.stringify(plan));
   assert.equal(plan.selected[0].question.id, "approved");
@@ -189,7 +189,7 @@ test("assessment assembly excludes unapproved, wrong-context, excluded and dupli
 test("assessment assembly never silently relaxes unmet blueprint quotas", () => {
   const plan = bank.assembleAssessmentFromBlueprint([question()], {
     id: "shortage", title: "Insufficient bank", context: destination, questionCount: 2,
-    objectiveTargets: { "present-simple-third-person": 1, "unavailable-objective": 1 }, seed: "shortage-seed",
+    objectiveTargets: { "objective-verb-agreement": 1, "unavailable-objective": 1 }, seed: "shortage-seed",
   });
   assert.equal(plan.validBlueprint, true);
   assert.equal(plan.complete, false);
