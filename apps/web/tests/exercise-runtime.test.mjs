@@ -156,3 +156,12 @@ test("legacy exercises without authored evidence cannot claim a learning mode or
   assert.equal(attempt.learningMode, undefined);
   assert.equal(attempt.sourceBlockIds, undefined);
 });
+
+test("submission replaces placeholder feedback identity with the stable attempt ID", () => {
+  const result = runtime.submitLearningExercise(exercise(), "B", context(), "attempt-feedback-id");
+  assert.equal(result.grading.feedback.attemptId, "attempt-feedback-id");
+  assert.equal(result.attempt.attemptId, "attempt-feedback-id");
+});
+test("submission rejects a missing stable attempt identity", () => {
+  assert.throws(() => runtime.submitLearningExercise(exercise(), "B", context(), "  "));
+});
