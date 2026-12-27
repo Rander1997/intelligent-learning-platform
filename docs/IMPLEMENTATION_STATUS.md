@@ -1509,3 +1509,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Assessment completeness now requires the configured number of distinct source references; otherwise the result is explicitly partial and reports the exact diversity shortfall.
 - Removed an unused diagnostic import from the selector.
 - Added 3 regression test declarations for source diversity, insufficient diversity and invalid minimums. Total blueprint-engine tests: 15 authored, not executed.
+
+
+## Book Development Studio planning foundation — 27 December 2026
+
+- Added `book-development-studio.ts`, a deterministic planning contract for whole-book intake or an inclusive selected page range (for example, one chapter or half a book).
+- Validates book/curriculum/edition metadata, page inventory, duplicate/missing/failed/empty pages, per-page review state, OCR confidence, confirmed structure boundaries, lesson parent links and overlapping lesson ranges.
+- Produces a lesson-by-lesson readiness queue with exact page ranges, blockers/warnings and stable generation keys so unchanged lessons can later be resumed independently.
+- Rights-pending books remain review-only; restricted rights block lesson drafting. Publication is never marked ready by this planner.
+- Audio is explicitly deferred and is not required for lesson content or presentation readiness. A separate Audio Factory can be added when narration production begins.
+- Added 12 focused test declarations. They are authored but have not been executed. No GitHub Actions, deployment or cloud upload was run.
+- This is a pure domain planner only. The current `/admin/ingest` remains browser-local; authenticated PDF upload, private object storage, malware scanning, persistent jobs, AI book understanding, lesson generation, visual asset production and editorial UI remain future implementation work.
