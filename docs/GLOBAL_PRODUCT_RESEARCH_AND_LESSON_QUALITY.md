@@ -1,0 +1,98 @@
+# Global product research and Rander lesson quality workflow
+
+**Research snapshot:** 27 December 2026  
+**Scope:** curriculum-grounded lesson creation, AI-assisted question generation, teacher review, formative assessment, and spaced repetition.
+
+This document translates public product documentation into implementation requirements. It does not claim that Rander already ships the proposed integrations, analytics, or persistence.
+
+## Products studied
+
+### Quizlet — connect understanding to practice
+
+Public product material describes a conversational learning experience that can explain a concept and turn that interaction into flashcards and study modes. The product's strength is the short path from confusion to active recall. Its product direction emphasizes keeping explanation, study material creation, and practice in one flow.
+
+Rander adaptation:
+- Keep explanation, question drafting, and practice linked to the same lesson block.
+- Each generated practice item must carry source-block and textbook citation lineage.
+- A student who asks for clarification should be able to return to a question on the same concept without losing lesson context.
+
+Reference: https://quizlet.com/blog/quizlets-new-conversational-experience
+
+### Kahoot! — fast creation with explicit editorial responsibility
+
+Kahoot documents AI-assisted creation from notes and files, question extraction, different generation modes, language and difficulty settings, and review/editing before adding generated questions. Its own help material warns that generated content can be inaccurate or biased and leaves responsibility for accuracy with the author. The product also documents PDF ingestion constraints (approximately 150 pages / 300k characters for the described question generator).
+
+Rander adaptation:
+- Keep fast draft generation, but make source traceability and answer evidence visible for every question.
+- Offer a deliberate high-assurance review path rather than implying that a generated question is correct because it looks plausible.
+- Chunk large books by page/section and process them with resumable jobs rather than relying on a single giant prompt.
+- Keep question editing, evidence inspection, and approval in one workflow.
+
+References:
+- https://support.kahoot.com/hc/en-us/articles/40803785990675-How-to-generate-a-kahoot-with-AI
+- https://support.kahoot.com/hc/en-us/articles/40988856361747-How-to-generate-Kahoot-questions-with-AI
+- https://trust.kahoot.com/ai-powered-features-in-kahoot/
+
+### Google Classroom — teacher feedback and work states
+
+Google Classroom documents assignment status management, personalized feedback on multiple file types, reusable comment banks, and audio/video/screencast feedback.
+
+Rander adaptation:
+- Treat review as an explicit state machine, not a single "save" button.
+- Keep reviewer identity, timestamp, notes, and approval separate from student attempt data.
+- Reuse feedback templates while preserving per-student context.
+- Later connect feedback to skill-level remediation, not just an overall grade.
+
+Reference: https://support.google.com/edu/classroom/answer/16643267?hl=en
+
+### Anki — durable review scheduling, with workload and sync trade-offs
+
+Anki documents FSRS alongside SM-2, adjustable learning steps, media synchronization, and the possibility of large review workloads as new cards accumulate. Its sync documentation also describes safeguards and edge cases when multiple profiles share an account.
+
+Rander adaptation:
+- Add spaced repetition only after a concept/answer has a trustworthy source and a reliable skill mapping.
+- Give students control over daily workload and show estimated review burden.
+- Separate learning-stage mistakes from long-term retention scheduling.
+- Make sync status, conflict resolution, and backups explicit before relying on cross-device review history.
+
+References:
+- https://faqs.ankiweb.net/what-spaced-repetition-algorithm
+- https://docs.ankiweb.net/manual/deck-options
+- https://github.com/ankitects/anki/blob/main/docs-site/manual/syncing.mdx
+
+## Cross-product gaps and Rander's quality bar
+
+| Common product strength | Risk or trade-off | Rander quality requirement |
+|---|---|---|
+| Fast AI question generation | Fluent output can still be inaccurate | Source citation, answer evidence, and human approval gates |
+| Rich study modes | Activities can become detached from the exact lesson objective | Every activity links to a lesson block and measurable skill |
+| PDF/document ingestion | Large or scanned files have extraction limits and OCR errors | Page-level extraction status, OCR confidence, review, resumable processing |
+| Teacher grading and feedback | Feedback can become a grade-only workflow | Actionable misconception and skill-level feedback |
+| Spaced repetition | Review workload can grow unexpectedly | Daily workload controls, transparent scheduling, and retention insights |
+| Cross-device sync | Conflicts or media synchronization can surprise users | Visible sync state, conflict-safe revisions, and recoverable history |
+
+## Product invariants
+
+1. Official curriculum content is managed by platform administrators. Student uploads remain in a separate private workspace and never silently enter the official catalogue.
+2. A generated explanation, question, example, answer key, or exercise must be grounded in the selected textbook lesson. External material may only be used as a clearly labelled analogy when explicitly allowed; it must not be represented as curriculum content.
+3. Every generated question must point to a source block and a matching page/section citation from that same block.
+4. Missing source, missing answer evidence, low-confidence OCR, ambiguous tables, duplicate prompts, or mismatched answer choices block approval.
+5. AI-generated content remains a draft. A teacher's explicit approval is required before publication.
+6. Publication is a separate transition after approval; neither generation nor review submission may publish content.
+7. Subject engines remain specialized, but the lesson envelope and provenance contract remain subject-neutral.
+8. The product must support all current and future school subjects, not only mathematics or English.
+9. Student-facing learning should support accessible, responsive, low-bandwidth workflows and preserve work during interruptions.
+10. No unsupported claim of AI correctness, OCR accuracy, sync completion, or successful build may be displayed.
+
+## Implemented in this branch
+
+- `lesson-evidence-review.ts`: deterministic report over lesson structure, textbook links, objectives, block IDs, citations, and question-to-block linkage.
+- Question citation matching: every question citation must match the source block's source ID and page or section.
+- Draft-to-review submission: only structurally complete, source-backed lessons can enter the teacher review queue.
+- Teacher approval: requires the lesson to be in review, a reviewer identity, a valid timestamp, and a clean blocking-issue report.
+- Publication: a separate transition that requires an approved lesson and recorded reviewer identity/time.
+- Automated regression tests for source mismatch, missing evidence, duplicate block IDs, invalid transitions, and approval/publication gates.
+
+## Not implemented yet
+
+This is a pure domain module and test slice. It is not yet connected to the web UI, authentication/authorization, database transactions, immutable server-side audit logs, AI provider orchestration, official curriculum ingestion, or student analytics. Do not treat the in-memory return values as persisted approval records. Production implementation must enforce authorization and state transitions on the server and persist audit events transactionally.
