@@ -46,8 +46,10 @@ export type DiagramSemanticVerificationRequest = {
   pageNumber: number;
   pageText: string;
   diagramRegion: DiagramRegion;
-  nodes: Array<{ id: string; label: string; quote: string; confidence: number }>;
-  relations: Array<{ id: string; fromNodeId: string; toNodeId: string; kind: string; quote: string; confidence: number }>;
+  nodes: Array<{ id: string; label: string; quote: string; evidenceRegion: DiagramRegion; confidence: number; explanationBlockIds: string[] }>;
+  relations: Array<{ id: string; fromNodeId: string; toNodeId: string; kind: string;
+    evidenceModality: "text" | "visual"; quote?: string; evidenceRegion: DiagramRegion;
+    confidence: number; explanationBlockIds: string[] }>;
 };
 export type DiagramSemanticVerifier = {
   verifierId: string;
