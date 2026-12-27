@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "../../../components/icon";
+import { compileLessonPresentation, inspectLessonPresentation } from "@/lib/lesson-presentation-engine";
 import LessonPresentationEditor from "../../../components/LessonPresentationEditor";
 import {
   buildLessonDraft, convertGeneratedDraftToUniversalLesson, inspectDraftQuality,
@@ -135,6 +136,16 @@ export default function LessonFactoryPage() {
     if (!actor) { setError("أدخل اسم المعلم أو مراجع المحتوى قبل تنفيذ قرار المراجعة."); return; }
     setError("");
     try {
+      if (action === "submit" && lifecycle.lesson.presentation) {
+        const presentationIssues = [
+          ...inspectLessonPresentation(lifecycle.lesson, lifecycle.lesson.presentation),
+          ...compileLessonPresentation(lifecycle.lesson, lifecycle.lesson.presentation).issues,
+        ];
+        if (presentationIssues.length) {
+          setError("لا يمكن إرسال العرض للمراجعة قبل إصلاحه: " + presentationIssues[0].message);
+          return;
+        }
+      }
       const input = eventInput(actor, reviewNote);
       const next = action === "submit" ? submitLessonForReview(lifecycle, input)
         : action === "approve" ? approveLesson(lifecycle, input)
