@@ -55,7 +55,7 @@ test("rejects unknown lesson evidence references on visual elements", () => {
 });
 
 test("rejects duplicate scene and visual identifiers", () => {
-  const value = presentation([scene(), scene({ visuals: [baseVisual()] })]);
+  const value = presentation([scene(), scene({ visuals: [baseVisual(), baseVisual()] })]);
   const issues = engine.inspectLessonPresentation(lesson, value);
   assert.ok(issues.some((issue) => issue.code === "duplicate-scene-id"));
   assert.ok(issues.some((issue) => issue.code === "duplicate-visual-id"));
