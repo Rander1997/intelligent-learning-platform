@@ -56,3 +56,12 @@ test("safe-plan verification fails closed for missing inputs",()=>{
  assert.equal(engine.isAdaptivePracticeSequenceSafe(null,base),false);
  assert.equal(engine.isAdaptivePracticeSequenceSafe(engine.createAdaptivePracticeSequence(base),null),false);
 });
+
+test("requires an explicit boolean approval and unique source references",()=>{
+ const truthy=engine.createAdaptivePracticeSequence({...base,items:items.map((item,index)=>index===0?{...item,approved:"yes"}:item)});
+ assert.equal(truthy.selected.length,0);
+ assert.ok(truthy.issues.length>0);
+ const duplicateRefs=engine.createAdaptivePracticeSequence({...base,items:items.map((item,index)=>index===0?{...item,citationKeys:["book:p1","book:p1"]}:item)});
+ assert.equal(duplicateRefs.selected.length,0);
+ assert.ok(duplicateRefs.issues.length>0);
+});
