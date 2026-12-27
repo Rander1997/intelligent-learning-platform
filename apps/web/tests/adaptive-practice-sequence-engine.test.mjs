@@ -87,3 +87,13 @@ test("successes on distinct days advance the transparent review interval",()=>{
  assert.equal(selected?.priority,"overdue-review");
  assert.equal(selected?.dueAt,"2026-12-24T08:00:00.000Z");
 });
+
+
+test("selection citation arrays are detached from the approved source registry",()=>{
+ const sourceItems=structuredClone(items);
+ const inputWithSources={...base,items:sourceItems};
+ const plan=engine.createAdaptivePracticeSequence(inputWithSources);
+ plan.selected[0].citationKeys.push("forged:reference");
+ assert.deepEqual(sourceItems[0].citationKeys,["book:p1"]);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(plan,inputWithSources),false);
+});
