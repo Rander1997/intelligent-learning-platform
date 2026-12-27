@@ -450,7 +450,8 @@ export default function LessonPresentationPlayer({
   };
 
   return (
-    <div ref={playerRef} tabIndex={0} onKeyDown={handlePlayerKeyDown}
+    <div ref={playerRef} role="region" tabIndex={0} onKeyDown={handlePlayerKeyDown}
+      aria-keyshortcuts="Space ArrowLeft ArrowRight Home End"
       aria-label="مشغل شرح الدرس. استخدم المسافة للتشغيل والإيقاف، والأسهم للتقديم والترجيع، وHome للبداية وEnd للنهاية."
       className={`${styles.player} ${className ?? ""}`} dir="rtl">
       <div className={styles.stage} aria-label={lesson.title}>
@@ -484,10 +485,11 @@ export default function LessonPresentationPlayer({
             value={timeMs} onChange={(event) => seek(Number(event.target.value))} />
           <span>{Math.ceil(compiled.durationMs / 1000)} ث</span>
         </div>
-        <div className={styles.sceneMeta}>
+        <div className={styles.sceneMeta} aria-live="polite" aria-atomic="true">
           <span>{current?.title ?? "بداية الدرس"} · مشهد {current ? compiled.scenes.findIndex((entry) => entry.id === current.id) + 1 : 0} من {compiled.scenes.length}</span>
           <span>{Math.round(progress * 100)}%</span>
         </div>
+        <p className={styles.keyboardHint}>اختصارات لوحة المفاتيح: المسافة تشغيل/إيقاف · ← و→ خمس ثوانٍ · Home البداية · End النهاية</p>
         <div className={styles.preferenceRow}>
           <label>سرعة الشرح
             <select aria-label="سرعة الشرح" value={playbackRate} onChange={(event) => setPlaybackRate(Number(event.target.value))}>
