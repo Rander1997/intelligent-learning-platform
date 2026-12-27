@@ -24,7 +24,7 @@ export type TextbookDiagramDocument = {
 };
 export type DiagramSourcePage = { sourceId: string; pageNumber: number; width: number; height: number; text: string };
 export type DiagramIssue = { code: string; message: string; itemId?: string };
-export type DiagramTeachingStepKind = "overview" | "part-focus" | "relationship" | "reconstruction" | "active-recall";
+export type DiagramTeachingStepKind = "overview" | "part-focus" | "relationship" | "reconstruction" | "active-recall" | "answer-review";
 export type DiagramTeachingStep = {
   id: string; kind: DiagramTeachingStepKind; focusNodeIds: string[];
   focusRelationIds: string[]; explanationBlockIds: string[];
@@ -153,6 +153,9 @@ export function createDiagramTeachingPlan(document: TextbookDiagramDocument, exp
   }
   steps.push({ id: "active-recall", kind: "active-recall",
     focusNodeIds: document.nodes.map((n) => n.id), focusRelationIds: document.relations.map((r) => r.id),
+    explanationBlockIds: [] });
+  steps.push({ id: "answer-review", kind: "answer-review",
+    focusNodeIds: document.nodes.map((n) => n.id), focusRelationIds: document.relations.map((r) => r.id),
     explanationBlockIds: [...new Set([...document.nodes.flatMap((node) => node.explanationBlockIds),
       ...document.relations.flatMap((relation) => relation.explanationBlockIds)])].filter((id) => ids.includes(id)) });
   return steps;
@@ -166,7 +169,7 @@ export function inspectDiagramTeachingPlan(document: TextbookDiagramDocument, le
   const blockIds = new Set(lessonBlockIds), stepIds = new Set<string>(), issues: DiagramIssue[] = [];
   for (const raw of steps) {
     if (!isRecord(raw) || !isText(raw.id) ||
-        !["overview", "part-focus", "relationship", "reconstruction", "active-recall"].includes(String(raw.kind)) ||
+        !["overview", "part-focus", "relationship", "reconstruction", "active-recall", "answer-review"].includes(String(raw.kind)) ||
         !Array.isArray(raw.focusNodeIds) || !raw.focusNodeIds.length || !raw.focusNodeIds.every((id) => nodeIds.has(String(id))) ||
         !Array.isArray(raw.focusRelationIds) || !raw.focusRelationIds.every((id) => relationIds.has(String(id))) ||
         !Array.isArray(raw.explanationBlockIds) || !raw.explanationBlockIds.every((id) => isText(id) && blockIds.has(id))) {
@@ -238,13 +241,13 @@ export function getDiagramTeachingStepState(compiled: CompiledDiagramTeaching, s
   const visibleMarks = compiled.marks.filter((mark) => {
     if (mark.kind === "region") return step.kind !== "reconstruction" || focused.has(mark.nodeId);
     if (mark.kind === "connector") {
-      if (step.kind === "overview" || step.kind === "active-recall") return true;
+      if (step.kind === "overview" || step.kind === "active-recall" || step.kind === "answer-review") return true;
       if (step.kind === "part-focus") return focused.has(mark.fromNodeId) || focused.has(mark.toNodeId);
       if (step.kind === "reconstruction") return focused.has(mark.fromNodeId) && focused.has(mark.toNodeId);
       return step.focusRelationIds.includes(mark.relationId);
     }
     if (step.kind === "active-recall") return false;
-    if (step.kind === "overview") return true;
+    if (step.kind === "overview" || step.kind === "answer-review") return true;
     return focused.has(mark.nodeId);
   });
   void reducedMotion;
