@@ -247,6 +247,17 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
                 <option value="slide-left">انزلاق يسار</option><option value="slide-right">انزلاق يمين</option><option value="wipe">كشف تدريجي</option>
               </select>
             </label>
+            <label>مدة الانتقال بالمللي ثانية
+              <input type="number" min={0} max={5000} step={50}
+                key={selectedScene.id + "-transition-" + selectedScene.transitionIn.durationMs}
+                defaultValue={selectedScene.transitionIn.durationMs}
+                onBlur={(event) => {
+                  const durationMs = Math.max(0, Math.min(5000, Number(event.target.value)));
+                  const type = selectedScene.transitionIn.type;
+                  execute({ type: "set-transition", sceneId: selectedScene.id,
+                    transition: type === "cut" ? { type, durationMs: 0 } : { type, durationMs: Math.max(1, durationMs) } });
+                }} />
+            </label>
             <div className={styles.inlineActions}>
               <button type="button" onClick={() => {
                 const id = nextId("scene");
@@ -294,6 +305,10 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
           <strong>خصائص العنصر</strong>
           {!selectedVisual || !selectedScene ? <p className={styles.empty}>اختر عنصراً من مسار العناصر لتعديل خصائصه.</p> : <>
             <div className={styles.selectedName}>{selectedVisual.type} · {selectedVisual.id}</div>
+            {selectedVisual.type === "text" && <label>محتوى النص
+              <textarea key={selectedVisual.id + selectedVisual.text} defaultValue={selectedVisual.text} rows={4}
+                onBlur={(event) => updateSelected({ text: event.target.value })} />
+            </label>}
             <label>الوصف البديل
               <input value={selectedVisual.altText} maxLength={500}
                 onChange={(event) => updateSelected({ altText: event.target.value })} />
@@ -335,6 +350,18 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
             {selectedVisual.animations?.map((animation) => (
               <div className={styles.animationRow} key={animation.id}>
                 <strong>{animation.property}</strong>
+                <label>من
+                  <input type="number" step="0.05" key={animation.id + "-from-" + animation.from}
+                    defaultValue={animation.from}
+                    onBlur={(event) => execute({ type: "upsert-animation", sceneId: selectedScene.id, visualId: selectedVisual.id,
+                      animation: { ...animation, from: Number(event.target.value) } })} />
+                </label>
+                <label>إلى
+                  <input type="number" step="0.05" key={animation.id + "-to-" + animation.to}
+                    defaultValue={animation.to}
+                    onBlur={(event) => execute({ type: "upsert-animation", sceneId: selectedScene.id, visualId: selectedVisual.id,
+                      animation: { ...animation, to: Number(event.target.value) } })} />
+                </label>
                 <label>البداية
                   <input type="number" min={0} max={selectedScene.durationMs} step={50} key={animation.id + "-start-" + animation.startMs}
                     defaultValue={animation.startMs}
