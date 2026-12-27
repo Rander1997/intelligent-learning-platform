@@ -72,3 +72,9 @@ This is a permanent cross-agent rule. It applies to every human or AI contributo
 - For image_fallback/failed regions, preserve the source crop reference found in Mathpix text_display, including documented LaTeX includegraphics references. Do not fabricate URLs or crop references.
 - Fixture tests must use the provider's documented native field names and representative output forms, not adapter-invented aliases.
 
+## OCR teacher geometry review
+
+- Teacher-reviewed region geometry may be corrected only as normalized page coordinates with positive width/height and bounds fully inside the page.
+- Geometry corrections are append-only review events. Preserve the original provider bbox and never alter confidence scores as a substitute for correcting geometry.
+- A null corrected bbox explicitly means the reviewer could not verify a usable region box; it must not be replaced with a guessed rectangle.
+
