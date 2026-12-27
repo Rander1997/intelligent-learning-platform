@@ -13,7 +13,8 @@ export type CurriculumOcrReviewIssueCode =
   | "stale-review-revision"
   | "review-page-mismatch"
   | "review-region-missing"
-  | "duplicate-review-session";
+  | "duplicate-review-session"
+  | "duplicate-ocr-citation";
 
 export type CurriculumOcrReviewIssue = {
   code: CurriculumOcrReviewIssueCode;
@@ -93,7 +94,14 @@ export function inspectCurriculumOcrReviewEvidence(
       if (citation.extractionMethod !== "ocr") continue;
       ocrCitationCount += 1;
       const key = citationKey(block.id, citation);
-      if (seenCitations.has(key)) continue;
+      if (seenCitations.has(key)) {
+        issues.push({
+          code: "duplicate-ocr-citation", blockId: block.id, sourceId: citation.sourceId,
+          ...(citation.pageNumber ? { pageNumber: citation.pageNumber } : {}),
+          detail: "استشهاد OCR مكرر داخل الكتلة نفسها؛ يجب الاحتفاظ بمرجع واحد واضح للمراجعة.",
+        });
+        continue;
+      }
       seenCitations.add(key);
       const reference = citation.ocrReview;
       const add = (code: CurriculumOcrReviewIssueCode, detail: string, sessionId?: string) =>
