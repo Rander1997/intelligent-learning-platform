@@ -22,6 +22,16 @@ type Props = {
   onChange?: (presentation: LessonPresentation) => void;
 };
 
+function getSourceText(block: UniversalLesson["blocks"][number]): string | null {
+  if ("body" in block && typeof block.body === "string") return block.body;
+  if ("expression" in block && typeof block.expression === "string") return block.expression;
+  if ("term" in block && typeof block.term === "string") return block.term;
+  if ("prompt" in block && typeof block.prompt === "string") return block.prompt;
+  if ("description" in block && typeof block.description === "string") return block.description;
+  if ("title" in block && typeof block.title === "string") return block.title;
+  return null;
+}
+
 function createInitialPresentation(lesson: UniversalLesson): LessonPresentation {
   return {
     schemaVersion: "lesson-presentation/1.0",
@@ -64,6 +74,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
   const summary = useMemo(() => getPresentationAuthoringSummary(current), [current]);
   const sourceBlock = lesson.blocks.find((block) => block.id === selectedBlockId) ?? lesson.blocks[0];
   const formulaBlock = lesson.blocks.find((block) => block.type === "formula");
+  const sourceText = sourceBlock ? getSourceText(sourceBlock) : null;
   const nextId = (prefix: string) => {
     sequence.current += 1;
     return prefix + "-" + Date.now().toString(36) + "-" + sequence.current.toString(36);
@@ -95,13 +106,16 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
     execute({ type: "add-visual", sceneId: selectedScene.id, visual });
     setSelectedVisualId(visual.id);
   };
-  const addText = () => addVisual({
-    id: nextId("text"), type: "text",
-    bounds: { x: 0.12, y: 0.12, width: 0.76, height: 0.22 },
-    sourceBlockIds: [sourceBlock.id], altText: "نص تعليمي مرتبط بالدرس",
-    text: sourceBlock.type === "explanation" ? sourceBlock.body.slice(0, 180) : lesson.title,
-    role: "body", align: "start", animations: [],
-  });
+  const addText = () => {
+    if (!sourceBlock || !sourceText) return;
+    addVisual({
+      id: nextId("text"), type: "text",
+      bounds: { x: 0.12, y: 0.12, width: 0.76, height: 0.22 },
+      sourceBlockIds: [sourceBlock.id], altText: "نص تعليمي مرتبط بالدرس",
+      text: sourceText.slice(0, 180),
+      role: "body", align: "start", animations: [],
+    });
+  };
   const addShape = () => addVisual({
     id: nextId("shape"), type: "shape", shape: "rectangle",
     bounds: { x: 0.3, y: 0.3, width: 0.4, height: 0.3 },
@@ -252,7 +266,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
                 {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : block.id)}</option>)}
               </select>
             </label>
-            <button type="button" onClick={addText} disabled={!sourceBlock}>نص من الدرس</button>
+            <button type="button" onClick={addText} disabled={!sourceBlock || !sourceText}>نص من الدرس</button>
             <button type="button" onClick={addShape} disabled={!sourceBlock}>شكل</button>
             <button type="button" onClick={addGeometry} disabled={!sourceBlock || !selectedScene || selectedScene.durationMs < 501}>مثلث متدرج</button>
             {formulaBlock && <button type="button" onClick={addFormula}>صيغة من الدرس</button>}
@@ -320,7 +334,19 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
             </div>
             {selectedVisual.animations?.map((animation) => (
               <div className={styles.animationRow} key={animation.id}>
-                <span>{animation.property}: {animation.startMs}–{animation.startMs + animation.durationMs} ms</span>
+                <strong>{animation.property}</strong>
+                <label>البداية
+                  <input type="number" min={0} max={selectedScene.durationMs} step={50} key={animation.id + "-start-" + animation.startMs}
+                    defaultValue={animation.startMs}
+                    onBlur={(event) => execute({ type: "upsert-animation", sceneId: selectedScene.id, visualId: selectedVisual.id,
+                      animation: { ...animation, startMs: Number(event.target.value) } })} />
+                </label>
+                <label>المدة
+                  <input type="number" min={0} max={selectedScene.durationMs} step={50} key={animation.id + "-duration-" + animation.durationMs}
+                    defaultValue={animation.durationMs}
+                    onBlur={(event) => execute({ type: "upsert-animation", sceneId: selectedScene.id, visualId: selectedVisual.id,
+                      animation: { ...animation, durationMs: Number(event.target.value) } })} />
+                </label>
                 <button type="button" onClick={() => execute({ type: "remove-animation", sceneId: selectedScene.id, visualId: selectedVisual.id, animationId: animation.id })}>إزالة</button>
               </div>
             ))}
