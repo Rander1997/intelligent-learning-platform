@@ -148,3 +148,16 @@ test("validates long prerequisite chains without recursive stack growth", () => 
   assert.equal(plan.invalidNodeCount, 0);
   assert.equal(plan.nextLesson.skillId, "long-0");
 });
+
+
+test("malformed mastery cards cannot unlock dependent curriculum lessons", () => {
+  const first = node("unverified", 1);
+  const second = node("dependent", 2, [first.skillKey]);
+  const forgedMastery = card(first, "mastered", {
+    progress: { status: "mastered", totalAttempts: "many" },
+  });
+  const plan = api.buildCurriculumLearningPath([first, second], [forgedMastery]);
+  assert.equal(plan.items[0].status, "available");
+  assert.equal(plan.items[1].status, "locked");
+  assert.equal(plan.nextLesson.lessonId, first.lessonId);
+});
