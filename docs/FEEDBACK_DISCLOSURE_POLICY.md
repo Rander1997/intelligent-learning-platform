@@ -50,3 +50,5 @@ Moodle's interactive multiple-tries behaviour demonstrates the value of hints af
 Khan Academy's documented workflow combines practice, quizzes, unit tests and personalized mastery challenges. Rander adopts the separation between practice and evidence of mastery but does not copy a fixed challenge size; its assessment blueprint and learner evidence engines determine scope from the approved curriculum and skill registry.
 
 Moodle also documents deferred feedback and manual grading as separate behaviours. Rander's hold state follows the same useful distinction: an unresolved response is not silently treated as incorrect, and no automated answer disclosure occurs while human grading is pending.
+
+- Ambiguous asset registries fail closed: hint stages must be contiguous from stage 1, and duplicate stages, duplicate answer keys/explanations, or duplicate correctness variants are rejected rather than resolved arbitrarily.
