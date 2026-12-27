@@ -23,7 +23,8 @@ export type QuestionEvidenceIssueCode =
   | "invalid-question-shape"
   | "invalid-choice-set"
   | "invalid-source-block-registry"
-  | "invalid-candidate-batch";
+  | "invalid-candidate-batch"
+  | "invalid-citation-shape";
 
 export type QuestionEvidenceIssue = {
   code: QuestionEvidenceIssueCode;
@@ -110,10 +111,14 @@ export function auditCurriculumQuestionEvidence(
     Number.isFinite(options.minimumOcrConfidence) ? Number(options.minimumOcrConfidence) : 0.8));
   const blockGroups = new Map<string, LearningBlock[]>();
   const sourceRegistryValid = Array.isArray(sourceBlocks) && sourceBlocks.every((block) =>
-    isRecord(block) && clean(block.id) && Array.isArray(block.citations));
+    isRecord(block) && clean(block.id) && Array.isArray(block.citations) &&
+    block.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) &&
+      (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section))));
   if (Array.isArray(sourceBlocks)) {
     for (const rawBlock of sourceBlocks as unknown[]) {
-      if (!isRecord(rawBlock) || !clean(rawBlock.id) || !Array.isArray(rawBlock.citations)) continue;
+      if (!isRecord(rawBlock) || !clean(rawBlock.id) || !Array.isArray(rawBlock.citations) ||
+          !rawBlock.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) &&
+            (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section)))) continue;
       const block = rawBlock as unknown as LearningBlock;
       const group = blockGroups.get(block.id) ?? [];
       group.push(block);
@@ -171,13 +176,19 @@ export function auditCurriculumQuestionEvidence(
 
     const citations = Array.isArray(candidate.citations) ? candidate.citations : [];
     const primaryCitation = candidate.citation;
-    if (!primaryCitation || !clean(primaryCitation.sourceId) ||
+    const rawCitations = [primaryCitation, ...citations].filter((citation) => citation !== undefined && citation !== null);
+    const allCitations = rawCitations.filter((citation): citation is LearningCitation =>
+      isRecord(citation) && clean(citation.sourceId) &&
+      (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section)));
+    if (rawCitations.length !== allCitations.length) {
+      add("invalid-citation-shape", "توجد إحالة غير صالحة؛ يجب أن تحتوي على مصدر وصفحة أو قسم صحيح.");
+    }
+    if (!primaryCitation || !isRecord(primaryCitation) || !clean(primaryCitation.sourceId) ||
         (!Number.isSafeInteger(primaryCitation.pageNumber) && !clean(primaryCitation.section))) {
       add("missing-source-citation", "يجب أن يحمل السؤال مرجع كتاب وصفحة أو قسماً صالحاً.");
     }
     if (sourceBlock) {
       const allowed = new Set(sourceBlock.citations.map(citationKey));
-      const allCitations = [primaryCitation, ...citations].filter(Boolean) as LearningCitation[];
       if (!allCitations.length || allCitations.some((citation) => !allowed.has(citationKey(citation)))) {
         add("citation-not-linked-to-block", "أحد مراجع السؤال لا يطابق مراجع كتلة المصدر الأصلية.");
       }
