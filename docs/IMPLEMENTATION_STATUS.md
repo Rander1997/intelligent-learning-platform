@@ -1713,3 +1713,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added tests for metadata validation/projection, long-term retrieval and transfer evidence, legacy-event handling, repeated-question diversity and unresolved-review persistence.
 - **Not yet connected:** no authenticated server persistence, database transaction adapter, student UI dashboard integration or teacher dashboard integration was added in this slice. The pure event reducer and intelligence projection still require a trusted application caller.
 - Tests were authored but not executed locally. No GitHub Actions, CI run, merge or deployment was triggered.
+
+
+## Student progress projection integration — 27 December 2026
+
+- Extended the existing local `LearningAttempt` contract with optional explicit `learningMode` and exact `sourceBlockIds`; validation rejects malformed or duplicate source IDs and unsupported activity modes while preserving backward compatibility for existing records.
+- The actual `buildLearningProgressOverview` projection now exposes a separate long-term mastery assessment per skill using the shared explainable learner model. It requires authored learning mode, exact source blocks, no pending review, and at least two distinct independently correct exercise IDs.
+- Existing mastery policy and local dashboard status are unchanged. Legacy records remain usable but cannot be treated as delayed retrieval or transfer without explicit metadata.
+- Added projection tests for long-term mastery, delayed retrieval, transfer, and safe handling of legacy records.
+- This remains a device-local projection over local attempts. Server-side durable storage, authenticated identity, teacher dashboard, and visual display of the new long-term assessment are not implemented in this slice.
