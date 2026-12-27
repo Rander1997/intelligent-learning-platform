@@ -1649,3 +1649,10 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Duplicate block IDs and duplicate registered textbook IDs are blocked.
 - Added focused Node tests and documented the trust boundary. Passing metadata checks do not prove semantic entailment or authorize publication.
 - Local test/typecheck/lint/build execution remains outstanding; no Actions or deployment triggered.
+
+
+## Competitive research refresh — 27 December 2026
+
+- Added `docs/COMPETITIVE_RESEARCH_UPDATE_2026-12-27.md` with current source-checked findings from PhET, Amplify/Desmos, Khan Academy and recent WIRED reporting on selected Duolingo user complaints.
+- Translated findings into Rander acceptance criteria: accessible and reduced-motion visuals, offline fallbacks, feedback that explains the misconception, transparent mastery recommendations, transfer evidence, healthy motivation, and strict official-curriculum provenance.
+- Research is explicitly labeled as desk research; hands-on Iraqi learner/teacher usability and low-bandwidth testing remain future validation work.
