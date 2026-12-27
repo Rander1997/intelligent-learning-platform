@@ -162,10 +162,18 @@ export function buildCurriculumLearningPath(
   };
   const validProgressByKey = new Map<string, SkillProgressCard>();
   for (const node of safeNodes) {
+    const candidate = progressByKey.get(node.skillKey);
+    if (isValidProgressCard(node, candidate)) validProgressByKey.set(node.skillKey, candidate);
+  }
+  // Only fully validated progress records can satisfy a prerequisite.
+  const masteredKeys = new Set([...validProgressByKey.entries()]
+    .filter(([, card]) => card.progress.status === "mastered")
+    .map(([key]) => key));
+
+  const items = safeNodes.map((node): CurriculumLearningPathItem => {
     const card = validProgressByKey.get(node.skillKey);
     const progressStatus = card?.progress?.status ?? "not-started";
     const unmetPrerequisiteKeys = node.prerequisiteSkillKeys.filter((key) => !masteredKeys.has(key));
-    const progressStatus = card?.progress?.status ?? "not-started";
     const isMastered = progressStatus === "mastered";
     const isInProgress = progressStatus === "practicing" || progressStatus === "provisional" ||
       progressStatus === "needs-review";
