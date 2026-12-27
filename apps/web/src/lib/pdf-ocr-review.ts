@@ -12,6 +12,7 @@ export type PdfOcrReviewChange =
   | { type: "set-bbox"; regionId: string; bbox: { x: number; y: number; width: number; height: number } | null }
   | { type: "add-relationship"; relationship: Omit<PdfOcrExplicitRelationship, "evidence" | "pageNumber"> }
   | { type: "remove-relationship"; relationshipId: string }
+  | { type: "review-region"; regionId: string; disposition: "verified" | "excluded" }
   | { type: "confirm-review" };
 
 export type PdfOcrReviewEvent = {
@@ -38,6 +39,8 @@ export type PdfOcrReviewProjection = {
   acceptedCount: number;
   rejectedCount: number;
   reviewConfirmed: boolean;
+  reviewedRegions: Array<{ regionId: string; disposition: "verified" | "excluded" }>;
+  pendingRegionIds: string[];
   status: "review-required" | "reviewed-with-corrections" | "reviewed-no-change";
 };
 
@@ -114,6 +117,15 @@ function applyChange(
     return next;
   }
 
+  if (change.type === "review-region") {
+    const regionId = clean(change.regionId, 128);
+    if (!regionId || !next.regions.some((region) => region.id === regionId) ||
+        (change.disposition !== "verified" && change.disposition !== "excluded")) {
+      throw new TypeError("A region review must reference an existing region and a valid disposition.");
+    }
+    return next;
+  }
+
   if (change.type === "confirm-review") return next;
 
   if (change.type === "add-relationship") {
@@ -178,6 +190,7 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
   let rejectedCount = 0;
   let acceptedChangeCount = 0;
   let reviewConfirmed = false;
+  const reviewedRegions = new Map<string, "verified" | "excluded">();
   session.events.forEach((raw, index) => {
     if (reviewConfirmed) throw new TypeError("A review confirmation must be the final event in the session.");
     if (!isRecord(raw)) throw new TypeError("Invalid OCR review event.");
@@ -194,9 +207,33 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
     }
     if (event.decision === "accepted") {
       if (event.change?.type === "confirm-review") {
+        const pending = evidence.regions
+          .filter((region) => !reviewedRegions.has(region.id))
+          .map((region) => region.id);
+        if (pending.length) {
+          throw new TypeError("Every OCR region must be explicitly reviewed before page confirmation.");
+        }
         reviewConfirmed = true;
+      } else if (event.change?.type === "review-region") {
+        evidence = applyChange(evidence, event);
+        reviewedRegions.set(event.change.regionId, event.change.disposition);
+        acceptedChangeCount += 1;
       } else {
         evidence = applyChange(evidence, event);
+        const change = event.change;
+        if (change.type === "replace-text" || change.type === "set-kind" ||
+            change.type === "set-parent" || change.type === "set-bbox") {
+          reviewedRegions.delete(change.regionId);
+        } else if (change.type === "add-relationship") {
+          reviewedRegions.delete(change.relationship.sourceRegionId);
+          reviewedRegions.delete(change.relationship.targetRegionId);
+        } else if (change.type === "remove-relationship") {
+          const previous = evidence.relationships.find((item) => item.id === change.relationshipId);
+          if (previous) {
+            reviewedRegions.delete(previous.sourceRegionId);
+            reviewedRegions.delete(previous.targetRegionId);
+          }
+        }
         acceptedChangeCount += 1;
       }
       acceptedCount += 1;
@@ -212,6 +249,8 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
     acceptedCount,
     rejectedCount,
     reviewConfirmed,
+    reviewedRegions: [...reviewedRegions].map(([regionId, disposition]) => ({ regionId, disposition })),
+    pendingRegionIds: evidence.regions.filter((region) => !reviewedRegions.has(region.id)).map((region) => region.id),
     status: reviewConfirmed ? (acceptedChangeCount ? "reviewed-with-corrections" : "reviewed-no-change") : "review-required",
   };
 }
