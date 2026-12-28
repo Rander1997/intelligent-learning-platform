@@ -40,43 +40,48 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
  if(!Number.isInteger(max)||max<1||max>12)return empty(input,"عدد عناصر التدريب يجب أن يكون بين 1 و12.");
  const ids=input.items.map(x=>x?.id);
  if(input.items.some(x=>!x||!isText(x.id)||!isText(x.lessonId)||!isText(x.skillId)||!isText(x.sourceBlockId)||
-   !Array.isArray(x.citationKeys)||x.citationKeys.length===0||x.citationKeys.some(k=>!isText(k)))||
+   !Array.isArray(x.citationKeys)||x.citationKeys.length===0||x.citationKeys.some(k=>!isText(k))||new Set(x.citationKeys).size!==x.citationKeys.length||typeof x.approved!=="boolean")||
    new Set(ids).size!==ids.length)return empty(input,"توجد عناصر تدريب مكررة أو بلا إحالات مصدرية.");
  const attemptIds=input.attempts.map(a=>a?.id);
  if(input.attempts.some(a=>!a||!isText(a.id)||!isText(a.learnerId)||a.learnerId!==input.learnerId||
    !isText(a.itemId)||!validDate(a.occurredAt)||Date.parse(a.occurredAt)>Date.parse(input.now)||!["correct","partially-correct","incorrect","needs-review"].includes(a.outcome)||
    !["none","hint","guided"].includes(a.assistance))||new Set(attemptIds).size!==attemptIds.length)
    return empty(input,"سجل المحاولات غير صالح أو يحتوي بيانات متعلم آخر.");
- const allowed=new Map(input.items.filter(i=>i.approved&&i.lessonId===input.lessonId).map(i=>[i.id,i]));
+ const allowed=new Map(input.items.filter(i=>i.approved===true&&i.lessonId===input.lessonId).map(i=>[i.id,i]));
  const attemptsByItem=new Map<string,PracticeAttempt[]>();
  for(const a of input.attempts){if(!allowed.has(a.itemId))continue;const list=attemptsByItem.get(a.itemId)??[];list.push(a);attemptsByItem.set(a.itemId,list);}
  const now=Date.parse(input.now);
  const candidates:PracticeSelection[]=[];
  let excludedItemCount=0;
  for(const item of input.items){
-  if(!item.approved||item.lessonId!==input.lessonId){excludedItemCount++;continue;}
+  if(item.approved!==true||item.lessonId!==input.lessonId){excludedItemCount++;continue;}
   const history=(attemptsByItem.get(item.id)??[]).sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)||a.id.localeCompare(b.id));
   const latest=history[history.length-1];
   if(!latest){
-   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
+   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:[...item.citationKeys],
     priority:"new-learning",reasonCode:"not-yet-attempted",dueAt:input.now});continue;
   }
   if(latest.outcome==="needs-review"){excludedItemCount++;continue;}
   if(latest.outcome!=="correct"||latest.assistance!=="none"){
-   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
+   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:[...item.citationKeys],
     priority:"recovery",reasonCode:latest.assistance!=="none"?"assisted-answer-needs-independent-recall":"recent-error-needs-retrieval",
     dueAt:input.now});continue;
   }
+  // Multiple retries on the same day are not separate spaced-retrieval
+  // successes. Count at most one successful retrieval per UTC calendar day,
+  // while any intervening unsuccessful/assisted attempt still breaks the streak.
   let streak=0;
+  const countedDays=new Set<string>();
   for(let i=history.length-1;i>=0;i--){
    const a=history[i];
-   if(a.outcome==="correct"&&a.assistance==="none")streak++;
-   else break;
+   if(a.outcome!=="correct"||a.assistance!=="none")break;
+   const day=new Date(Date.parse(a.occurredAt)).toISOString().slice(0,10);
+   if(!countedDays.has(day)){countedDays.add(day);streak++;}
   }
   const intervalDays=intervals[Math.min(Math.max(streak-1,0),intervals.length-1)];
   const due=Date.parse(latest.occurredAt)+intervalDays*DAY;
   if(due<=now){
-   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
+   candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:[...item.citationKeys],
     priority:"overdue-review",reasonCode:"spaced-retrieval-due",dueAt:new Date(due).toISOString()});
   }
  }
@@ -101,11 +106,21 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   spacingPolicy:"Unaided-correct intervals: 1, 3, 7, 14, then 30 days. This is an initial transparent heuristic, not a calibrated forgetting model."};
 }
 export function isAdaptivePracticeSequenceSafe(sequence:PracticeSequence,input:PracticeSequenceInput):boolean{
- if(!sequence||sequence.schemaVersion!=="adaptive-practice-sequence/1.0"||sequence.learnerId!==input.learnerId||
-  sequence.lessonId!==input.lessonId||!Array.isArray(sequence.selected))return false;
- const allowed=new Map(input.items.filter(i=>i.approved&&i.lessonId===input.lessonId).map(i=>[i.id,i]));
- const ids=sequence.selected.map(x=>x.itemId);
- if(new Set(ids).size!==ids.length)return false;
- return sequence.selected.every(x=>{const item=allowed.get(x.itemId);return Boolean(item&&item.skillId===x.skillId&&
-  item.sourceBlockId===x.sourceBlockId&&JSON.stringify(item.citationKeys)===JSON.stringify(x.citationKeys));});
+ if(!sequence||!input||sequence.schemaVersion!=="adaptive-practice-sequence/1.0"||
+  !Array.isArray(sequence.selected)||!Array.isArray(sequence.issues))return false;
+ // Recompute the deterministic plan from the authoritative inputs. Checking
+ // only item membership would allow callers to forge priority, due dates,
+ // ordering, or the reported exclusion count and thereby bypass review policy.
+ const expected=createAdaptivePracticeSequence(input);
+ if(sequence.learnerId!==expected.learnerId||sequence.lessonId!==expected.lessonId||
+  sequence.excludedItemCount!==expected.excludedItemCount||sequence.spacingPolicy!==expected.spacingPolicy||
+  JSON.stringify(sequence.issues)!==JSON.stringify(expected.issues)||
+  sequence.selected.length!==expected.selected.length)return false;
+ return sequence.selected.every((item,index)=>{
+  const canonical=expected.selected[index];
+  return Boolean(item&&canonical&&item.itemId===canonical.itemId&&item.skillId===canonical.skillId&&
+   item.sourceBlockId===canonical.sourceBlockId&&item.priority===canonical.priority&&
+   item.reasonCode===canonical.reasonCode&&item.dueAt===canonical.dueAt&&
+   Array.isArray(item.citationKeys)&&JSON.stringify(item.citationKeys)===JSON.stringify(canonical.citationKeys));
+ }); 
 }
