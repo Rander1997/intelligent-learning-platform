@@ -57,7 +57,7 @@ test("requires a persisted result reference before completion", () => {
 });
 
 test("retries transient failures with a delay and bounded attempts", () => {
-  let queue = q.createStudioJobQueue(seeds()).queue;
+  let queue = q.createStudioJobQueue(seeds().slice(0, 1)).queue;
   let claim = q.claimNextStudioJob(queue, { workerId: "w", leaseToken: "t1", now: 1000, leaseDurationMs: 5000 });
   let failed = q.failStudioJob(claim.queue, { jobId: "job-a", leaseToken: "t1", now: 1100, error: "temporary", retryDelayMs: 2000 });
   assert.equal(failed.queue.jobs[0].status, "queued");

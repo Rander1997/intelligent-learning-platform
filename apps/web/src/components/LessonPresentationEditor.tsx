@@ -14,6 +14,7 @@ import {
 import type { LessonPresentation, PresentationVisual } from "../lib/lesson-presentation-engine";
 import LessonPresentationPlayer from "./LessonPresentationPlayer";
 import styles from "./LessonPresentationEditor.module.css";
+import { EDITOR_TOOL_ORDER, InkBar } from "./notes/InkBar";
 
 type Props = {
   lesson: UniversalLesson;
@@ -53,6 +54,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
   const [selectedSceneId, setSelectedSceneId] = useState(initial.scenes[0]?.id ?? "scene-1");
   const [selectedVisualId, setSelectedVisualId] = useState<string | null>(initial.scenes[0]?.visuals[0]?.id ?? null);
   const [selectedBlockId, setSelectedBlockId] = useState(lesson.blocks[0]?.id ?? "");
+  const [activeAuthoringTool, setActiveAuthoringTool] = useState("none");
   const sequence = useRef(0);
   const lastEmittedPresentation = useRef<LessonPresentation | undefined>(undefined);
 
@@ -222,11 +224,44 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
           <strong>استوديو شرح الدرس</strong>
           <p>{lesson.title}</p>
         </div>
-        <div className={styles.history}>
-          <button type="button" onClick={undo} disabled={!history.past.length}>تراجع</button>
-          <button type="button" onClick={redo} disabled={!history.future.length}>إعادة</button>
-        </div>
       </header>
+
+      <InkBar
+        tools={EDITOR_TOOL_ORDER}
+        disabledTools={EDITOR_TOOL_ORDER.filter((id) => !["text", "shape", "ruler", "note"].includes(id))}
+        optionlessTools={["text", "note", "ruler"]}
+        active={activeAuthoringTool}
+        onBack={() => window.history.back()}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={history.past.length > 0}
+        canRedo={history.future.length > 0}
+        onShare={() => { const data = { title: lesson.title, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
+        onAddPage={addScene}
+        newPageLabel="مشهد جديد"
+        contextContent={<>
+          <label className={styles.sourcePicker}>مرجع المحتوى
+            <select value={selectedBlockId} onChange={(event) => setSelectedBlockId(event.target.value)}>
+              {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : block.id)}</option>)}
+            </select>
+          </label>
+          {formulaBlock && <button type="button" onClick={addFormula}>صيغة من الدرس</button>}
+        </>}
+        onPick={(id, pick) => {
+          if (activeAuthoringTool !== id) {
+            setActiveAuthoringTool(id);
+            if (id === "text") addText();
+            else if (id === "shape") addShape();
+            else if (id === "ruler") addGeometry();
+            else if (id === "note") addNarrationCue();
+            return;
+          }
+          if (id === "shape" && selectedScene && selectedVisual?.type === "shape") {
+            const shape = pick.shapeKind === "oval" ? "ellipse" : pick.shapeKind === "tri" ? "triangle" : pick.shapeKind === "line" ? "line" : "rectangle";
+            updateSelected({ fill: pick.rgb, stroke: pick.rgb, strokeWidth: pick.scale, shape });
+          }
+        }}
+      />
 
       <div className={styles.summary} aria-live="polite">
         <span>{summary.sceneCount} مشاهد</span>
@@ -237,10 +272,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
 
       <div className={styles.workspace}>
         <aside className={styles.sidebar}>
-          <div className={styles.sectionHeading}>
-            <strong>المشاهد</strong>
-            <button type="button" onClick={addScene}>إضافة مشهد</button>
-          </div>
+          <div className={styles.sectionHeading}><strong>المشاهد</strong></div>
           <ol className={styles.sceneList}>
             {current.scenes.map((scene, index) => (
               <li key={scene.id}>
@@ -296,18 +328,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
         </aside>
 
         <main className={styles.canvasColumn}>
-          <div className={styles.toolbar}>
-            <label className={styles.sourcePicker}>مرجع المحتوى
-              <select value={selectedBlockId} onChange={(event) => setSelectedBlockId(event.target.value)}>
-                {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : block.id)}</option>)}
-              </select>
-            </label>
-            <button type="button" onClick={addText} disabled={!sourceBlock || !sourceText}>نص من الدرس</button>
-            <button type="button" onClick={addShape} disabled={!sourceBlock}>شكل</button>
-            <button type="button" onClick={addGeometry} disabled={!sourceBlock || !selectedScene || selectedScene.durationMs < 501}>مثلث متدرج</button>
-            {formulaBlock && <button type="button" onClick={addFormula}>صيغة من الدرس</button>}
-            <button type="button" onClick={addNarrationCue} disabled={!sourceBlock}>إشارة شرح</button>
-          </div>
+
           <div className={styles.preview}>
             <LessonPresentationPlayer lesson={lesson} presentation={current} assetUrls={assetUrls} allowDraftPreview />
           </div>
@@ -340,7 +361,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
             </label>
             <label>المصدر
               <select value={selectedVisual.sourceBlockIds[0]} onChange={(event) => updateSelected({ sourceBlockIds: [event.target.value] })}>
-                {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{block.title || block.id}</option>)}
+                {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : getSourceText(block) ?? block.id)}</option>)}
               </select>
             </label>
             <label>الموضع الأفقي

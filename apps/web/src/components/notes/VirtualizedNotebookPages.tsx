@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getNotebookPageScrollOffset, getVirtualizedNotebookPageWindow } from "@/lib/notebook-page-virtualization";
 
 type Props = {
@@ -28,7 +28,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
   const pageStep = pageHeight + PAGE_GAP;
   const windowStart = pageWindow.start;
   const windowEnd = pageWindow.end;
-  const renderedPages = pageWindow.pageNumbers;
+  const renderedPages = useMemo(() => pageWindow.pageNumbers, [windowStart, windowEnd]);
 
   useEffect(() => {
     const element = pageMeasureRef.current?.firstElementChild as HTMLElement | null;
@@ -57,7 +57,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
       viewport.scrollTo({ top: targetOffset + preservedOffset, behavior: "auto" });
     }
     lastScrollStep.current = pageStep;
-  }, [safeCurrentPage, pageHeight, pageStep, enabled]);
+  }, [safeCurrentPage, pageStep, enabled]);
 
   if (!enabled) return <>{children}</>;
 
@@ -79,7 +79,6 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
           {pageNumber === safeCurrentPage
             ? <div ref={pageMeasureRef} className="rander-virtual-notebook-active">{children}</div>
             : renderPlaceholder ? renderPlaceholder(pageNumber, pageHeight) : <div className={"paper-page notebook-paper-page rander-virtual-page-placeholder " + templateClassName} style={{ height: pageHeight, boxSizing: "border-box" }} aria-hidden="true" />
-          }
         </div>
       ))}
       <div style={{ height: Math.max(0, safePageCount - windowEnd) * pageStep }} aria-hidden="true" />

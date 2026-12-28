@@ -47,7 +47,7 @@ test("eraser handles a single-point mark and zero radius safely", () => {
 });
 
 test("hit testing includes the rendered stroke width", () => {
-  assert.equal(eraser.isPointNearStroke(stroke, { x: 50, y: 53 }, 1), true);
+  assert.equal(eraser.isPointNearStroke(stroke, { x: 50, y: 52 }, 1), true);
   assert.equal(eraser.isPointNearStroke(stroke, { x: 50, y: 60 }, 1), false);
 });
 

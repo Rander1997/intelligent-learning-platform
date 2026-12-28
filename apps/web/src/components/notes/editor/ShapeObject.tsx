@@ -93,7 +93,7 @@ export function ShapeObject({ element, selected, pageRef, onSelect, onChange }: 
       role="group"
     >
       <g
-        transform={`translate(${element.x * 1000} ${element.y * 1000}) scale(${element.width * 10} ${element.height * 10})`}
+        transform={`translate(${element.x * 1000} ${element.y * 1000}) scale(${element.width * 10} ${element.height * 10}) rotate(${element.rotationDeg ?? 0} 50 50)`}
         onPointerDown={(event) => { event.stopPropagation(); onSelect(); }}
       >
         <rect

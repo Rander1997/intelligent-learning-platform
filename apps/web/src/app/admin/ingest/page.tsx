@@ -5,6 +5,7 @@ import { Icon } from "../../../components/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";
+import { proposeCurriculumStructure } from "../../../lib/curriculum-structure-proposal";
 import "./ingest.css";
 
 type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number };
@@ -49,6 +50,11 @@ export default function TextbookIngestionPage() {
     }
     return result.slice(0, 250);
   }, [pages]);
+
+  const structureProposal = useMemo(() => proposeCurriculumStructure(pages.map((page) => ({
+    pageNumber: page.pageNumber, text: page.text, extractionMethod: page.extractionMethod,
+    ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}), reviewed: false,
+  })), { maximumCandidates: 500 }), [pages]);
 
   const totalCharacters = useMemo(() => pages.reduce((sum, page) => sum + page.characterCount, 0), [pages]);
   const activePage = pages.find((page) => page.pageNumber === selectedPage);
@@ -202,6 +208,7 @@ export default function TextbookIngestionPage() {
       source: { fileName, title: bookTitle || fileName, subject, grade, country, curriculum, ...(edition.trim() ? { edition: edition.trim() } : {}), bookRole, pageCount },
       extraction: { method: "PDF.js native text layer with optional Tesseract.js OCR", note: "OCR results are machine-generated and require human review; OCR language data is downloaded by the browser when first used.", pages },
       candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),
+      proposedCurriculumStructure: structureProposal,
       reviewStatus: "draft-not-reviewed",
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
@@ -259,6 +266,27 @@ export default function TextbookIngestionPage() {
             <nav className="ingest-page-list" aria-label="صفحات الكتاب">{pages.map((page) => <button type="button" key={page.pageNumber} className={selectedPage === page.pageNumber ? "active" : ""} onClick={() => setSelectedPage(page.pageNumber)}>صفحة {page.pageNumber}<small>{page.characterCount} حرف</small></button>)}</nav>
             <div className="ingest-review-workspace"><section className="ingest-page-image"><div className="ingest-preview-top">صورة الصفحة الأصلية · {selectedPage}</div><div className="ingest-page-image-inner"><canvas ref={previewCanvasRef} />{previewStatus && <small>{previewStatus}</small>}</div></section><section className="ingest-text-preview"><div className="ingest-preview-top">النص المستخرج والقابل للتصحيح · الصفحة {selectedPage}</div><div className="ingest-review-meta"><span>طريقة الاستخراج: {activePage?.extractionMethod === "native" ? "نص PDF" : activePage?.extractionMethod === "ocr" ? "OCR" : activePage?.extractionMethod === "manual" ? "مراجعة يدوية" : "لا يوجد نص"}</span>{typeof activePage?.ocrConfidence === "number" && <span>ثقة OCR التقريبية: {Math.round(activePage.ocrConfidence * 100)}% · {activePage.ocrConfidence < 0.85 ? "منخفضة — يلزم تصحيح النص يدوياً" : "مؤشر آلي فقط — يلزم التحقق من الصفحة الأصلية"}</span>}{activePage?.extractionMethod === "ocr" && typeof activePage.ocrConfidence !== "number" && <span>درجة الثقة غير متاحة — لا تعتمد النص قبل مراجعته يدوياً.</span>}</div><textarea aria-label="مراجعة النص المستخرج" value={activePage?.text ?? ""} onChange={(event) => updateActivePageText(event.target.value)} placeholder="لا يوجد نص بعد. شغّل OCR للصفحات المصوّرة أو أدخل النص يدوياً." /></section></div>
           </div>
+        </div>
+        <div className="ingest-card">
+          <div className="ingest-card-title"><div><strong>المخطط البنيوي المقترح</strong><small>تحليل هرمي تجريبي مع دليل الصفحة والسطر · غير معتمد</small></div><span>03</span></div>
+          <div className="ingest-stats">
+            <article><strong>{structureProposal.summary.parts}</strong><span>جزء</span></article>
+            <article><strong>{structureProposal.summary.units}</strong><span>وحدة</span></article>
+            <article><strong>{structureProposal.summary.chapters}</strong><span>فصل</span></article>
+            <article><strong>{structureProposal.summary.topics}</strong><span>موضوع</span></article>
+            <article><strong>{structureProposal.summary.lessons}</strong><span>درس مرشح</span></article>
+            <article><strong>{structureProposal.summary.requiringReview}</strong><span>عنصر يحتاج مراجعة</span></article>
+          </div>
+          {structureProposal.candidates.length ? <ul className="ingest-heading-list">{structureProposal.candidates.map((candidate) => <li key={candidate.id}>
+            <span>ص. {candidate.startPage}–{candidate.endPage}</span>
+            <div className="ingest-heading-edit"><strong>{candidate.kind === "part" ? "جزء" : candidate.kind === "unit" ? "وحدة" : candidate.kind === "chapter" ? "فصل" : candidate.kind === "topic" ? "موضوع" : candidate.kind === "lesson" ? "درس" : candidate.kind === "section" ? "قسم" : candidate.kind === "exercise" ? "تمرين" : "مراجعة"} · {candidate.title}</strong>
+              <small>السطر {candidate.evidence.lineNumber} · ثقة {Math.round(candidate.confidence * 100)}% · {candidate.confidenceBand === "high" ? "مرتفعة نسبياً" : candidate.confidenceBand === "medium" ? "متوسطة" : "منخفضة"} · {candidate.evidence.extractionMethod === "ocr" ? "OCR" : candidate.evidence.extractionMethod === "native" ? "نص PDF" : candidate.evidence.extractionMethod === "manual" ? "نص مصحح" : "مصدر غير محدد"}</small>
+              <small>الدليل الأصلي: {candidate.evidence.exactText}</small>
+              {candidate.reviewReasons.length > 0 && <small>تنبيهات: {candidate.reviewReasons.join("، ")}</small>}
+            </div>
+          </li>)}</ul> : <p className="ingest-empty">لم يتم العثور على عناوين بنيوية واضحة. لا تُستنتج بنية الكتاب من النص العادي وحده.</p>}
+          {structureProposal.issues.length > 0 && <p className="ingest-ocr-status">تنبيهات البنية: {structureProposal.issues.length} · {structureProposal.issues.slice(0, 4).map((issue) => issue.detail).join(" · ")}</p>}
+          <p className="ingest-empty">جميع الحدود مؤقتة وغير مؤكدة. لا يمكن اعتماد اقتراحات الصفحة الواحدة عندما توجد عناوين متعددة فيها؛ يجب مراجعة صورة الصفحة الأصلية قبل إنشاء الدروس.</p>
         </div>
         <div className="ingest-card">
           <div className="ingest-card-title"><div><strong>عناوين مرشحة للوحدات والدروس</strong><small>اقتراحات آلية أولية وليست فهرساً معتمداً</small></div><span>03</span></div>

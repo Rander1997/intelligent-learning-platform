@@ -5,7 +5,7 @@ import { loadTypeScriptSource } from "./helpers/load-typescript.mjs";
 
 let source = await readFile(new URL("../src/lib/notes/editor/shapes.ts", import.meta.url), "utf8");
 source = source.replace(
-  'import { editableShapePath, recognizeGeometry, type RecognizedGeometry } from "../shape-recognition";',
+  'import { editableShapePath, recognizeGeometry, type RecognizedGeometry } from "../../shape-recognition";',
   `type RecognizedGeometry = { shape: "line" | "arrow" | "arc" | "curve" | "ellipse" | "circle" | "rectangle" | "square" | "triangle" | "diamond" | "pentagon" | "hexagon"; controlPoints?: Array<{x:number;y:number}>; centerX:number; centerY:number; width:number; height:number; rotation:number; confidence:number };
 let testGeometry = null;
 const recognizeGeometry = () => testGeometry;
@@ -73,4 +73,44 @@ test("automatic conversion respects its confidence gate while manual conversion 
   assert.equal(manuallyAccepted?.shape, "arrow");
   shapes.setTestGeometry({ ...geometry, confidence: 0.9 });
   assert.equal(shapes.recognizeInkStroke(stroke)?.confidence, 0.9);
+});
+
+
+test("shape conversion ignores malformed samples for geometry but retains the exact source payload", () => {
+  const malformed = {
+    ...stroke,
+    points: [
+      { x: Number.NaN, y: 0 },
+      { x: 100, y: 150, pressure: 0.2 },
+      { x: 500, y: 250, pressure: 0.7 },
+      { x: Number.POSITIVE_INFINITY, y: 20 },
+      { x: 900, y: 150, pressure: 1 },
+    ],
+  };
+  const shape = shapes.shapeElementFromRecognition(malformed, geometry);
+  assert.equal(shape.x, 0.1);
+  assert.equal(shape.y, 0.15);
+  assert.deepEqual(shape.sourceStroke, malformed);
+  assert.ok(shape.controlPoints.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)));
+});
+
+test("shape conversion falls back from invalid control points and normalizes unsafe metadata", () => {
+  const unsafeGeometry = {
+    ...geometry,
+    controlPoints: [{ x: Number.NaN, y: 50 }, { x: 95, y: Number.POSITIVE_INFINITY }],
+    confidence: Number.NaN,
+  };
+  const unsafeStroke = { ...stroke, width: Number.NaN };
+  const shape = shapes.shapeElementFromRecognition(unsafeStroke, unsafeGeometry);
+  assert.equal(shape.controlPoints.length, 2);
+  assert.ok(shape.controlPoints.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)));
+  assert.equal(shape.confidence, 0);
+  assert.equal(shape.strokeWidth, 2);
+});
+
+test("invalid confidence thresholds use the safe default instead of bypassing the gate", () => {
+  shapes.setTestGeometry({ ...geometry, confidence: 0.84 });
+  assert.equal(shapes.recognizeInkStroke(stroke, Number.NaN), null);
+  assert.equal(shapes.recognizeInkStroke(stroke, Number.POSITIVE_INFINITY), null);
+  assert.equal(shapes.recognizeInkStroke(stroke, 0.8)?.shape, "arrow");
 });

@@ -90,14 +90,16 @@ export function createLessonReviewReport(
     severity: "blocking" | "warning" = "blocking",
   ) => issues.push({ code, severity, message, ...(blockId ? { blockId } : {}), ...(questionId ? { questionId } : {}) });
 
-  if (!validateUniversalLesson(lesson)) {
+  const rawLesson: unknown = lesson;
+  if (!validateUniversalLesson(rawLesson)) {
+    const invalidLesson = rawLesson as { id?: unknown; blocks?: unknown };
     add("lesson-structure-invalid", "بنية الدرس غير صالحة؛ أوقفنا المراجعة قبل قراءة الحقول الداخلية.");
     return {
-      lessonId: lesson && typeof lesson.id === "string" ? lesson.id : "",
+      lessonId: invalidLesson && typeof invalidLesson.id === "string" ? invalidLesson.id : "",
       generatedAt,
       readyForApproval: false,
       readyForPublication: false,
-      blockCount: Array.isArray(lesson?.blocks) ? lesson.blocks.length : 0,
+      blockCount: Array.isArray(invalidLesson?.blocks) ? invalidLesson.blocks.length : 0,
       citedBlockCount: 0,
       questionCount: Array.isArray(questions) ? questions.length : 0,
       blockedQuestionCount: Array.isArray(questions) ? questions.length : 0,

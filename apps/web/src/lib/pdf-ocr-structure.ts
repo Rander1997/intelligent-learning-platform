@@ -76,45 +76,40 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
 
   const lines: PdfOcrLine[] = [];
   const gutterSamples: Array<{ x: number; y: number }> = [];
-  // Split a same-baseline cluster at unusually wide horizontal gutters. This
-  // avoids joining text from two newspaper/book columns into one false sentence.
+  // Keep each baseline intact initially. A wide gap can be a normal word gap;
+  // it becomes a column boundary only after the same gutter recurs on multiple
+  // independent baselines.
   const columnGapThreshold = Math.max(0.035, medianLineHeight * 2.5);
   for (const cluster of clusters) {
     const rtlCount = cluster.entries.filter(({ word }) => word.direction === "rtl").length;
-    const clusterDirection = rtlCount > cluster.entries.length / 2 ? "rtl" : "ltr";
+    const direction = rtlCount > cluster.entries.length / 2 ? "rtl" : "ltr";
     const visualOrder = [...cluster.entries].sort((a, b) => a.word.x - b.word.x);
-    const segments: typeof valid[] = [];
-    let segment: typeof valid = [];
     let segmentRight = 0;
-    for (const entry of visualOrder) {
-      const gap = segment.length ? entry.word.x - segmentRight : 0;
-      if (segment.length && gap > columnGapThreshold) {
-        gutterSamples.push({ x: (segmentRight + entry.word.x) / 2,
-          y: entry.word.y + entry.word.height / 2 });
-        segments.push(segment);
-        segment = [];
+    for (let index = 0; index < visualOrder.length; index += 1) {
+      const entry = visualOrder[index];
+      if (index > 0) {
+        const gap = entry.word.x - segmentRight;
+        if (gap > columnGapThreshold) {
+          gutterSamples.push({
+            x: (segmentRight + entry.word.x) / 2,
+            y: entry.word.y + entry.word.height / 2,
+          });
+        }
       }
-      segment.push(entry);
       segmentRight = Math.max(segmentRight, entry.word.x + entry.word.width);
     }
-    if (segment.length) segments.push(segment);
-
-    for (const entries of segments) {
-      const rtlWords = entries.filter(({ word }) => word.direction === "rtl").length;
-      const direction = rtlWords > entries.length / 2 ? "rtl" : clusterDirection;
-      const ordered = [...entries].sort((a, b) =>
-        direction === "rtl" ? b.word.x - a.word.x : a.word.x - b.word.x);
-      const left = Math.min(...ordered.map(({ word }) => word.x));
-      const top = Math.min(...ordered.map(({ word }) => word.y));
-      const right = Math.max(...ordered.map(({ word }) => word.x + word.width));
-      const bottom = Math.max(...ordered.map(({ word }) => word.y + word.height));
-      lines.push({
-        wordIndexes: ordered.map(({ index }) => index),
-        text: ordered.map(({ word }) => word.text).join(" "),
-        x: left, y: top, width: right - left, height: bottom - top, direction,
-        columnIndex: 0,
-      });
-    }
+    const ordered = [...cluster.entries].sort((a, b) =>
+      direction === "rtl" ? b.word.x - a.word.x : a.word.x - b.word.x);
+    const left = Math.min(...ordered.map(({ word }) => word.x));
+    const top = Math.min(...ordered.map(({ word }) => word.y));
+    const right = Math.max(...ordered.map(({ word }) => word.x + word.width));
+    const bottom = Math.max(...ordered.map(({ word }) => word.y + word.height));
+    lines.push({
+      wordIndexes: ordered.map(({ index }) => index),
+      text: ordered.map(({ word }) => word.text).join(" "),
+      x: left, y: top, width: right - left, height: bottom - top,
+      direction, columnIndex: 0,
+    });
   }
   // A single wide gap is not enough to declare columns: it may be a title,
   // indentation or a large word space. Require the same gutter on at least
@@ -139,6 +134,45 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
     .sort((a, b) => a - b);
   const rtlPage = valid.filter(({ word }) => word.direction === "rtl").length >
     valid.filter(({ word }) => word.direction === "ltr").length;
+
+  if (gutters.length) {
+    const splitLines: PdfOcrLine[] = [];
+    for (const line of lines) {
+      const visual: Array<{ word: PdfOcrWordBox; index: number }> = line.wordIndexes
+        .map((index): { word: PdfOcrWordBox; index: number } => ({ word: words[index], index }))
+        .sort((a, b) => a.word.x - b.word.x);
+      const segments: Array<Array<{ word: PdfOcrWordBox; index: number }>> = [];
+      let segment: Array<{ word: PdfOcrWordBox; index: number }> = [];
+      let rightEdge = 0;
+      for (const entry of visual) {
+        const hasRecurringGutter = segment.length > 0 && gutters.some((gutter) =>
+          gutter >= rightEdge - gutterTolerance && gutter <= entry.word.x + gutterTolerance);
+        if (hasRecurringGutter) {
+          segments.push(segment);
+          segment = [];
+        }
+        segment.push(entry);
+        rightEdge = Math.max(rightEdge, entry.word.x + entry.word.width);
+      }
+      if (segment.length) segments.push(segment);
+      for (const entries of segments) {
+        const ordered = [...entries].sort((a, b) =>
+          line.direction === "rtl" ? b.word.x - a.word.x : a.word.x - b.word.x);
+        const left = Math.min(...ordered.map(({ word }) => word.x));
+        const top = Math.min(...ordered.map(({ word }) => word.y));
+        const right = Math.max(...ordered.map(({ word }) => word.x + word.width));
+        const bottom = Math.max(...ordered.map(({ word }) => word.y + word.height));
+        splitLines.push({
+          wordIndexes: ordered.map(({ index }) => index),
+          text: ordered.map(({ word }) => word.text).join(" "),
+          x: left, y: top, width: right - left, height: bottom - top,
+          direction: line.direction, columnIndex: 0,
+        });
+      }
+    }
+    lines.splice(0, lines.length, ...splitLines);
+  }
+
   for (const line of lines) {
     const center = line.x + line.width / 2;
     const visualColumn = gutters.filter((gutter) => center > gutter).length;

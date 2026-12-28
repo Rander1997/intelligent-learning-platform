@@ -4,13 +4,13 @@
  */
 export type StructurePage = {
   pageNumber: number; text: string;
-  extractionMethod?: "native" | "ocr" | "manual" | "empty" | "failed";
+  extractionMethod?: "native" | "ocr" | "manual" | "empty" | "failed" | "unknown";
   ocrConfidence?: number; reviewed?: boolean;
 };
 export type StructureKind = "part" | "unit" | "chapter" | "topic" | "lesson" | "section" | "exercise" | "review";
 export type StructureEvidence = {
   pageNumber: number; lineNumber: number; exactText: string;
-  extractionMethod: "native" | "ocr" | "manual" | "unknown"; ocrConfidence?: number;
+  extractionMethod: "native" | "ocr" | "manual" | "empty" | "failed" | "unknown"; ocrConfidence?: number;
 };
 export type StructureCandidate = {
   id: string; kind: StructureKind; title: string; normalizedTitle: string;

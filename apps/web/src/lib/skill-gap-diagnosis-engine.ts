@@ -233,21 +233,23 @@ export function analyzeLearnerSkillGaps(input: {
     }
 
     const ancestors = new Map<string, "required" | "supporting">();
-    const visit = (currentId: string, relationship: "required" | "supporting") => {
+    const visit = (currentId: string, inherited: "required" | "supporting" | null) => {
       for (const edge of prereqs.get(currentId) ?? []) {
         const previous = ancestors.get(edge.prerequisiteSkillId);
-        const strongest = previous === "required" || (relationship === "required" && edge.relationship === "required") ? "required" : "supporting";
+        // The edge nearest the target defines this branch's importance.
+        const strongest = previous === "required" || inherited === "required" ||
+          (inherited === null && edge.relationship === "required") ? "required" : "supporting";
         if (previous === "required" || previous === strongest) continue;
         ancestors.set(edge.prerequisiteSkillId, strongest);
         visit(edge.prerequisiteSkillId, strongest);
       }
     };
-    visit(targetId, "required");
+    visit(targetId, null);
     const unmetRequired = [...ancestors.entries()].filter(([id, relation]) =>
       relation === "required" && statuses.get(id) !== "demonstrated");
     const unmetSupporting = [...ancestors.entries()].filter(([id, relation]) =>
       relation === "supporting" && statuses.get(id) !== "demonstrated");
-    const pathEntries = [...unmetRequired, ...unmetSupporting]
+    const pathEntries: SkillGapRecommendation["recommendedPath"] = [...unmetRequired, ...unmetSupporting]
       .sort((a, b) => orderIndex.get(a[0])! - orderIndex.get(b[0])!)
       .map(([id, relation]) => {
         const node = nodes.get(id)!;
