@@ -5,7 +5,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#17181a;--g:rgba(80,82,88,.75);--pop:rgba(38,39,43,.95);--tx:#eee;color-scheme:dark}}
 *{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px -apple-system,system-ui,sans-serif}
-#bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:10px;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0;flex-wrap:nowrap}
+#bar{display:none!important;position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:10px;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0;flex-wrap:nowrap}
 #bar>.cap:not(#tools){flex:none}
 .cap{display:flex;align-items:center;height:50px;padding:3px;border-radius:30px;background:var(--g);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.6),inset 0 -1px 1px rgba(255,255,255,.25),0 6px 20px var(--sh);color:var(--i)}
 #tools{flex:1;min-width:0;max-width:640px}
@@ -18,7 +18,7 @@ svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
 @media(max-width:700px){#bar{gap:5px;padding-left:5px;padding-right:5px}.cap{height:42px;padding:2px}#bar button{width:34px;height:36px}#bar svg{width:22px;height:22px}#bar .sep{margin:0 2px}}
 #view{position:absolute;inset:0;overflow:auto}#space{position:relative;margin:auto}
 canvas{position:absolute;left:0;background:#fff;box-shadow:0 1px 8px var(--sh);touch-action:none}
-#pop{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 68px);left:50%;translate:-50% 0;width:min(340px,94vw);max-height:65%;overflow:auto;padding:14px;border-radius:24px;background:var(--pop);box-shadow:0 12px 40px var(--sh);display:none}
+#pop{display:none!important;position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 68px);left:50%;translate:-50% 0;width:min(340px,94vw);max-height:65%;overflow:auto;padding:14px;border-radius:24px;background:var(--pop);box-shadow:0 12px 40px var(--sh);display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
 .dot{width:30px;height:30px;border:2px solid #9996}.dot.sel{outline:2px solid #1c6fd0;outline-offset:2px}
 input[type=range]{width:100%}
@@ -26,7 +26,8 @@ input[type=range]{width:100%}
 .cell{width:72px;text-align:center;font-size:11px}.cell button{margin:auto;background:#8882}
 #num{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);right:10px;z-index:4;display:flex;gap:2px}
 #num button{width:auto;min-width:40px;padding:0 8px;font-size:13px}
-#edit{position:fixed;z-index:7;min-width:150px;padding:6px;border:1px dashed #1c6fd0;background:#fff;color:#111;outline:0;user-select:text;-webkit-user-select:text;white-space:pre-wrap}
+#edit{display:none!important;position:fixed;z-index:7;min-width:150px;padding:6px;border:1px dashed #1c6fd0;background:#fff;color:#111;outline:0;user-select:text;-webkit-user-select:text;white-space:pre-wrap}
+#file{display:none!important} canvas{pointer-events:none!important}
 </style></head><body>
 <div id="view"><div id="space"></div></div>
 <div id="bar"><div class="cap"><button id="back" aria-label="رجوع"></button></div><div class="cap" id="tools"><div id="strip"></div><span class="sep"></span><button id="add" aria-label="كل الأدوات"></button></div><div class="cap" id="hist"></div></div>
@@ -70,21 +71,7 @@ const snap=p=>JSON.stringify(pages[p]||[]);
 function commit(p,before){un.push({p,before,after:snap(p)});re=[];save();hist();draw(p)}
 function step(f,t,key){const h=f.pop();if(!h)return;t.push(h);pages[h.p]=JSON.parse(h[key]);sel=[];save();hist();view.scrollTop=h.p*(H+G);draw(h.p)}
 const touches=new Map();let pen=false;
-function bind(c,p){let o,before,mode,start,last;const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.width,e.pressure||.5]};
-c.onpointerdown=e=>{e.preventDefault();if(e.pointerType=='pen')pen=true;touches.set(e.pointerId,e.clientY);c.setPointerCapture(e.pointerId);pop.style.display='none';
-const t=S.tool,k=cfg(t),m=P(e);start=last=m;before=snap(p);o=null;
-if(touches.size>1||t=='hand'||(pen&&e.pointerType=='touch')){mode='pan';draw(p);return}
-mode=t;if(t=='eraser'){rub(m);return}
-if(t=='text'||t=='sticky'){mode=null;write(e,p,m,t,k);return}
-if(t=='image'){mode=null;pick(p,m);return}
-if(t=='lasso'){if(sel.length&&sel.some(s=>(pages[p]||[]).includes(s)&&s.q.some(a=>Math.hypot(a[0]-m[0],a[1]-m[1])<80)))mode='move';else{sel=[];o={t:'dashed',c:'#1c6fd0',s:2,a:1,q:[m]}}return}
-const tp=(pages[p]||[]).find(s=>s.t=='tape'&&near(s,m,s.s/2));if(tp&&t=='tape'){tp.open=!tp.open;mode=null;commit(p,before);return}
-o={t,c:t=='laser'?'#ff2d2d':k.c,s:t=='laser'?6:k.s,a:k.a,q:[m]}};
-c.onpointermove=e=>{if(!touches.has(e.pointerId))return;const y=touches.get(e.pointerId);touches.set(e.pointerId,e.clientY);if(mode=='pan'){view.scrollTop-=(e.clientY-y)/touches.size;return}if(!mode)return;const m=P(e);
-if(mode=='eraser')rub(m);else if(mode=='move'){const dx=m[0]-last[0],dy=m[1]-last[1];sel.forEach(s=>s.q.forEach(a=>{a[0]+=dx;a[1]+=dy}));draw(p)}else if(o){if(['line','arrow','rect','ellipse','tri','ruler','tape'].includes(mode)){let z=m;if(mode=='ruler'||mode=='tape'){const g=Math.round(Math.atan2(m[1]-start[1],m[0]-start[0])/(Math.PI/12))*Math.PI/12,l=Math.hypot(m[0]-start[0],m[1]-start[1]);z=[start[0]+l*Math.cos(g),start[1]+l*Math.sin(g)]}o.q=[start,z]}else o.q.push(m);draw(p,o)}last=m};
-c.onpointerup=c.onpointercancel=e=>{touches.delete(e.pointerId);const md=mode;mode=null;if(!md||md=='pan')return;
-if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before)}else if(md=='lasso'){if(o)sel=(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){(pages[p]||=[]).push(o);commit(p,before)}o=null};
-function rub(m){const r=cfg('eraser').s;pages[p]=(pages[p]||[]).filter(s=>!near(s,m,r));draw(p)}}
+function bind(c,p){ c.style.pointerEvents="none"; }
 function near(s,m,r){const q=['rect','ellipse','tri'].includes(s.t)?(([a,b])=>{const[c,d]=s.q.at(-1);return[[a,b],[c,b],[c,d],[a,d],[a,b]]})(s.q[0]):s.q;return q.some((a,i)=>{const b=q[i+1]||a,dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((m[0]-a[0])*dx+(m[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(m[0]-a[0]-t*dx,m[1]-a[1]-t*dy)<r})}
 const inside=(a,q)=>q.reduce((n,b,i)=>{const c=q[(i+1)%q.length];return(b[1]>a[1])!=(c[1]>a[1])&&a[0]<(c[0]-b[0])*(a[1]-b[1])/(c[1]-b[1])+b[0]?!n:n},false);
 function write(e,p,m,t,k){$('#edit')?.blur();const d=document.createElement('div');d.id='edit';d.contentEditable=true;d.dir='auto';d.style.cssText=`left:${Math.min(e.clientX,innerWidth-170)}px;top:${e.clientY}px;font-size:${Math.max(16,k.s*1.5*W/1000)}px`;document.body.append(d);setTimeout(()=>d.focus(),0);d.onblur=()=>{const v=d.innerText.trim();d.remove();if(!v)return;const b=snap(p);(pages[p]||=[]).push({t,v,c:k.c,s:k.s,a:1,q:[m]});commit(p,b)}}
