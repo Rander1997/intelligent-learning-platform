@@ -984,7 +984,7 @@ export default function PdfReaderPage() {
     updateSelectedPdfShape({ measurementScale: undefined, measurementUnit: undefined });
   }
   function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (inkTool === "off" || event.pointerType === "touch") return;
+    if (inkTool === "off" || event.pointerType !== "pen") return;
     const rect = event.currentTarget.getBoundingClientRect();
     event.currentTarget.setPointerCapture(event.pointerId);
     const erase = inkTool === "eraser";
