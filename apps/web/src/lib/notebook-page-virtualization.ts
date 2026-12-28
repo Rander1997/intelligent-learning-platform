@@ -54,8 +54,11 @@ export function getNotebookThumbnailPageNumbers(
   const safeCount = Number.isSafeInteger(pageCount) ? Math.max(1, pageCount) : 1;
   const safeCurrent = Number.isSafeInteger(currentPage) ? Math.min(safeCount, Math.max(1, currentPage)) : 1;
   if (bookmarksOnly) {
-    return [...new Set(bookmarkedPages.filter((value) => Number.isSafeInteger(value) && value >= 1 && value <= safeCount))]
+    const bookmarks = [...new Set(bookmarkedPages.filter((value) => Number.isSafeInteger(value) && value >= 1 && value <= safeCount))]
       .sort((a, b) => a - b);
+    const currentBookmarkIndex = bookmarks.indexOf(safeCurrent);
+    const start = Math.max(0, Math.min(currentBookmarkIndex >= 0 ? currentBookmarkIndex - 20 : 0, bookmarks.length - 41));
+    return bookmarks.slice(start, start + 41);
   }
   const safeRadius = Number.isSafeInteger(radius) ? Math.max(1, Math.min(50, radius)) : 20;
   const windowSize = safeRadius * 2 + 1;
