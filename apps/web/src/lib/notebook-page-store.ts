@@ -51,20 +51,24 @@ export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legac
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
-    const existing = await requestResult(store.getAll()) as StoredPageRecord[];
-    const known = new Set(existing.map((record) => record.key));
-    const keys = new Set([...Object.keys(legacy.drawings), ...Object.keys(legacy.annotations)]);
     let migrated = 0;
-    for (const key of keys) {
-      const identity = pageIdentity(key);
-      if (!identity || known.has(key)) continue;
-      const drawings = legacy.drawings[key] ?? [];
-      const annotations = legacy.annotations[key] ?? [];
-      if (!drawings.length && !annotations.length) continue;
-      store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
-      migrated += 1;
-    }
-    await transactionComplete(transaction);
+    const complete = transactionComplete(transaction);
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const existing = request.result as StoredPageRecord[];
+      const known = new Set(existing.map((record) => record.key));
+      const keys = new Set([...Object.keys(legacy.drawings), ...Object.keys(legacy.annotations)]);
+      for (const key of keys) {
+        const identity = pageIdentity(key);
+        if (!identity || known.has(key)) continue;
+        const drawings = legacy.drawings[key] ?? [];
+        const annotations = legacy.annotations[key] ?? [];
+        if (!drawings.length && !annotations.length) continue;
+        store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
+        migrated += 1;
+      }
+    };
+    await complete;
     return migrated;
   } finally {
     db.close();
@@ -94,21 +98,25 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
-    const existing = await requestResult(store.getAll()) as StoredPageRecord[];
-    const keys = new Set([...existing.map((record) => record.key), ...Object.keys(maps.drawings), ...Object.keys(maps.annotations)]);
     let saved = 0;
-    for (const key of keys) {
-      const identity = pageIdentity(key);
-      if (!identity) continue;
-      const drawings = maps.drawings[key] ?? [];
-      const annotations = maps.annotations[key] ?? [];
-      if (!drawings.length && !annotations.length) store.delete(key);
-      else {
-        store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
-        saved += 1;
+    const complete = transactionComplete(transaction);
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const existing = request.result as StoredPageRecord[];
+      const keys = new Set([...existing.map((record) => record.key), ...Object.keys(maps.drawings), ...Object.keys(maps.annotations)]);
+      for (const key of keys) {
+        const identity = pageIdentity(key);
+        if (!identity) continue;
+        const drawings = maps.drawings[key] ?? [];
+        const annotations = maps.annotations[key] ?? [];
+        if (!drawings.length && !annotations.length) store.delete(key);
+        else {
+          store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
+          saved += 1;
+        }
       }
-    }
-    await transactionComplete(transaction);
+    };
+    await complete;
     return saved;
   } finally {
     db.close();
