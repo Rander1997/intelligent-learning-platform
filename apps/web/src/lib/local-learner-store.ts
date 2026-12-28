@@ -259,12 +259,17 @@ export function loadLocalLearnerWorkspace(
       if (isValidWorkspaceSnapshot(candidate, learnerId)) {
         // Remove only untouched legacy demo notebooks; keep any notebook that contains user work.
         const legacyDemoIds = new Set(["english", "math", "arabic"]);
-        const hasSavedWork = (id: string) =>
-          Boolean(candidate.progress && Object.prototype.hasOwnProperty.call(candidate.progress, id)) ||
-          Object.keys(candidate.drawings).some((key) => key.startsWith(`${id}:page:`) && (candidate.drawings as LocalDrawingMap)[key]?.length) ||
-          Object.keys(candidate.annotations).some((key) => key.startsWith(`${id}:page:`) && (candidate.annotations as LocalAnnotationMap)[key]?.length);
+        const hasSavedWork = (notebook: LocalNotebook) =>
+          Object.keys(candidate.drawings).some((key) => key.startsWith(`${notebook.id}:page:`) && candidate.drawings[key]?.length) ||
+          Object.keys(candidate.annotations).some((key) => key.startsWith(`${notebook.id}:page:`) && candidate.annotations[key]?.length) ||
+          (notebook.pageCount ?? 1) > 1 ||
+          Object.keys(notebook.pageTitles ?? {}).length > 0 ||
+          Boolean(notebook.isFavorite || notebook.curriculumLink || notebook.bookmarkedPages?.length) ||
+          (notebook.id === "english" && notebook.title !== "Unit 1 · My day") ||
+          (notebook.id === "math" && notebook.title !== "Linear equations") ||
+          (notebook.id === "arabic" && notebook.title !== "Subject and predicate");
         const notebooks = candidate.notebooks.filter((notebook) =>
-          !legacyDemoIds.has(notebook.id) || hasSavedWork(notebook.id)
+          !legacyDemoIds.has(notebook.id) || hasSavedWork(notebook)
         );
         const activeNotebookId = notebooks.some((notebook) => notebook.id === candidate.activeNotebookId)
           ? candidate.activeNotebookId
