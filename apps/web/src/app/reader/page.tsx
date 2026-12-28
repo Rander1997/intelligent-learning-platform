@@ -29,6 +29,56 @@ import PdfLearningGraphReview from "../../components/PdfLearningGraphReview";
 
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
+function PdfPagePreview({ pdf, pageNumber, zoom }: { pdf: PDFDocumentProxy; pageNumber: number; zoom: number }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [heightRatio, setHeightRatio] = useState(1.414);
+
+  useEffect(() => {
+    let cancelled = false;
+    let renderTask: { cancel: () => void } | null = null;
+    const render = async () => {
+      try {
+        const page = await pdf.getPage(pageNumber);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: zoom * Math.min(1.5, 1000 / base.width) });
+        if (cancelled) return;
+        setHeightRatio(viewport.height / viewport.width);
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext("2d");
+        if (!canvas || !context) return;
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const task = page.render({ canvasContext: context, viewport });
+        renderTask = task;
+        await task.promise;
+      } catch (error) {
+        if (!cancelled && error instanceof Error && error.name !== "RenderingCancelledException") {
+          if (canvasRef.current) canvasRef.current.dataset.renderError = "true";
+        }
+      }
+    };
+    const host = hostRef.current;
+    const root = host?.closest(".pdf-page-stage") ?? null;
+    if (host && typeof IntersectionObserver !== "undefined") {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          void render();
+        }
+      }, { root, rootMargin: "900px 0px" });
+      observer.observe(host);
+      return () => { cancelled = true; observer.disconnect(); renderTask?.cancel(); };
+    }
+    void render();
+    return () => { cancelled = true; renderTask?.cancel(); };
+  }, [pdf, pageNumber, zoom]);
+
+  return <div ref={hostRef} className="pdf-static-page" data-pdf-page={pageNumber} style={{ aspectRatio: `1 / ${heightRatio}` }}>
+    <canvas ref={canvasRef} aria-label={`PDF page ${pageNumber}`} />
+  </div>;
+}
+
 export default function PdfReaderPage() {
   const [documents, setDocuments] = useState<LocalPdfDocument[]>([]);
   const [notebooks, setNotebooks] = useState<Array<{ id: string; title: string }>>([]);
@@ -1189,23 +1239,21 @@ export default function PdfReaderPage() {
           {ocrPageStructure.mixedDirection && <small>This page contains Arabic and English lines. Mixed-direction line order may need review.</small>}
         </details>}
         {ocrTableCandidates.length > 0 && <PdfOcrTableReview candidates={ocrTableCandidates} pageNumber={pageNumber} />}
-        {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="Page version history"><div className="pdf-page-revisions-heading"><strong>Current page versions</strong><span>Editable copies · saved on this device</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("en-US")}</strong><small>{snapshot.record.strokes.length} pen strokes · {(snapshot.record.annotations ?? []).length} annotations</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>Restore this version</button></li>)}</ol> : <p>There are no previous versions of this page yet. A previous copy will be created automatically after the first saved edit.</p>}</section>}<div className="pdf-page-stage"
-          onTouchStart={(event) => {
-            const touch = event.touches[0];
-            const stylus = (touch as unknown as { touchType?: string }).touchType === "stylus";
-            pdfSwipeStart.current = stylus ? null : { x: touch.clientX, y: touch.clientY };
-          }}
-          onTouchEnd={(event) => {
-            const start = pdfSwipeStart.current;
-            pdfSwipeStart.current = null;
-            if (!start) return;
-            const touch = event.changedTouches[0];
-            const dx = touch.clientX - start.x;
-            const dy = touch.clientY - start.y;
-            if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.2) {
-              setPageNumber((current) => Math.max(1, Math.min(pageCount, current + (dy < 0 ? 1 : -1))));
-            }
-          }}>{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}>
+        {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="Page version history"><div className="pdf-page-revisions-heading"><strong>Current page versions</strong><span>Editable copies · saved on this device</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("en-US")}</strong><small>{snapshot.record.strokes.length} pen strokes · {(snapshot.record.annotations ?? []).length} annotations</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>Restore this version</button></li>)}</ol> : <p>There are no previous versions of this page yet. A previous copy will be created automatically after the first saved edit.</p>}</section>}<div className="pdf-page-stage" onScroll={(event) => {
+          const stage = event.currentTarget;
+          const center = stage.getBoundingClientRect().top + stage.clientHeight * 0.46;
+          const pages = Array.from(stage.querySelectorAll<HTMLElement>("[data-pdf-page]"));
+          let nearest = pageNumber;
+          let nearestDistance = Number.POSITIVE_INFINITY;
+          for (const page of pages) {
+            const rect = page.getBoundingClientRect();
+            const distance = center < rect.top ? rect.top - center : center > rect.bottom ? center - rect.bottom : 0;
+            if (distance < nearestDistance) { nearestDistance = distance; nearest = Number(page.dataset.pdfPage); }
+          }
+          if (nearest > 0 && nearest !== pageNumber) setPageNumber(nearest);
+        }}>{pdf ? <div className="pdf-page-stack">{Array.from({ length: pageCount }, (_, index) => {
+          const renderedPage = index + 1;
+          return renderedPage === pageNumber ? <div className="pdf-annotated-page" data-pdf-page={renderedPage} key={renderedPage} onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}>
             <canvas ref={canvasRef} aria-label={`PDF page ${pageNumber}`} />
             {ocrWordOverlayEnabled && ocrLayoutIsCurrent && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="Extracted word positions" dir="ltr">
               {ocrWordLayout.slice(0, 5000).map((word, index) => {
@@ -1225,7 +1273,7 @@ export default function PdfReaderPage() {
               <button type="button" className="danger" onClick={deleteSelectedPdfAnnotation}><Icon name="trash" size={14} /><span>Delete</span></button>
               <button type="button" onClick={() => { setSelectedAnnotation(null); setSelectedAnnotationIds([]); }} aria-label="Close item tools"><Icon name="x" size={14} /></button>
             </div>}
-            </div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="Handwriting and highlighting layer" /></div> : <div className="pdf-placeholder">Book pages will appear here after import.</div>}</div>
+            </div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="Handwriting and highlighting layer" /></div> : <PdfPagePreview key={renderedPage} pdf={pdf} pageNumber={renderedPage} zoom={zoom} />; })}</div> : <div className="pdf-placeholder">Book pages will appear here after import.</div>}</div>
         <div className="pdf-page-navigator" dir="ltr" aria-label="PDF page navigation">
           <button type="button" onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={!pdf || pageNumber <= 1} aria-label="Previous page"><Icon name="arrow-up" size={16} /></button>
           <span><strong>{pageNumber}</strong><i />{pageCount}</span>
