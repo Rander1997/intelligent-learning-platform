@@ -280,13 +280,23 @@ export function loadLocalLearnerWorkspace(
   let notebooks = initialNotebooks;
   let drawings: LocalDrawingMap = {};
   try {
-    const legacyNotebooks: unknown = JSON.parse(window.localStorage.getItem(LEGACY_NOTEBOOKS_KEY) ?? "null");
-    if (isNotebookList(legacyNotebooks)) notebooks = legacyNotebooks;
-  } catch { /* Keep the supplied starter notebooks. */ }
-  try {
     const legacyDrawings: unknown = JSON.parse(window.localStorage.getItem(LEGACY_DRAWINGS_KEY) ?? "null");
     drawings = sanitizeDrawingMap(legacyDrawings);
   } catch { /* Keep an empty drawing map. */ }
+  try {
+    const legacyNotebooks: unknown = JSON.parse(window.localStorage.getItem(LEGACY_NOTEBOOKS_KEY) ?? "null");
+    if (isNotebookList(legacyNotebooks)) notebooks = legacyNotebooks;
+  } catch { /* Keep the supplied starter notebooks. */ }
+
+  // Do not resurrect untouched demo notebooks from the pre-library storage keys.
+  // If a learner drew or annotated on one, retain it so existing work is never discarded.
+  const legacyDemoIds = new Set(["english", "math", "arabic"]);
+  notebooks = notebooks.filter((notebook) => {
+    if (!legacyDemoIds.has(notebook.id)) return true;
+    return Object.keys(drawings).some((key) =>
+      key.startsWith(`${notebook.id}:page:`) && (drawings[key]?.length ?? 0) > 0
+    );
+  });
 
   return {
     learnerId,
@@ -295,7 +305,7 @@ export function loadLocalLearnerWorkspace(
     drawings,
     annotations: {},
     progress: {},
-    activeNotebookId: notebooks[0]?.id ?? "english",
+    activeNotebookId: notebooks[0]?.id ?? "",
     currentPage: 1,
     updatedAt: new Date().toISOString(),
   };
