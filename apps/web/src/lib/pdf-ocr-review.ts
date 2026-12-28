@@ -245,9 +245,6 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
         const removedRelationship = change.type === "remove-relationship"
           ? evidence.relationships.find((item) => item.id === change.relationshipId)
           : undefined;
-        const previousParentId = change.type === "set-parent"
-          ? evidence.regions.find((region) => region.id === change.regionId)?.parentRegionId ?? null
-          : null;
         let reorderedRegionIds: string[] = [];
         if (change.type === "move-region") {
           const currentIndex = evidence.regions.findIndex((region) => region.id === change.regionId);
