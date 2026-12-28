@@ -236,9 +236,11 @@ export default function HomePage() {
     setSaveStatus("Saving…");
     const timeout = window.setTimeout(() => {
       try {
+        const activityTime = new Date().toISOString();
+        const notebooksWithActivity = notebooks.map((item) => item.id === selected ? { ...item, lastActivityAt: activityTime } : item);
         saveLocalLearnerWorkspace({
           learnerId,
-          notebooks,
+          notebooks: notebooksWithActivity,
           folders,
           drawings,
           annotations,
