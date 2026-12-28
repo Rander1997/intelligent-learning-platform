@@ -1342,6 +1342,8 @@ export default function HomePage() {
           canUndo={history.canUndo}
           canRedo={history.canRedo}
           onAddPage={linkedPdf ? undefined : addNotebookPage}
+          onShare={() => { const data = { title: activeNotebook?.title ?? "Rander", url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
+          onMore={() => setShowPageNavigator((value) => !value)}
           contextContent={<>
             <span className="ribbon-divider" />
 <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="Toggle freehand-to-shape conversion"><Icon name="shapes" size={16} /><span>Smart shape recognition</span></button>
