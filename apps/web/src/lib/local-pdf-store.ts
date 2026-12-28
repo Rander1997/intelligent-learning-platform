@@ -379,7 +379,7 @@ export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
     transaction.oncomplete = () => {
       db.close();
       if (failure) reject(failure);
-      else resolve(documents.map(({ id, name, size, pageCount, updatedAt, linkedNotebookId }) =>
+      else resolve(documents.map(({ id, name, size, pageCount, updatedAt, lastActivityAt, folderId, linkedNotebookId }) =>
         ({ id, name, size, pageCount, updatedAt, lastActivityAt, folderId, linkedNotebookId })));
     };
     transaction.onerror = () => { db.close(); reject(failure ?? transaction.error ?? new Error("حدث خطأ أثناء قراءة مكتبة ملفات PDF.")); };
