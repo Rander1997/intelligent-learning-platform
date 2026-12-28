@@ -725,3 +725,55 @@ button, input, select, textarea {
 @media(max-width:760px){.paper-page.template-english{background-size:auto,auto}.paper-page.template-grid{background-size:20px 20px}}
 
 .paper-page.template-lesson{background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#e5eaf3 36px);background-position:0 26px}
+
+
+/* Rander notebook editor — dark glass toolbar and focused writing workspace.
+   Keep the existing drawing, annotation, page-management and recovery controls intact. */
+.workspace{background:#0b0e18;color:#edf2ff}
+.sidebar{background:linear-gradient(180deg,#111a35 0%,#10172c 100%);border-left:1px solid #263250;color:#eaf0ff}
+.sidebar-brand strong,.sidebar-section-title{color:#edf2ff}
+.sidebar-brand span,.note-item-copy small,.note-date{color:#9aa8c8}
+.new-note{background:linear-gradient(120deg,#637cff,#435de0);box-shadow:0 8px 22px #405ee944}
+.workspace-nav-link{color:#b7c3e2}
+.workspace-nav-link:hover,.workspace-nav-link.active{background:#25345d;color:#fff;border-color:#3a518a}
+.folder-filter{color:#c1cbea}
+.folder-filter:hover,.folder-filter.active{background:#26345b;color:#fff}
+.folder-filter small{color:#9eadd0}
+.search-box{background:#141d35;border-color:#344364;color:#aab8d8}
+.search-box input{color:#eef3ff}
+.note-item{color:#c4cde5}
+.note-item:hover,.note-item.selected{background:#202d50;border-color:#3b5288;color:#fff}
+.note-file-icon{background:#1a2543;border-color:#34466d;color:#9bb2ff}
+.sidebar-bottom{border-color:#2b3857;color:#eaf0ff}
+.main-area{background:radial-gradient(ellipse at 50% 0%,#172447 0%,#0b0e18 64%);color:#edf2ff}
+.top-header{background:#11182beF;border-color:#2b3857;color:#aab8d8}
+.breadcrumb strong{color:#f0f4ff}
+.catalog-shortcut,.share-button,.avatar-small{background:#192440;border-color:#35466c;color:#dce6ff}
+.document-header h1{color:#f4f6ff}
+.document-kicker{color:#9eadd0}
+.notebook-actions .small-action,.notebook-folder-select{background:#18233e;border-color:#34466d;color:#dce6ff}
+.tool-ribbon{position:sticky;top:68px;z-index:8;min-height:62px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-inline:contain;margin:0 30px 16px;padding:7px 10px;border:1px solid #ffffff22;border-radius:20px;background:#171d2feF;box-shadow:0 12px 34px #0005;backdrop-filter:blur(18px)}
+.tool-ribbon::-webkit-scrollbar{display:none}
+.tool-group,.stroke-settings,.shape-edit-controls{flex:none}
+.tool-button,.undo-button{flex:none;background:#ffffff08;color:#c7d3f0;border:1px solid #ffffff12}
+.tool-button:hover,.tool-button.active,.undo-button:hover{background:#29385e;color:#8fb5ff;border-color:#526da8}
+.ribbon-divider{background:#ffffff24;flex:none}
+.stroke-color-option,.stroke-width-option{background:#ffffff08;color:#dce6ff}
+.stroke-color-option.selected,.stroke-width-option.selected{background:#29385e;box-shadow:0 0 0 1px #7698ef}
+.active-tool-label{color:#aebce0;white-space:nowrap;flex:none}
+.smart-shape-toggle{color:#c4d0ec;white-space:nowrap;flex:none}
+.canvas-wrap{background:radial-gradient(ellipse at 50% 0%,#1b2744 0%,#0e1424 72%);padding-top:16px}
+.page-management{width:min(100%,1100px)}
+.page-controls{background:#171f35;border-color:#354363;color:#d8e2fa;box-shadow:0 10px 28px #0003}
+.page-controls button{background:#253252;color:#dce7ff}
+.page-controls button:disabled{opacity:.32}
+.page-thumbnail-tools,.page-thumbnail-strip{background:#151e33;border-color:#344363;color:#d4def7}
+.page-thumbnail{background:#1c2946;border-color:#35466c;color:#dce6ff}
+.page-thumbnail.active{border-color:#7395ff;background:#26385f}
+.linked-book-label{color:#c5d4f5}
+@media(max-width:760px){
+ .tool-ribbon{top:56px;margin-inline:8px;padding:6px;gap:7px;border-radius:16px}
+ .tool-button,.undo-button{width:36px;height:38px;min-width:36px}
+ .document-header{padding-inline:14px}
+ .canvas-wrap{padding-inline:8px}
+}
