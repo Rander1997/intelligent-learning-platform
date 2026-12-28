@@ -1,5 +1,7 @@
 import type { PdfOcrWordBox } from "./pdf-ocr-layout";
 
+const MAX_STRUCTURE_WORDS = 20000;
+
 export type PdfOcrLine = {
   wordIndexes: number[];
   text: string;
@@ -40,6 +42,9 @@ export type PdfOcrPageStructure = {
 export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): PdfOcrPageStructure {
   if (!Array.isArray(words) || words.length === 0) {
     return { lines: [], regions: [], medianLineHeight: 0, mixedDirection: false };
+  }
+  if (words.length > MAX_STRUCTURE_WORDS) {
+    throw new RangeError("OCR page structure exceeds the supported word limit.");
   }
 
   const valid = words.map((word, index) => ({ word, index }))
@@ -204,7 +209,8 @@ export function analyzePdfOcrPageStructure(words: readonly PdfOcrWordBox[]): Pdf
       reviewSuggested: selected.some((line) => line.wordIndexes.length > 0 &&
         line.wordIndexes.some((wordIndex) => {
           const confidence = words[wordIndex]?.confidence;
-          return confidence === null || confidence === undefined || confidence < 0.72;
+          return typeof confidence !== "number" || !Number.isFinite(confidence) ||
+            confidence < 0 || confidence > 1 || confidence < 0.72;
         })),
     });
     current = [];
