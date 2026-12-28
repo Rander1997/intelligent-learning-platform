@@ -658,7 +658,7 @@ export default function NotebookEditorPage() {
 
       <InkBar
         tools={EDITOR_TOOL_ORDER}
-        active={tool === "select" ? "browse" : tool}
+        active={tool === "select" ? "lasso" : tool}
         onBack={() => window.location.assign("/notes")}
         onUndo={history.undo}
         onRedo={history.redo}
@@ -712,7 +712,7 @@ export default function NotebookEditorPage() {
                   </div>
         </>}
         onPick={(id, p) => {
-          const nextTool: Tool = id === "browse" || ["image", "mic", "laser", "hand"].includes(id) ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "shape"].includes(id) ? "pen" : id === "note" ? "text" : id as Tool;
+          const nextTool: Tool = ["image", "mic", "laser", "hand"].includes(id) ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "shape"].includes(id) ? "pen" : id === "note" ? "text" : id as Tool;
           setTool(nextTool);
           if (PENS.includes(id) || id === "marker" || id === "tape") { setInkColor(p.color); setInkWidth(3 * p.scale); }
           if (id === "eraser") setEraserSize(18 * p.scale);
