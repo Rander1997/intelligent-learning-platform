@@ -162,3 +162,26 @@ test("every template preserves writing on pages 1 and 100 across a fresh Indexed
     assert.equal(reloaded.annotations[notebookId + ":page:100"][0].id, template.id + "-note-hundred");
   }
 });
+
+test("writes only changed page records during autosave", async () => {
+  const initial = {
+    drawings: {
+      "notebook-diff:page:1": [{ id: "stroke-one" }],
+      "notebook-diff:page:100": [{ id: "stroke-hundred" }],
+    },
+    annotations: {},
+  };
+  assert.equal(await pageStore.saveNotebookPageMaps(initial), 2);
+  assert.equal(await pageStore.saveNotebookPageMaps(initial), 0);
+  const changed = {
+    drawings: {
+      ...initial.drawings,
+      "notebook-diff:page:1": [{ id: "stroke-one", changed: true }],
+    },
+    annotations: {},
+  };
+  assert.equal(await pageStore.saveNotebookPageMaps(changed), 1);
+  const reloaded = await pageStore.loadNotebookPageMaps();
+  assert.equal(reloaded.drawings["notebook-diff:page:1"][0].changed, true);
+  assert.equal(reloaded.drawings["notebook-diff:page:100"][0].id, "stroke-hundred");
+});
