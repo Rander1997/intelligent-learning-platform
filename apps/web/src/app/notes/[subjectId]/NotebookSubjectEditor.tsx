@@ -48,6 +48,8 @@ export default function NotebookEditorPage() {
   const [ignoreFingerTouch, setIgnoreFingerTouch] = useState(false);
   const [smartRecognition, setSmartRecognition] = useState(true);
   const [penPreferencesReady, setPenPreferencesReady] = useState(false);
+  const [visiblePageNumber, setVisiblePageNumber] = useState(1);
+  const canvasStageRef = useRef<HTMLElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const liveCanvasRef = useRef<HTMLCanvasElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -123,6 +125,25 @@ export default function NotebookEditorPage() {
     }, 550);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
   }, [document, ready]);
+
+  useEffect(() => {
+    const root = canvasStageRef.current;
+    if (!root || !document) return;
+    const pages = Array.from(root.querySelectorAll<HTMLElement>("[data-page-number]"));
+    if (!pages.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setVisiblePageNumber(Number((visible.target as HTMLElement).dataset.pageNumber) || 1);
+    }, { root, threshold: [0.15, 0.35, 0.55, 0.75] });
+    pages.forEach((page) => observer.observe(page));
+    return () => observer.disconnect();
+  }, [document?.pages.length, ready]);
+
+  const scrollToPage = (next: number) => {
+    const root = canvasStageRef.current;
+    const target = root?.querySelector<HTMLElement>(`[data-page-number="${next}"]`);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const historyFallback = useMemo(() => createEmptyDocument(subject?.id ?? "missing", subject?.name ?? "دفتر"), [subject]);
   const restoreHistory = useCallback((snapshot: NoteDocument) => {
@@ -669,50 +690,7 @@ export default function NotebookEditorPage() {
         onShare={() => { const data = { title: subject.name, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
         onMore={() => window.print()}
         onPaper={() => changeBackground(activePage.background === "dotted" ? "lined" : activePage.background === "lined" ? "grid" : activePage.background === "grid" ? "plain" : activePage.background === "plain" ? "night" : "dotted")}
-        contextContent={<>
-          {selectedIds.length > 1 && <div className={styles.shapeActions}>
-                    <span>{selectedIds.length.toLocaleString("ar")} عناصر محددة</span>
-                    <button type="button" onClick={duplicateSelection}>نسخ المجموعة</button>
-                    <button type="button" className={styles.secondary} onClick={deleteSelection}>حذف المجموعة</button>
-                    <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
-                  </div>}
-                  {selectedInk && <div className={styles.shapeActions}>
-                    <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
-                    <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); clearSelection(); }}>حذف الرسم</button>
-                    <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
-                  </div>}
-                  {selectedShape && <div className={styles.shapeActions}>
-                    <span title="درجة ملاءمة المحرك الهندسي، وليست احتمالاً إحصائياً">تعرّف {Math.round(selectedShape.confidence * 100)}٪</span>
-                    <button type="button" onClick={restoreSelectedShape}>استعادة الرسم الأصلي</button>
-                    <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedShape.id) })); clearSelection(); }}>حذف الشكل</button>
-                  </div>}
-                  {selectedText && <div className={styles.textSettings} aria-label="تنسيق النص">
-                    <select aria-label="نمط النص" value={selectedText.stylePreset} onChange={(event) => {
-                      const preset = event.target.value as "title" | "heading" | "body" | "caption";
-                      const patch = getNotebookTextStylePatch(preset);
-                      updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedText.id && item.type === "text" ? { ...item, ...patch } : item) }));
-                    }}>
-                      {NOTEBOOK_TEXT_STYLES.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
-                      {selectedText.stylePreset === "custom" && <option value="custom">مخصص</option>}
-                    </select>
-                    <button type="button" aria-label="غامق" aria-pressed={selectedText.fontWeight === 700} onClick={() => formatSelected({ fontWeight: selectedText.fontWeight === 700 ? 400 : 700 })}><strong>B</strong></button>
-                    <button type="button" aria-label="مائل" aria-pressed={selectedText.italic} onClick={() => formatSelected({ italic: !selectedText.italic })}><em>I</em></button>
-                    <button type="button" aria-label="تحته خط" aria-pressed={selectedText.underline} onClick={() => formatSelected({ underline: !selectedText.underline })}><u>U</u></button>
-                    <select aria-label="محاذاة النص" value={selectedText.align} onChange={(event) => formatSelected({ align: event.target.value as TextElement["align"] })}><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select>
-                    <label className={styles.miniSetting}>الحجم<input aria-label="حجم النص" type="range" min="12" max="36" value={selectedText.fontSize} onChange={(event) => formatSelected({ fontSize: Number(event.target.value) })} /></label>
-                    <select aria-label="تباعد الأسطر" value={selectedText.lineHeight} onChange={(event) => formatSelected({ lineHeight: Number(event.target.value) })}><option value="1.25">1.25</option><option value="1.4">1.40</option><option value="1.55">1.55</option><option value="1.7">1.70</option><option value="1.85">1.85</option><option value="2">2.00</option></select>
-                  </div>}
-                  <div className={styles.paperSettings}>
-                    <label htmlFor="paper-style">نمط الورق</label>
-                    <select id="paper-style" value={activePage.background} onChange={(event) => changeBackground(event.target.value as PageBackground)}>
-                      <option value="dotted">منقّط</option><option value="lined">مسطّر</option><option value="grid">مربعات</option><option value="plain">أبيض</option><option value="night">ليلي</option>
-                    </select>
-                    <button type="button" className={styles.pageActionButton} onClick={duplicatePage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES || documentElementCount + activePage.elements.length > MAX_DOCUMENT_ELEMENTS || documentTextLength + activePageTextLength > MAX_DOCUMENT_TEXT_LENGTH || documentPointCount + activePagePointCount > MAX_DOCUMENT_POINTS}>تكرار</button>
-                    <button type="button" className={styles.pageActionButton} onClick={deletePage} disabled={document.pages.length <= 1}>حذف الصفحة</button>
-                    <button type="button" className={styles.pageActionButton} onClick={() => window.print()}>تصدير PDF</button>
-                  </div>
-        </>}
-        onPick={(id, p) => {
+        disabledTools={["shape", "ruler"]}\n        onPick={(id, p) => {
           const nextTool: Tool = ["image", "mic", "laser", "hand"].includes(id) ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "shape"].includes(id) ? "pen" : id === "note" ? "text" : id as Tool;
           setTool(nextTool);
           if (PENS.includes(id) || id === "marker" || id === "tape") { setInkColor(p.color); setInkWidth(3 * p.scale); }
@@ -720,7 +698,7 @@ export default function NotebookEditorPage() {
         }}
       />
 
-      <section className={styles.canvasStage} aria-label="صفحة الدفتر">
+      <section ref={canvasStageRef} className={styles.canvasStage} aria-label="صفحات الدفتر">
         {document.pages.map((pg) => {
           const live = pg.id === activePage.id;
           const sheet = (
@@ -755,11 +733,11 @@ export default function NotebookEditorPage() {
               onDelete={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== element.id) })); clearSelection(); }}
             />
           ))}
-          {pg.elements.length === 0 && <span className={styles.pageHint}>{tool === "text" ? "المس الصفحة مرة واحدة لبدء الكتابة" : tool === "pen" ? "اكتب أو ارسم بالقلم على الصفحة" : "اختر أداة للبدء"}</span>}
+
         </div>
           );
-          return live ? <div key={pg.id} className={styles.sheetSlot}>{sheet}</div> : (
-            <div key={pg.id} className={styles.sheetSlot} role="button" tabIndex={0} aria-label="تعديل هذه الصفحة"
+          return live ? <div key={pg.id} className={styles.sheetSlot} data-page-number={document.pages.findIndex((item) => item.id === pg.id) + 1}>{sheet}</div> : (
+            <div key={pg.id} className={styles.sheetSlot} data-page-number={document.pages.findIndex((item) => item.id === pg.id) + 1} role="button" tabIndex={0} aria-label="تعديل هذه الصفحة"
               onClick={() => { setSelectedId(null); setSelectedIds([]); setDocument({ ...document, activePageId: pg.id }); }}
               onKeyDown={(event) => { if (event.key === "Enter") setDocument({ ...document, activePageId: pg.id }); }}>
               <div style={{ pointerEvents: "none", display: "contents" }}>{sheet}</div>
@@ -768,11 +746,11 @@ export default function NotebookEditorPage() {
         })}
       </section>
 
-      <footer className={styles.pageFooter}>
-        <button type="button" onClick={() => changePage(-1)} disabled={pageNumber <= 1}>السابقة</button>
-        <span>صفحة {pageNumber.toLocaleString("ar")} من {document.pages.length.toLocaleString("ar")}</span>
-        <button type="button" onClick={() => changePage(1)} disabled={pageNumber >= document.pages.length}>التالية</button>
-      </footer>
+      <nav className={styles.pageNavigator} aria-label="التنقل بين الصفحات">
+        <button type="button" aria-label="الصفحة السابقة" disabled={visiblePageNumber <= 1} onClick={() => scrollToPage(Math.max(1, visiblePageNumber - 1))}>↑</button>
+        <span>{visiblePageNumber}<small> / {document.pages.length}</small></span>
+        <button type="button" aria-label="الصفحة التالية" disabled={visiblePageNumber >= document.pages.length} onClick={() => scrollToPage(Math.min(document.pages.length, visiblePageNumber + 1))}>↓</button>
+      </nav>
     </main>
   );
 }
