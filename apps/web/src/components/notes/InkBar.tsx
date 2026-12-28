@@ -5,7 +5,6 @@ import type { CSSProperties, ReactNode } from "react";
 
 export type InkPick = { color: string; rgb: string; scale: number };
 type Cfg = { c: string; w: number; a: number; erase: "part" | "whole" | "highlight"; shape: "line" | "arrow" | "rect" | "oval" | "tri" };
-type FixedAction = { label: string; onClick?: () => void; disabled?: boolean; children: ReactNode };
 const TOOL_META: Record<string, { label: string; color: string; alpha: number }> = {
   browse: { label: "تصفح وتحديد", color: "#38e8ff", alpha: 1 },
   fountain: { label: "قلم حبر", color: "#1b2a6b", alpha: 1 },
@@ -86,7 +85,7 @@ export function InkBar({
     if (id === "shape") setShape(cfg(id).shape);
     if (id === "eraser") setErase(cfg(id).erase);
     const wasCurrent = current === id;
-    setOpen(wasCurrent ? !open : true);
+    setOpen(wasCurrent ? !open : false);
     send(id, cfg(id));
   };
   const iconButton = (label: string, action: (() => void) | undefined, disabled = false, glyph?: ReactNode) => action ? (
@@ -98,13 +97,13 @@ export function InkBar({
     border: 0, borderBottom: current === id ? "2px solid #38e8ff" : "2px solid transparent", borderRadius: 9, cursor: "pointer",
   });
   return (
-    <div dir="ltr" style={{ width: "100%", minWidth: 0, display: "grid", gap: 5, color: "#eef1fb" }}>
+    <div dir="ltr" style={{ width: "100%", minWidth: 0, display: "grid", gap: 5, color: "#eef1fb", position: "sticky", top: 6, zIndex: 30 }}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs>
         <linearGradient id="rander-ink-metal"><stop stopColor="#6b7689" /><stop offset=".4" stopColor="#fff" /><stop offset="1" stopColor="#7d889c" /></linearGradient>
         <linearGradient id="rander-ink-navy"><stop stopColor="#0b1440" /><stop offset=".4" stopColor="#5b7cff" /><stop offset="1" stopColor="#101c5c" /></linearGradient>
       </defs></svg>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, width: "100%" }}>
-        {onBack && <div style={fixedGroup}>{iconButton("رجوع", onBack, false, <svg viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6" /></svg>)}</div>}
+        {onBack && <div style={fixedGroup}>{iconButton("رجوع", onBack, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4m6-6-6 6 6 6" /></svg>)}</div>}
         <div role="toolbar" aria-label="أدوات التحرير" style={{ display: "flex", alignItems: "center", flex: "1 1 0", minWidth: 0, height: 48, padding: "2px 7px", gap: 2, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorInline: "contain", background: "#9a9a9ecc", backdropFilter: "blur(14px)", borderRadius: 24 }}>
           {tools.filter((id) => TOOL_META[id]).map((id) => (
             <button key={id} type="button" title={TOOL_META[id].label} aria-label={TOOL_META[id].label} aria-pressed={current === id}
@@ -114,12 +113,12 @@ export function InkBar({
           ))}
         </div>
         <div style={fixedGroup}>
-          {iconButton("تراجع", onUndo, !canUndo, <svg viewBox="0 0 24 24"><path d="M8 6 4 10l4 4M4 10h11a5 4.5 0 0 1 0 9h-3" /></svg>)}
-          {iconButton("إعادة", onRedo, !canRedo, <svg viewBox="0 0 24 24"><path d="m16 6 4 4-4 4m4-4H9a5 4.5 0 0 0 0 9h3" /></svg>)}
-          {iconButton("مشاركة", onShare, false, <svg viewBox="0 0 24 24"><path d="M8 10H5v11h14V10h-3M12 15V3m-4 4 4-4 4 4" /></svg>)}
-          {iconButton("المزيد", onMore, false, <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 7v.1M12 12v.1M12 17v.1" /></svg>)}
-          {iconButton("نوع الورق", onPaper, false, <svg viewBox="0 0 24 24"><path d="M7 3h12v18H5V8zM7 3v5H5m4 5h8m-8 4h8" /></svg>)}
-          {iconButton("صفحة جديدة", onAddPage, false, <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 7v10M7 12h10" /></svg>)}
+          {iconButton("تراجع", onUndo, !canUndo, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6 4 10l4 4M4 10h11a5 4.5 0 0 1 0 9h-3" /></svg>)}
+          {iconButton("إعادة", onRedo, !canRedo, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m16 6 4 4-4 4m4-4H9a5 4.5 0 0 0 0 9h3" /></svg>)}
+          {iconButton("مشاركة", onShare, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 10H5v11h14V10h-3M12 15V3m-4 4 4-4 4 4" /></svg>)}
+          {iconButton("المزيد", onMore, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v.1M12 12v.1M12 17v.1" /></svg>)}
+          {iconButton("نوع الورق", onPaper, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h12v18H5V8zM7 3v5H5m4 5h8m-8 4h8" /></svg>)}
+          {iconButton("صفحة جديدة", onAddPage, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v10M7 12h10" /></svg>)}
         </div>
       </div>
       {open && TOOL_META[current] && !["browse", "lasso", "image", "mic", "hand", "laser", "ruler"].includes(current) && (
