@@ -215,6 +215,28 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (!hydrated || !learnerId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        await migrateLegacyNotebookPageMaps({ drawings, annotations });
+        const stored = await loadNotebookPageMaps<Stroke, LocalAnnotation>();
+        if (cancelled) return;
+        setDrawings((legacy) => ({ ...legacy, ...stored.drawings }));
+        setAnnotations((legacy) => ({ ...legacy, ...stored.annotations }));
+        setPageStoreReady(true);
+      } catch {
+        if (cancelled) return;
+        setPageStoreReady(true);
+        setSaveStatus("IndexedDB is unavailable. The protected local storage fallback will be used.");
+      }
+    })();
+    return () => { cancelled = true; };
+    // The migration runs once after the existing workspace snapshot has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, learnerId]);
+
+  useEffect(() => {
     if (!hydrated) return;
     try {
       window.localStorage.setItem("rander.drawing-tools.v1", JSON.stringify({
@@ -226,30 +248,36 @@ export default function HomePage() {
   }, [penColor, penWidth, highlighterColor, highlighterWidth, smartShapes, strokeSmoothing, hydrated]);
 
   useEffect(() => {
-    if (!hydrated || !learnerId || recoveryRaw) return;
+    if (!hydrated || !pageStoreReady || !learnerId || recoveryRaw) return;
     setSaveStatus("Saving…");
     const timeout = window.setTimeout(() => {
-      try {
+      void (async () => {
         const activityTime = new Date().toISOString();
         const notebooksWithActivity = notebooks.map((item) => item.id === selected ? { ...item, lastActivityAt: activityTime } : item);
-        saveLocalLearnerWorkspace({
-          learnerId,
-          notebooks: notebooksWithActivity,
-          folders,
-          drawings,
-          annotations,
-          progress,
-          activeNotebookId: selected,
-          currentPage: page,
-        });
-        setBackupRaw(getLocalWorkspaceBackup());
-        setSaveStatus("Changes saved locally on this device");
-      } catch (error) {
-        setSaveStatus(error instanceof Error ? error.message : "Could not save the study workspace. Changes are not confirmed as saved.");
-      }
+        try {
+          await saveNotebookPageMaps({ drawings, annotations });
+          saveLocalLearnerWorkspace({
+            learnerId, notebooks: notebooksWithActivity, folders, drawings: {}, annotations: {},
+            progress, activeNotebookId: selected, currentPage: page,
+          }, { preserveBackup: false });
+          setBackupRaw(getLocalWorkspaceBackup());
+          setSaveStatus("Page content saved in IndexedDB; notebook library saved on this device.");
+        } catch (indexedDbError) {
+          try {
+            saveLocalLearnerWorkspace({
+              learnerId, notebooks: notebooksWithActivity, folders, drawings, annotations,
+              progress, activeNotebookId: selected, currentPage: page,
+            });
+            setBackupRaw(getLocalWorkspaceBackup());
+            setSaveStatus("IndexedDB could not save. The local storage fallback saved this workspace.");
+          } catch (fallbackError) {
+            setSaveStatus(fallbackError instanceof Error ? fallbackError.message : indexedDbError instanceof Error ? indexedDbError.message : "Could not confirm that notebook changes were saved.");
+          }
+        }
+      })();
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [notebooks, folders, drawings, annotations, progress, selected, page, learnerId, hydrated, recoveryRaw]);
+  }, [notebooks, folders, drawings, annotations, progress, selected, page, learnerId, hydrated, recoveryRaw, pageStoreReady]);
 
   useEffect(() => {
     if (!hydrated || !selected) return;
