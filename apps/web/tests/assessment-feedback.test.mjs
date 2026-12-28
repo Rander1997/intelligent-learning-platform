@@ -241,3 +241,13 @@ test("a worked solution with correct answer and valid reasoning may pass", () =>
   assert.deepEqual(assessment.inspectAssessmentFeedback(value), []);
   assert.equal(assessment.canAutoFinalizeAssessmentFeedback(value), true);
 });
+
+
+test("normalizes Arabic numerals in learner-facing feedback without mutating the audited result",()=>{
+ const source=feedback({summary:"أجبت عن ٣ معايير من ٤",nextStep:"راجع السؤال ٢"});
+ const display=assessment.normalizeAssessmentFeedbackDisplay(source);
+ assert.equal(display.summary,"أجبت عن 3 معايير من 4");
+ assert.equal(display.nextStep,"راجع السؤال 2");
+ assert.equal(source.summary,"أجبت عن ٣ معايير من ٤");
+ assert.equal(display.attemptId,source.attemptId);
+});
