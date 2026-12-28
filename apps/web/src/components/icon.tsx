@@ -5,7 +5,7 @@ export type IconName =
   | "search" | "file" | "cursor" | "pen" | "highlighter" | "eraser" | "type"
   | "shapes" | "image" | "undo" | "sparkles" | "arrow-up-right" | "arrow-left"
   | "upload" | "minus" | "brand" | "more" | "check" | "trash" | "download" | "plus" | "x" | "rotate-ccw"
-  | "globe" | "graduation-cap" | "book-open" | "layers" | "file-text" | "info" | "bookmark" | "shield-check";
+  | "globe" | "graduation-cap" | "book-open" | "layers" | "file-text" | "info" | "bookmark" | "shield-check" | "file-up" | "file-search" | "save" | "ban";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -73,6 +73,10 @@ export function Icon({ name, size = 18, strokeWidth = 1.8, ...props }: IconProps
       {name === "info" && <><circle {...common} cx="12" cy="12" r="9" /><path {...common} d="M12 11v5M12 8h.01" /></>}
       {name === "bookmark" && <path {...common} d="M6 3h12v18l-6-4-6 4z" />}
       {name === "shield-check" && <><path {...common} d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path {...common} d="m9 12 2 2 4-4" /></>}
+      {name === "file-up" && <><path {...common} d="M6 2.8h8l5 5V21H6zM14 3v5h5" /><path {...common} d="M12 17V11m-3 3 3-3 3 3" /></>}
+      {name === "file-search" && <><path {...common} d="M6 2.8h8l5 5V14M14 3v5h5" /><circle {...common} cx="10" cy="16" r="3.5" /><path {...common} d="m12.6 18.6 3 3" /></>}
+      {name === "save" && <><path {...common} d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-7h8v7" /></>}
+      {name === "ban" && <><circle {...common} cx="12" cy="12" r="9" /><path {...common} d="m5.6 5.6 12.8 12.8" /></>}
     </svg>
   );
 }
