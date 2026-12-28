@@ -7,6 +7,7 @@ type Props = {
   currentPage: number;
   onPageChange: (page: number) => void;
   templateClassName: string;
+  enabled?: boolean;
   children: ReactNode;
 };
 
@@ -43,7 +44,9 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
     lastScrollPage.current = safeCurrentPage;
   }, [safeCurrentPage, pageStep]);
 
-  if (!enabled) return <>{children}</>;\n\n  function handleScroll() {
+  if (!enabled) return <>{children}</>;
+
+  function handleScroll() {
     const viewport = viewportRef.current;
     if (!viewport) return;
     const estimated = Math.min(safePageCount, Math.max(1, Math.floor((viewport.scrollTop + viewport.clientHeight * 0.42) / pageStep) + 1));
