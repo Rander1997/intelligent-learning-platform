@@ -67,7 +67,7 @@ export default function HomePage() {
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
-  const [selected, setSelected] = useState("english");
+  const [selected, setSelected] = useState("");
   const [activeTool, setActiveTool] = useState("pen");
   const [penColor, setPenColor] = useState("#315de8");
   const [penWidth, setPenWidth] = useState(2.6);
@@ -1024,7 +1024,7 @@ export default function HomePage() {
     [query, notebooks, activeFolderId, folderDescendants],
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
-  const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 3);
+  const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 1);
   const visiblePageNumbers = useMemo(() => Array.from({ length: pageCount }, (_, index) => index + 1).filter((pageNumber) => !showBookmarkedOnly || (activeNotebook?.bookmarkedPages ?? []).includes(pageNumber)), [pageCount, showBookmarkedOnly, activeNotebook?.bookmarkedPages]);
   useEffect(() => { setSelectedPageNumbers([]); setPageSelectMode(false); setShowBookmarkedOnly(false); }, [selected]);
   const createFolder = () => {
