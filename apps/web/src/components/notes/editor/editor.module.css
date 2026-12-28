@@ -236,3 +236,8 @@
 :global(html[data-writing-drawer="1"]) .editorShell[data-writing-screen="notebook"] .canvasStage,
 :global(html[data-writing-drawer="2"]) .editorShell[data-writing-screen="notebook"] .canvasStage { transform: translateX(min(34vw,390px)); filter: brightness(.62); transition: transform .22s ease, filter .22s ease; }
 .editorShell[data-writing-screen="notebook"] .canvasStage { transition: transform .22s ease, filter .22s ease; }
+
+.editorShell[data-writing-screen="notebook"] .paper,
+.editorShell[data-writing-screen="notebook"] .paper[data-tool="pen"],
+.editorShell[data-writing-screen="notebook"] .paper[data-tool="eraser"],
+.editorShell[data-writing-screen="notebook"] .paper[data-tool="lasso"] { touch-action: pan-y !important; }
