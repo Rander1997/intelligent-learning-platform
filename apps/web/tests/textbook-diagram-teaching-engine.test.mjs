@@ -193,3 +193,51 @@ test("rejects diagram parts and relations mapped to explanation blocks outside t
   assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalidRelation)
     .some((item) => item.code === "invalid-diagram-relation"));
 });
+
+
+test("keeps maximum-size diagram teaching plans within the validated step limit", () => {
+  const nodes = Array.from({ length: 160 }, (_, index) => ({
+    id: "node-" + index,
+    kind: "part",
+    label: "nucleus",
+    evidence: [evidence("nucleus")],
+    confidence: 0.98,
+    explanationBlockIds: ["block-1"],
+  }));
+  const relations = Array.from({ length: 320 }, (_, index) => ({
+    id: "relation-" + index,
+    fromNodeId: "node-" + (index % 160),
+    toNodeId: "node-" + ((index + 1) % 160),
+    kind: "connects-to",
+    evidence: [evidence("contains chromatin")],
+    confidence: 0.98,
+    explanationBlockIds: ["block-1"],
+  }));
+  const largePage = { ...page, text: page.text + " nucleus" };
+  const largeDiagram = diagram({ nodes, relations });
+  const plan = engine.createDiagramTeachingPlan(largeDiagram, ["block-1"]);
+  assert.ok(plan.length <= 500);
+  assert.equal(engine.inspectDiagramTeachingPlan(largeDiagram, ["block-1"], plan).length, 0);
+  const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], largePage, largeDiagram);
+  assert.deepEqual(compiled.issues, []);
+  assert.ok(compiled.steps.length <= 500);
+});
+
+
+test("uses one canonical polygon validator even when diagram compilation bypasses OCR extraction", () => {
+  const invalid = diagram({ nodes: diagram().nodes.map((node, index) => index === 0 ? {
+    ...node,
+    shape: [{x:0.1,y:0.1},{x:0.3,y:0.3},{x:0.1,y:0.3},{x:0.3,y:0.1}],
+  } : node) });
+  assert.equal(engine.isSimpleDiagramPolygon(invalid.nodes[0].shape), false);
+  assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, invalid)
+    .some((item) => item.code === "invalid-diagram-node"));
+  assert.ok(engine.compileTextbookDiagram("lesson-1", ["block-1"], page, invalid).issues.length > 0);
+});
+
+test("accepts a valid concave simple polygon without requiring convexity", () => {
+  const concave = [
+    {x:0.1,y:0.1},{x:0.4,y:0.1},{x:0.25,y:0.2},{x:0.4,y:0.4},{x:0.1,y:0.4},
+  ];
+  assert.equal(engine.isSimpleDiagramPolygon(concave), true);
+});
