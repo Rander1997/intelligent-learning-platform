@@ -1152,7 +1152,7 @@ export default function PdfReaderPage() {
         />}
         <InkBar
           tools={EDITOR_TOOL_ORDER}
-          active={annotationTool === "text" ? "text" : annotationTool !== "off" ? "shape" : inkTool === "off" ? "browse" : inkTool === "highlight" ? "marker" : inkTool}
+          active={annotationTool === "text" ? "text" : annotationTool !== "off" ? "shape" : inkTool === "off" ? "lasso" : inkTool === "highlight" ? "marker" : inkTool}
           onBack={() => window.location.assign("/notes")}
           onUndo={undoInk}
           onRedo={redoInkStroke}
