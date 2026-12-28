@@ -11,7 +11,7 @@ The workspace sidebar's **New notebook** action opens a template library grouped
 
 Each template has a CSS paper preview and a page background style. Legacy identifiers (ruled, english, lesson) are normalized to the matching new visual templates; existing notebook records are not rewritten just to rename their template.
 
-New notebooks created from this library or the existing template query flow start with 100 pages. Existing notebooks are expanded to at least 100 pages without changing their saved content; their current page count and any higher page number found in saved content are preserved, up to the existing 500-page limit. The current page-add flow supports up to 500 pages.
+New notebooks created from this library or the existing template query flow start with 100 pages. Existing notebooks are expanded to at least 100 pages without changing their saved content; existing page counts and the highest page number found in saved content are never truncated. New page creation is guarded at 10000 pages as a practical local UI limit.
 
 ## Continuous scrolling and virtualization
 
@@ -24,10 +24,10 @@ Page offsets use the measured outer page height, including paper padding, plus t
 - Notebook metadata remains in the existing local learner workspace.
 - Drawings and annotations are stored in IndexedDB as one record per non-empty notebook page.
 - Empty pages have no page-content record; the 100-page count is metadata only.
-- Autosave compares each existing page payload and only writes changed page records, avoiding full-book rewrites after every stroke.
+- Autosave compares each existing page payload and only writes changed page records, avoiding full-book rewrites after every stroke.\n- IndexedDB v2 adds per-page revisions and a compact sync outbox. Page edits become upsert mutations; emptied pages become delete tombstones. Repeated unsent edits are compacted by page identity.\n- Acknowledgements remove only the exact revision that was sent, so a newer edit made during a future upload remains queued.\n- A provider-neutral sync contract is defined, but no transport, account connection, or network sync is active.
 - Existing localStorage drawing and annotation maps are migrated to IndexedDB before the metadata snapshot is reduced to empty page maps. When a legacy snapshot and an IndexedDB record conflict, their timestamps are compared so a newer local fallback is not silently discarded.
 - If IndexedDB is unavailable or a write fails, the existing localStorage persistence path is used as a fallback.
-- Storage usage is estimated after IndexedDB writes. Near-quota usage is surfaced in the workspace save status.
+- Storage usage is estimated after IndexedDB writes. Near-quota usage is surfaced in the workspace save status.\n- The app requests persistent browser storage when the workspace starts and when a notebook is created. Browsers may deny this request; when denied, the UI warns that backups should be exported regularly.
 - The app requests persistent browser storage when a new notebook is created. Browsers may deny this request; when denied, the UI warns that backups should be exported regularly.
 
 IndexedDB is durable across ordinary app closes and reloads, but browser storage can still be cleared by the user or reclaimed by a browser when persistence is not granted.
