@@ -10,6 +10,10 @@ import {
   type CurriculumQuestionCandidate,
 } from "./curriculum-question-engine.js";
 import {
+  auditCurriculumQuestionEvidence,
+  type QuestionEvidenceAuditReport,
+} from "./curriculum-question-evidence-audit.js";
+import {
   inspectSourceGrounding,
   type CurriculumScope,
   type GroundedContentUnit,
@@ -41,7 +45,8 @@ export type CurriculumPipelineIssueCode =
   | "block-content-unit-not-textbook"
   | "block-evidence-citation-mismatch"
   | "duplicate-content-unit"
-  | "orphan-content-unit";
+  | "orphan-content-unit"
+  | "question-evidence-audit-blocked";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -68,6 +73,7 @@ export type CurriculumLessonPipelineReport = {
   lessonReview: LessonReviewReport;
   issues: CurriculumPipelineIssue[];
   groundingIssues: SourceGroundingIssue[];
+  questionEvidenceAudit: QuestionEvidenceAuditReport;
   officialPageCount: number;
   contentUnitCount: number;
   readyForReview: boolean;
@@ -293,6 +299,16 @@ export function createCurriculumLessonPipelineReport(
   }
 
   const questions = input.questions ?? generateCurriculumQuestionCandidates(lesson.blocks);
+  const questionEvidenceAudit = auditCurriculumQuestionEvidence(questions, lesson.blocks);
+  for (const audited of questionEvidenceAudit.items) {
+    if (audited.status === "blocked") {
+      issues.push({
+        code: "question-evidence-audit-blocked",
+        itemId: audited.candidateId,
+        message: "تم حظر السؤال لأن التدقيق المستقل لم يجد دليلاً كافياً يثبت أن نص السؤال وإجابته وبدائله مأخوذة من كتلة المصدر نفسها.",
+      });
+    }
+  }
   for (const question of questions) {
     const citations = question.citations?.length ? question.citations : [question.citation];
     for (const citation of citations) {
@@ -395,6 +411,7 @@ export function createCurriculumLessonPipelineReport(
     lessonReview,
     issues,
     groundingIssues,
+    questionEvidenceAudit,
     officialPageCount: pageMap.size,
     contentUnitCount: groundingUnits.length,
     readyForReview,
