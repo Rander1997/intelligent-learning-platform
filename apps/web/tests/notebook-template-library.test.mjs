@@ -139,3 +139,26 @@ test("calculates continuous scroll offsets without rendering preceding pages", (
   assert.equal(virtualization.getNotebookPageScrollOffset(1, 884, 24), 0);
   assert.equal(virtualization.getNotebookPageScrollOffset(100, 884, 24), 99 * 908);
 });
+
+test("every template preserves writing on pages 1 and 100 across a fresh IndexedDB read", async () => {
+  const drawings = {};
+  const annotations = {};
+  for (const template of templates.NOTEBOOK_TEMPLATES) {
+    const notebookId = "template-" + template.id;
+    drawings[notebookId + ":page:1"] = [{ id: template.id + "-first", points: [{ x: 10, y: 20 }] }];
+    drawings[notebookId + ":page:100"] = [{ id: template.id + "-hundred", points: [{ x: 30, y: 40 }] }];
+    annotations[notebookId + ":page:1"] = [{ id: template.id + "-note-first" }];
+    annotations[notebookId + ":page:100"] = [{ id: template.id + "-note-hundred" }];
+  }
+  await pageStore.saveNotebookPageMaps({ drawings, annotations });
+
+  // loadNotebookPageMaps opens a new database connection, mirroring a workspace reload.
+  const reloaded = await pageStore.loadNotebookPageMaps();
+  for (const template of templates.NOTEBOOK_TEMPLATES) {
+    const notebookId = "template-" + template.id;
+    assert.equal(reloaded.drawings[notebookId + ":page:1"][0].id, template.id + "-first");
+    assert.equal(reloaded.drawings[notebookId + ":page:100"][0].id, template.id + "-hundred");
+    assert.equal(reloaded.annotations[notebookId + ":page:1"][0].id, template.id + "-note-first");
+    assert.equal(reloaded.annotations[notebookId + ":page:100"][0].id, template.id + "-note-hundred");
+  }
+});
