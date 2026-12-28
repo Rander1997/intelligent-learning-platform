@@ -9,13 +9,14 @@ type Props = {
   onPageChange: (page: number) => void;
   templateClassName: string;
   enabled?: boolean;
+  renderPlaceholder?: (pageNumber: number, pageHeight: number) => ReactNode;
   children: ReactNode;
 };
 
 const DEFAULT_PAGE_HEIGHT = 884;
 const PAGE_GAP = 24;
 
-export default function VirtualizedNotebookPages({ pageCount, currentPage, onPageChange, templateClassName, enabled = true, children }: Props) {
+export default function VirtualizedNotebookPages({ pageCount, currentPage, onPageChange, templateClassName, enabled = true, renderPlaceholder, children }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const pageMeasureRef = useRef<HTMLDivElement>(null);
   const lastScrollPage = useRef<number | null>(null);
@@ -77,7 +78,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
         <div className="rander-virtual-notebook-page" key={pageNumber} data-page-number={pageNumber} style={{ minHeight: pageStep, paddingBottom: PAGE_GAP }}>
           {pageNumber === safeCurrentPage
             ? <div ref={pageMeasureRef} className="rander-virtual-notebook-active">{children}</div>
-            : <div className={"paper-page notebook-paper-page rander-virtual-page-placeholder " + templateClassName} style={{ height: pageHeight, boxSizing: "border-box" }} aria-hidden="true" />}
+            : {renderPlaceholder ? renderPlaceholder(pageNumber, pageHeight) : <div className={"paper-page notebook-paper-page rander-virtual-page-placeholder " + templateClassName} style={{ height: pageHeight, boxSizing: "border-box" }} aria-hidden="true" />}}
         </div>
       ))}
       <div style={{ height: Math.max(0, safePageCount - windowEnd) * pageStep }} aria-hidden="true" />
