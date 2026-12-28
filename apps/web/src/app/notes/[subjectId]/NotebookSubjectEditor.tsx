@@ -1,7 +1,6 @@
 "use client";
 
-import { InkBar, PENS } from "@/components/notes/InkBar";
-import Link from "next/link";
+import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
 import { useParams } from "next/navigation";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -704,63 +703,67 @@ export default function NotebookEditorPage() {
         </div>
       </header>
 
-      <nav className={styles.toolDock} aria-label="أدوات الصفحة">
-        <div className={styles.fixedTools}>
-          <Link href="/notes" className={styles.fixedToolButton} aria-label="العودة إلى الدفاتر"><BackIcon /></Link>
-          <button type="button" className={styles.fixedToolButton} onClick={history.undo} disabled={!history.canUndo} aria-label="تراجع"><UndoIcon /></button>
-          <button type="button" className={styles.fixedToolButton} onClick={history.redo} disabled={!history.canRedo} aria-label="إعادة"><RedoIcon /></button>
-        </div>
-        <div className={styles.toolScroller}>
-          <InkBar tools={["browse", ...PENS, "eraser", "lasso", "text"]} active={tool === "select" ? "browse" : tool} onPick={(id, p) => {
-            setTool(id === "browse" ? "select" : PENS.includes(id) ? "pen" : id as Tool);
-            if (PENS.includes(id)) { setInkColor(p.color); setInkWidth(3 * p.scale); }
-            if (id === "eraser") setEraserSize(18 * p.scale);
-          }} />
-        </div>
-        
-        
-        {selectedIds.length > 1 && <div className={styles.shapeActions}>
-          <span>{selectedIds.length.toLocaleString("ar")} عناصر محددة</span>
-          <button type="button" onClick={duplicateSelection}>نسخ المجموعة</button>
-          <button type="button" className={styles.secondary} onClick={deleteSelection}>حذف المجموعة</button>
-          <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
-        </div>}
-        {selectedInk && <div className={styles.shapeActions}>
-          <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
-          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); clearSelection(); }}>حذف الرسم</button>
-          <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
-        </div>}
-        {selectedShape && <div className={styles.shapeActions}>
-          <span title="درجة ملاءمة المحرك الهندسي، وليست احتمالاً إحصائياً">تعرّف {Math.round(selectedShape.confidence * 100)}٪</span>
-          <button type="button" onClick={restoreSelectedShape}>استعادة الرسم الأصلي</button>
-          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedShape.id) })); clearSelection(); }}>حذف الشكل</button>
-        </div>}
-        {selectedText && <div className={styles.textSettings} aria-label="تنسيق النص">
-          <select aria-label="نمط النص" value={selectedText.stylePreset} onChange={(event) => {
-            const preset = event.target.value as "title" | "heading" | "body" | "caption";
-            const patch = getNotebookTextStylePatch(preset);
-            updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedText.id && item.type === "text" ? { ...item, ...patch } : item) }));
-          }}>
-            {NOTEBOOK_TEXT_STYLES.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
-            {selectedText.stylePreset === "custom" && <option value="custom">مخصص</option>}
-          </select>
-          <button type="button" aria-label="غامق" aria-pressed={selectedText.fontWeight === 700} onClick={() => formatSelected({ fontWeight: selectedText.fontWeight === 700 ? 400 : 700 })}><strong>B</strong></button>
-          <button type="button" aria-label="مائل" aria-pressed={selectedText.italic} onClick={() => formatSelected({ italic: !selectedText.italic })}><em>I</em></button>
-          <button type="button" aria-label="تحته خط" aria-pressed={selectedText.underline} onClick={() => formatSelected({ underline: !selectedText.underline })}><u>U</u></button>
-          <select aria-label="محاذاة النص" value={selectedText.align} onChange={(event) => formatSelected({ align: event.target.value as TextElement["align"] })}><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select>
-          <label className={styles.miniSetting}>الحجم<input aria-label="حجم النص" type="range" min="12" max="36" value={selectedText.fontSize} onChange={(event) => formatSelected({ fontSize: Number(event.target.value) })} /></label>
-          <select aria-label="تباعد الأسطر" value={selectedText.lineHeight} onChange={(event) => formatSelected({ lineHeight: Number(event.target.value) })}><option value="1.25">1.25</option><option value="1.4">1.40</option><option value="1.55">1.55</option><option value="1.7">1.70</option><option value="1.85">1.85</option><option value="2">2.00</option></select>
-        </div>}
-        <div className={styles.paperSettings}>
-          <label htmlFor="paper-style">نمط الورق</label>
-          <select id="paper-style" value={activePage.background} onChange={(event) => changeBackground(event.target.value as PageBackground)}>
-            <option value="dotted">منقّط</option><option value="lined">مسطّر</option><option value="grid">مربعات</option><option value="plain">أبيض</option><option value="night">ليلي</option>
-          </select>
-          <button type="button" className={styles.pageActionButton} onClick={duplicatePage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES || documentElementCount + activePage.elements.length > MAX_DOCUMENT_ELEMENTS || documentTextLength + activePageTextLength > MAX_DOCUMENT_TEXT_LENGTH || documentPointCount + activePagePointCount > MAX_DOCUMENT_POINTS}>تكرار</button>
-          <button type="button" className={styles.pageActionButton} onClick={deletePage} disabled={document.pages.length <= 1}>حذف الصفحة</button>
-          <button type="button" className={styles.pageActionButton} onClick={() => window.print()}>تصدير PDF</button>
-        </div>
-      </nav>
+      <InkBar
+        tools={EDITOR_TOOL_ORDER}
+        active={tool === "select" ? "browse" : tool}
+        onBack={() => window.location.assign("/notes")}
+        onUndo={history.undo}
+        onRedo={history.redo}
+        canUndo={history.canUndo}
+        canRedo={history.canRedo}
+        onAddPage={addPage}
+        onMore={() => setToolOptionsOpen((value) => !value)}
+        onPaper={() => changeBackground(activePage.background === "dotted" ? "lined" : activePage.background === "lined" ? "grid" : activePage.background === "grid" ? "plain" : activePage.background === "plain" ? "night" : "dotted")}
+        contextContent={<>
+          {selectedIds.length > 1 && <div className={styles.shapeActions}>
+                    <span>{selectedIds.length.toLocaleString("ar")} عناصر محددة</span>
+                    <button type="button" onClick={duplicateSelection}>نسخ المجموعة</button>
+                    <button type="button" className={styles.secondary} onClick={deleteSelection}>حذف المجموعة</button>
+                    <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
+                  </div>}
+                  {selectedInk && <div className={styles.shapeActions}>
+                    <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
+                    <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); clearSelection(); }}>حذف الرسم</button>
+                    <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
+                  </div>}
+                  {selectedShape && <div className={styles.shapeActions}>
+                    <span title="درجة ملاءمة المحرك الهندسي، وليست احتمالاً إحصائياً">تعرّف {Math.round(selectedShape.confidence * 100)}٪</span>
+                    <button type="button" onClick={restoreSelectedShape}>استعادة الرسم الأصلي</button>
+                    <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedShape.id) })); clearSelection(); }}>حذف الشكل</button>
+                  </div>}
+                  {selectedText && <div className={styles.textSettings} aria-label="تنسيق النص">
+                    <select aria-label="نمط النص" value={selectedText.stylePreset} onChange={(event) => {
+                      const preset = event.target.value as "title" | "heading" | "body" | "caption";
+                      const patch = getNotebookTextStylePatch(preset);
+                      updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedText.id && item.type === "text" ? { ...item, ...patch } : item) }));
+                    }}>
+                      {NOTEBOOK_TEXT_STYLES.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+                      {selectedText.stylePreset === "custom" && <option value="custom">مخصص</option>}
+                    </select>
+                    <button type="button" aria-label="غامق" aria-pressed={selectedText.fontWeight === 700} onClick={() => formatSelected({ fontWeight: selectedText.fontWeight === 700 ? 400 : 700 })}><strong>B</strong></button>
+                    <button type="button" aria-label="مائل" aria-pressed={selectedText.italic} onClick={() => formatSelected({ italic: !selectedText.italic })}><em>I</em></button>
+                    <button type="button" aria-label="تحته خط" aria-pressed={selectedText.underline} onClick={() => formatSelected({ underline: !selectedText.underline })}><u>U</u></button>
+                    <select aria-label="محاذاة النص" value={selectedText.align} onChange={(event) => formatSelected({ align: event.target.value as TextElement["align"] })}><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select>
+                    <label className={styles.miniSetting}>الحجم<input aria-label="حجم النص" type="range" min="12" max="36" value={selectedText.fontSize} onChange={(event) => formatSelected({ fontSize: Number(event.target.value) })} /></label>
+                    <select aria-label="تباعد الأسطر" value={selectedText.lineHeight} onChange={(event) => formatSelected({ lineHeight: Number(event.target.value) })}><option value="1.25">1.25</option><option value="1.4">1.40</option><option value="1.55">1.55</option><option value="1.7">1.70</option><option value="1.85">1.85</option><option value="2">2.00</option></select>
+                  </div>}
+                  <div className={styles.paperSettings}>
+                    <label htmlFor="paper-style">نمط الورق</label>
+                    <select id="paper-style" value={activePage.background} onChange={(event) => changeBackground(event.target.value as PageBackground)}>
+                      <option value="dotted">منقّط</option><option value="lined">مسطّر</option><option value="grid">مربعات</option><option value="plain">أبيض</option><option value="night">ليلي</option>
+                    </select>
+                    <button type="button" className={styles.pageActionButton} onClick={duplicatePage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES || documentElementCount + activePage.elements.length > MAX_DOCUMENT_ELEMENTS || documentTextLength + activePageTextLength > MAX_DOCUMENT_TEXT_LENGTH || documentPointCount + activePagePointCount > MAX_DOCUMENT_POINTS}>تكرار</button>
+                    <button type="button" className={styles.pageActionButton} onClick={deletePage} disabled={document.pages.length <= 1}>حذف الصفحة</button>
+                    <button type="button" className={styles.pageActionButton} onClick={() => window.print()}>تصدير PDF</button>
+                  </div>
+        </>}
+        onPick={(id, p) => {
+          const nextTool: Tool = id === "browse" ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "laser", "hand"].includes(id) ? "pen" : id === "note" ? "text" : id === "shape" ? "pen" : id === "image" ? "select" : id as Tool;
+          setTool(nextTool);
+          if (PENS.includes(id) || id === "marker" || id === "tape") { setInkColor(p.color); setInkWidth(3 * p.scale); }
+          if (id === "eraser") setEraserSize(18 * p.scale);
+        }}
+      />
 
       <section className={styles.canvasStage} aria-label="صفحة الدفتر">
         {document.pages.map((pg) => {
