@@ -40,3 +40,15 @@ pnpm --filter @ilp/web build
 ```
 
 Do not report checks as passing unless they have actually executed successfully in a local runtime or CI run.
+
+
+## Adversarial hardening — December 27, 2026
+
+- Runtime guards now fail safely when the generator receives a malformed block collection, null block entries, malformed nested formula/timeline/exercise collections, or a null options object.
+- Prompt de-duplication normalizes Unicode compatibility forms, Arabic diacritics/tatweel, bidi controls and whitespace before comparison.
+- Table header and row-label ambiguity is checked after normalization, not only by raw string equality.
+- Stable candidate identifiers include a deterministic hash of the original block ID, reducing collisions caused by sanitizing different source IDs to the same display-safe string.
+- Independent candidate inspection now checks the candidate ID, kind, lifecycle state, generation rule, primary citation, citation uniqueness, accepted answer variants and normalized choice uniqueness. It does not treat a candidate's own empty issue list as proof of source validity.
+- Multiple accepted answers for choice questions are checked individually against the available options.
+
+These checks are deterministic integrity controls. They do not establish semantic correctness, cognitive demand, item fairness or psychometric validity. Approved assessment items still require expert review and real learner-response analysis.
