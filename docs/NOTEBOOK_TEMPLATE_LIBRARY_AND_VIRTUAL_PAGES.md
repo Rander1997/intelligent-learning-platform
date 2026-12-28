@@ -11,7 +11,7 @@ The workspace sidebar's **New notebook** action opens a template library grouped
 
 Each template has a CSS paper preview and a page background style. Legacy identifiers (ruled, english, lesson) are normalized to the matching new visual templates; existing notebook records are not rewritten just to rename their template.
 
-New notebooks created from this library or the existing template query flow start with 100 pages. The current page-add flow supports up to 500 pages.
+New notebooks created from this library or the existing template query flow start with 100 pages. Existing notebooks are expanded to at least 100 pages without changing their saved content; their current page count and any higher page number found in saved content are preserved, up to the existing 500-page limit. The current page-add flow supports up to 500 pages.
 
 ## Continuous scrolling and virtualization
 
