@@ -1398,7 +1398,6 @@ export default function HomePage() {
             setActiveTool(nextTool);
             if (PENS.includes(id)) { setPenColor(p.color); setPenWidth(2.6 * p.scale); }
             if (id === "marker" || id === "tape") { setHighlighterColor(p.color); setHighlighterWidth(18 * p.scale); }
-            if (id === "hand") setIgnoreTouchWhileDrawing(false);
             if (id === "image") imageInputRef.current?.click();
           }}
         />
