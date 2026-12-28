@@ -712,7 +712,7 @@ export default function NotebookEditorPage() {
                   </div>
         </>}
         onPick={(id, p) => {
-          const nextTool: Tool = id === "browse" ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "laser", "hand"].includes(id) ? "pen" : id === "note" ? "text" : id === "shape" ? "pen" : id === "image" ? "select" : id as Tool;
+          const nextTool: Tool = id === "browse" || ["image", "mic", "laser", "hand"].includes(id) ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "shape"].includes(id) ? "pen" : id === "note" ? "text" : id as Tool;
           setTool(nextTool);
           if (PENS.includes(id) || id === "marker" || id === "tape") { setInkColor(p.color); setInkWidth(3 * p.scale); }
           if (id === "eraser") setEraserSize(18 * p.scale);
