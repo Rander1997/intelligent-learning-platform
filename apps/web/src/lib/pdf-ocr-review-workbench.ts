@@ -184,7 +184,7 @@ export function buildPdfOcrReviewWorkbenchModel(
       sourceImageRef: region.sourceImageRef,
       parentRegionId: region.parentRegionId,
       sourceOrder: index,
-      status: disposition ?? "pending",
+      status: disposition ?? ("pending" satisfies PdfOcrWorkbenchRegionStatus),
       priority: priorityFor(region),
     };
   }).sort((a, b) =>
