@@ -14,6 +14,7 @@ export default function WritingSwipeMenu({ title }: Props) {
   const [tab, setTab] = useState("All Notes");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Array<{ id: string; title: string; kind: "notebook" | "pdf" | "workspace"; updatedAt: string; color: string; folder?: string | null; favorite?: boolean }>>([]);
+  const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
   const [folders, setFolders] = useState<Array<{ id: string; title: string; color: string }>>([]);
 
   useEffect(() => {
@@ -76,7 +77,40 @@ export default function WritingSwipeMenu({ title }: Props) {
             favorite: false,
           };
         });
-        setItems([...workspaceItems, ...notebookItems, ...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)));
+        const orderedItems = [...workspaceItems, ...notebookItems, ...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));
+        setItems(orderedItems);
+        const recentPdfs = [...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)).slice(0, 6);
+        void (async () => {
+          if (!recentPdfs.length) return;
+          try {
+            const pdfjs = await import("pdfjs-dist");
+            pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+            const rendered: Record<string, string> = {};
+            for (const item of recentPdfs) {
+              if (cancelled) return;
+              const storedPdf = await readLocalPdf(item.id);
+              if (!storedPdf) continue;
+              const document = await pdfjs.getDocument({ data: new Uint8Array(storedPdf.data), isEvalSupported: false }).promise;
+              try {
+                const page = await document.getPage(1);
+                const base = page.getViewport({ scale: 1 });
+                const viewport = page.getViewport({ scale: Math.min(0.28, 150 / base.width) });
+                const canvas = window.document.createElement("canvas");
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const context = canvas.getContext("2d");
+                if (!context) continue;
+                await page.render({ canvasContext: context, viewport }).promise;
+                rendered[item.id] = canvas.toDataURL("image/webp", 0.78);
+                canvas.width = 0;
+                canvas.height = 0;
+              } finally {
+                await document.destroy();
+              }
+            }
+            if (!cancelled) setThumbnails((current) => ({ ...current, ...rendered }));
+          } catch { /* Keep the lightweight document fallback when a preview cannot be rendered. */ }
+        })();
       } catch { if (!cancelled) setItems([]); }
     };
     void load();
@@ -132,7 +166,7 @@ export default function WritingSwipeMenu({ title }: Props) {
             <div className={styles.tabs}>{["All Notes", "Recents", "Favorites", "Unfiled"].map((item) => <button type="button" key={item} className={tab === item ? styles.activeTab : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
             <div className={styles.noteList}>
               {items.filter((item) => item.title.toLowerCase().includes(query.toLowerCase()) && (tab !== "Unfiled" || !item.folder) && (tab !== "Favorites" || item.favorite)).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).map((item) => <Link href={item.kind === "pdf" ? "/reader?document=" + encodeURIComponent(item.id) : item.kind === "workspace" ? "/notebooks?notebook=" + encodeURIComponent(item.id) : "/notes/" + item.id} key={item.id} className={styles.noteItem}>
-                <span className={styles.thumb} style={{ borderTop: `3px solid ${item.color}` }}>{item.kind === "pdf" ? "PDF" : "Aa"}</span>
+                <span className={styles.thumb} style={{ borderTop: `3px solid ${item.color}` }}>{thumbnails[item.id] ? <img src={thumbnails[item.id]} alt="" /> : item.kind === "pdf" ? "PDF" : "Aa"}</span>
                 <span className={styles.noteCopy}><strong>{item.title}</strong><small>{new Date(item.updatedAt).toLocaleDateString("en-US")}</small><i style={{ backgroundColor: `${item.color}30`, color: item.color }}>{item.folder || (item.kind === "pdf" ? "PDF" : "Notebook")}</i></span>
               </Link>)}
               {items.length === 0 && <p className={styles.folderHint}>No saved notes were found on this device.</p>}
