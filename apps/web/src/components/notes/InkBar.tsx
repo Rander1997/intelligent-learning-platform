@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type InkPick = { color: string; rgb: string; scale: number };
 type Cfg = { c: string; w: number; a: number; erase: "part" | "whole" | "highlight"; shape: "line" | "arrow" | "rect" | "oval" | "tri" };
@@ -30,7 +30,7 @@ const TOOL_META: Record<string, { label: string; color: string; alpha: number }>
   mic: { label: "تسجيل صوتي", color: "#38e8ff", alpha: 1 },
 };
 export const PENS = ["fountain", "ball", "gel", "fine", "calli", "neon", "brush", "pencil"];
-export const EDITOR_TOOL_ORDER = ["browse", ...PENS, "marker", "tape", "eraser", "lasso", "shape", "text", "note", "image", "ruler", "laser", "hand"];
+export const EDITOR_TOOL_ORDER = ["browse", ...PENS, "marker", "tape", "eraser", "lasso", "shape", "text", "note", "image", "ruler", "laser", "hand", "mic"];
 const FACTOR: Record<string, number> = { fountain: 1.2, ball: .9, gel: 1.5, fine: .5, pencil: .8, calli: 1.15, neon: 1.7, brush: 1.4 };
 const DEFAULT_CFG: Cfg = { c: "#1746d1", w: 1, a: 1, erase: "part", shape: "line" };
 const PALETTE = ["#111111", "#1b2a6b", "#1746d1", "#d62d4a", "#087a58", "#7b3fc4", "#d96a00", "#ffd400"];
@@ -92,7 +92,7 @@ export function InkBar({
   const iconButton = (label: string, action: (() => void) | undefined, disabled = false, glyph?: ReactNode) => action ? (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={action} style={fixedButton}>{glyph}</button>
   ) : null;
-  const buttonStyle = (id: string): React.CSSProperties => ({
+  const buttonStyle = (id: string): CSSProperties => ({
     width: 40, minWidth: 40, height: 42, padding: 7, display: "grid", placeItems: "center", flex: "0 0 auto",
     color: current === id ? "#38e8ff" : "#edf1fb", background: current === id ? "#38e8ff20" : "transparent",
     border: 0, borderBottom: current === id ? "2px solid #38e8ff" : "2px solid transparent", borderRadius: 9, cursor: "pointer",
@@ -142,6 +142,6 @@ export function InkBar({
   );
 }
 
-const fixedGroup: React.CSSProperties = { display: "flex", alignItems: "center", flex: "0 0 auto", gap: 2, height: 48, padding: "2px 5px", borderRadius: 24, background: "#9a9a9ecc", backdropFilter: "blur(14px)" };
-const fixedButton: React.CSSProperties = { width: 36, minWidth: 36, height: 42, padding: 7, display: "grid", placeItems: "center", border: 0, borderRadius: 18, color: "#f7f8fb", background: "transparent", cursor: "pointer" };
-function optionButton(active: boolean): React.CSSProperties { return { minHeight: 34, padding: "0 10px", border: 0, borderRadius: 14, color: "#eef1fb", background: active ? "#ffffff26" : "transparent", whiteSpace: "nowrap", cursor: "pointer" }; }
+const fixedGroup: CSSProperties = { display: "flex", alignItems: "center", flex: "0 0 auto", gap: 2, height: 48, padding: "2px 5px", borderRadius: 24, background: "#9a9a9ecc", backdropFilter: "blur(14px)" };
+const fixedButton: CSSProperties = { width: 36, minWidth: 36, height: 42, padding: 7, display: "grid", placeItems: "center", border: 0, borderRadius: 18, color: "#f7f8fb", background: "transparent", cursor: "pointer" };
+function optionButton(active: boolean): CSSProperties { return { minHeight: 34, padding: "0 10px", border: 0, borderRadius: 14, color: "#eef1fb", background: active ? "#ffffff26" : "transparent", whiteSpace: "nowrap", cursor: "pointer" }; }
