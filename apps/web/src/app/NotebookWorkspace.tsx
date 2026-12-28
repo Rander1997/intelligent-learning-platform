@@ -1490,6 +1490,7 @@ export default function HomePage() {
         </div>
         <footer className="statusbar"><span>Study notebook</span><span>100%</span><span>English (US)</span><span className="status-spacer" /><span className="keyboard-hint">Draw directly on the page · Automatically saved on this device</span></footer>
       </section>
-          {templatePickerOpen && <NotebookTemplateLibrary onClose={() => setTemplatePickerOpen(false)} onSelect={createNotebookFromTemplate} />}\n</main>
+          {templatePickerOpen && <NotebookTemplateLibrary onClose={() => setTemplatePickerOpen(false)} onSelect={createNotebookFromTemplate} />}
+</main>
   );
 }
