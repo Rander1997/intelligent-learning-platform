@@ -94,8 +94,6 @@ export function TextBox({ element, selected, pageRef, onSelect, onChange, onDele
     minHeight: `${element.height * 100}%`,
     color: element.color,
     background: element.background ?? "transparent",
-    transform: `rotate(${element.rotationDeg ?? 0}deg)`,
-    transformOrigin: "center center",
   };
 
   return (
