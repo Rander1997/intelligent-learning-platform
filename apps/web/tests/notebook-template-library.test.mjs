@@ -192,3 +192,17 @@ test("accepts Apple Pencil pointer input while allowing finger scrolling", () =>
   assert.equal(drawingInput.shouldAcceptDrawingPointer("touch", true), false);
   assert.equal(drawingInput.shouldAcceptDrawingPointer("mouse", true), true);
 });
+
+test("a newer local fallback snapshot replaces an older IndexedDB page record", async () => {
+  await pageStore.migrateLegacyNotebookPageMaps({
+    drawings: { "notebook-recency:page:1": [{ id: "old-indexeddb" }] },
+    annotations: {},
+  });
+  const migrated = await pageStore.migrateLegacyNotebookPageMaps({
+    drawings: { "notebook-recency:page:1": [{ id: "new-local-fallback" }] },
+    annotations: {},
+  }, Date.now() + 10_000);
+  assert.equal(migrated, 1);
+  const reloaded = await pageStore.loadNotebookPageMaps();
+  assert.equal(reloaded.drawings["notebook-recency:page:1"][0].id, "new-local-fallback");
+});
