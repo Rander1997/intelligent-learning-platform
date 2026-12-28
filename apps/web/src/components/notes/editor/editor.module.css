@@ -9,7 +9,11 @@
 .headerActions button:disabled,.pageFooter button:disabled { opacity: .35; cursor: not-allowed; }
 .headerActions .addPage { width: auto; display: flex; gap: 5px; padding: 0 11px; border-color: #5ef2e055; color: #7de8dc; font: inherit; font-size: .72em; }
 .addPage svg { width: 17px; height: 17px; }
-.textSettings,.penSettings,.paperSettings { display: flex; align-items: center; gap: 5px; }
+.toolDock { position: sticky; top: max(4px,env(safe-area-inset-top)); z-index: 10; width: min(100%,1120px); min-height: 58px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 auto 12px; padding: 7px; border: 1px solid #ffffff20; border-radius: 19px; background: #111a32ef; box-shadow: 0 12px 35px #0005; backdrop-filter: blur(20px); }
+.toolGroup,.textSettings,.penSettings,.paperSettings { display: flex; align-items: center; gap: 5px; }
+.toolButton,.toolActive { min-width: 54px; height: 43px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 1px solid transparent; border-radius: 13px; background: transparent; color: #b8c7e4; font: inherit; font-size: .72em; }
+.toolButton svg,.toolActive svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.toolActive { border-color: #5ef2e066; background: linear-gradient(120deg,#5ef2e022,#8b7bff22); color: #81eee3; }
 .textSettings,.penSettings { padding-inline: 8px; border-inline-start: 1px solid #ffffff1b; }
 .textSettings button { min-width: 32px; height: 32px; border: 1px solid #ffffff20; border-radius: 9px; background: #ffffff0b; color: #e5edff; }
 .textSettings button[aria-pressed="true"] { border-color: #5ef2e0; background: #5ef2e01e; }
@@ -59,10 +63,14 @@
   .backLink,.headerActions button { width: 37px; height: 37px; }
   .headerActions { gap: 4px; }
   .headerActions .addPage { padding-inline: 8px; }
+  .toolDock { top: max(2px,env(safe-area-inset-top)); gap: 4px; padding: 6px; border-radius: 15px; }
+  .toolButton,.toolActive { min-width: 46px; height: 40px; padding-inline: 7px; }
   .paperSettings { margin-inline-start: 0; }
   .paper { width: min(100%,calc((100svh - 220px) * .7778)); min-width: min(100%,280px); }
 }
 @media (max-width: 390px) {
+  .toolButton span,.toolActive span { display: none; }
+  .toolButton,.toolActive { min-width: 39px; width: 39px; }
   .textSettings { padding-inline: 4px; }
   .textSettings input { width: 55px; }
   .paperSettings label { display: none; }
@@ -89,7 +97,7 @@
 @media print {
   @page { size: A4 portrait; margin: 10mm; }
   .editorShell { min-height: 0; padding: 0; color: #111; background: #fff !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .header,.pageFooter { display: none !important; }
+  .header,.toolDock,.pageFooter { display: none !important; }
   .canvasStage { display: block; overflow: visible; padding: 0; }
   .paper { width: 100%; min-width: 0; max-width: none; aspect-ratio: 210 / 297; margin: 0 auto; overflow: hidden; border-radius: 0; box-shadow: none; transform: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .moveGrip,.resizeHandle,.deleteText,.shapeHandle { display: none !important; }
@@ -144,8 +152,24 @@
 .groupResizeHandle:focus-visible { outline: 2px solid #5ef2e0; outline-offset: 3px; }
 @media print { .groupSelection,.groupResizeHandle,.groupRotateHandle { display: none !important; } }
 
-.canvasStage { gap: 14px; align-content: start; }
-.sheetSlot { width: 100%; display: grid; justify-items: center; }
-.realIcon, .realIcon * { overflow: visible; }
-.realIcon { fill: initial !important; stroke: none !important; }
-@media print { .sheetSlot + button, .canvasStage > button { display: none; } }
+/* Permanent editor toolbar: fixed navigation/history frame + independently scrollable tool frame. */
+.fixedTools { height: 48px; display: flex; flex: none; align-items: center; gap: 5px; padding: 4px; border: 1px solid #5ef2e066; border-radius: 14px; }
+.fixedToolButton { width: 38px; height: 38px; display: grid; flex: none; place-items: center; padding: 8px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: #dbe7ff; }
+.fixedToolButton svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fixedToolButton:disabled { opacity: .32; cursor: not-allowed; }
+.toolScroller { min-width: 0; min-height: 48px; display: flex; flex: 1 1 180px; align-items: center; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
+.toolScroller::-webkit-scrollbar { display: none; }
+.toolScroller .toolGroup { width: max-content; min-width: 100%; flex-wrap: nowrap; }
+.toolButton,.toolActive,.toolPicked { width: 42px; min-width: 42px; height: 42px; display: grid; flex: none; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #b8c7e4; }
+.toolButton svg,.toolActive svg,.toolPicked svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.toolActive { border-color: #5ef2e066; background: linear-gradient(120deg,#5ef2e022,#8b7bff22); color: #81eee3; }
+.toolPicked { outline: 2px dashed #5ef2e0; outline-offset: -3px; background: #5ef2e022; color: #81eee3; }
+.reorderButton { width: 42px; min-width: 42px; height: 42px; display: grid; flex: none; place-items: center; padding: 9px; border: 1px solid #ffffff20; border-radius: 12px; background: #ffffff09; color: #b8c7e4; }
+.reorderButton svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fixedToolButton:focus-visible,.toolButton:focus-visible,.toolActive:focus-visible,.toolPicked:focus-visible,.reorderButton:focus-visible { outline: 2px solid #5ef2e0; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .fixedTools { height: 44px; gap: 3px; padding: 3px; }
+  .fixedToolButton { width: 35px; height: 35px; padding: 7px; }
+  .toolScroller { min-height: 44px; flex-basis: 120px; }
+  .toolButton,.toolActive,.toolPicked,.reorderButton { width: 38px; min-width: 38px; height: 38px; }
+}

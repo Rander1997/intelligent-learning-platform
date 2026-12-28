@@ -29,6 +29,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [System architecture](docs/SYSTEM_ARCHITECTURE.md)
 - [Educational methodology](docs/EDUCATIONAL_METHODOLOGY.md)
 - [AI Lesson Factory](docs/AI_LESSON_FACTORY.md)
+- [Explanation Presentation Engine](docs/EXPLANATION_PRESENTATION_ENGINE.md)
 - [MVP roadmap](docs/MVP_ROADMAP.md)
 - [Initial data model](docs/DATA_MODEL.md)
 - [Safety, privacy, and intellectual property](docs/SAFETY_AND_IP.md)
@@ -40,6 +41,7 @@ The platform is not intended to be a PDF summarizer or a video generator. It is 
 - [Binding product direction decisions](docs/PRODUCT_DIRECTION_DECISIONS.md)
 - [Personal PDF Study Workspace](docs/PERSONAL_PDF_STUDY_WORKSPACE.md)
 - [Notes Home MVP](docs/NOTES_HOME_MVP.md)
+- [Notes Editor Core](docs/NOTES_EDITOR_CORE.md)
 
 ## Proposed MVP
 
