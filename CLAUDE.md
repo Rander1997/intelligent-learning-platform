@@ -1,19 +1,28 @@
 # Repository Instructions
 
-## Permanent Rule: One Unified Editor Toolbar
+## Permanent Rule: Top Editor Toolbar
 
-The owner-provided reference file `rander-notebooks(2).html` defines the required editor toolbar design and interaction. The implementation standard is documented in `docs/EDITOR_TOOLBAR_STANDARD.md`.
+The reference implementation is `apps/web/public/notes-editor/index.html`.
 
-- Every user-facing page, notebook, PDF, image, or canvas editing surface must use the same shared toolbar component: `apps/web/src/components/notes/InkBar.tsx`.
-- There must be one editor toolbar only. Never add a separate pen, pencil, highlighter, eraser, text, shape, image, or selection toolbar elsewhere on an editing surface.
-- Keep the fixed Back region, horizontally scrollable non-wrapping tool strip, and fixed Undo, Redo, Share, More, Paper, and New Page action region in the same arrangement as the approved reference.
-- Keep all tool options and selection-specific editing controls inside the same toolbar system.
-- First tap selects a tool; a second tap on the selected tool opens or closes its options.
-- Use the centralized `EDITOR_TOOL_ORDER` and custom SVG icons. No emoji.
-- Preserve existing editing capabilities and document data. Move their controls into the shared toolbar instead of deleting functionality.
-- Do not show controls as functional unless the current editor actually implements their action.
-- Structured metadata forms are not page-editing surfaces and must not add alternate drawing/annotation toolbars.
-- Before changing editor code, inspect this standard and verify that all affected editing surfaces continue to use the same toolbar.
+This toolbar is a permanent product requirement and must remain visually and behaviorally unchanged:
+
+- It appears at the top of every notebook, whether new or existing.
+- It appears at the top of every opened or imported file, including PDFs and images.
+- Never move, redesign, restyle, replace, or remove it.
+- Preserve its two frames:
+  - Fixed frame: Back, Undo, Redo.
+  - Scrollable, reorderable tools frame.
+- Preserve the existing interaction model:
+  - First tap selects a tool.
+  - Second tap on the selected tool opens its options.
+  - The user's saved button order is retained.
+- New tool buttons may be added only inside the existing tools frame and must follow its current style.
+- Refactoring into components is allowed only when the rendered appearance and behavior remain exactly the same.
+- Bug fixes and feature improvements are allowed, provided they do not violate these constraints.
+- If a requested task would require changing the toolbar's position or design, stop and ask the repository owner for approval before making that change.
+
+Before changing notebook, PDF, image, editor-shell, or toolbar code, inspect the reference implementation and verify that the change preserves this rule. Do not treat this instruction as optional or override it with general design preferences.
+
 
 ## Permanent Rule: Curriculum Evidence and Content Boundaries
 

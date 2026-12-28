@@ -1,11 +1,11 @@
 "use client";
 
-import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
-import { useParams } from "next/navigation";
+import { InkBar, PENS } from "@/components/notes/InkBar";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { TextBox } from "@/components/notes/editor/TextBox";
 import { ShapeObject } from "@/components/notes/editor/ShapeObject";
 import { appendStrokeSamples, prepareStrokePoints, normalizeStrokeSmoothing } from "@/lib/stroke-processing";
@@ -17,6 +17,7 @@ import { createTextElement, toNormalizedPoint } from "@/lib/notes/editor/geometr
 import { eraseStrokeAtPoint, isPointNearStroke } from "@/lib/notes-eraser";
 import { duplicateNoteElements, getSelectionBounds, hitTestNoteElements, lassoSelectElements, normalizeLasso, resizeNoteElements, rotateNoteElements, translateNoteElement } from "@/lib/notes-selection";
 import { recognizeInkStroke, restoreShapeSource } from "@/lib/notes/editor/shapes";
+import { normalizeToolOrder } from "@/lib/notes/editor/tool-order";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import type { InkStroke, NoteDocument, NotePage, PageBackground, ShapeElement, TextElement } from "@/lib/notes/editor/types";
 import styles from "@/components/notes/editor/editor.module.css";
@@ -29,6 +30,8 @@ type ActiveGroupMove = { pointerId: number; startX: number; startY: number; boun
 type ActiveGroupResize = { pointerId: number; startX: number; startY: number; bounds: { x: number; y: number; width: number; height: number }; elements: NotePage["elements"]; ids: string[] };
 type ActiveGroupRotate = { pointerId: number; centerX: number; centerY: number; startAngle: number; elements: NotePage["elements"]; ids: string[] };
 const PEN_PREFERENCES_KEY = "rander.notes.editor.pen.v1";
+const TOOL_ORDER_KEY = "rander.notes.editor.tool-order.v1";
+const DEFAULT_TOOL_ORDER: Tool[] = ["select", "lasso", "text", "pen", "eraser"];
 
 export default function NotebookEditorPage() {
   const params = useParams<{ subjectId: string }>();
@@ -37,6 +40,10 @@ export default function NotebookEditorPage() {
   const [ready, setReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("loading");
   const [tool, setTool] = useState<Tool>("text");
+  const [toolOptionsOpen, setToolOptionsOpen] = useState(false);
+  const [toolOrder, setToolOrder] = useState<Tool[]>(DEFAULT_TOOL_ORDER);
+  const [reorderingTools, setReorderingTools] = useState(false);
+  const [pickedTool, setPickedTool] = useState<Tool | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [lassoPoints, setLassoPoints] = useState<Array<{ x: number; y: number }>>([]);
@@ -48,6 +55,16 @@ export default function NotebookEditorPage() {
   const [ignoreFingerTouch, setIgnoreFingerTouch] = useState(false);
   const [smartRecognition, setSmartRecognition] = useState(true);
   const [penPreferencesReady, setPenPreferencesReady] = useState(false);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(TOOL_ORDER_KEY) || "null") as unknown;
+      setToolOrder(normalizeToolOrder(stored, DEFAULT_TOOL_ORDER));
+    } catch { /* Keep the default order when storage is unavailable or invalid. */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(TOOL_ORDER_KEY, JSON.stringify(toolOrder)); }
+    catch { /* The current session remains reorderable if storage is blocked. */ }
+  }, [toolOrder]);
   const pageRef = useRef<HTMLDivElement>(null);
   const liveCanvasRef = useRef<HTMLCanvasElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,6 +81,33 @@ export default function NotebookEditorPage() {
       setEraserCursor(null);
     }
   }, [tool]);
+
+  const handleToolPress = useCallback((nextTool: Tool) => {
+    if (reorderingTools) {
+      if (!pickedTool) {
+        setPickedTool(nextTool);
+        return;
+      }
+      if (pickedTool === nextTool) {
+        setPickedTool(null);
+        return;
+      }
+      setToolOrder((current) => {
+        const next = current.filter((item) => item !== pickedTool);
+        const targetIndex = next.indexOf(nextTool);
+        next.splice(targetIndex < 0 ? next.length : targetIndex, 0, pickedTool);
+        return next;
+      });
+      setPickedTool(null);
+      return;
+    }
+    if (tool === nextTool) {
+      setToolOptionsOpen((open) => !open);
+      return;
+    }
+    setTool(nextTool);
+    setToolOptionsOpen(false);
+  }, [pickedTool, reorderingTools, tool]);
 
   const frameRef = useRef<number | null>(null);
   latestDocument.current = document;
@@ -655,70 +699,68 @@ export default function NotebookEditorPage() {
     <main className={styles.editorShell}>
       <header className={styles.header}>
         <div className={styles.titleBlock}><strong>{subject.name}</strong><span role="status" aria-live="polite">{saveStateLabel(saveState)}</span></div>
+        <div className={styles.headerActions}>
+          <button type="button" onClick={addPage} className={styles.addPage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES} aria-label="إضافة صفحة"><AddIcon /><span>صفحة</span></button>
+        </div>
       </header>
 
-      <InkBar
-        tools={EDITOR_TOOL_ORDER}
-        active={tool === "select" ? "lasso" : tool}
-        onBack={() => window.location.assign("/notes")}
-        onUndo={history.undo}
-        onRedo={history.redo}
-        canUndo={history.canUndo}
-        canRedo={history.canRedo}
-        onAddPage={addPage}
-        onShare={() => { const data = { title: subject.name, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
-        onMore={() => window.print()}
-        onPaper={() => changeBackground(activePage.background === "dotted" ? "lined" : activePage.background === "lined" ? "grid" : activePage.background === "grid" ? "plain" : activePage.background === "plain" ? "night" : "dotted")}
-        contextContent={<>
-          {selectedIds.length > 1 && <div className={styles.shapeActions}>
-                    <span>{selectedIds.length.toLocaleString("ar")} عناصر محددة</span>
-                    <button type="button" onClick={duplicateSelection}>نسخ المجموعة</button>
-                    <button type="button" className={styles.secondary} onClick={deleteSelection}>حذف المجموعة</button>
-                    <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
-                  </div>}
-                  {selectedInk && <div className={styles.shapeActions}>
-                    <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
-                    <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); clearSelection(); }}>حذف الرسم</button>
-                    <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
-                  </div>}
-                  {selectedShape && <div className={styles.shapeActions}>
-                    <span title="درجة ملاءمة المحرك الهندسي، وليست احتمالاً إحصائياً">تعرّف {Math.round(selectedShape.confidence * 100)}٪</span>
-                    <button type="button" onClick={restoreSelectedShape}>استعادة الرسم الأصلي</button>
-                    <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedShape.id) })); clearSelection(); }}>حذف الشكل</button>
-                  </div>}
-                  {selectedText && <div className={styles.textSettings} aria-label="تنسيق النص">
-                    <select aria-label="نمط النص" value={selectedText.stylePreset} onChange={(event) => {
-                      const preset = event.target.value as "title" | "heading" | "body" | "caption";
-                      const patch = getNotebookTextStylePatch(preset);
-                      updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedText.id && item.type === "text" ? { ...item, ...patch } : item) }));
-                    }}>
-                      {NOTEBOOK_TEXT_STYLES.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
-                      {selectedText.stylePreset === "custom" && <option value="custom">مخصص</option>}
-                    </select>
-                    <button type="button" aria-label="غامق" aria-pressed={selectedText.fontWeight === 700} onClick={() => formatSelected({ fontWeight: selectedText.fontWeight === 700 ? 400 : 700 })}><strong>B</strong></button>
-                    <button type="button" aria-label="مائل" aria-pressed={selectedText.italic} onClick={() => formatSelected({ italic: !selectedText.italic })}><em>I</em></button>
-                    <button type="button" aria-label="تحته خط" aria-pressed={selectedText.underline} onClick={() => formatSelected({ underline: !selectedText.underline })}><u>U</u></button>
-                    <select aria-label="محاذاة النص" value={selectedText.align} onChange={(event) => formatSelected({ align: event.target.value as TextElement["align"] })}><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select>
-                    <label className={styles.miniSetting}>الحجم<input aria-label="حجم النص" type="range" min="12" max="36" value={selectedText.fontSize} onChange={(event) => formatSelected({ fontSize: Number(event.target.value) })} /></label>
-                    <select aria-label="تباعد الأسطر" value={selectedText.lineHeight} onChange={(event) => formatSelected({ lineHeight: Number(event.target.value) })}><option value="1.25">1.25</option><option value="1.4">1.40</option><option value="1.55">1.55</option><option value="1.7">1.70</option><option value="1.85">1.85</option><option value="2">2.00</option></select>
-                  </div>}
-                  <div className={styles.paperSettings}>
-                    <label htmlFor="paper-style">نمط الورق</label>
-                    <select id="paper-style" value={activePage.background} onChange={(event) => changeBackground(event.target.value as PageBackground)}>
-                      <option value="dotted">منقّط</option><option value="lined">مسطّر</option><option value="grid">مربعات</option><option value="plain">أبيض</option><option value="night">ليلي</option>
-                    </select>
-                    <button type="button" className={styles.pageActionButton} onClick={duplicatePage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES || documentElementCount + activePage.elements.length > MAX_DOCUMENT_ELEMENTS || documentTextLength + activePageTextLength > MAX_DOCUMENT_TEXT_LENGTH || documentPointCount + activePagePointCount > MAX_DOCUMENT_POINTS}>تكرار</button>
-                    <button type="button" className={styles.pageActionButton} onClick={deletePage} disabled={document.pages.length <= 1}>حذف الصفحة</button>
-                    <button type="button" className={styles.pageActionButton} onClick={() => window.print()}>تصدير PDF</button>
-                  </div>
-        </>}
-        onPick={(id, p) => {
-          const nextTool: Tool = ["image", "mic", "laser", "hand"].includes(id) ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "shape"].includes(id) ? "pen" : id === "note" ? "text" : id as Tool;
-          setTool(nextTool);
-          if (PENS.includes(id) || id === "marker" || id === "tape") { setInkColor(p.color); setInkWidth(3 * p.scale); }
-          if (id === "eraser") setEraserSize(18 * p.scale);
-        }}
-      />
+      <nav className={styles.toolDock} aria-label="أدوات الصفحة">
+        <div className={styles.fixedTools}>
+          <Link href="/notes" className={styles.fixedToolButton} aria-label="العودة إلى الدفاتر"><BackIcon /></Link>
+          <button type="button" className={styles.fixedToolButton} onClick={history.undo} disabled={!history.canUndo} aria-label="تراجع"><UndoIcon /></button>
+          <button type="button" className={styles.fixedToolButton} onClick={history.redo} disabled={!history.canRedo} aria-label="إعادة"><RedoIcon /></button>
+        </div>
+        <div className={styles.toolScroller}>
+          <InkBar tools={["browse", ...PENS, "eraser", "lasso", "text"]} active={tool === "select" ? "browse" : tool} onPick={(id, p) => {
+            setTool(id === "browse" ? "select" : PENS.includes(id) ? "pen" : id as Tool);
+            if (PENS.includes(id)) { setInkColor(p.color); setInkWidth(3 * p.scale); }
+            if (id === "eraser") setEraserSize(18 * p.scale);
+          }} />
+        </div>
+        
+        
+        {selectedIds.length > 1 && <div className={styles.shapeActions}>
+          <span>{selectedIds.length.toLocaleString("ar")} عناصر محددة</span>
+          <button type="button" onClick={duplicateSelection}>نسخ المجموعة</button>
+          <button type="button" className={styles.secondary} onClick={deleteSelection}>حذف المجموعة</button>
+          <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
+        </div>}
+        {selectedInk && <div className={styles.shapeActions}>
+          <button type="button" onClick={convertSelectedStroke} disabled={!selectedInkShape}>تحويل إلى شكل هندسي</button>
+          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedInk.id) })); clearSelection(); }}>حذف الرسم</button>
+          <button type="button" className={styles.secondary} onClick={clearSelection}>إلغاء التحديد</button>
+        </div>}
+        {selectedShape && <div className={styles.shapeActions}>
+          <span title="درجة ملاءمة المحرك الهندسي، وليست احتمالاً إحصائياً">تعرّف {Math.round(selectedShape.confidence * 100)}٪</span>
+          <button type="button" onClick={restoreSelectedShape}>استعادة الرسم الأصلي</button>
+          <button type="button" className={styles.secondary} onClick={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== selectedShape.id) })); clearSelection(); }}>حذف الشكل</button>
+        </div>}
+        {selectedText && <div className={styles.textSettings} aria-label="تنسيق النص">
+          <select aria-label="نمط النص" value={selectedText.stylePreset} onChange={(event) => {
+            const preset = event.target.value as "title" | "heading" | "body" | "caption";
+            const patch = getNotebookTextStylePatch(preset);
+            updatePage((page) => ({ ...page, elements: page.elements.map((item) => item.id === selectedText.id && item.type === "text" ? { ...item, ...patch } : item) }));
+          }}>
+            {NOTEBOOK_TEXT_STYLES.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+            {selectedText.stylePreset === "custom" && <option value="custom">مخصص</option>}
+          </select>
+          <button type="button" aria-label="غامق" aria-pressed={selectedText.fontWeight === 700} onClick={() => formatSelected({ fontWeight: selectedText.fontWeight === 700 ? 400 : 700 })}><strong>B</strong></button>
+          <button type="button" aria-label="مائل" aria-pressed={selectedText.italic} onClick={() => formatSelected({ italic: !selectedText.italic })}><em>I</em></button>
+          <button type="button" aria-label="تحته خط" aria-pressed={selectedText.underline} onClick={() => formatSelected({ underline: !selectedText.underline })}><u>U</u></button>
+          <select aria-label="محاذاة النص" value={selectedText.align} onChange={(event) => formatSelected({ align: event.target.value as TextElement["align"] })}><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select>
+          <label className={styles.miniSetting}>الحجم<input aria-label="حجم النص" type="range" min="12" max="36" value={selectedText.fontSize} onChange={(event) => formatSelected({ fontSize: Number(event.target.value) })} /></label>
+          <select aria-label="تباعد الأسطر" value={selectedText.lineHeight} onChange={(event) => formatSelected({ lineHeight: Number(event.target.value) })}><option value="1.25">1.25</option><option value="1.4">1.40</option><option value="1.55">1.55</option><option value="1.7">1.70</option><option value="1.85">1.85</option><option value="2">2.00</option></select>
+        </div>}
+        <div className={styles.paperSettings}>
+          <label htmlFor="paper-style">نمط الورق</label>
+          <select id="paper-style" value={activePage.background} onChange={(event) => changeBackground(event.target.value as PageBackground)}>
+            <option value="dotted">منقّط</option><option value="lined">مسطّر</option><option value="grid">مربعات</option><option value="plain">أبيض</option><option value="night">ليلي</option>
+          </select>
+          <button type="button" className={styles.pageActionButton} onClick={duplicatePage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES || documentElementCount + activePage.elements.length > MAX_DOCUMENT_ELEMENTS || documentTextLength + activePageTextLength > MAX_DOCUMENT_TEXT_LENGTH || documentPointCount + activePagePointCount > MAX_DOCUMENT_POINTS}>تكرار</button>
+          <button type="button" className={styles.pageActionButton} onClick={deletePage} disabled={document.pages.length <= 1}>حذف الصفحة</button>
+          <button type="button" className={styles.pageActionButton} onClick={() => window.print()}>تصدير PDF</button>
+        </div>
+      </nav>
 
       <section className={styles.canvasStage} aria-label="صفحة الدفتر">
         {document.pages.map((pg) => {
@@ -766,6 +808,7 @@ export default function NotebookEditorPage() {
             </div>
           );
         })}
+        <button type="button" className={styles.pageActionButton} onClick={addPage}>+ صفحة جديدة</button>
       </section>
 
       <footer className={styles.pageFooter}>
@@ -785,3 +828,17 @@ function saveStateLabel(state: SaveState) {
   return "تم الحفظ";
 }
 
+function ToolButton({ active, label, picked, onClick, children }: { active: boolean; label: string; picked: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" className={picked ? styles.toolPicked : active ? styles.toolActive : styles.toolButton} aria-label={label} aria-pressed={active} onClick={onClick}>{children}</button>;
+}
+
+function BackIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>; }
+function ReorderIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4m-4 12 4 4 4-4" /></svg>; }
+function UndoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2" /></svg>; }
+function RedoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5h-9a7 7 0 0 0 0 14h2" /></svg>; }
+function AddIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>; }
+function SelectIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><path d="m5 2 15 12-7 1-3 7z" fill="url(#ig-m)" stroke="#38e8ff"/></svg>; }
+function TextIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><path d="M4 3h16v5h-2l-1-2h-3v13l2 1v2H8v-2l2-1V6H7L6 8H4z" fill="url(#ig-m)"/></svg>; }
+function PenIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><g transform="rotate(45 12 12)"><rect x="8.8" y="-1" width="6.4" height="20" rx="2" fill="url(#ig-m)"/><rect x="11" y="0" width="2" height="18" fill="#1746d1"/><rect x="8.8" y="14" width="6.4" height="5" fill="url(#ig-n)"/><path d="M8.8 19h6.4l-2.4 6h-1.6z" fill="url(#ig-m)"/><circle cx="12" cy="25.5" r="1" fill="#38e8ff"/></g></svg>; }
+function EraserIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><g transform="rotate(45 12 12)"><rect x="7" y="0" width="10" height="14" rx="3" fill="#ff8fb3"/><rect x="7" y="11" width="10" height="3" fill="url(#ig-m)"/><rect x="7" y="14" width="10" height="11" rx="2" fill="url(#ig-n)"/></g></svg>; }
+function LassoIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><ellipse cx="11" cy="9" rx="9" ry="6.5" fill="#38e8ff33" stroke="#38e8ff" strokeWidth="1.8" strokeDasharray="3 2"/><path d="m13 11 9 5-4 1 3 5-2 1-3-5-3 3z" fill="url(#ig-m)"/></svg>; }
