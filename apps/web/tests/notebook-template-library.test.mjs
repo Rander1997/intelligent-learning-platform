@@ -227,6 +227,7 @@ test("records local page changes in a compact sync outbox without making network
   assert.equal(pending.length, 2);
   assert.ok(pending.every((change) => change.entityType === "notebook-page" && change.operation === "upsert"));
   assert.ok(pending.every((change) => change.revision === 1));
+  assert.ok(pending.every((change) => change.payload?.drawings?.length === 1));
   assert.deepEqual(pending.map((change) => change.entityId).sort(), ["sync-notebook:page:1", "sync-notebook:page:100"]);
 });
 
@@ -322,4 +323,12 @@ test("retains a lightweight synced tombstone so a recreated page advances its re
   assert.equal(recreated.operation, "upsert");
   assert.equal(recreated.revision, deletion.revision + 1);
   assert.equal(recreated.baseRevision, deletion.revision);
+});
+
+
+test("keeps the page thumbnail navigator bounded for very large notebooks", () => {
+  assert.equal(virtualization.getNotebookThumbnailPageNumbers(10000, 5000).length, 41);
+  assert.equal(virtualization.getNotebookThumbnailPageNumbers(10000, 5000)[20], 5000);
+  assert.deepEqual(virtualization.getNotebookThumbnailPageNumbers(10000, 9999).slice(0, 3), [9960, 9961, 9962]);
+  assert.deepEqual(virtualization.getNotebookThumbnailPageNumbers(10000, 50, [9, 50, 9000, 9000], true), [9, 50, 9000]);
 });
