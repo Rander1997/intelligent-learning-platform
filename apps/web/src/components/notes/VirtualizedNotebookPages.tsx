@@ -13,10 +13,10 @@ type Props = {
 const DEFAULT_PAGE_HEIGHT = 760;
 const PAGE_GAP = 24;
 
-export default function VirtualizedNotebookPages({ pageCount, currentPage, onPageChange, templateClassName, children }: Props) {
+export default function VirtualizedNotebookPages({ pageCount, currentPage, onPageChange, templateClassName, enabled = true, children }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const pageMeasureRef = useRef<HTMLDivElement>(null);
-  const lastScrollPage = useRef(currentPage);
+  const lastScrollPage = useRef<number | null>(null);
   const [pageHeight, setPageHeight] = useState(DEFAULT_PAGE_HEIGHT);
   const safePageCount = Math.max(1, Math.floor(pageCount));
   const safeCurrentPage = Math.min(safePageCount, Math.max(1, currentPage));
@@ -43,7 +43,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
     lastScrollPage.current = safeCurrentPage;
   }, [safeCurrentPage, pageStep]);
 
-  function handleScroll() {
+  if (!enabled) return <>{children}</>;\n\n  function handleScroll() {
     const viewport = viewportRef.current;
     if (!viewport) return;
     const estimated = Math.min(safePageCount, Math.max(1, Math.floor((viewport.scrollTop + viewport.clientHeight * 0.42) / pageStep) + 1));
@@ -57,7 +57,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
     <div ref={viewportRef} className="rander-virtual-notebook-viewport" onScroll={handleScroll} aria-label="Continuous notebook pages" role="region" tabIndex={0}>
       <div style={{ height: Math.max(0, windowStart - 1) * pageStep }} aria-hidden="true" />
       {renderedPages.map((pageNumber) => (
-        <div className="rander-virtual-notebook-page" key={pageNumber} data-page-number={pageNumber}>
+        <div className="rander-virtual-notebook-page" key={pageNumber} data-page-number={pageNumber} style={{ minHeight: pageStep, paddingBottom: PAGE_GAP }}>
           {pageNumber === safeCurrentPage
             ? <div ref={pageMeasureRef} className="rander-virtual-notebook-active">{children}</div>
             : <div className={"paper-page notebook-paper-page rander-virtual-page-placeholder " + templateClassName} aria-hidden="true" />}
