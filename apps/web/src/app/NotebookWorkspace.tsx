@@ -1,6 +1,10 @@
 "use client";
 
 import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
+import NotebookTemplateLibrary from "@/components/notes/NotebookTemplateLibrary";
+import VirtualizedNotebookPages from "@/components/notes/VirtualizedNotebookPages";
+import { getNotebookTemplate, type NotebookTemplateId } from "../lib/notebook-templates";
+import { loadNotebookPageMaps, migrateLegacyNotebookPageMaps, saveNotebookPageMaps } from "../lib/notebook-page-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
@@ -56,7 +60,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number; pressure?: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
-type Notebook = { id: string; title: string; subject: string; meta: string; date: string; createdAt?: string; lastActivityAt?: string; template?: "blank" | "ruled" | "english" | "grid" | "lesson"; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string; createdAt?: string; lastActivityAt?: string; template?: NotebookTemplateId | "ruled" | "english" | "lesson"; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
 const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
 const shapeWidthOptions = [1.5, 2.5, 4, 6];
@@ -64,7 +68,7 @@ const EMPTY_STROKES: Stroke[] = [];
 const EMPTY_ANNOTATIONS: LocalAnnotation[] = [];
 
 export default function HomePage() {
-  const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
+  const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);\n  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);\n  const [pageStoreReady, setPageStoreReady] = useState(false);
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
@@ -76,7 +80,7 @@ export default function HomePage() {
   const [highlighterWidth, setHighlighterWidth] = useState(18);
   const [smartShapes, setSmartShapes] = useState(true);
   const [strokeSmoothing, setStrokeSmoothing] = useState(0.25);
-  const [ignoreTouchWhileDrawing, setIgnoreTouchWhileDrawing] = useState(false);
+  const [ignoreTouchWhileDrawing, setIgnoreTouchWhileDrawing] = useState(true);
 
   useEffect(() => {
     try {
@@ -114,14 +118,6 @@ export default function HomePage() {
   const liveFrameRef = useRef<number | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem("rander-ignore-touch-while-drawing", String(ignoreTouchWhileDrawing));
-    } catch {
-      // Drawing remains functional even when preferences cannot be persisted.
-    }
-  }, [ignoreTouchWhileDrawing, hydrated]);
   const [saveStatus, setSaveStatus] = useState("Loading notebooks");
   const [recoveryRaw, setRecoveryRaw] = useState<string | null>(null);
   const [backupRaw, setBackupRaw] = useState<string | null>(null);
@@ -176,10 +172,11 @@ export default function HomePage() {
       const requestedFolderId = params.get("folderId");
       const targetFolderId = requestedFolderId && saved.folders.some((folder) => folder.id === requestedFolderId) ? requestedFolderId : null;
       const requestedTemplate = params.get("new");
-      const template = ["blank", "ruled", "english", "grid", "lesson"].includes(requestedTemplate ?? "") ? requestedTemplate as NonNullable<Notebook["template"]> : null;
-      const requestedSubject = params.get("subject") || (template === "english" ? "English" : template === "grid" ? "Science" : "Personal notes");
-      const requestedTitle = params.get("title") || (template === "english" ? "English notebook" : template === "ruled" ? "Ruled notebook" : template === "grid" ? "Grid notebook" : template === "lesson" ? "Lesson notes" : "New notebook");
-      const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 1, folderId: targetFolderId, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() } satisfies Notebook : null;
+      const templateDefinition = getNotebookTemplate(requestedTemplate);
+      const template = templateDefinition?.id ?? null;
+      const requestedSubject = params.get("subject") || templateDefinition?.subject || "Personal notes";
+      const requestedTitle = params.get("title") || (templateDefinition ? templateDefinition.name + " notebook" : "New notebook");
+      const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 100, folderId: targetFolderId, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() } satisfies Notebook : null;
       const loadedNotebooks = created ? [...saved.notebooks, created] : saved.notebooks;
       setNotebooks(loadedNotebooks);
       setFolders(saved.folders ?? []);
@@ -188,7 +185,7 @@ export default function HomePage() {
       setAnnotations(saved.annotations ?? {});
       setSelected(created?.id ?? (saved.notebooks.some((note) => note.id === requested) ? requested! : saved.activeNotebookId));
       if (template) window.history.replaceState({}, "", window.location.pathname);
-      setPage(saved.currentPage);
+      setPage(created ? 1 : saved.currentPage);
       setSaveStatus(recoveredPayload
         ? "Recovery data was found. Auto-save is paused to protect the original. Export the recovery copy first."
         : "Workspace loaded from this device");
@@ -1086,11 +1083,30 @@ export default function HomePage() {
 
   const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? `${activeNotebook.subject} / ${activeNotebook.meta}` : "Personal notebook", heading: activeNotebook?.title ?? "My notes", body: activeNotebook ? `مساحة تدوين مخصصة لمادة ${activeNotebook.subject}. اكتب ملاحظاتك وارسم المخططات وأضف الصور على الصفحة مباشرة.` : "ابدأ بإنشاء دفتر جديد لتدوين ملاحظاتك.", example: "", note: "يمكنك الكتابة والرسم وإضافة الأشكال والصور بحرية. تُحفظ تغييراتك على هذا الجهاز." };
   const isSampleLesson = Object.prototype.hasOwnProperty.call(lessonContent, selected);
-  const notebookTemplate = activeNotebook?.template ?? (/رياضيات|math|فيزياء|physics|كيمياء|chemistry/i.test(activeNotebook?.subject ?? "") ? "grid" : /انجليزي|إنجليزي|english/i.test(activeNotebook?.subject ?? "") ? "english" : "ruled");
+  const notebookTemplate = getNotebookTemplate(activeNotebook?.template)?.id ?? (/رياضيات|math|فيزياء|physics|كيمياء|chemistry/i.test(activeNotebook?.subject ?? "") ? "grid" : /انجليزي|إنجليزي|english/i.test(activeNotebook?.subject ?? "") ? "english-four-line" : "lined");
   const notebookPageCount = Math.max(1, activeNotebook?.pageCount ?? 1);
   const toolNames: Record<string, string> = {
     cursor: "Select", pen: "Pen", highlighter: "Highlighter", eraser: "Eraser", text: "Text",
     shape: "Shapes", image: "Image", "blue-ink": "Blue ink", "black-ink": "Black ink", "yellow-highlight": "Highlighter Yellow",
+  };
+
+  const createNotebookFromTemplate = (templateId: NotebookTemplateId) => {
+    const definition = getNotebookTemplate(templateId);
+    if (!definition) return;
+    const now = new Date().toISOString();
+    const id = `note-${crypto.randomUUID()}`;
+    const created: Notebook = {
+      id, title: definition.name + " notebook", subject: definition.subject, meta: "Personal notebook",
+      date: "Today", template: templateId, pageCount: 100,
+      folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null,
+      createdAt: now, lastActivityAt: now,
+    };
+    setNotebooks((items) => [...items, created]);
+    setSelected(id);
+    setPage(1);
+    setShowPageNavigator(false);
+    setTemplatePickerOpen(false);
+    setSaveStatus("A new 100-page notebook is ready.");
   };
 
   const addNotebookPage = () => {
@@ -1287,7 +1303,7 @@ export default function HomePage() {
             <button type="button" className="workspace-recovery-secondary" onClick={() => downloadWorkspaceSnapshot(backupRaw, `rander-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`)}>Export backup copy</button>
           </div>}
         </section>}
-        <button className="new-note" onClick={() => { const title = window.prompt("New notebook name?", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "Now", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
+        <button className="new-note" type="button" onClick={() => setTemplatePickerOpen(true)}><Icon name="plus" size={17} /> <span>New notebook</span></button>
         <nav className="workspace-nav" aria-label="Main navigation">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> Home</Link>
           <Link className="workspace-nav-link" href="/library"><Icon name="pen" size={17} /> Notebooks</Link>
@@ -1347,7 +1363,7 @@ export default function HomePage() {
           contextContent={<>
             <span className="ribbon-divider" />
 <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="Toggle freehand-to-shape conversion"><Icon name="shapes" size={16} /><span>Smart shape recognition</span></button>
-                      <label className="smart-shape-toggle" title="Ignore finger touch while drawing; pen and mouse remain active"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>Ignore finger touch while drawing</span></label>
+                      
                       {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="Selected shape settings"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`Color ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"Width " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>Measure angles</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>Angle markers</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>Measure sides</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>Area and perimeter</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>Calibrate units</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>Analyze shape</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>Clear calibration</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>Geometry analysis unavailable</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
           </>}
           onPick={(id, p) => {
@@ -1390,7 +1406,8 @@ export default function HomePage() {
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">Linked book: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
-          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
+          <VirtualizedNotebookPages enabled={!linkedPdf || isSplitView} pageCount={notebookPageCount} currentPage={page} onPageChange={setPage} templateClassName={"template-" + notebookTemplate}>
+            <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab">
@@ -1441,6 +1458,7 @@ export default function HomePage() {
               <div className="paper-footer"><span>{activeNotebook?.title ?? "Rander notebook"}</span><span>{page}</span></div>
             </>}
           </article>
+          </VirtualizedNotebookPages>
           {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="Study book">
             <header className="split-pane-header"><span><Icon name="book" size={16} /> Study book</span><strong>{linkedPdf.name}</strong></header>
             <div className="split-pdf-page" style={{ aspectRatio: pdfAspectRatio }}><LinkedPdfPage documentId={linkedPdf.id} pageNumber={splitPdfPage} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} /></div>
@@ -1450,6 +1468,6 @@ export default function HomePage() {
         </div>
         <footer className="statusbar"><span>Study notebook</span><span>100%</span><span>English (US)</span><span className="status-spacer" /><span className="keyboard-hint">Draw directly on the page · Automatically saved on this device</span></footer>
       </section>
-    </main>
+          {templatePickerOpen && <NotebookTemplateLibrary onClose={() => setTemplatePickerOpen(false)} onSelect={createNotebookFromTemplate} />}\n</main>
   );
 }
