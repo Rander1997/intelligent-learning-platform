@@ -14,6 +14,11 @@ import {
   type QuestionEvidenceAuditReport,
 } from "./curriculum-question-evidence-audit.js";
 import {
+  inspectCurriculumOcrReviewEvidence,
+  type CurriculumOcrReviewGateReport,
+} from "./curriculum-ocr-review-gate.js";
+import type { PdfOcrReviewSession } from "./pdf-ocr-review.js";
+import {
   inspectSourceGrounding,
   type CurriculumScope,
   type GroundedContentUnit,
@@ -28,6 +33,8 @@ export type OfficialTextbookPage = SourcePage & {
   edition: string;
   bookRole: OfficialBookRole;
   section?: string;
+  /** Stable identity of the exact rendered source page used for OCR review. */
+  sourcePageRef?: string;
 };
 
 export type CurriculumPipelineIssueCode =
@@ -46,7 +53,12 @@ export type CurriculumPipelineIssueCode =
   | "block-evidence-citation-mismatch"
   | "duplicate-content-unit"
   | "orphan-content-unit"
-  | "question-evidence-audit-blocked";
+  | "question-source-block-missing"
+  | "question-source-citation-mismatch"
+  | "question-evidence-audit-blocked"
+  | "ocr-review-evidence-blocked"
+  | "ocr-page-reference-mismatch"
+  | "question-ocr-review-mismatch";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -64,6 +76,8 @@ export type CurriculumLessonPipelineInput = {
   contentUnits: GroundedContentUnit[];
   /** Omit to generate conservative candidates from the lesson's typed blocks. */
   questions?: CurriculumQuestionCandidate[];
+  /** Required when lesson citations were extracted by OCR. */
+  ocrReviewSessions?: PdfOcrReviewSession[];
   generatedAt?: string;
 };
 
@@ -74,6 +88,7 @@ export type CurriculumLessonPipelineReport = {
   issues: CurriculumPipelineIssue[];
   groundingIssues: SourceGroundingIssue[];
   questionEvidenceAudit: QuestionEvidenceAuditReport;
+  ocrReviewGate: CurriculumOcrReviewGateReport;
   officialPageCount: number;
   contentUnitCount: number;
   readyForReview: boolean;
@@ -88,7 +103,16 @@ function isCitationInput(value: unknown): value is LearningCitation {
       typeof value.sourceTitle !== "string") return false;
   return (value.pageNumber === undefined ||
       (Number.isSafeInteger(value.pageNumber) && Number(value.pageNumber) > 0)) &&
-    (value.section === undefined || typeof value.section === "string");
+    (value.section === undefined || typeof value.section === "string") &&
+    (value.ocrReview === undefined || (
+      isRecord(value.ocrReview) &&
+      typeof value.ocrReview.sessionId === "string" && value.ocrReview.sessionId.trim().length > 0 &&
+      typeof value.ocrReview.sourcePageRef === "string" && value.ocrReview.sourcePageRef.trim().length > 0 &&
+      Number.isSafeInteger(value.ocrReview.revision) && Number(value.ocrReview.revision) >= 0 &&
+      Array.isArray(value.ocrReview.regionIds) && value.ocrReview.regionIds.length > 0 &&
+      value.ocrReview.regionIds.every((id) => typeof id === "string" && id.trim().length > 0) &&
+      new Set(value.ocrReview.regionIds).size === value.ocrReview.regionIds.length
+    ));
 }
 
 function isQuestionCandidateInput(value: unknown): value is CurriculumQuestionCandidate {
@@ -121,7 +145,8 @@ function assertPipelineInput(value: unknown): asserts value is CurriculumLessonP
   }
   if (!Array.isArray(input.officialPages) || !Array.isArray(input.contentUnits) ||
       (input.questions !== undefined && (!Array.isArray(input.questions) ||
-        !input.questions.every(isQuestionCandidateInput)))) {
+        !input.questions.every(isQuestionCandidateInput))) ||
+      (input.ocrReviewSessions !== undefined && !Array.isArray(input.ocrReviewSessions))) {
     throw new Error("صفحات الكتب الرسمية ووحدات المحتوى والأسئلة يجب أن تكون قوائم صالحة، وأن تحتوي الأسئلة على مراجع سليمة.");
   }
 }
@@ -177,6 +202,18 @@ function addCitationIssues(
       sourceId: citation.sourceId,
       pageNumber: citation.pageNumber,
       message: "طبعة الاستشهاد لا تطابق طبعة المنهج المحددة.",
+    });
+  }
+  if (resolved.page && citation.extractionMethod === "ocr" &&
+      (!resolved.page.sourcePageRef ||
+       !citation.ocrReview?.sourcePageRef ||
+       citation.ocrReview.sourcePageRef !== resolved.page.sourcePageRef)) {
+    issues.push({
+      code: "ocr-page-reference-mismatch",
+      itemId,
+      sourceId: citation.sourceId,
+      pageNumber: resolved.page.pageNumber,
+      message: "يجب أن يطابق مرجع صورة الصفحة الأصلي في الاستشهاد مرجع الصفحة الرسمية نفسه؛ لا يكفي تطابق رقم الصفحة وحده.",
     });
   }
   if (resolved.page && citation.bookRole !== resolved.page.bookRole) {
@@ -244,6 +281,8 @@ export function createCurriculumLessonPipelineReport(
         typeof page.text !== "string" || !page.text.trim() ||
         typeof page.textbookId !== "string" || !page.textbookId.trim() ||
         typeof page.edition !== "string" || !page.edition.trim() ||
+        (page.sourcePageRef !== undefined &&
+          (typeof page.sourcePageRef !== "string" || !page.sourcePageRef.trim())) ||
         !["student", "activity", "workbook"].includes(page.bookRole)) {
       issues.push({
         code: "official-page-invalid",
@@ -298,21 +337,71 @@ export function createCurriculumLessonPipelineReport(
     blockCitationPageKeys.set(block.id, citedPageKeys);
   }
 
+  const ocrReviewGate = inspectCurriculumOcrReviewEvidence(lesson, input.ocrReviewSessions ?? []);
+  for (const finding of ocrReviewGate.issues) {
+    issues.push({
+      code: "ocr-review-evidence-blocked",
+      itemId: finding.blockId,
+      sourceId: finding.sourceId || undefined,
+      pageNumber: finding.pageNumber,
+      message: finding.detail,
+    });
+  }
+
   const questions = input.questions ?? generateCurriculumQuestionCandidates(lesson.blocks);
-  const questionEvidenceAudit = auditCurriculumQuestionEvidence(questions, lesson.blocks);
-  for (const audited of questionEvidenceAudit.items) {
-    if (audited.status === "blocked") {
+  const lessonBlocksById = new Map(lesson.blocks.map((block) => [block.id, block]));
+  for (const question of questions) {
+    const sourceBlock = lessonBlocksById.get(question.sourceBlockId);
+    if (!sourceBlock) {
       issues.push({
-        code: "question-evidence-audit-blocked",
-        itemId: audited.candidateId,
-        message: "تم حظر السؤال لأن التدقيق المستقل لم يجد دليلاً كافياً يثبت أن نص السؤال وإجابته وبدائله مأخوذة من كتلة المصدر نفسها.",
+        code: "question-source-block-missing",
+        itemId: question.id,
+        message: "يجب أن يرتبط كل سؤال بكتلة تعليمية موجودة فعلياً في الدرس المحدد؛ لا تُقبل أسئلة يتيمة أو منقولة من درس آخر.",
       });
     }
-  }
-  for (const question of questions) {
     const citations = question.citations?.length ? question.citations : [question.citation];
+    const allowedPages = blockCitationPageKeys.get(question.sourceBlockId) ?? new Set<string>();
+    if (sourceBlock) {
+      for (const citation of citations) {
+        const sourceCitation = sourceBlock.citations.find((sourceRef) =>
+          sourceRef.sourceId === citation.sourceId &&
+          sourceRef.pageNumber === citation.pageNumber &&
+          (sourceRef.section ?? "") === (citation.section ?? ""));
+        if (!sourceCitation) continue;
+        const sourceReview = sourceCitation.ocrReview;
+        const questionReview = citation.ocrReview;
+        const sameReview = sourceCitation.extractionMethod === citation.extractionMethod &&
+          (sourceCitation.extractionMethod !== "ocr" || Boolean(
+            sourceReview && questionReview &&
+            sourceReview.sessionId === questionReview.sessionId &&
+            sourceReview.sourcePageRef === questionReview.sourcePageRef &&
+            sourceReview.revision === questionReview.revision &&
+            sourceReview.regionIds.length === questionReview.regionIds.length &&
+            sourceReview.regionIds.every((id) => questionReview.regionIds.includes(id))
+          ));
+        if (!sameReview) {
+          issues.push({
+            code: "question-ocr-review-mismatch",
+            itemId: question.id,
+            sourceId: citation.sourceId,
+            pageNumber: citation.pageNumber,
+            message: "يجب أن يرث السؤال طريقة الاستخراج ومرجع مراجعة OCR والمناطق نفسها من الاستشهاد الأصلي في كتلة المصدر.",
+          });
+        }
+      }
+    }
+    const allowedPages = blockCitationPageKeys.get(question.sourceBlockId) ?? new Set<string>();
     for (const citation of citations) {
-      addCitationIssues(citation, question.id, scope, lesson, [...pageMap.values()], issues);
+      const citedPage = addCitationIssues(citation, question.id, scope, lesson, [...pageMap.values()], issues);
+      if (!citedPage || !allowedPages.has(pageKey(citedPage.sourceId, citedPage.pageNumber))) {
+        issues.push({
+          code: "question-source-citation-mismatch",
+          itemId: question.id,
+          sourceId: citation.sourceId,
+          pageNumber: citation.pageNumber,
+          message: "يجب أن يستند السؤال حصراً إلى الصفحات الرسمية المستشهد بها في الكتلة التعليمية التي اشتُق منها.",
+        });
+      }
     }
   }
 
@@ -374,6 +463,18 @@ export function createCurriculumLessonPipelineReport(
     }
   }
 
+  const questionEvidenceAudit = auditCurriculumQuestionEvidence(questions, lesson.blocks);
+  for (const item of questionEvidenceAudit.items) {
+    if (item.status === "blocked") {
+      issues.push({
+        code: "question-evidence-audit-blocked",
+        itemId: item.candidateId,
+        message: "فشل التدقيق المستقل للسؤال مقابل نص الكتلة التعليمية الأصلية: " +
+          [...new Set(item.issues.map((finding) => finding.code))].join(", "),
+      });
+    }
+  }
+
   const questionUnits: GroundedContentUnit[] = questions.map((question) => {
     const citations = question.citations?.length ? question.citations : [question.citation];
     return {
@@ -412,6 +513,7 @@ export function createCurriculumLessonPipelineReport(
     issues,
     groundingIssues,
     questionEvidenceAudit,
+    ocrReviewGate,
     officialPageCount: pageMap.size,
     contentUnitCount: groundingUnits.length,
     readyForReview,
