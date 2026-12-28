@@ -22,13 +22,19 @@ Unstructured explanation text, diagrams, maps, media and custom payloads do not 
 
 Every candidate must retain source ID, source title, and a page number or section. OCR-derived candidates below the configured confidence threshold are blocked. Missing answer evidence, malformed table rows, duplicate prompts, and oversized content are flagged. A blocked candidate must not enter an automatic grading or publication path.
 
+## Independent source-block audit
+
+A second deterministic audit rechecks each candidate against the exact typed source block. It verifies that the answer key is present in that block, every choice is source-backed, all citations are linked to that block, and candidate/source identities are unambiguous. It also rejects malformed candidate batches and malformed source registries. The curriculum pipeline blocks any candidate that fails this second audit, even if the first generator marked it reviewable.
+
+This audit is still lexical and structural: it cannot prove semantic entailment of every paraphrase. Ambiguous or semantically uncertain items must remain blocked or be corrected by the owner/editor; passing the audit only permits teacher review.
+
 ## Editorial policy
 
 All candidates remain `review-required` even when deterministic checks pass. The engine never publishes questions, invents distractors, fabricates an answer key, or claims that a low-confidence OCR result is reliable. Teachers must verify wording, curriculum fit, ambiguity, and the answer rationale before approval.
 
 ## Validation
 
-The Node test suite covers exact source-derived generation, missing citations, low OCR confidence, unsupported blocks, table and timeline evidence, missing answer keys, duplicate prompts, inspection, and resource limits.
+The Node test suite covers exact source-derived generation, missing citations, low OCR confidence, unsupported blocks, table and timeline evidence, missing answer keys, duplicate prompts, independent source-block audits, fabricated distractors, malformed input, inspection, and resource limits.
 
 Run:
 
