@@ -88,9 +88,9 @@ export function InkBar({
     setOpen(wasCurrent ? !open : false);
     send(id, cfg(id));
   };
-  const iconButton = (label: string, action: (() => void) | undefined, disabled = false, glyph?: ReactNode) => action ? (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={action} style={fixedButton}>{glyph}</button>
-  ) : null;
+  const iconButton = (label: string, action: (() => void) | undefined, disabled = false, glyph?: ReactNode) => (
+    <button type="button" aria-label={label} title={label} disabled={disabled || !action} onClick={action} style={{ ...fixedButton, opacity: disabled || !action ? .35 : 1, cursor: disabled || !action ? "not-allowed" : "pointer" }}>{glyph}</button>
+  );
   const buttonStyle = (id: string): CSSProperties => ({
     width: 40, minWidth: 40, height: 42, padding: 7, display: "grid", placeItems: "center", flex: "0 0 auto",
     color: current === id ? "#38e8ff" : "#edf1fb", background: current === id ? "#38e8ff20" : "transparent",
