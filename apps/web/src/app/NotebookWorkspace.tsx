@@ -2,6 +2,7 @@
 
 import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
 import NotebookTemplateLibrary from "@/components/notes/NotebookTemplateLibrary";
+import NotebookPagePreview from "@/components/notes/NotebookPagePreview";
 import VirtualizedNotebookPages from "@/components/notes/VirtualizedNotebookPages";
 import { getNotebookTemplate, type NotebookTemplateId } from "../lib/notebook-templates";
 import { estimateNotebookPageStorage, loadNotebookPageMaps, migrateLegacyNotebookPageMaps, requestNotebookStoragePersistence, saveNotebookPageMaps } from "../lib/notebook-page-store";
@@ -1440,7 +1441,28 @@ export default function HomePage() {
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">Linked book: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
-          <VirtualizedNotebookPages enabled={!linkedPdf || isSplitView} pageCount={notebookPageCount} currentPage={page} onPageChange={setPage} templateClassName={"template-" + notebookTemplate}>
+          <VirtualizedNotebookPages
+            enabled={!linkedPdf || isSplitView}
+            pageCount={notebookPageCount}
+            currentPage={page}
+            onPageChange={setPage}
+            templateClassName={"template-" + notebookTemplate}
+            renderPlaceholder={(pageNumber, pageHeight) => {
+              const key = drawingKey(activeNotebook.id, pageNumber);
+              return (
+                <NotebookPagePreview
+                  key={pageNumber}
+                  pageNumber={pageNumber}
+                  pageHeight={pageHeight}
+                  templateClassName={"template-" + notebookTemplate}
+                  subject={activeNotebook.subject}
+                  strokes={drawings[key] ?? EMPTY_STROKES}
+                  annotations={annotations[key] ?? EMPTY_ANNOTATIONS}
+                  strokeSmoothing={strokeSmoothing}
+                />
+              );
+            }}
+          >
             <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
