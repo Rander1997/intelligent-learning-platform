@@ -782,3 +782,12 @@ button, input, select, textarea {
 .tool-ribbon .undo-button:nth-last-child(2){margin-inline-start:auto}
 .tool-ribbon .undo-button:last-child{inset-inline-end:0}
 .top-header{position:sticky;top:0;z-index:9}
+
+/* Notebook view: sidebar + editing toolbar + page only */
+.workspace .top-header, .workspace .document-header, .workspace .curriculum-link-summary,
+.workspace .tool-ribbon .tool-status, .workspace .tool-ribbon .ribbon-divider { display: none !important; }
+.workspace { overflow-x: clip; }
+.workspace .main-area { min-width: 0; }
+.workspace .tool-ribbon { flex-wrap: wrap !important; justify-content: center !important; height: auto !important; overflow: visible !important; margin: 10px 10px 12px !important; padding: 8px !important; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; }
+.workspace .tool-ribbon > div[dir="rtl"] { flex: 0 0 100%; }
+.workspace .tool-ribbon .active-tool-label { display: none !important; }
