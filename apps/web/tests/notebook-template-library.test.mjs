@@ -30,12 +30,12 @@ beforeEach(async () => {
   globalThis.window = { localStorage: new MemoryStorage() };
 });
 
-test("exposes all 17 templates in the four requested groups", () => {
-  assert.equal(templates.NOTEBOOK_TEMPLATES.length, 17);
+test("exposes all 16 templates in the four requested groups", () => {
+  assert.equal(templates.NOTEBOOK_TEMPLATES.length, 16);
   assert.deepEqual(templates.NOTEBOOK_TEMPLATE_GROUPS.map((group) => [group.id, group.templates.length]), [
     ["Basic", 4], ["Study", 5], ["Planning", 4], ["Creative", 3],
   ]);
-  assert.equal(new Set(templates.NOTEBOOK_TEMPLATES.map((item) => item.id)).size, 17);
+  assert.equal(new Set(templates.NOTEBOOK_TEMPLATES.map((item) => item.id)).size, 16);
 });
 
 test("resolves legacy template identifiers without changing saved notebook data", () => {
