@@ -212,5 +212,45 @@ test("normalizes existing notebooks to at least 100 pages without hiding stored 
   assert.equal(virtualization.normalizeNotebookPageCount(100), 100);
   assert.equal(virtualization.normalizeNotebookPageCount(240), 240);
   assert.equal(virtualization.normalizeNotebookPageCount(20, 120), 120);
-  assert.equal(virtualization.normalizeNotebookPageCount(900, 900), 500);
+  assert.equal(virtualization.normalizeNotebookPageCount(900, 900), 900);
+  assert.equal(virtualization.normalizeNotebookPageCount(12000, 12000), 12000);
+});
+
+
+test("records local page changes in a compact sync outbox without making network requests", async () => {
+  const maps = {
+    drawings: { "sync-notebook:page:1": [{ id: "first" }], "sync-notebook:page:100": [{ id: "hundred" }] },
+    annotations: {},
+  };
+  assert.equal(await pageStore.saveNotebookPageMaps(maps), 2);
+  const pending = await pageStore.listPendingNotebookPageChanges();
+  assert.equal(pending.length, 2);
+  assert.ok(pending.every((change) => change.entityType === "notebook-page" && change.operation === "upsert"));
+  assert.ok(pending.every((change) => change.revision === 1));
+  assert.deepEqual(pending.map((change) => change.entityId).sort(), ["sync-notebook:page:1", "sync-notebook:page:100"]);
+});
+
+test("compacts queued page edits and protects newer edits from stale acknowledgements", async () => {
+  const key = "sync-revision-notebook:page:1";
+  await pageStore.saveNotebookPageMaps({ drawings: { [key]: [{ id: "revision-one" }] }, annotations: {} });
+  const first = (await pageStore.listPendingNotebookPageChanges())[0];
+  await pageStore.saveNotebookPageMaps({ drawings: { [key]: [{ id: "revision-two" }] }, annotations: {} });
+  const second = (await pageStore.listPendingNotebookPageChanges())[0];
+  assert.equal(second.revision, first.revision + 1);
+  assert.equal(await pageStore.acknowledgeNotebookPageChanges([{ entityId: key, revision: first.revision }]), 0);
+  assert.equal((await pageStore.listPendingNotebookPageChanges())[0].revision, second.revision);
+  assert.equal(await pageStore.acknowledgeNotebookPageChanges([{ entityId: key, revision: second.revision }]), 1);
+  assert.deepEqual(await pageStore.listPendingNotebookPageChanges(), []);
+});
+
+test("keeps a delete tombstone when a previously saved page becomes empty", async () => {
+  const key = "sync-delete-notebook:page:7";
+  await pageStore.saveNotebookPageMaps({ drawings: { [key]: [{ id: "ink" }] }, annotations: {} });
+  await pageStore.saveNotebookPageMaps({ drawings: { [key]: [] }, annotations: {} });
+  const pending = await pageStore.listPendingNotebookPageChanges();
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].entityId, key);
+  assert.equal(pending[0].operation, "delete");
+  assert.equal(pending[0].revision, 2);
+  assert.deepEqual(await pageStore.loadNotebookPageMaps(), { drawings: {}, annotations: {} });
 });
