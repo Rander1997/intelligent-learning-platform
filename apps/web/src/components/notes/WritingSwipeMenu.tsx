@@ -16,14 +16,15 @@ function createNotebookThumbnail(document: NonNullable<Awaited<ReturnType<typeof
   const context = canvas.getContext("2d");
   if (!context) return "";
   const page = document.pages[0];
-  context.fillStyle = page?.background === "night" ? "#172235" : "#ffffff";
+  const isNight = page?.background === "night";
+  context.fillStyle = isNight ? "#172235" : "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   if (page?.background === "lined") {
-    context.strokeStyle = page.background === "night" ? "#52647e" : "#dce5f1";
+    context.strokeStyle = isNight ? "#52647e" : "#dce5f1";
     context.lineWidth = 0.7;
     for (let y = 24; y < 210; y += 12) { context.beginPath(); context.moveTo(0, y); context.lineTo(160, y); context.stroke(); }
   } else if (page?.background === "grid" || page?.background === "dotted") {
-    context.fillStyle = page.background === "night" ? "#65758d" : "#d7e0ed";
+    context.fillStyle = isNight ? "#65758d" : "#d7e0ed";
     for (let y = 12; y < 210; y += 12) for (let x = 8; x < 160; x += 12) {
       if (page.background === "grid") { context.fillRect(x, y, 0.6, 0.6); }
       else { context.beginPath(); context.arc(x, y, 0.65, 0, Math.PI * 2); context.fill(); }
