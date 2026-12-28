@@ -61,13 +61,29 @@ export function InkBar({
 }) {
   const [saved, setSaved] = useState<Record<string, Cfg>>({});
   const [open, setOpen] = useState(false);
+  const [selectedTool, setSelectedTool] = useState<string | null>(null);
+  const previousActive = useRef(active);
   const [pen, setPen] = useState("ball");
   const [shape, setShape] = useState<Cfg["shape"]>("line");
   const [erase, setErase] = useState<Cfg["erase"]>("part");
   const toolStripRef = useRef<HTMLDivElement>(null);
   useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("rander.editor-tools.v2") || "{}")); } catch {} }, []);
   const cfg = (id: string): Cfg => ({ ...DEFAULT_CFG, ...(saved[id] ?? {}), c: saved[id]?.c ?? TOOL_META[id]?.color ?? DEFAULT_CFG.c, a: saved[id]?.a ?? TOOL_META[id]?.alpha ?? DEFAULT_CFG.a });
-  const current = PENS.includes(active) ? active : active === "pen" ? pen : active === "cursor" || active === "select" ? "lasso" : active;
+  useEffect(() => {
+    if (previousActive.current === active) return;
+    const matches = Boolean(selectedTool && (
+      (PENS.includes(selectedTool) && active === "pen") ||
+      ((selectedTool === "marker" || selectedTool === "tape") && (active === "highlighter" || active === "pen")) ||
+      (selectedTool === "lasso" && ["cursor", "select", "lasso", "off"].includes(active)) ||
+      (selectedTool === "shape" && ["shape", "pen", "rectangle", "ellipse"].includes(active)) ||
+      ((selectedTool === "text" || selectedTool === "note") && active === "text") ||
+      (["image", "mic", "laser", "hand"].includes(selectedTool) && ["cursor", "select", "off"].includes(active)) ||
+      (selectedTool === "ruler" && ["shape", "pen", "cursor"].includes(active))
+    ));
+    if (!matches) setSelectedTool(null);
+    previousActive.current = active;
+  }, [active, selectedTool]);
+  const current = selectedTool ?? (active === "highlighter" ? "marker" : PENS.includes(active) ? active : active === "pen" ? pen : active === "cursor" || active === "select" || active === "off" ? "lasso" : active);
   const send = (id: string, v: Cfg) => {
     const n = Number.parseInt(v.c.slice(1), 16);
     onPick(id, { rgb: v.c, color: `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${v.a})`, scale: v.w * (FACTOR[id] ?? 1) });
@@ -80,6 +96,7 @@ export function InkBar({
   };
   const select = (id: string) => {
     const nextPen = PENS.includes(id);
+    setSelectedTool(id);
     if (nextPen) setPen(id);
     if (id === "shape") setShape(cfg(id).shape);
     if (id === "eraser") setErase(cfg(id).erase);
