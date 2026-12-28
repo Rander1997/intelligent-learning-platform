@@ -17,6 +17,7 @@ import type { PdfInkStroke, PdfPageAnnotation, PdfPageSnapshot, PdfOcrWordBox } 
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
 import { drawSmoothStroke } from "../../lib/smooth-stroke";
+import WritingSwipeMenu from "@/components/notes/WritingSwipeMenu";
 import { useEditHistory } from "../../lib/use-edit-history";
 import { analyzePdfPageText } from "../../lib/pdf-page-study-analysis";
 import type { PdfPageStudyAnalysis } from "../../lib/pdf-page-study-analysis";
@@ -1225,6 +1226,7 @@ export default function PdfReaderPage() {
               <button type="button" onClick={() => { setSelectedAnnotation(null); setSelectedAnnotationIds([]); }} aria-label="Close item tools"><Icon name="x" size={14} /></button>
             </div>}
             </div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="Handwriting and highlighting layer" /></div> : <div className="pdf-placeholder">Book pages will appear here after import.</div>}</div>
+        {pdf && activeDocument && <WritingSwipeMenu title={activeDocument.name} kind="pdf" />}
         {pdf && <nav className="pdf-page-navigator" aria-label="PDF page navigation"><button type="button" aria-label="Previous page" disabled={pageNumber <= 1} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>↑</button><span>{pageNumber}<small> / {pageCount}</small></span><button type="button" aria-label="Next page" disabled={pageNumber >= pageCount} onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))}>↓</button></nav>}\n        {status && <p className="pdf-status">{status}</p>}
       </section>
     </main>
