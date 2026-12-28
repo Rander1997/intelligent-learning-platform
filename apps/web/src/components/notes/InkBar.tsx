@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 export type InkPick = { color: string; rgb: string; scale: number };
 type Cfg = { c: string; w: number; a: number; erase: "part" | "whole" | "highlight"; shape: "line" | "arrow" | "rect" | "oval" | "tri" };
 const TOOL_META: Record<string, { label: string; color: string; alpha: number }> = {
-  browse: { label: "تصفح وتحديد", color: "#38e8ff", alpha: 1 },
   fountain: { label: "قلم حبر", color: "#1b2a6b", alpha: 1 },
   ball: { label: "قلم جاف", color: "#1746d1", alpha: 1 },
   gel: { label: "قلم جل", color: "#111111", alpha: 1 },
@@ -29,7 +28,7 @@ const TOOL_META: Record<string, { label: string; color: string; alpha: number }>
   mic: { label: "تسجيل صوتي", color: "#38e8ff", alpha: 1 },
 };
 export const PENS = ["fountain", "ball", "gel", "fine", "calli", "neon", "brush", "pencil"];
-export const EDITOR_TOOL_ORDER = ["browse", ...PENS, "marker", "tape", "eraser", "lasso", "shape", "text", "note", "image", "ruler", "laser", "hand", "mic"];
+export const EDITOR_TOOL_ORDER = [...PENS.slice(0, 4), "calli", "neon", "brush", "pencil", "marker", "eraser", "text", "tape", "mic", "laser", "ruler", "hand", "lasso", "shape", "note", "image"];
 const FACTOR: Record<string, number> = { fountain: 1.2, ball: .9, gel: 1.5, fine: .5, pencil: .8, calli: 1.15, neon: 1.7, brush: 1.4 };
 const DEFAULT_CFG: Cfg = { c: "#1746d1", w: 1, a: 1, erase: "part", shape: "line" };
 const PALETTE = ["#111111", "#1b2a6b", "#1746d1", "#d62d4a", "#087a58", "#7b3fc4", "#d96a00", "#ffd400"];
@@ -66,9 +65,10 @@ export function InkBar({
   const [pen, setPen] = useState("ball");
   const [shape, setShape] = useState<Cfg["shape"]>("line");
   const [erase, setErase] = useState<Cfg["erase"]>("part");
+  const toolStripRef = useRef<HTMLDivElement>(null);
   useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("rander.editor-tools.v2") || "{}")); } catch {} }, []);
   const cfg = (id: string): Cfg => ({ ...DEFAULT_CFG, c: TOOL_META[id]?.color ?? DEFAULT_CFG.c, a: TOOL_META[id]?.alpha ?? 1, ...(saved[id] ?? {}) });
-  const current = PENS.includes(active) ? active : active === "pen" ? pen : active;
+  const current = PENS.includes(active) ? active : active === "pen" ? pen : active === "cursor" || active === "select" ? "lasso" : active;
   const send = (id: string, v: Cfg) => {
     const n = Number.parseInt(v.c.slice(1), 16);
     onPick(id, { rgb: v.c, color: `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${v.a})`, scale: v.w * (FACTOR[id] ?? 1) });
@@ -104,13 +104,15 @@ export function InkBar({
       </defs></svg>
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, width: "100%" }}>
         {onBack && <div style={fixedGroup}>{iconButton("رجوع", onBack, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4m6-6-6 6 6 6" /></svg>)}</div>}
-        <div role="toolbar" aria-label="أدوات التحرير" style={{ display: "flex", alignItems: "center", flex: "1 1 0", minWidth: 0, height: 48, padding: "2px 7px", gap: 2, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorInline: "contain", background: "#9a9a9ecc", backdropFilter: "blur(14px)", borderRadius: 24 }}>
+        <div ref={toolStripRef} role="toolbar" aria-label="أدوات التحرير" style={{ display: "flex", alignItems: "center", flex: "1 1 0", minWidth: 0, height: 48, padding: "2px 7px", gap: 2, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorInline: "contain", background: "#9a9a9ecc", backdropFilter: "blur(14px)", borderRadius: 24 }}>
           {tools.filter((id) => TOOL_META[id]).map((id) => (
             <button key={id} type="button" title={TOOL_META[id].label} aria-label={TOOL_META[id].label} aria-pressed={current === id}
               style={buttonStyle(id)} onClick={() => select(id)}>
               <svg width="24" height="24" viewBox="0 0 24 24" style={{ overflow: "visible", fill: "none", stroke: "none" }} aria-hidden="true">{art(id, cfg(id).c)}</svg>
             </button>
           ))}
+          <button type="button" aria-label="صفحة جديدة" title="صفحة جديدة" disabled={!onAddPage} onClick={onAddPage} style={{ ...buttonStyle("add-page"), color: "#edf1fb", borderBottom: 0, opacity: onAddPage ? 1 : .35 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v10M7 12h10" /></svg></button>
+          <button type="button" aria-label="الأدوات التالية" title="الأدوات التالية" onClick={() => toolStripRef.current?.scrollBy({ left: 180, behavior: "smooth" })} style={{ ...buttonStyle("next-tools"), color: "#edf1fb", borderBottom: 0 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg></button>
         </div>
         <div style={fixedGroup}>
           {iconButton("تراجع", onUndo, !canUndo, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6 4 10l4 4M4 10h11a5 4.5 0 0 1 0 9h-3" /></svg>)}
@@ -118,10 +120,9 @@ export function InkBar({
           {iconButton("مشاركة", onShare, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 10H5v11h14V10h-3M12 15V3m-4 4 4-4 4 4" /></svg>)}
           {iconButton("المزيد", onMore, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v.1M12 12v.1M12 17v.1" /></svg>)}
           {iconButton("نوع الورق", onPaper, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h12v18H5V8zM7 3v5H5m4 5h8m-8 4h8" /></svg>)}
-          {iconButton("صفحة جديدة", onAddPage, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v10M7 12h10" /></svg>)}
         </div>
       </div>
-      {open && TOOL_META[current] && !["browse", "lasso", "image", "mic", "hand", "laser", "ruler"].includes(current) && (
+      {open && TOOL_META[current] && !["lasso", "image", "mic", "hand", "laser", "ruler"].includes(current) && (
         <div dir="rtl" style={{ display: "flex", alignItems: "center", gap: 9, maxWidth: "100%", overflowX: "auto", padding: "5px 9px", color: "#eef1fb", background: "#171a26f2", borderRadius: 20, boxShadow: "0 10px 30px #0b102040" }}>
           {current === "eraser" ? <>
             {([["part", "ممحاة دقيقة"], ["whole", "مسح الخط"], ["highlight", "مسح التظليل"]] as const).map(([value, label]) => <button key={value} type="button" onClick={() => { setErase(value); change(current, { erase: value }); }} style={optionButton(erase === value)}>{label}</button>)}
