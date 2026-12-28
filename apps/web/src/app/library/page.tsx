@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace, type LocalNotebook } from "../../lib/local-learner-store";
 import { listLocalPdfs, updateLocalPdfFolder, type LocalPdfDocument } from "../../lib/local-pdf-store";
+import { pickPdf } from "../../lib/pick-pdf";
 import "./library.css";
 
 const subjects = [
@@ -155,7 +156,7 @@ export default function NotebookLibraryPage() {
           <button onClick={()=>{setPickerOpen(false);newNotebook("ruled","دفتر مسطّر");}}><span style={{background:"#59667e"}}>≡</span><strong>مسطّر</strong></button>
           <button onClick={()=>{setPickerOpen(false);newNotebook("grid","دفتر مربعات");}}><span style={{background:"#92712c"}}>▦</span><strong>مربعات</strong></button>
           <button onClick={()=>{setPickerOpen(false);newNotebook("blank","دفتر فارغ");}}><span style={{background:"#9a496c"}}>✎</span><strong>فارغ</strong></button></div>
-          <button className="library-picker-pdf" onClick={()=>{setPickerOpen(false);router.push(folderId?"/reader?folderId="+encodeURIComponent(folderId):"/reader");}}><Icon name="upload" size={19}/> استيراد ملف PDF من الجهاز</button>
+          <button className="library-picker-pdf" onClick={()=>{setPickerOpen(false);pickPdf(folderId);}}><Icon name="upload" size={19}/> استيراد ملف PDF من الجهاز</button>
         </section>
       </div>}
     </main>
