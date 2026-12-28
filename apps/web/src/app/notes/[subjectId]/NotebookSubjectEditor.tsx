@@ -134,7 +134,12 @@ export default function NotebookEditorPage() {
     if (!pages.length) return;
     const observer = new IntersectionObserver((entries) => {
       const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) setVisiblePageNumber(Number((visible.target as HTMLElement).dataset.pageNumber) || 1);
+      if (visible) {
+        const pageNumber = Number((visible.target as HTMLElement).dataset.pageNumber) || 1;
+        setVisiblePageNumber(pageNumber);
+        const pageId = document?.pages[pageNumber - 1]?.id;
+        if (pageId) setDocument((current) => current && current.activePageId !== pageId ? { ...current, activePageId: pageId } : current);
+      }
     }, { root, threshold: [0.15, 0.35, 0.55, 0.75] });
     pages.forEach((page) => observer.observe(page));
     return () => observer.disconnect();
