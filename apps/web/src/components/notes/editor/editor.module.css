@@ -179,3 +179,41 @@
 .realIcon, .realIcon * { overflow: visible; }
 .realIcon { fill: initial !important; stroke: none !important; }
 @media print { .sheetSlot + button, .canvasStage > button { display: none; } }
+
+
+/* Full-screen writing surface: the document, not a framed editor, owns the viewport. */
+.editorShell{--ink:#18253b;--mute:#7e8ca1;position:fixed;inset:0;z-index:20;width:100vw;height:100dvh;min-height:0;padding:0;overflow:hidden;color:#18253b;background:#fff;display:block;transition:transform .22s ease}
+.editorShell .header,.editorShell>.toolDock,.editorShell>.pageFooter{display:none!important}
+.canvasStage{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:block;overflow-y:auto;overflow-x:hidden;padding:0;margin:0;overscroll-behavior-y:contain;scrollbar-width:none;scroll-snap-type:y proximity;background:#fff}
+.canvasStage::-webkit-scrollbar{display:none}
+.sheetSlot{position:relative;display:block;width:100%;height:100dvh;min-height:100dvh;margin:0;padding:0;scroll-snap-align:start}
+.paper{position:relative;display:block;width:100%;max-width:none;min-width:0;height:100dvh;min-height:100dvh;aspect-ratio:auto;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;box-shadow:none;background-color:#fff;background-image:repeating-linear-gradient(to bottom,#fff 0,#fff 31px,#dce6f1 32px);touch-action:pan-y}
+.paper_lined,.paper_dotted,.paper_grid,.paper_plain,.paper_night{background-color:#fff;background-image:repeating-linear-gradient(to bottom,#fff 0,#fff 31px,#dce6f1 32px)}
+.sheetSlot+.sheetSlot{border-top:1px solid #d5deea}
+.pageHint{display:none!important}
+.floatingBar{position:fixed;z-index:115;top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 20px),980px);display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.chromePill{min-height:42px;display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 5px;border:1px solid #aab5c4a8;border-radius:999px;background:#dce2e9b8;box-shadow:0 4px 16px #26364a18;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);pointer-events:auto}
+.chromeTools{min-width:0;max-width:min(62vw,620px);overflow:hidden;padding:2px 7px}
+.chromeTools>div{display:flex!important;align-items:center!important;justify-items:stretch!important;gap:0!important;width:100%;max-width:100%!important}
+.chromeTools [role="toolbar"]{display:flex!important;flex-wrap:nowrap!important;gap:1px!important;max-width:100%!important;padding:0!important;background:transparent!important;color:#33445a!important;border-radius:0!important;overflow-x:auto;scrollbar-width:none}
+.chromeTools [role="toolbar"]::-webkit-scrollbar{display:none}
+.chromeTools [role="toolbar"] button{width:34px!important;min-width:34px!important;height:34px!important;flex:0 0 34px!important;padding:6px!important;border:0!important;border-radius:50%!important;border-bottom:0!important;color:#40516a!important}
+.chromeTools [role="toolbar"] button[aria-pressed="true"]{background:#ffffffb8!important;box-shadow:inset 0 0 0 1px #9fb2ca!important}
+.chromeTools [role="toolbar"] svg{width:20px!important;height:20px!important}
+.chromeActions{flex:none}
+.chromeButton{width:34px;height:34px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:#34445a;text-decoration:none}
+.chromeButton svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chromeButton:disabled{opacity:.32;cursor:not-allowed}
+.pageNavigator{position:fixed;z-index:114;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:42px;min-height:122px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;gap:6px;padding:8px 4px;border:1px solid #ffffff25;border-radius:24px;background:#182235e8;color:#fff;box-shadow:0 6px 22px #0d182d30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pageNavigator button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#fff}
+.pageNavigator button:disabled{opacity:.28}
+.pageNavigator svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pageNavigator span{display:grid;justify-items:center;gap:3px;font:600 11px/1.1 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+.pageNavigator span strong{font-size:13px}
+.pageNavigator span i{width:15px;height:1px;background:#ffffff66}
+html[data-writing-drawer="1"] .editorShell .canvasStage,html[data-writing-drawer="2"] .editorShell .canvasStage{transform:translateX(34vw);filter:brightness(.66)}
+@media(max-width:760px){.floatingBar{width:calc(100% - 12px);gap:4px;top:max(6px,env(safe-area-inset-top))}.chromePill{min-height:39px;padding:2px 3px}.chromeButton{width:30px;height:30px}.chromeTools{max-width:calc(100vw - 160px);padding-inline:3px}.chromeTools [role="toolbar"] button{width:30px!important;min-width:30px!important;height:32px!important;flex-basis:30px!important}.chromeTools [role="toolbar"] svg{width:18px!important;height:18px!important}.chromeActions{gap:0}.pageNavigator{right:max(7px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:38px;min-height:112px}}
+@media(orientation:landscape) and (max-height:560px){.floatingBar{top:max(4px,env(safe-area-inset-top))}.chromePill{min-height:34px}.chromeButton{width:28px;height:28px}.chromeTools [role="toolbar"] button{height:28px!important}.pageNavigator{min-height:96px;bottom:6px}}
+@media(prefers-reduced-motion:reduce){.editorShell{transition:none}}
+
+.editorShell .paper,.editorShell .paper[data-tool="pen"],.editorShell .paper[data-tool="eraser"],.editorShell .paper[data-tool="lasso"]{touch-action:pan-y!important}
