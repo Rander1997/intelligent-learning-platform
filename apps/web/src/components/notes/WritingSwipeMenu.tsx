@@ -13,24 +13,27 @@ export default function WritingSwipeMenu({ title, kind }: Props) {
   useEffect(() => {
     let startX = 0;
     let startY = 0;
-    const onStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) return;
-      startX = event.touches[0].clientX;
-      startY = event.touches[0].clientY;
+    let activeTouch = false;
+    const onStart = (event: PointerEvent) => {
+      activeTouch = event.pointerType === "touch";
+      if (!activeTouch) return;
+      startX = event.clientX;
+      startY = event.clientY;
     };
-    const onEnd = (event: TouchEvent) => {
-      if (!event.changedTouches.length) return;
-      const dx = event.changedTouches[0].clientX - startX;
-      const dy = event.changedTouches[0].clientY - startY;
+    const onEnd = (event: PointerEvent) => {
+      if (!activeTouch || event.pointerType !== "touch") return;
+      activeTouch = false;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
       if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
       if (dx < 0) setLevel(0);
       else setLevel((current) => current === 0 ? 1 : 2);
     };
-    document.addEventListener("touchstart", onStart, { passive: true });
-    document.addEventListener("touchend", onEnd, { passive: true });
+    document.addEventListener("pointerdown", onStart, { passive: true });
+    document.addEventListener("pointerup", onEnd, { passive: true });
     return () => {
-      document.removeEventListener("touchstart", onStart);
-      document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("pointerdown", onStart);
+      document.removeEventListener("pointerup", onEnd);
     };
   }, []);
 
@@ -47,10 +50,10 @@ export default function WritingSwipeMenu({ title, kind }: Props) {
         {level === 1 ? (
           <>
             <div className={styles.topIcons}>
-              <button type="button" aria-label="Main menu" onClick={() => setLevel(2)}>☰</button>
-              <button type="button" aria-label="Close" onClick={() => setLevel(0)}>×</button>
+              <button type="button" aria-label="Main menu" onClick={() => setLevel(2)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
+              <button type="button" aria-label="Close" onClick={() => setLevel(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
             </div>
-            <Link href="/notes" className={styles.newButton}>＋ New</Link>
+            <Link href="/notes" className={styles.newButton}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> New</Link>
             <h2>Recent Notes</h2>
             <div className={styles.tabs}>{["All Notes", "Recents", "Favorites", "Unfiled"].map((item) => <button type="button" key={item} className={tab === item ? styles.activeTab : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
             <Link href={kind === "pdf" ? "/reader" : "/notes"} className={styles.noteItem}>
@@ -61,14 +64,14 @@ export default function WritingSwipeMenu({ title, kind }: Props) {
           </>
         ) : (
           <>
-            <div className={styles.topIcons}><button type="button" aria-label="Back to recent notes" onClick={() => setLevel(1)}>‹</button><button type="button" aria-label="Close" onClick={() => setLevel(0)}>×</button></div>
+            <div className={styles.topIcons}><button type="button" aria-label="Back to recent notes" onClick={() => setLevel(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button><button type="button" aria-label="Close" onClick={() => setLevel(0)}>×</button></div>
             <nav className={styles.mainNav}>
-              <Link href="/search">⌕ <span>Search</span></Link>
-              <Link href="/dashboard">⌂ <span>Home</span></Link>
-              <Link href="/notes">▤ <span>Notes <small>1</small></span></Link>
-              <Link href="/gallery">▧ <span>Gallery</span></Link>
+              <Link href="/notes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg><span>Search</span></Link>
+              <Link href="/dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v10h-6v-6H9v6H3z" /></svg><span>Home</span></Link>
+              <Link href="/notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM16 3v4h4M8 11h8M8 15h8" /></svg><span>Notes <small>1</small></span></Link>
+              <Link href="/reader"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m4 18 6-5 4 3 3-4 4 5" /></svg><span>Gallery</span></Link>
             </nav>
-            <div className={styles.folderHeading}><strong>Folders</strong><Link href="/notes" aria-label="Add folder">＋</Link></div>
+            <div className={styles.folderHeading}><strong>Folders</strong><Link href="/notes" aria-label="Add folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></Link></div>
             <p className={styles.folderHint}>Your folders are available in the Notes library.</p>
             <Link href="/notes" className={styles.allNotes}>Open Notes library</Link>
           </>
