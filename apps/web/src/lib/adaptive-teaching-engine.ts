@@ -37,6 +37,9 @@ export type AdaptiveTeachingPlan = {
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const validDate = (v: string) => isText(v) && Number.isFinite(Date.parse(v));
 const unique = (v: string[]) => [...new Set(v)];
+const uniqueTextList = (v: unknown): v is string[] => Array.isArray(v) &&
+  v.length > 0 && v.every(isText) && new Set(v).size === v.length;
+const sourceKinds: AdaptiveSourceBlock["kind"][] = ["explanation", "diagram", "map", "worked-example", "vocabulary", "exercise", "other"];
 function invalidPlan(lessonId: string, issue: string): AdaptiveTeachingPlan {
   return { schemaVersion: "adaptive-teaching-plan/1.0", lessonId, action: "teacher-review",
     reasonCode: "invalid-or-untrusted-input", explanation: "تعذر اتخاذ قرار تعليمي آمن؛ أُحيلت الحالة إلى مراجعة المعلم.",
@@ -51,8 +54,8 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   if (!["approved", "published"].includes(input.lessonStatus))
     return invalidPlan(input.lessonId, "لا يمكن توجيه تعلم من درس غير معتمد.");
   const blockIds = input.sourceBlocks.map((b) => b?.id);
-  if (input.sourceBlocks.some((b) => !b || !isText(b.id) || !Array.isArray(b.citationKeys) ||
-      b.citationKeys.length === 0 || b.citationKeys.some((k) => !isText(k))) ||
+  if (input.sourceBlocks.some((b) => !b || !isText(b.id) || !sourceKinds.includes(b.kind) ||
+      !uniqueTextList(b.citationKeys)) ||
       new Set(blockIds).size !== blockIds.length)
     return invalidPlan(input.lessonId, "توجد كتل مصدر مفقودة أو مكررة أو بلا إحالات موثقة.");
   const allowed = new Set(blockIds);
@@ -75,8 +78,9 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   if (input.attempts.some((a) => !a || !isText(a.id) || !isText(a.itemId) || !validDate(a.occurredAt) ||
       !["correct", "partially-correct", "incorrect", "needs-review"].includes(a.result) ||
       !["none", "hint", "guided"].includes(a.assistance) || !Array.isArray(a.sourceBlockIds) ||
-      a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !allowed.has(id)) ||
-      !itemToExerciseBlock.has(a.itemId) ||
+      a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !isText(id) || !allowed.has(id)) ||
+      new Set(a.sourceBlockIds).size !== a.sourceBlockIds.length ||
+      !itemToExerciseBlock.has(a.itemId) || !a.sourceBlockIds.includes(itemToExerciseBlock.get(a.itemId)!) ||
       (a.diagnosedError !== undefined && !["concept", "procedure", "vocabulary", "representation", "calculation", "reading", "unknown"].includes(a.diagnosedError)) ||
       (a.learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(a.learningMode)) ||
       (a.responseTimeMs !== undefined && (!Number.isFinite(a.responseTimeMs) || a.responseTimeMs < 0)) ||
@@ -147,13 +151,29 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
     issues:sourceBlockIds.length?[]:["لا يوجد محتوى مصدر صالح للإجراء المقترح؛ يلزم تجهيز محتوى معتمد."] };
 }
 export function isAdaptiveTeachingPlanSafe(plan: AdaptiveTeachingPlan, allowedSourceBlockIds: string[]): boolean {
-  if (!plan || plan.schemaVersion!=="adaptive-teaching-plan/1.0" || !isText(plan.lessonId) ||
+  const actions: AdaptiveAction[] = ["independent-check", "guided-reteach", "visual-revisit", "targeted-practice", "independent-recheck", "mastered", "teacher-review"];
+  if (!plan || plan.schemaVersion !== "adaptive-teaching-plan/1.0" || !isText(plan.lessonId) ||
+      !actions.includes(plan.action) || !isText(plan.reasonCode) || !isText(plan.explanation) ||
       !Array.isArray(plan.sourceBlockIds) || !Array.isArray(plan.evidenceAttemptIds) ||
-      !Array.isArray(allowedSourceBlockIds)) return false;
-  const allowed=new Set(allowedSourceBlockIds);
-  if (plan.sourceBlockIds.some((id)=>!allowed.has(id))) return false;
-  if (plan.masteryEstablished !== (plan.action==="mastered")) return false;
-  if (plan.requiresTeacherReview && plan.action!=="teacher-review") return false;
-  if (plan.action==="mastered" && plan.independentSuccessCount<2) return false;
+      !Array.isArray(plan.issues) || !Array.isArray(allowedSourceBlockIds) ||
+      allowedSourceBlockIds.some((id) => !isText(id)) ||
+      new Set(allowedSourceBlockIds).size !== allowedSourceBlockIds.length ||
+      plan.sourceBlockIds.some((id) => !isText(id)) ||
+      new Set(plan.sourceBlockIds).size !== plan.sourceBlockIds.length ||
+      plan.evidenceAttemptIds.some((id) => !isText(id)) ||
+      new Set(plan.evidenceAttemptIds).size !== plan.evidenceAttemptIds.length ||
+      plan.issues.some((issue) => !isText(issue)) ||
+      !Number.isInteger(plan.independentSuccessCount) || plan.independentSuccessCount < 0 ||
+      !Number.isInteger(plan.assistedSuccessCount) || plan.assistedSuccessCount < 0 ||
+      typeof plan.masteryEstablished !== "boolean" || typeof plan.requiresTeacherReview !== "boolean") return false;
+  const allowed = new Set(allowedSourceBlockIds);
+  if (plan.sourceBlockIds.some((id) => !allowed.has(id))) return false;
+  if (plan.masteryEstablished !== (plan.action === "mastered")) return false;
+  if (plan.requiresTeacherReview !== (plan.action === "teacher-review")) return false;
+  if (plan.action === "mastered" && plan.independentSuccessCount < 2) return false;
+  if (plan.action !== "mastered" && plan.independentSuccessCount >= 2 &&
+      plan.reasonCode === "repeated-independent-success") return false;
+  if (plan.issues.length > 0 && plan.action !== "teacher-review") return false;
+  if (plan.action === "teacher-review" && !plan.requiresTeacherReview) return false;
   return true;
 }
