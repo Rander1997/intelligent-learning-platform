@@ -1070,6 +1070,7 @@ export default function PdfReaderPage() {
   const ocrTableCandidates = useMemo(() => ocrLayoutIsCurrent ? detectPdfOcrTableCandidates(ocrWordLayout) : [], [ocrLayoutIsCurrent, ocrWordLayout]);
   return (
     <main className="pdf-reader" dir="rtl">
+      {activeDocument && <iframe key={activeDocument.id} title="محرر الكتاب" src={`../notebook-editor.html?pdf=${activeDocument.id}&id=pdf-${activeDocument.id}&back=library/`} style={{ position: "fixed", inset: 0, width: "100%", height: "100%", border: 0, zIndex: 1000 }} />}
       <header className="pdf-reader-header">
         <Link href="/dashboard" className="pdf-reader-brand"><span className="pdf-reader-brand-mark"><Icon name="brand" size={22} /></span><span>Rander<small>Intelligent Learning Platform</small></span></Link>
         <nav className="pdf-reader-nav" aria-label="Main navigation">
