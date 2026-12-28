@@ -1121,8 +1121,7 @@ export default function PdfReaderPage() {
           canRedo={history.canRedo}
           moreLabel="Info"
           paperLabel="Go to page"
-          onMore={() => window.alert(`${activeDocument?.name ?? "PDF"}\
-${pageCount} pages`)}
+          onMore={() => window.alert(`${activeDocument?.name ?? "PDF"} - ${pageCount} pages`)}
           onPaper={() => { const requested = Number(window.prompt("Page number", String(pageNumber))); if (Number.isInteger(requested) && requested >= 1 && requested <= pageCount) setPageNumber(requested); }}
           onShare={() => { const data = { title: activeDocument?.name ?? "Rander PDF", url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
           onPick={(id, p) => {
