@@ -113,3 +113,37 @@ test("warns when the teaching sequence omits a recap or a comprehension check", 
   assert.equal(report.readyForTeacherReview, true);
   assert.equal(report.warnings.length, 2);
 });
+
+test("blocks malformed visual evidence instead of silently skipping it", () => {
+  const changed = structuredClone(presentation);
+  changed.scenes[1].visuals[0] = { id: "v1", type: "text", sourceBlockIds: "explain-1" };
+  const report = gate.inspectLessonTeachingFlow(lesson, changed, flow);
+  assert.ok(report.issues.some((issue) => issue.code === "invalid-visual-evidence"));
+  assert.equal(report.readyForTeacherReview, false);
+});
+
+test("blocks duplicate objective assignments within one teaching beat", () => {
+  const changed = structuredClone(flow);
+  changed.beats[1].objectiveIndexes = [0, 0];
+  const report = gate.inspectLessonTeachingFlow(lesson, presentation, changed);
+  assert.ok(report.issues.some((issue) => issue.code === "duplicate-objective-index"));
+  assert.equal(report.readyForTeacherReview, false);
+});
+
+test("blocks duplicate visual identifiers within a scene", () => {
+  const changed = structuredClone(presentation);
+  changed.scenes[1].visuals.push({ ...changed.scenes[1].visuals[0] });
+  const report = gate.inspectLessonTeachingFlow(lesson, changed, flow);
+  assert.ok(report.issues.some((issue) => issue.code === "invalid-visual-evidence"));
+});
+
+
+
+test("unknown scene assignments do not inflate scene coverage", () => {
+  const changed = structuredClone(flow);
+  changed.beats[0].sceneId = "missing-scene";
+  const report = gate.inspectLessonTeachingFlow(lesson, presentation, changed);
+  assert.ok(report.issues.some((issue) => issue.code === "unknown-scene"));
+  assert.equal(report.sceneCoverage, 4 / 5);
+  assert.ok(report.sceneCoverage <= 1);
+});
