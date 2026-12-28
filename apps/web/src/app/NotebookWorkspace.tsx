@@ -169,7 +169,8 @@ export default function HomePage() {
       const requestedSubject = params.get("subject") || templateDefinition?.subject || "Personal notes";
       const requestedTitle = params.get("title") || (templateDefinition ? templateDefinition.name + " notebook" : "New notebook");
       const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 100, folderId: targetFolderId, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() } satisfies Notebook : null;
-      const loadedNotebooks = created ? [...saved.notebooks, created] : saved.notebooks;
+      const loadedNotebooks = (created ? [...saved.notebooks, created] : saved.notebooks)
+        .map((notebook) => ({ ...notebook, pageCount: Math.max(100, notebook.pageCount ?? 1) }));
       setNotebooks(loadedNotebooks);
       setFolders(saved.folders ?? []);
       setDrawings(saved.drawings);
