@@ -55,12 +55,9 @@ export function parseExerciseNumber(value: string): number | null {
 }
 
 function sourceRefs(exercise: Extract<LearningBlock, { type: "exercise" }>): string[] {
-  const citations = exercise.citations.map((citation) =>
+  return exercise.citations.map((citation) =>
     citation.pageNumber === undefined ? citation.sourceId : `${citation.sourceId}:page:${citation.pageNumber}`,
   );
-  // Exact lesson block IDs are kept alongside bibliographic citations. They are
-  // authored provenance, not guessed from page numbers or textual similarity.
-  return [...new Set([...citations, ...(exercise.evidenceBlockIds ?? []), exercise.id])];
 }
 
 function buildFeedback(
@@ -194,8 +191,6 @@ export function createLearningAttemptFromExercise(
     exerciseId: exercise.id,
     subjectId: context.subjectId,
     skillIds: exercise.skillIds?.length ? exercise.skillIds : [`unmapped:${context.subjectId}`],
-    ...(exercise.learningMode ? { learningMode: exercise.learningMode } : {}),
-    ...(exercise.evidenceBlockIds?.length ? { sourceBlockIds: [...new Set([...exercise.evidenceBlockIds, exercise.id])] } : {}),
     response: { kind, value: response },
     assistance: context.assistance,
     assessment: {
@@ -236,16 +231,7 @@ export function submitLearningExercise(
   context: ExerciseAttemptContext,
   attemptId: string,
 ): ExerciseSubmissionResult {
-  if (typeof attemptId !== "string" || !attemptId.trim()) {
-    throw new Error("معرّف المحاولة مطلوب قبل التصحيح والحفظ.");
-  }
-  const rawGrading = gradeLearningExercise(exercise, response);
-  // Replace the placeholder used by the pure grader with the stable attempt
-  // identity before exposing feedback or handing it to the ledger bridge.
-  const grading: ExerciseGradingResult = {
-    ...rawGrading,
-    feedback: { ...rawGrading.feedback, attemptId },
-  };
+  const grading = gradeLearningExercise(exercise, response);
   const attempt = createLearningAttemptFromExercise(exercise, response, grading, context, attemptId);
   const saved = appendLocalLearningAttempt(attempt);
   return { grading, attempt, persistence: saved.status };

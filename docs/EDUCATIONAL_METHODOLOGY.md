@@ -32,8 +32,8 @@ Each objective should state an observable learner action, the concept, and (wher
 - Visual learning: diagrams, labeled images, infographics, comparisons.
 - Step-by-step teaching: procedures, calculations, parsing, and derivations.
 - Interactive whiteboard: equations, grammar analysis, formulas, and worked problems.
-- Source-faithful contextualization: clarify a concept using only the selected lesson's facts, terminology, rules, examples, and data.
-- External analogy: optional and explicitly labelled; it must add no curriculum fact, must not replace textbook terminology, and must never become an example to memorize, exercise, question, answer key, or assessment criterion. Omit it if these conditions cannot be guaranteed.
+- Real-world application: connect abstract ideas to familiar contexts.
+- Analogy: explain a difficult relationship through a familiar one; state where the analogy stops being accurate.
 - Animated explanation: use for processes or changes over time where motion adds explanatory value.
 - Comparative learning: distinguish similar concepts using consistent dimensions.
 - Problem-based learning: start with a problem and scaffold the solution.
@@ -66,10 +66,6 @@ Use maps and spatial relationships, compare regions/climates/landforms, and expl
 
 ### English and other languages
 Combine meaning, pronunciation, vocabulary in context, grammar, listening, and communicative practice. Support language-specific pronunciation and distinguish curriculum forms from optional dialect notes.
-
-## Curriculum-source boundary
-
-For official curriculum lessons, the selected and approved textbook pages are the sole source of educational content. This restriction applies to explanations, examples, worked steps, diagrams, labels, questions, exercises, answer keys, hints, feedback, and revision prompts. An external analogy is the only narrow exception and must satisfy the explicit rules above. If the selected source is insufficient, return a smaller lesson or route the gap to teacher review; never pad from general knowledge. See [Textbook-Only Learning Content Policy](SOURCE_GROUNDING_POLICY.md) and [Explanation Presentation Engine](EXPLANATION_PRESENTATION_ENGINE.md).
 
 ## Assessment design
 

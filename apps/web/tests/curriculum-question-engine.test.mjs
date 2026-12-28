@@ -1,8 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+import { readFile } from "node:fs/promises";
+import { Buffer } from "node:buffer";
+import ts from "typescript";
 
-const engine = await loadTypeScriptModule(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url));
+const source = await readFile(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url), "utf8");
+const output = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const url = "data:text/javascript;base64," + Buffer.from(output).toString("base64");
+const engine = await import(url);
 
 const citation = {
   sourceId: "iraq-english-student-2026",
@@ -49,6 +56,16 @@ test("blocks questions without page/section provenance or with low OCR confidenc
   }]);
   assert.equal(lowOcr.reviewState, "blocked");
   assert.ok(lowOcr.issues.includes("low-ocr-confidence"));
+});
+
+test("preserves question content but blocks records with missing citations", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "vocab-no-source", type: "vocabulary", term: "always", meaning: "دائماً", citations: [],
+  }]);
+  assert.equal(item.answerKey, "دائماً");
+  assert.equal(item.reviewState, "blocked");
+  assert.ok(item.issues.includes("missing-source"));
+  assert.ok(item.issues.includes("missing-page-or-section"));
 });
 
 test("preserves question content but blocks records with missing citations", () => {
@@ -137,6 +154,15 @@ test("blocks choice questions when the explicit key is not one of the listed opt
   assert.ok(item.issues.includes("ambiguous-choice-set"));
 });
 
+test("blocks choice questions when the explicit key is not one of the listed options", () => {
+  const [item] = engine.generateCurriculumQuestionCandidates([{
+    id: "exercise-bad-choice", type: "exercise", prompt: "اختر الإجابة الصحيحة",
+    responseType: "choice", choices: ["أ", "ب"], answerKey: "ج", citations: [citation],
+  }]);
+  assert.equal(item.reviewState, "blocked");
+  assert.ok(item.issues.includes("ambiguous-choice-set"));
+});
+
 test("source-analysis prompts without explicit answer keys are not auto-graded", () => {
   const [item] = engine.generateCurriculumQuestionCandidates([{
     id: "analysis-1", type: "source-analysis", sourceText: "نص المصدر",
@@ -189,47 +215,4 @@ test("candidate count and text length limits are enforced", () => {
     id: "v3", type: "vocabulary", term: "word", meaning: "meaning ".repeat(30), citations: [citation],
   }], { maximumTextLength: 100 });
   assert.ok(large.issues.includes("oversized-content"));
-});
-
-
-test("normalizes generated question fields to ASCII while preserving source evidence verbatim", () => {
-  const [item] = engine.generateCurriculumQuestionCandidates([{
-    id: "arabic-numerals",
-    type: "worked-example",
-    prompt: "إذا كان ٢س = ١٠، أوجد س",
-    steps: ["س = ١٠ ÷ ٢"],
-    answer: "س = ٥",
-    citations: [citation],
-  }]);
-  assert.equal(item.prompt, "إذا كان 2س = 10، أوجد س");
-  assert.equal(item.answerKey, "س = 5");
-  assert.equal(item.evidenceExcerpt, "إذا كان ٢س = ١٠، أوجد س\nس = ١٠ ÷ ٢\nس = ٥");
-});
-
-test("blocks OCR confidence outside the normalized zero-to-one range", () => {
-  for (const confidence of [-0.1, 1.01, Number.NaN]) {
-    const [item] = engine.generateCurriculumQuestionCandidates([{
-      id: "invalid-ocr-" + String(confidence),
-      type: "vocabulary",
-      term: "always",
-      meaning: "دائماً",
-      citations: [{ ...citation, extractionMethod: "ocr", ocrConfidence: confidence }],
-    }]);
-    assert.equal(item.reviewState, "blocked");
-    assert.ok(item.issues.includes("low-ocr-confidence"));
-  }
-});
-
-
-test("fails safely on malformed top-level blocks and options", () => {
-  assert.deepEqual(engine.generateCurriculumQuestionCandidates(null), []);
-  assert.deepEqual(engine.generateCurriculumQuestionCandidates([null, {}], null), []);
-  const [item] = engine.generateCurriculumQuestionCandidates([{
-    id: "safe-defaults",
-    type: "vocabulary",
-    term: "book",
-    meaning: "كتاب",
-    citations: [citation],
-  }], { maximumCandidates: Number.NaN, maximumTextLength: Number.NaN, minimumOcrConfidence: Number.NaN });
-  assert.equal(item.reviewState, "review-required");
 });

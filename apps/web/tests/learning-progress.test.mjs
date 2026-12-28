@@ -14,10 +14,8 @@ async function moduleUrl(path, replacements = []) {
 }
 
 const attemptsUrl = await moduleUrl("../src/lib/learning-attempts.ts");
-const skillModelUrl = await moduleUrl("../src/lib/learner-skill-model.ts");
 const progressUrl = await moduleUrl("../src/lib/learning-progress.ts", [
   ['from "./learning-attempts"', `from "${attemptsUrl}"`],
-  ['from "./learner-skill-model"', `from "${skillModelUrl}"`],
 ]);
 const progressModule = await import(progressUrl);
 
@@ -37,43 +35,6 @@ function attempt(id, skillId, submittedAt, overrides = {}) {
   };
 }
 
-test("student progress exposes long-term mastery only with explicit modes and source blocks", () => {
-  const rows = [
-    ["a1","2026-12-01T10:00:00.000Z","exercise-1","retrieval"],
-    ["a2","2026-12-09T10:00:00.000Z","exercise-2","retrieval"],
-    ["a3","2026-12-10T10:00:00.000Z","exercise-1","practice"],
-    ["a4","2026-12-11T10:00:00.000Z","exercise-2","transfer"],
-    ["a5","2026-12-12T10:00:00.000Z","exercise-1","practice"],
-    ["a6","2026-12-13T10:00:00.000Z","exercise-2","practice"],
-  ];
-  const records = rows.map(([id,date,exerciseId,learningMode]) => attempt(id,"cell-structure",date,{
-    exerciseId, learningMode, sourceBlockIds:["block-" + exerciseId],
-  }));
-  const result = progressModule.buildLearningProgressOverview(records,"2026-12-27T12:00:00.000Z");
-  const skill = result.skills[0];
-  assert.equal(skill.longTermMasteryStatus,"available");
-  assert.equal(skill.longTermMastery.level,"mastered");
-  assert.equal(skill.longTermMastery.delayedRetrievalCount,2);
-  assert.equal(skill.longTermMastery.transferAttemptCount,1);
-});
-test("legacy local attempts remain valid but cannot be relabelled as retrieval or transfer", () => {
-  const records = [
-    attempt("a1","cell-structure","2026-12-20T10:00:00.000Z",{exerciseId:"q1"}),
-    attempt("a2","cell-structure","2026-12-21T10:00:00.000Z",{exerciseId:"q2"}),
-  ];
-  const skill = progressModule.buildLearningProgressOverview(records,"2026-12-27T12:00:00.000Z").skills[0];
-  assert.equal(skill.longTermMastery,null);
-  assert.equal(skill.longTermMasteryStatus,"missing-learning-mode");
-});
-test("missing exact lesson source blocks keep long-term mastery unavailable", () => {
-  const records = [
-    attempt("a1","cell-structure","2026-12-20T10:00:00.000Z",{exerciseId:"q1",learningMode:"retrieval"}),
-    attempt("a2","cell-structure","2026-12-21T10:00:00.000Z",{exerciseId:"q2",learningMode:"transfer"}),
-  ];
-  const skill = progressModule.buildLearningProgressOverview(records,"2026-12-27T12:00:00.000Z").skills[0];
-  assert.equal(skill.longTermMastery,null);
-  assert.equal(skill.longTermMasteryStatus,"missing-source-evidence");
-});
 test("overview does not award mastery for a single correct answer", () => {
   const result = progressModule.buildLearningProgressOverview([
     attempt("a1", "fractions-addition", "2026-12-20T10:00:00.000Z"),
@@ -119,8 +80,6 @@ test("unsupported and unassessed answers remain in review and never imply master
   ], "2026-12-26T10:00:00.000Z");
   assert.equal(result.skillsNeedingReview, 1);
   assert.equal(result.masteredSkills, 0);
-  assert.equal(result.skills[0].longTermMastery, null);
-  assert.equal(result.skills[0].longTermMasteryStatus, "pending-review");
 });
 test("unmapped skill placeholders are not displayed as real mastered skills", () => {
   const result = progressModule.buildLearningProgressOverview([

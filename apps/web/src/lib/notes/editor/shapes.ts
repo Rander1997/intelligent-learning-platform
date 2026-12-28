@@ -1,4 +1,4 @@
-import { editableShapePath, recognizeGeometry, type RecognizedGeometry } from "../../shape-recognition";
+import { editableShapePath, recognizeGeometry, type RecognizedGeometry } from "../shape-recognition";
 import type { InkStroke, ShapeElement } from "./types";
 
 export const DEFAULT_SHAPE_CONFIDENCE = 0.86;

@@ -1,5 +1,3 @@
-import { normalizeDisplayTree } from "./numeral-policy";
-
 /**
  * Evidence-first assessment feedback contract.
  *
@@ -78,14 +76,6 @@ export function validateAssessmentFeedback(value: unknown): value is AssessmentF
       (Array.isArray(criterion.sourceRefs) && criterion.sourceRefs.every(isText))) &&
     (criterion.evidenceType === undefined || evidenceTypes.includes(criterion.evidenceType as EvidenceType)),
   );
-}
-
-/**
- * Returns a learner-facing copy of AI feedback with ASCII digits.
- * The validated feedback object remains unchanged for audit and provenance.
- */
-export function normalizeAssessmentFeedbackDisplay(value: AssessmentFeedback): AssessmentFeedback {
-  return normalizeDisplayTree(value);
 }
 
 /** Detects internally inconsistent or overconfident grading before finalization. */

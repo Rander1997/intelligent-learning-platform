@@ -18,8 +18,3 @@
 .factory-lifecycle .factory-actions{flex-wrap:wrap}
 .factory-lifecycle .factory-actions button{font-size:13px}
 @media(max-width:700px){.factory-review-fields{grid-template-columns:1fr;padding:15px}.factory-review-fields textarea{grid-column:auto}.factory-lifecycle{padding:15px}}
-
-.factory-presentation-editor{background:#fff;border:1px solid #cbd7e8;border-radius:16px;padding:20px;margin:22px 0;display:grid;gap:12px}
-.factory-presentation-editor h2{font-size:20px;margin:0}
-.factory-presentation-editor>p{margin:0 0 6px;color:#52647d;line-height:1.8}
-@media(max-width:700px){.factory-presentation-editor{padding:12px}}

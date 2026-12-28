@@ -5,7 +5,7 @@ import { loadTypeScriptSource } from "./helpers/load-typescript.mjs";
 
 let source = await readFile(new URL("../src/lib/notes/editor/shapes.ts", import.meta.url), "utf8");
 source = source.replace(
-  'import { editableShapePath, recognizeGeometry, type RecognizedGeometry } from "../../shape-recognition";',
+  'import { editableShapePath, recognizeGeometry, type RecognizedGeometry } from "../shape-recognition";',
   `type RecognizedGeometry = { shape: "line" | "arrow" | "arc" | "curve" | "ellipse" | "circle" | "rectangle" | "square" | "triangle" | "diamond" | "pentagon" | "hexagon"; controlPoints?: Array<{x:number;y:number}>; centerX:number; centerY:number; width:number; height:number; rotation:number; confidence:number };
 let testGeometry = null;
 const recognizeGeometry = () => testGeometry;

@@ -1182,11 +1182,18 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - No tests, typecheck, lint, or build were run.
 
 
-## Explanation presentation engine — December 27, 2026
+## Curriculum question quality engine — December 27, 2026
 
-- Added `docs/EXPLANATION_PRESENTATION_ENGINE.md` as the implementation contract for objective-led scenes, subject-aware representation selection, deterministic transitions, narration synchronization, accessible static fallbacks, and source/semantic/editorial quality gates.
-- Added `apps/web/src/lib/presentation-engine.ts` with a strict, subject-neutral presentation-scene contract. It checks exact curriculum scope, objective presence, unique element/evidence/transition IDs, references to reviewed source pages, verbatim evidence excerpts, per-element evidence, transition references, narration evidence, reduced-motion/pause support, and an accessible fallback.
-- Added `apps/web/tests/presentation-engine.test.mjs` for valid scenes, cross-scope rejection, missing/fabricated evidence, broken element references, motion accessibility, narration provenance, and approval blockers.
-- Updated the educational methodology to make the textbook-only source boundary explicit and linked the presentation-engine specification from the README.
-- Important limitation: this is a validated domain contract, not yet a scene authoring UI, renderer, animation runtime, narration player, or AI planner. A verbatim quotation establishes provenance only; semantic entailment and human approval remain required.
-- Tests have been authored but were not executed in this environment. Typecheck, lint, and production build are also unverified. No GitHub Actions workflow was run and no deployment was triggered.
+- Added `apps/web/src/lib/curriculum-question-engine.ts`, a deterministic question-draft generator for typed, cited learning blocks.
+- Supported source structures: vocabulary definitions, formulas, worked examples with explicit answers, table-cell lookups, timeline ordering, existing textbook exercises, and source-analysis prompts.
+- Every candidate retains its originating block, exact evidence excerpt, and textbook citation. A source page or section is required; low-confidence OCR is blocked by default (80% threshold).
+- The engine does not invent distractors, answers, examples, or content from unstructured explanations/visual-only blocks. Missing answer evidence, duplicate prompts, malformed table rows, and oversized content are flagged.
+- Even passing candidates remain in `review-required`; the module does not publish or automatically certify questions.
+- Added `apps/web/tests/curriculum-question-engine.test.mjs` covering provenance, OCR quality, supported/unsupported block types, table/timeline evidence, missing answer keys, duplicate prompts, inspection, and resource limits.
+- Added `docs/CURRICULUM_QUESTION_QUALITY_ENGINE.md`.
+- Integration boundary: this is a standalone generation/quality module. It is not yet connected to the lesson editor, official curriculum admin workflow, AI provider, database, or publication queue.
+- Verification: tests, TypeScript, lint, and production build have not been executed in a local runtime. Do not describe this slice as build-verified.
+
+
+- Follow-up review hardening: repeated question drafts from the same source block now merge all page/section citations instead of creating duplicate prompts; duplicate prompts across different blocks are blocked. The editorial inspector independently rechecks source/page provenance, OCR confidence and choice-answer membership. Choice sets with missing/duplicate options or a key absent from the listed choices are blocked.
+- Additional regression cases cover missing citations, invalid choice keys, multi-page provenance merging, and independent OCR/answer-option revalidation. These tests remain authored but unexecuted.

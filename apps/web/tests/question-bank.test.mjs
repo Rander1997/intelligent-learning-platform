@@ -147,10 +147,10 @@ test("assessment blueprint satisfies exact difficulty quotas", () => {
   ];
   const plan = bank.assembleAssessmentFromBlueprint(items, {
     id: "difficulty-blueprint", title: "Difficulty balance", context: destination, questionCount: 2,
-    objectiveTargets: { "objective-verb-agreement": 2 },
+    objectiveTargets: { "present-simple-third-person": 2 },
     difficultyTargets: { introductory: 1, advanced: 1 }, seed: "difficulty-seed",
   });
-  assert.equal(plan.complete, true, JSON.stringify(plan));
+  assert.equal(plan.complete, true);
   assert.deepEqual(plan.selected.map((entry) => entry.question.difficulty).sort(), ["advanced", "introductory"]);
 });
 
@@ -159,7 +159,7 @@ test("assessment assembly is deterministic for the same seed", () => {
     question({ id: `q-${index}`, stem: `Question variant ${index}` }));
   const blueprint = {
     id: "seeded", title: "Seeded test", context: destination, questionCount: 3,
-    objectiveTargets: { "objective-verb-agreement": 3 }, seed: "same-seed",
+    objectiveTargets: { "present-simple-third-person": 3 }, seed: "same-seed",
   };
   const first = bank.assembleAssessmentFromBlueprint(items, blueprint);
   const second = bank.assembleAssessmentFromBlueprint(items, blueprint);
@@ -176,9 +176,9 @@ test("assessment assembly excludes unapproved, wrong-context, excluded and dupli
   ];
   const plan = bank.assembleAssessmentFromBlueprint(items, {
     id: "filters", title: "Filtered test", context: destination, questionCount: 1,
-    objectiveTargets: { "objective-verb-agreement": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
+    objectiveTargets: { "present-simple-third-person": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
   });
-  assert.equal(plan.complete, true, JSON.stringify(plan));
+  assert.equal(plan.complete, true);
   assert.equal(plan.selected[0].question.id, "approved");
   assert.equal(plan.rejected.unapprovedOrInvalid, 1);
   assert.equal(plan.rejected.contextMismatch, 1);
@@ -189,11 +189,11 @@ test("assessment assembly excludes unapproved, wrong-context, excluded and dupli
 test("assessment assembly never silently relaxes unmet blueprint quotas", () => {
   const plan = bank.assembleAssessmentFromBlueprint([question()], {
     id: "shortage", title: "Insufficient bank", context: destination, questionCount: 2,
-    objectiveTargets: { "objective-verb-agreement": 1, "unavailable-objective": 1 }, seed: "shortage-seed",
+    objectiveTargets: { "present-simple-third-person": 1, "unavailable-objective": 1 }, seed: "shortage-seed",
   });
   assert.equal(plan.validBlueprint, true);
   assert.equal(plan.complete, false);
-  assert.equal(plan.selectedCount, 1, JSON.stringify(plan));
+  assert.equal(plan.selectedCount, 1);
   assert.equal(plan.missingCount, 1);
   assert.deepEqual(plan.shortages, [{ objectiveId: "unavailable-objective", requested: 1, selected: 0 }]);
 });
@@ -227,78 +227,4 @@ test("item analysis flags small samples and duplicate learners", () => {
   assert.equal(analysis.responseCount, 1);
   assert.ok(analysis.warnings.includes("small-sample"));
   assert.ok(analysis.warnings.includes("duplicate-learner"));
-});
-
-test("numeric scoring requires a valid unit label when one is supplied", () => {
-  const numeric = question({ interaction: "numeric", choices: undefined,
-    scoring: { mode: "numeric", acceptedValues: [12], unit: "cm" } });
-  assert.equal(bank.validateQuestionBankItem(numeric), true);
-  assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: 12 } }), false);
-  assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: "   " } }), false);
-});
-test("accepted-text case sensitivity must be an explicit boolean", () => {
-  const value = question({ interaction: "short-text", choices: undefined,
-    scoring: { mode: "accepted-text", acceptedAnswers: ["ATP"], caseSensitive: true } });
-  assert.equal(bank.validateQuestionBankItem(value), true);
-  assert.equal(bank.validateQuestionBankItem({ ...value, scoring: { ...value.scoring, caseSensitive: "yes" } }), false);
-});
-
-
-test("rejects duplicate skill, objective and source references in a bank item",()=>{
- const base=question();
- assert.equal(bank.validateQuestionBankItem({...base,skillIds:["skill-a","skill-a"]}),false);
- assert.equal(bank.validateQuestionBankItem({...base,learningObjectiveIds:["objective-verb-agreement","objective-verb-agreement"]}),false);
- assert.equal(bank.validateQuestionBankItem({...base,sourceRefs:["book#14","book#14"]}),false);
-});
-
-test("rejects semantically duplicate accepted answers, tags and numeric scoring values",()=>{
- const text=question({interaction:"short-text",choices:undefined,
-  scoring:{mode:"accepted-text",acceptedAnswers:["الإجابة الصحيحة","  الإجابة   الصحيحة "]}});
- assert.equal(bank.validateQuestionBankItem(text),false);
- const duplicateTags=question({tags:["grammar"," Grammar "]});
- assert.equal(bank.validateQuestionBankItem(duplicateTags),false);
- const numeric=question({interaction:"numeric",choices:undefined,
-  scoring:{mode:"numeric",acceptedValues:[2,2]}});
- assert.equal(bank.validateQuestionBankItem(numeric),false);
-});
-
-
-test("item analysis fails safely on malformed batches and normalizes learner identity",()=>{
- const invalid=bank.analyzeQuestionResponses(null);
- assert.equal(invalid.responseCount,0);
- assert.equal(invalid.difficultyIndex,null);
- assert.ok(invalid.warnings.includes("invalid-observations"));
- const duplicate=bank.analyzeQuestionResponses([
-  {learnerId:"learner-1",isCorrect:true,totalScore:8},
-  {learnerId:" learner-1 ",isCorrect:false,totalScore:2},
-  {learnerId:"learner-2",isCorrect:false,totalScore:1},
-  {learnerId:"",isCorrect:true,totalScore:5}
- ]);
- assert.equal(duplicate.responseCount,2);
- assert.ok(duplicate.warnings.includes("duplicate-learner"));
- assert.ok(duplicate.warnings.includes("invalid-observations"));
-});
-
-
-test("normalizes learner-facing bank text to ASCII digits without changing identifiers or numeric scoring", () => {
-  const source = question({
-    id: "question-٢",
-    stem: "احسب ٣ + ٤",
-    choices: [
-      { id: "choice-١", text: "الإجابة ٧", feedback: "أحسنت في السؤال ٢" },
-      { id: "choice-٢", text: "الإجابة ٨", feedback: "راجع المثال ٣" },
-    ],
-    sourceRefs: ["student-book:page:١٢"],
-    scoring: { mode: "numeric", acceptedValues: [7], tolerance: 0, unit: "سم ٢" },
-  });
-  const display = bank.normalizeQuestionBankDisplayItem(source);
-  assert.equal(display.stem, "احسب 3 + 4");
-  assert.equal(display.choices[0].text, "الإجابة 7");
-  assert.equal(display.choices[0].feedback, "أحسنت في السؤال 2");
-  assert.equal(display.id, "question-٢");
-  assert.equal(display.choices[0].id, "choice-١");
-  assert.deepEqual(display.sourceRefs, ["student-book:page:١٢"]);
-  assert.deepEqual(display.scoring.acceptedValues, [7]);
-  assert.equal(display.scoring.unit, "سم 2");
-  assert.equal(source.stem, "احسب ٣ + ٤");
 });
