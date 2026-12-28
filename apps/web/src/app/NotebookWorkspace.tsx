@@ -64,6 +64,8 @@ const EMPTY_STROKES: Stroke[] = [];
 const EMPTY_ANNOTATIONS: LocalAnnotation[] = [];
 
 export default function HomePage() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
@@ -1267,8 +1269,11 @@ export default function HomePage() {
   }
 
   return (
-    <main className="workspace" dir="ltr">
-      <aside className="sidebar">
+    <main className={menuOpen ? "workspace writing menu-open" : "workspace writing"} dir="ltr"
+      onTouchStart={(event) => { const t = event.touches[0]; const pen = (t as unknown as { touchType?: string }).touchType === "stylus"; swipeStart.current = !pen && event.touches.length === 1 && (menuOpen || t.clientX < 80) ? { x: t.clientX, y: t.clientY } : null; }}
+      onTouchEnd={(event) => { const from = swipeStart.current; if (!from) return; const t = event.changedTouches[0]; const dx = t.clientX - from.x; if (Math.abs(dx) > 70 && Math.abs(t.clientY - from.y) < 60) setMenuOpen(dx > 0); }}>
+      {menuOpen && <button type="button" className="menu-dim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
+      <aside className="sidebar" onClick={(event) => { if ((event.target as HTMLElement).closest(".note-list button, .workspace-nav a")) setMenuOpen(false); }}>
         <div className="sidebar-brand">
           <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>Rander</strong><span>Learning Space</span></div>
@@ -1334,6 +1339,8 @@ export default function HomePage() {
         {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "Unspecified curriculum"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "Unspecified grade"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>Printed pages: {activeNotebook.curriculumLink.sourcePages}</span>}{activeNotebook.curriculumLink.pdfPageStart && <span>PDF pages: {activeNotebook.curriculumLink.pdfPageStart}{activeNotebook.curriculumLink.pdfPageEnd && activeNotebook.curriculumLink.pdfPageEnd !== activeNotebook.curriculumLink.pdfPageStart ? `–${activeNotebook.curriculumLink.pdfPageEnd}` : ""}</span>}{linkedPdf && activeNotebook.curriculumLink.pdfPageStart && <button type="button" className="curriculum-source-open" onClick={openCurriculumSource}><Icon name="book-open" size={14} /> Open lesson source</button>}<button type="button" onClick={clearCurriculumLink} aria-label="Remove curriculum link" title="Remove link"><Icon name="x" size={14} /></button></div>}
 
         <nav className="tool-ribbon" aria-label="Note-taking tools">
+          <button type="button" className="writing-back" aria-label="القائمة" onClick={() => setMenuOpen(true)}>←</button>
+          <button type="button" className="writing-share" aria-label="مشاركة أو طباعة" onClick={() => window.print()}>⇪</button>
           <InkBar tools={["browse", ...PENS, "marker", "eraser", "text", "shape"]} active={activeTool === "cursor" ? "browse" : activeTool === "highlighter" ? "marker" : activeTool} onPick={(id, p) => {
             setActiveTool(id === "browse" ? "cursor" : PENS.includes(id) ? "pen" : id === "marker" ? "highlighter" : id);
             if (PENS.includes(id)) { setPenColor(p.color); setPenWidth(2.6 * p.scale); }
@@ -1389,7 +1396,12 @@ export default function HomePage() {
             </div></>}
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">Linked book: {linkedPdf.name}</div>}
-          <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
+          <nav className="page-pill" aria-label="الصفحات">
+              <button type="button" aria-label="الصفحة السابقة" disabled={page <= 1} onClick={() => setPage(Math.max(1, page - 1))}>˄</button>
+              <span>{page}<hr />{pageCount}</span>
+              <button type="button" aria-label="الصفحة التالية" disabled={page >= pageCount} onClick={() => setPage(Math.min(pageCount, page + 1))}>˅</button>
+            </nav>
+            <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
