@@ -126,7 +126,7 @@ const sceneTypes = ["text", "diagram", "whiteboard", "timeline", "comparison", "
 export function inspectPresentationScene(
   raw: unknown,
   selectedScope: PresentationScope,
-  reviewedPages: ReviewedPresentationPage[],
+  reviewedPages: ReviewedPresentationPage[] = [],
 ): PresentationIssue[] {
   const issues: PresentationIssue[] = [];
   if (!isRecord(raw) || raw.schemaVersion !== "presentation-scene/1.0" ||
