@@ -826,3 +826,5 @@ button, input, select, textarea {
 .rander-static-page-annotation{pointer-events:none!important;z-index:8}
 .paper-page .paper-topline{z-index:5}
 .rander-static-page-annotation.image-annotation{object-fit:contain}
+
+.rander-static-page-annotation.image-annotation img{display:block;width:100%;height:100%;object-fit:contain}
