@@ -145,3 +145,23 @@ test("fails closed when duplicate skill keys appear in a cross-subject review qu
   assert.equal(plan.duplicateCount, 2);
   assert.deepEqual(plan.scheduled.map((item) => item.skillId), ["unique"]);
 });
+
+
+test("rejects malformed session containers instead of throwing incidental runtime errors", () => {
+  assert.throws(() => planner.buildLearningReviewSession(null, { now }), /قائمة المهارات/);
+  assert.throws(() => planner.buildLearningReviewSession([], null), /إعدادات جلسة/);
+  assert.throws(() => planner.buildLearningReviewSession([], { now, minutesPerSubject: null }), /توزيع أزمنة/);
+  assert.throws(() => planner.buildLearningReviewSession([], { now, minutesPerSubject: [] }), /توزيع أزمنة/);
+});
+
+test("requires textual review dates and excludes malformed date values", () => {
+  const valid = card("valid", "science", "2026-12-25T10:00:00.000Z");
+  const malformed = [
+    { ...card("numeric-date", "science", "2026-12-25T10:00:00.000Z"), nextReviewAt: 1798192800000 },
+    { ...card("object-date", "science", "2026-12-25T10:00:00.000Z"), nextReviewAt: {} },
+    { ...card("empty-date", "science", "2026-12-25T10:00:00.000Z"), nextReviewAt: " " },
+  ];
+  const plan = planner.buildLearningReviewSession([valid, ...malformed], { now });
+  assert.equal(plan.dueSkills, 1);
+  assert.deepEqual(plan.scheduled.map((item) => item.skillId), ["valid"]);
+});
