@@ -300,7 +300,7 @@ export default function HomePage() {
               progress, activeNotebookId: selected, currentPage: page,
             });
             setBackupRaw(getLocalWorkspaceBackup());
-            setSaveStatus("IndexedDB could not save. The local storage fallback saved this workspace.");
+            setSaveStatus(indexedDbError instanceof Error && indexedDbError.name === "QuotaExceededError" ? "Device storage is full. The local fallback saved this workspace; export a backup and free device storage soon." : "IndexedDB could not save. The local storage fallback saved this workspace.");
           } catch (fallbackError) {
             setSaveStatus(fallbackError instanceof Error ? fallbackError.message : indexedDbError instanceof Error ? indexedDbError.message : "Could not confirm that notebook changes were saved.");
           }
@@ -1167,7 +1167,7 @@ export default function HomePage() {
     setTemplatePickerOpen(false);
     setSaveStatus("A new 100-page notebook is ready.");
     void requestNotebookStoragePersistence().then((persistent) => {
-      if (persistent !== true) setStoragePersistenceDenied(true);
+      if (persistent === false) setStoragePersistenceDenied(true);
       else setStoragePersistenceDenied(false);
     });
   };
@@ -1185,7 +1185,7 @@ export default function HomePage() {
 
   const duplicateCurrentPage = () => {
     if (linkedPdf || !activeNotebook) return;
-    if (pageCount >= 500) { window.alert("This notebook has reached the local limit of 500 pages."); return; }
+    if (pageCount >= 10000) { window.alert("This notebook has reached the current local limit of 10000 pages."); return; }
     const nextPage = pageCount + 1;
     setDrawings((items) => duplicateNotebookPage(items, selected, page, nextPage));
     setAnnotations((items) => duplicateNotebookPage(items, selected, page, nextPage));
