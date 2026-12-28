@@ -35,10 +35,10 @@ export function getNotebookPageScrollOffset(pageNumber: number, pageHeight: numb
   return (safePage - 1) * (safeHeight + safeGap);
 }
 
-export function normalizeNotebookPageCount(pageCount: number | undefined, highestStoredPage = 0, minimumPages = 100, maximumPages = 500): number {
-  const existing = Number.isFinite(pageCount) ? Math.max(0, Math.floor(pageCount ?? 0)) : 0;
-  const stored = Number.isFinite(highestStoredPage) ? Math.max(0, Math.floor(highestStoredPage)) : 0;
-  const minimum = Number.isFinite(minimumPages) ? Math.max(1, Math.floor(minimumPages)) : 100;
-  const maximum = Number.isFinite(maximumPages) ? Math.max(minimum, Math.floor(maximumPages)) : 500;
-  return Math.min(maximum, Math.max(minimum, existing, stored));
+/** Expands old notebooks without truncating a previously saved page or page count. */
+export function normalizeNotebookPageCount(pageCount: number | undefined, highestStoredPage = 0, minimumPages = 100): number {
+  const existing = Number.isSafeInteger(pageCount) ? Math.max(0, Math.floor(pageCount ?? 0)) : 0;
+  const stored = Number.isSafeInteger(highestStoredPage) ? Math.max(0, Math.floor(highestStoredPage)) : 0;
+  const minimum = Number.isSafeInteger(minimumPages) ? Math.max(1, Math.floor(minimumPages)) : 100;
+  return Math.max(minimum, existing, stored);
 }
