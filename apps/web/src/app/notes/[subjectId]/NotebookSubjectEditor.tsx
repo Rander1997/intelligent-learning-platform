@@ -595,7 +595,7 @@ export default function NotebookEditorPage() {
   };
 
   const startInk = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (tool !== "pen" || !pageRef.current || !canAddInk) return;
+    if (tool !== "pen" || event.nativeEvent.pointerType !== "pen" || !pageRef.current || !canAddInk) return;
     event.preventDefault();
     const point = toNormalizedPoint(event.clientX, event.clientY, pageRef.current.getBoundingClientRect());
     const pressure = event.pressure > 0 ? event.pressure : 0.5;
