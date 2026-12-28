@@ -13,6 +13,8 @@ export type NotebookSyncChange<TPayload = unknown> = {
   entityType: NotebookSyncEntityType;
   operation: NotebookSyncOperation;
   revision: number;
+  baseRevision: number;
+  originDeviceId: string;
   updatedAt: number;
   payload?: TPayload;
 };
