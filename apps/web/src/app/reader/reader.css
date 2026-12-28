@@ -585,3 +585,64 @@ html[data-writing-drawer="1"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer,h
 .pdf-reader:has(.pdf-annotated-page) .pdf-reader-header,.pdf-reader:has(.pdf-annotated-page) .pdf-page-actions,.pdf-reader:has(.pdf-annotated-page) .pdf-thumbnails,.pdf-reader:has(.pdf-annotated-page) .pdf-bookmarks{display:none!important}
 @media(max-width:760px){.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar{width:calc(100% - 12px);grid-template-columns:auto minmax(0,1fr) auto;gap:4px}.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill{min-height:39px;padding:2px 3px}.pdf-reader:has(.pdf-annotated-page) .pdf-tools-pill{max-width:calc(100vw - 160px)}.pdf-reader:has(.pdf-annotated-page) .pdf-actions-pill>button{width:30px;height:30px}}
 @media(orientation:landscape) and (max-height:560px){.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill{min-height:34px}.pdf-reader:has(.pdf-annotated-page) .pdf-actions-pill>button{width:28px;height:28px}}
+
+
+/* Final immersive-reader polish: restrained floating controls and touch-safe navigation. */
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-stage{
+  scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y pinch-zoom;
+}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator{
+  right:max(14px,env(safe-area-inset-right));
+  bottom:max(18px,env(safe-area-inset-bottom));
+  width:38px;
+  min-height:108px;
+  gap:4px;
+  padding:6px 3px;
+  border:1px solid #9aa8ba55;
+  border-radius:22px;
+  background:#e4e9f0c9;
+  color:#34445a;
+  box-shadow:0 5px 18px #24344b1c,inset 0 1px #ffffffa8;
+  backdrop-filter:blur(20px) saturate(1.35);
+  -webkit-backdrop-filter:blur(20px) saturate(1.35);
+}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator button{
+  width:29px;height:29px;color:#34445a;border-radius:50%;
+  transition:background .16s ease,transform .16s ease;
+}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator button:not(:disabled):active{
+  background:#ffffffb8;transform:scale(.94);
+}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator button:disabled{color:#748196;opacity:.3}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator span{color:#40516a;font-size:10px}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator span strong{font-size:12px;color:#263950}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator span i{background:#8290a4a8}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill{
+  border-color:#aab5c47d;
+  background:#e1e6edc4;
+  box-shadow:0 5px 18px #26364a16,inset 0 1px #ffffffa8;
+}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill button:focus-visible,
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill a:focus-visible,
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator button:focus-visible{
+  outline:2px solid #6687d8;outline-offset:2px;
+}
+html[data-writing-drawer="1"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer,
+html[data-writing-drawer="2"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer{
+  transform:translateX(min(34vw,390px));
+}
+@media(max-width:760px){
+  html[data-writing-drawer="1"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer,
+  html[data-writing-drawer="2"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer{transform:translateX(82vw)}
+  .pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator{
+    right:max(8px,env(safe-area-inset-right));
+    bottom:max(12px,env(safe-area-inset-bottom));
+    width:35px;min-height:100px;padding:5px 2px;
+  }
+}
+@media(orientation:landscape) and (max-height:560px){
+  .pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator{min-height:88px}
+}
