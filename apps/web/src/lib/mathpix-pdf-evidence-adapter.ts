@@ -62,6 +62,14 @@ export function adaptMathpixPdfLinesPage(rawPage: unknown): PdfOcrProviderPageEv
   const pageWidth = rawPage.page_width;
   const pageHeight = rawPage.page_height;
   const warnings: string[] = [];
+  const nativePageConfidence = isRecord(rawPage.page_confidence) ? rawPage.page_confidence : null;
+  if (nativePageConfidence && (
+    (nativePageConfidence.confidence != null && nullableScore(nativePageConfidence.confidence) === null) ||
+    (nativePageConfidence.text_confidence != null && nullableScore(nativePageConfidence.text_confidence) === null) ||
+    (nativePageConfidence.layout_confidence != null && nullableScore(nativePageConfidence.layout_confidence) === null)
+  )) {
+    warnings.push("Mathpix page-level OCR confidence contains an invalid component; that component remains unknown.");
+  }
   const regions = rawPage.lines.map((rawLine) => {
     if (!isRecord(rawLine)) {
       warnings.push("A malformed Mathpix line was passed to the neutral validator and will be rejected.");
@@ -118,9 +126,9 @@ export function adaptMathpixPdfLinesPage(rawPage: unknown): PdfOcrProviderPageEv
     pageNumber: rawPage.page,
     sourcePageRef: nonEmpty(rawPage.image_id),
     pageConfidence: {
-      text: nullableScore(isRecord(rawPage.page_confidence) ? rawPage.page_confidence.text_confidence : null),
-      layout: nullableScore(isRecord(rawPage.page_confidence) ? rawPage.page_confidence.layout_confidence : null),
-      combined: nullableScore(isRecord(rawPage.page_confidence) ? rawPage.page_confidence.confidence : null),
+      text: nullableScore(nativePageConfidence?.text_confidence),
+      layout: nullableScore(nativePageConfidence?.layout_confidence),
+      combined: nullableScore(nativePageConfidence?.confidence),
     },
     regions,
     relationships: [],
