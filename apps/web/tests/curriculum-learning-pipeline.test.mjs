@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const pipeline = await loadTypeScriptModule(new URL("../src/lib/curriculum-learning-pipeline.ts", import.meta.url));
+const pipeline = await loadTypeScriptModule(new URL("../src/lib/curriculum-learning-pipeline.ts", import.meta.url));\nconst questionEngine = await loadTypeScriptModule(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url));
 
 const scope = {
   subjectId: "english",
@@ -216,4 +216,16 @@ test("rejects malformed question records and reports malformed block evidence wi
   assert.equal(report.readyForReview, false);
   assert.ok(report.issues.some((issue) => issue.code === "block-evidence-citation-mismatch"));
   assert.ok(report.groundingIssues.some((issue) => issue.code === "missing-evidence"));
+});
+
+
+test("blocks a curriculum question when its answer is not supported by the original lesson block", () => {
+  const input = makeInput();
+  const [generated] = questionEngine.generateCurriculumQuestionCandidates(input.lesson.blocks);
+  const tampered = { ...generated, evidenceExcerpt: "usually عادةً", answerKey: "دائماً" };
+  const report = pipeline.createCurriculumLessonPipelineReport({ ...input, questions: [tampered] });
+  assert.equal(report.questionGroundingReports.length, 1);
+  assert.equal(report.questionGroundingReports[0].grounded, false);
+  assert.ok(report.issues.some((issue) => issue.code === "question-grounding-failed"));
+  assert.equal(report.readyForReview, false);
 });
