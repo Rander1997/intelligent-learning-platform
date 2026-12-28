@@ -141,11 +141,11 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
       typeof item.meta === "string" && typeof item.date === "string" &&
       (item.createdAt === undefined || (typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt)))) &&
       (item.lastActivityAt === undefined || (typeof item.lastActivityAt === "string" && Number.isFinite(Date.parse(item.lastActivityAt)))) &&
-      (item.pageCount === undefined || (Number.isSafeInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 10000)) &&
+      (item.pageCount === undefined || (Number.isSafeInteger(item.pageCount) && item.pageCount >= 1)) &&
       (item.template === undefined || ["blank", "ruled", "english", "grid", "lesson", "lined", "dotted", "arabic", "english-four-line", "math", "graph-paper", "science", "cornell", "weekly-planner", "class-timetable", "to-do-list", "sketchbook", "music-staff", "arabic-calligraphy"].includes(String(item.template))) &&
       (item.pageTitles === undefined || (isRecord(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
       (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
-      (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= (item.pageCount ?? 10000)))) &&
+      (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= (item.pageCount ?? Number.MAX_SAFE_INTEGER)))) &&
       (item.curriculumLink === undefined || (isRecord(item.curriculumLink) &&
         ["curriculum", "stage", "grade", "subject", "textbook", "unit", "lesson", "sourcePages"].every((key) => typeof item.curriculumLink[key] === "string") &&
         (item.curriculumLink.pdfDocumentId === undefined || typeof item.curriculumLink.pdfDocumentId === "string") &&
