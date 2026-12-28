@@ -206,3 +206,51 @@ Known limitations:
 - OCR confidence is a signal for review, not a calibrated probability that the cell text is correct.
 - A bilingual table can legitimately contain mixed direction; the warning is deliberately conservative and does not reorder text within a cell beyond the OCR word layout.
 - No local test, typecheck, lint, or production build was run in this change session. The regression tests were added but remain unexecuted.
+
+## Mathematical notation needs a separate OCR review gate — December 27, 2026
+
+General page-level OCR confidence is not a reliable proxy for mathematical symbol accuracy. A page can score highly while a superscript, minus sign, decimal point, fraction bar, radical, or variable has been misread. The PDF OCR quality assessment now flags likely mathematical notation independently of the overall confidence band.
+
+- Candidate detection is intentionally heuristic and only signals that the text may contain mathematical notation; it does not claim to recognize or parse an equation.
+- Every flagged candidate requires visual comparison with the original page before it can be trusted. High prose confidence never auto-approves an equation.
+- The assessment reports separate reasons so review interfaces can distinguish general OCR quality from symbol-level mathematical risk.
+- This is a review gate only. It does not yet provide a dedicated equation OCR model, semantic MathML reconstruction, or symbol bounding boxes.
+
+Regression cases cover English and Arabic mathematical notation, high overall page confidence with equation review still required, and ordinary prose that should not be flagged.
+
+## 24. Region-complete teacher review workbench and audit impact
+
+Comparative evidence reviewed:
+- Mathpix documents independent text/layout/combined confidence and warns that confidence estimates can miss omitted content, repeated text and incorrect reading order. Confidence is therefore a triage signal, not a probability of error-free extraction: https://docs.mathpix.com/reference/post-v3-pdf and https://docs.mathpix.com/reference/post-v3-text
+- Articulate's Storyline accessibility guidance recommends predictable layouts, clear feedback, keyboard navigation, visible focus, descriptive labels, and not relying on color alone: https://www.articulatesupport.com/article/Storyline-360-How-to-Design-an-Accessible-Course
+- Adobe's OCR workflow guidance emphasizes comparing recognition output with the original scanned page: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html
+
+Rander implementation:
+- Added search by region ID/type/text/fallback reason, status filtering, and a choice between confidence-priority order and original source order.
+- Added explicit quality counts for critical/high-priority regions, missing geometry, unknown confidence, image fallback and hard OCR failure.
+- Provider warnings and rejected source region/relationship counts are now surfaced in the workbench instead of remaining only in the model.
+- Regions without valid geometry remain in the list and can be reviewed; the UI states that no guessed overlay is created.
+- Audit impact tracking now resolves relationship-removal endpoints, old/new hierarchy parents, and every region in the interval affected by a reading-order move. Rejected proposals display their proposed impact but do not mutate the context used by later events.
+- PDF.js document resources are destroyed on effect cleanup, including a late load that resolves after cancellation.
+- The UI labels its actor as a generic local reviewer rather than implying a verified teacher identity.
+
+Limits remain explicit: the source-PDF checkbox is manual confirmation, not a cryptographic edition fingerprint; sessions are stored in localStorage, not a trusted server ledger; OCR review does not establish semantic correctness or curriculum-owner publication approval. Regression tests were authored but not executed in this environment.
+
+
+## 25. Audit-ledger resource bounds and human-review workflow
+
+Fresh official product documentation reviewed:
+- Adobe Acrobat describes a suspect-word workflow that overlays unclear recognized text on the scanned image, lets the reviewer correct the text, accept it, and continue to the next suspect word. It also recommends reviewing OCR output for accuracy and completeness: https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/fix-scanned-text.html and https://helpx.adobe.com/acrobat/desktop/create-documents/scan-documents-to-pdfs/recognize-text.html
+- Mathpix exposes separate text/layout/combined confidence and warns that scores can miss omissions, repetitions and reading-order errors. Its newer SuperNet-201 release notes discuss preserving malformed tables as images rather than dropping them: https://docs.mathpix.com/reference/post-v3-pdf and https://mathpix.com/blog/supernet-2.1
+- Google Document AI describes a processor pipeline for OCR, layout and structured extraction, and provides an ad-hoc human-review request workflow: https://docs.cloud.google.com/document-ai/docs/overview and https://docs.cloud.google.com/document-ai/docs/samples/documentai-review-document
+
+Rander design decisions:
+- Keep provider output normalized into one provider-neutral evidence contract, so the review workflow is not locked to one OCR vendor.
+- Preserve failed/image-fallback structures for human review instead of dropping them when extraction cannot parse their internals.
+- Keep source-page evidence visible beside recognition, and allow region-by-region correction and review. Confidence prioritizes attention but never auto-accepts.
+- Add a 20,000-event replay bound and reject sparse audit arrays, so malformed or oversized local session files cannot trigger unbounded event replay or silently skip missing revision slots.
+- Destroy the temporary PDF.js document used only to read the page count; retain only the separate viewer document for the active page and release it on cleanup.
+
+Product distinction: Adobe's suspect-word UX is a useful interaction pattern, Mathpix contributes structured region/confidence evidence, and Google demonstrates a managed human-review pipeline. Rander combines provider-neutral evidence with a curriculum-specific review gate. This is an architectural direction, not a measured claim that Rander's OCR accuracy or throughput exceeds those products.
+
+Remaining gaps: local browser storage and a generic actor are not authenticated, durable human review; there is no cryptographic tamper-evident ledger or server-side approval workflow yet.

@@ -13,14 +13,27 @@ type RuntimeSnapshot = {
   items: Array<{ order: number; questionId: string; questionVersion: number; objectiveId: string; question: RuntimeQuestion }>;
 };
 function validSnapshotShape(value: unknown): value is RuntimeSnapshot {
-  if (!record(value) || value.schemaVersion !== "rander-assessment-attempt/1.0" ||
-      !text(value.attemptId) || !utc(value.createdAt) || !Number.isInteger(value.requestedCount) ||
-      (value.requestedCount as number) < 1 || !text(value.integrityDigest) ||
-      !Array.isArray(value.items) || value.items.length !== value.requestedCount) return false;
-  return value.items.every((item, index) => record(item) && item.order === index + 1 &&
-    text(item.questionId) && Number.isInteger(item.questionVersion) && text(item.objectiveId) &&
-    record(item.question) && item.question.id === item.questionId &&
-    item.question.version === item.questionVersion && "scoring" in item.question);
+  if (!record(value) || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) ||
+      value.schemaVersion !== "rander-assessment-attempt/1.0" || !text(value.attemptId) ||
+      !utc(value.createdAt) || !Number.isSafeInteger(value.requestedCount) ||
+      (value.requestedCount as number) < 1 || (value.requestedCount as number) > 1000 ||
+      !text(value.integrityDigest) || !Array.isArray(value.items) ||
+      value.items.length !== value.requestedCount || Reflect.ownKeys(value.items).length !== value.items.length + 1) return false;
+  const seen = new Set<string>();
+  for (let index = 0; index < value.items.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value.items, String(index));
+    if (!descriptor?.enumerable || !("value" in descriptor)) return false;
+    const item = descriptor.value;
+    if (!record(item) || (Object.getPrototypeOf(item) !== Object.prototype && Object.getPrototypeOf(item) !== null) ||
+        item.order !== index + 1 || !text(item.questionId) || seen.has(item.questionId) ||
+        !Number.isSafeInteger(item.questionVersion) || (item.questionVersion as number) < 1 ||
+        !text(item.objectiveId) || !record(item.question) ||
+        (Object.getPrototypeOf(item.question) !== Object.prototype && Object.getPrototypeOf(item.question) !== null) ||
+        item.question.id !== item.questionId || item.question.version !== item.questionVersion ||
+        !("scoring" in item.question)) return false;
+    seen.add(item.questionId);
+  }
+  return true;
 }
 
 export type AttemptJsonValue = null | boolean | number | string | AttemptJsonValue[] | { [key: string]: AttemptJsonValue };
@@ -46,9 +59,23 @@ function jsonValue(v: unknown, depth = 0): v is AttemptJsonValue {
   if (depth > 12) return false;
   if (v === null || typeof v === "string" || typeof v === "boolean") return true;
   if (typeof v === "number") return Number.isFinite(v);
-  if (Array.isArray(v)) return v.length <= 1000 && v.every((x) => jsonValue(x, depth + 1));
-  return record(v) && Object.keys(v).length <= 1000 &&
-    Object.entries(v).every(([k, x]) => k.length <= 200 && x !== undefined && jsonValue(x, depth + 1));
+  if (Array.isArray(v)) {
+    if (v.length > 1000 || Reflect.ownKeys(v).length !== v.length + 1) return false;
+    for (let i = 0; i < v.length; i += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(v, String(i));
+      if (!descriptor || !descriptor.enumerable || !("value" in descriptor) || !jsonValue(descriptor.value, depth + 1)) return false;
+    }
+    return true;
+  }
+  if (!record(v) || (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null)) return false;
+  const keys = Reflect.ownKeys(v);
+  if (keys.length > 1000 || keys.length !== Object.keys(v).length) return false;
+  for (const key of keys) {
+    if (typeof key !== "string" || key.length > 200) return false;
+    const descriptor = Object.getOwnPropertyDescriptor(v, key);
+    if (!descriptor?.enumerable || !("value" in descriptor) || !jsonValue(descriptor.value, depth + 1)) return false;
+  }
+  return true;
 }
 function canonical(v: unknown): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
@@ -56,10 +83,68 @@ function canonical(v: unknown): string {
   const r = v as Record<string, unknown>;
   return "{" + Object.keys(r).sort().map((k) => JSON.stringify(k) + ":" + canonical(r[k])).join(",") + "}";
 }
+function sha256(value: string): string {
+  const encoded = encodeURIComponent(value);
+  const byteValues: number[] = [];
+  for (let i = 0; i < encoded.length; i += 1) {
+    if (encoded[i] === "%") {
+      byteValues.push(Number.parseInt(encoded.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      byteValues.push(encoded.charCodeAt(i));
+    }
+  }
+  const bytes = new Uint8Array(byteValues);
+  const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
+  const message = new Uint8Array(paddedLength);
+  message.set(bytes);
+  message[bytes.length] = 0x80;
+  const bitLength = bytes.length * 8;
+  const view = new DataView(message.buffer);
+  view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x1_0000_0000), false);
+  view.setUint32(paddedLength - 4, bitLength >>> 0, false);
+
+  const constants = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
+  ];
+  const hash = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const words = new Uint32Array(64);
+  const rotate = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+
+  for (let offset = 0; offset < message.length; offset += 64) {
+    for (let i = 0; i < 16; i += 1) words[i] = view.getUint32(offset + i * 4, false);
+    for (let i = 16; i < 64; i += 1) {
+      const x = words[i - 15], y = words[i - 2];
+      const s0 = rotate(x, 7) ^ rotate(x, 18) ^ (x >>> 3);
+      const s1 = rotate(y, 17) ^ rotate(y, 19) ^ (y >>> 10);
+      words[i] = (words[i - 16] + s0 + words[i - 7] + s1) >>> 0;
+    }
+    let [a,b,c,d,e,f,g,h] = Array.from(hash);
+    for (let i = 0; i < 64; i += 1) {
+      const s1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
+      const choice = (e & f) ^ (~e & g);
+      const t1 = (h + s1 + choice + constants[i] + words[i]) >>> 0;
+      const s0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
+      const majority = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (s0 + majority) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    hash[0]=(hash[0]+a)>>>0; hash[1]=(hash[1]+b)>>>0;
+    hash[2]=(hash[2]+c)>>>0; hash[3]=(hash[3]+d)>>>0;
+    hash[4]=(hash[4]+e)>>>0; hash[5]=(hash[5]+f)>>>0;
+    hash[6]=(hash[6]+g)>>>0; hash[7]=(hash[7]+h)>>>0;
+  }
+  return Array.from(hash, (part) => part.toString(16).padStart(8, "0")).join("");
+}
 function digest(v: unknown): string {
-  const s = canonical(v); let a = 2166136261; let b = 0x9e3779b9;
-  for (let i = 0; i < s.length; i += 1) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ (c + i), 0x85ebca6b) >>> 0; }
-  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+  return sha256("rander-assessment-runtime/v2\0" + canonical(v));
 }
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const err = (code: string, message: string): RuntimeIssue => ({ code, message });
@@ -222,16 +307,42 @@ export type LearnerAttemptView = {
   questions: Array<{ order: number; questionId: string; objectiveId: string; questionVersion: number;
     question: Record<string, unknown> }>;
 };
-/** Removes scoring keys from learner-facing questions; server authorization is still required. */
+const learnerHiddenQuestionKeys = new Set([
+  "scoring", "feedback", "generalfeedback", "specificfeedback", "answer", "answerkey",
+  "correctanswer", "correctanswers", "correctchoiceid", "correctoptionid",
+  "acceptedanswers", "modelanswer", "solution", "solutions", "rubric",
+  "grading", "gradingmetadata", "responseprocessing", "points", "marks", "score", "weight", "iscorrect", "correctness", "correctresponse",
+  "hints", "hintassets", "explanation", "answerexplanation", "workedsolution",
+]);
+
+function learnerSafeQuestionValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(learnerSafeQuestionValue);
+  if (!record(value)) return value;
+  const output: Record<string, unknown> = {};
+  for (const [key, nested] of Object.entries(value)) {
+    const normalizedKey = key.replace(/[-_\s]/g, "").toLocaleLowerCase();
+    if (learnerHiddenQuestionKeys.has(normalizedKey) ||
+        /^(?:correct|accepted|model)(?:choice|option|response|answer)/.test(normalizedKey) ||
+        /^(?:grading|scoring|answerkey|responseprocessing)/.test(normalizedKey)) continue;
+    output[key] = learnerSafeQuestionValue(nested);
+  }
+  return output;
+}
+
+/**
+ * Removes answer-bearing and policy-controlled metadata recursively.
+ * Defense in depth only: trusted server authorization and disclosure policy remain required.
+ */
 export function projectLearnerAttemptView(state: AssessmentAttemptRuntime): LearnerAttemptView | null {
   if (inspectAssessmentAttemptRuntime(state).length) return null;
   return {
     attemptId: state.attemptId, status: state.status, revision: state.revision,
     startedAt: state.startedAt, expiresAt: state.expiresAt,
     answers: Object.fromEntries(Object.entries(state.answers).map(([id, answer]) => [id, copy(answer.value)])),
-    questions: state.snapshot.items.map((item) => {
-      const { scoring: _scoring, ...question } = copy(item.question) as Record<string, unknown>;
-      return { order: item.order, questionId: item.questionId, objectiveId: item.objectiveId, questionVersion: item.questionVersion, question };
-    }),
+    questions: state.snapshot.items.map((item) => ({
+      order: item.order, questionId: item.questionId, objectiveId: item.objectiveId,
+      questionVersion: item.questionVersion,
+      question: learnerSafeQuestionValue(copy(item.question)) as Record<string, unknown>,
+    })),
   };
 }

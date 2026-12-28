@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import type { LearningBlock } from "../lib/learning-content";
 import {
   submitLearningExercise,
@@ -21,6 +21,9 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
   const [response, setResponse] = useState("");
   const [result, setResult] = useState<ExerciseSubmissionResult | null>(null);
   const [error, setError] = useState("");
+  const [markedForReview, setMarkedForReview] = useState(false);
+  const submittedRef = useRef(false);
+  const submitted = result !== null;
   const kind = exercise.responseType ?? "text";
   const canRenderInput = kind === "choice" || kind === "numeric" || kind === "text";
   const sourcePages = exercise.citations
@@ -29,18 +32,27 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitted || submittedRef.current) return;
+    submittedRef.current = true;
     setError("");
+    let saved: ExerciseSubmissionResult;
     try {
-      const saved = submitLearningExercise(
+      saved = submitLearningExercise(
         exercise,
         response,
         { ...context, submittedAt: new Date().toISOString() },
         crypto.randomUUID(),
       );
-      setResult(saved);
-      onSubmitted?.(saved);
     } catch (cause) {
+      submittedRef.current = false;
       setError(cause instanceof Error ? cause.message : "تعذر حفظ المحاولة. حاول مرة أخرى.");
+      return;
+    }
+    setResult(saved);
+    try {
+      onSubmitted?.(saved);
+    } catch {
+      setError("حُفظت المحاولة، لكن تعذر تحديث الجزء المرتبط بها في الصفحة.");
     }
   };
 
@@ -57,7 +69,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
       {canRenderInput ? (
         <form className={styles.form} onSubmit={submit}>
           {kind === "choice" ? (
-            <fieldset className={styles.choices}>
+            <fieldset className={styles.choices} disabled={submitted}>
               <legend className={styles.visuallyHidden}>اختر إجابة واحدة</legend>
               {(exercise.choices ?? []).map((choice, index) => (
                 <label className={response === choice ? styles.choiceSelected : styles.choice} key={choice + "-" + index}>
@@ -84,6 +96,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
                 autoComplete="off"
                 value={response}
                 onChange={(event) => setResponse(event.target.value)}
+                disabled={submitted}
                 placeholder="اكتب الناتج مع الوحدة إذا طلبها السؤال"
                 required
               />
@@ -99,13 +112,23 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
                 placeholder="اكتب إجابتك هنا..."
                 rows={4}
                 required
+                disabled={submitted}
               />
             </label>
           )}
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <button className={styles.submit} type="submit" disabled={!response.trim()}>
-            إرسال الإجابة
-          </button>
+          {!submitted ? (
+            <button className={styles.submit} type="submit" disabled={!response.trim()}>
+              إرسال الإجابة
+            </button>
+          ) : (
+            <div className={styles.completedActions}>
+              <span className={styles.savedLocally}>حُفظت المحاولة على هذا الجهاز فقط</span>
+              <button className={styles.retry} type="button" onClick={() => {
+                setResponse(""); setResult(null); setError(""); setMarkedForReview(false); submittedRef.current = false;
+              }}>محاولة جديدة</button>
+            </div>
+          )}
         </form>
       ) : (
         <div className={styles.notice} role="status">
@@ -118,9 +141,17 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
           <strong>{result.grading.status === "graded" ? "نتيجة المحاولة" : "تحتاج الإجابة إلى مراجعة"}</strong>
           <p>{result.grading.feedback.summary}</p>
           <p className={styles.nextStep}>{result.grading.feedback.nextStep}</p>
-          <small>{result.persistence === "saved" ? "حُفظت المحاولة على هذا الجهاز." : "هذه المحاولة محفوظة مسبقاً."}</small>
+          <small>{result.persistence === "saved" ? "سُجلت المحاولة محلياً. لم تتم مزامنتها مع حسابك." : "هذه المحاولة مسجلة مسبقاً على هذا الجهاز."}</small>
         </div>
       )}
+      <button
+        type="button"
+        className={markedForReview ? styles.reviewMarked : styles.markReview}
+        aria-pressed={markedForReview}
+        onClick={() => setMarkedForReview((value) => !value)}
+      >
+        {markedForReview ? "إلغاء علامة المراجعة" : "تحديد للمراجعة على هذه الصفحة"}
+      </button>
       {sourcePages.length > 0 && (
         <p className={styles.source}>المصدر: صفحة {Array.from(new Set(sourcePages)).join("، ")}</p>
       )}

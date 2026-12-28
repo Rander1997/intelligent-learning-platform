@@ -72,3 +72,11 @@
 A question-bank revision must never change an assessment already in progress. Rander now has a separate attempt-snapshot domain module that copies the complete approved question payload and pins its ID, version, objective assignment and order. It validates the embedded snapshot independently of the current bank, so the current bank can continue evolving without rewriting historical or active attempts. See [Immutable assessment-attempt snapshots](./ASSESSMENT_ATTEMPT_SNAPSHOTS.md).
 
 This does not yet provide database persistence or delivery. Production must persist the snapshot atomically on the trusted server, keep scoring keys private when policy requires it, and use an append-only attempt receipt/unique attempt ID to make retries return the same snapshot. The checksum is not a cryptographic signature.
+
+
+## Validation hardening — December 27, 2026
+
+- Bank validation rejects duplicate skill IDs, objective IDs and source references, as well as normalized duplicate tags.
+- Numeric scoring rejects repeated accepted values; accepted-text scoring rejects answers that differ only by whitespace, Unicode normalization or Arabic diacritics.
+- Item analysis trims learner IDs before duplicate detection and safely reports malformed observation batches/rows rather than treating them as valid evidence.
+- These controls reduce accidental inflation of coverage and response counts. They do not replace psychometric calibration or fairness analysis on representative learner samples.

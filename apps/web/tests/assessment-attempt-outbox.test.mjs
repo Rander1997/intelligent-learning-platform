@@ -96,6 +96,27 @@ test("rejects malformed, oversized, unsafe and non-UTC commands", async () => {
   await queue.close();
 });
 
+test("outbox rejects dates, maps, class instances, sparse arrays and accessor properties", async () => {
+  const queue = makeQueue();
+  const sparse = [];
+  sparse.length = 1;
+  let getterCalls = 0;
+  const accessor = {};
+  Object.defineProperty(accessor, "value", { enumerable: true, get() { getterCalls += 1; return "answer"; } });
+  const invalidPayloads = [
+    { value: new Date(now) },
+    { value: new Map([["answer", "b"]]) },
+    { value: new (class CustomPayload { constructor() { this.value = "b"; } })() },
+    { value: sparse },
+    { value: accessor },
+  ];
+  for (const payload of invalidPayloads) {
+    await assert.rejects(() => queue.enqueue(command({ commandId: "invalid-" + invalidPayloads.indexOf(payload), payload })));
+  }
+  assert.equal(getterCalls, 0, "validation must not execute untrusted getters");
+  await queue.close();
+});
+
 test("different attempts have isolated queues and preserve independent ordering", async () => {
   const queue = makeQueue();
   await queue.enqueue(command());
@@ -127,4 +148,27 @@ test("local queues are isolated between accounts sharing the same device and att
   assert.equal((await queue.snapshot("learner-b", "attempt-a")).entries.length, 1);
   assert.equal((await queue.snapshot("learner-a", "attempt-a")).entries[0].accountScope, "learner-a");
   await queue.close();
+});
+
+
+test("queue-head leases serialize claims across tabs and recover after lease expiry", async () => {
+  const factory = new IDBFactory();
+  const firstTab = new outboxModule.AssessmentAttemptOutbox(factory);
+  const secondTab = new outboxModule.AssessmentAttemptOutbox(factory);
+  await firstTab.enqueue(command());
+  const now = "2026-12-26T12:00:00.000Z";
+  const claims = await Promise.all([
+    firstTab.claimNext("learner-a", "attempt-a", "tab-a", now, 10_000),
+    secondTab.claimNext("learner-a", "attempt-a", "tab-b", now, 10_000),
+  ]);
+  assert.equal(claims.filter(Boolean).length, 1);
+  const owner = claims[0] ? "tab-a" : "tab-b";
+  const other = owner === "tab-a" ? "tab-b" : "tab-a";
+  await assert.rejects(() => firstTab.acknowledge("learner-a", "attempt-a", "command-a", 1, other));
+  const recovered = await secondTab.claimNext("learner-a", "attempt-a", other,
+    "2026-12-26T12:00:10.001Z", 10_000);
+  assert.equal(recovered?.leaseOwner, other);
+  assert.equal(await secondTab.acknowledge("learner-a", "attempt-a", "command-a", 1, other), true);
+  await firstTab.close();
+  await secondTab.close();
 });

@@ -107,9 +107,8 @@ export function auditCurriculumQuestionEvidence(
   sourceBlocks: LearningBlock[],
   options: QuestionEvidenceAuditOptions = {},
 ): QuestionEvidenceAuditReport {
-  const safeOptions = isRecord(options) ? options : {};
   const minimumOcrConfidence = Math.min(1, Math.max(0,
-    Number.isFinite(safeOptions.minimumOcrConfidence) ? Number(safeOptions.minimumOcrConfidence) : 0.8));
+    Number.isFinite(options.minimumOcrConfidence) ? Number(options.minimumOcrConfidence) : 0.8));
   const blockGroups = new Map<string, LearningBlock[]>();
   const sourceRegistryValid = Array.isArray(sourceBlocks) && sourceBlocks.every((block) =>
     isRecord(block) && clean(block.id) && Array.isArray(block.citations) &&
@@ -279,9 +278,8 @@ export function generateAuditedCurriculumQuestionCandidates(
   blockedCandidates: CurriculumQuestionCandidate[];
   audit: QuestionEvidenceAuditReport;
 } {
-  const safeOptions = isRecord(options) ? options : {};
-  const generated = generateCurriculumQuestionCandidates(sourceBlocks, safeOptions);
-  const audit = auditCurriculumQuestionEvidence(generated, sourceBlocks, safeOptions);
+  const generated = generateCurriculumQuestionCandidates(sourceBlocks, options);
+  const audit = auditCurriculumQuestionEvidence(generated, sourceBlocks, options);
   const readyIds = new Set(audit.items
     .filter((item) => item.status === "ready-for-teacher-review")
     .map((item) => item.candidateId));

@@ -15,7 +15,15 @@ const isCitation = (value: unknown): value is LearningCitation =>
   (value.extractionMethod === undefined || ["native", "ocr", "manual", "teacher-authored"].includes(String(value.extractionMethod))) &&
   (value.bookRole === undefined || ["student", "activity", "workbook", "reference"].includes(String(value.bookRole))) &&
   (value.edition === undefined || typeof value.edition === "string") &&
-  (value.ocrConfidence === undefined || (typeof value.ocrConfidence === "number" && Number.isFinite(value.ocrConfidence) && value.ocrConfidence >= 0 && value.ocrConfidence <= 1));
+  (value.ocrConfidence === undefined || (typeof value.ocrConfidence === "number" && Number.isFinite(value.ocrConfidence) && value.ocrConfidence >= 0 && value.ocrConfidence <= 1)) &&
+  (value.ocrReview === undefined || (
+    isRecord(value.ocrReview) && isText(value.ocrReview.sessionId) &&
+    isText(value.ocrReview.sourcePageRef) &&
+    Number.isSafeInteger(value.ocrReview.revision) && Number(value.ocrReview.revision) >= 0 &&
+    Array.isArray(value.ocrReview.regionIds) && value.ocrReview.regionIds.length > 0 &&
+    value.ocrReview.regionIds.every(isText) &&
+    new Set(value.ocrReview.regionIds).size === value.ocrReview.regionIds.length
+  ));
 
 const isCitationList = (value: unknown): value is LearningCitation[] =>
   Array.isArray(value) && value.every(isCitation);
@@ -80,6 +88,9 @@ export function validateLearningBlock(value: unknown): value is LearningBlock {
         (value.acceptedAnswers === undefined || (isTextArray(value.acceptedAnswers) && value.acceptedAnswers.length > 0)) &&
         (value.numericTolerance === undefined || (typeof value.numericTolerance === "number" && Number.isFinite(value.numericTolerance) && value.numericTolerance >= 0 && value.numericTolerance <= 1000000)) &&
         (value.skillIds === undefined || (isTextArray(value.skillIds) && new Set(value.skillIds).size === value.skillIds.length)) &&
+        (value.evidenceBlockIds === undefined || (isTextArray(value.evidenceBlockIds) && value.evidenceBlockIds.length > 0 && new Set(value.evidenceBlockIds).size === value.evidenceBlockIds.length)) &&
+        (value.learningMode === undefined || ["retrieval", "practice", "transfer"].includes(String(value.learningMode))) &&
+        ((value.evidenceBlockIds === undefined) === (value.learningMode === undefined)) &&
         (value.responseType !== "choice" || (Array.isArray(value.choices) && value.choices.length >= 2));
     case "media":
       return ["image", "audio", "video", "document"].includes(String(value.mediaType)) &&
@@ -111,6 +122,15 @@ export function validateUniversalLesson(value: unknown): value is UniversalLesso
       !isText(value.curriculum.subjectTitle) || !isText(value.curriculum.language) ||
       !Array.isArray(value.curriculum.textbookIds) || !value.curriculum.textbookIds.every(isText) ||
       !isRecord(value.review) || typeof value.review.required !== "boolean") return false;
+
+  const blocksById = new Map((value.blocks as LearningBlock[]).map(block => [block.id, block]));
+  for (const block of value.blocks as LearningBlock[]) {
+    if (block.type === "exercise" && block.evidenceBlockIds !== undefined &&
+        (block.evidenceBlockIds.includes(block.id) || block.evidenceBlockIds.some(id => {
+          const evidence = blocksById.get(id);
+          return !evidence || evidence.type === "exercise";
+        }))) return false;
+  }
 
   const curriculum = value.curriculum;
   const review = value.review;

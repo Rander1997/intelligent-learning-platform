@@ -10,6 +10,17 @@ export type RegistryLesson = {
   reviewStatus: RegistryReviewStatus;
 };
 export type RegistryUnit = { id: string; title: string; order: number; lessons: RegistryLesson[] };
+export type RegistryStructureKind = "part" | "unit" | "chapter" | "topic" | "section" | "lesson" | "exercise" | "review";
+export type RegistryStructureNode = {
+  id: string;
+  title: string;
+  kind: RegistryStructureKind;
+  order: number;
+  parentId?: string;
+  sourceStartPage?: number;
+  sourceEndPage?: number;
+  reviewStatus: RegistryReviewStatus;
+};
 export type RegistryBook = {
   id: string;
   order: number;
@@ -21,6 +32,8 @@ export type RegistryBook = {
   sourceDocumentId?: string;
   linkedBookId?: string;
   units: RegistryUnit[];
+  /** Optional full publisher hierarchy; legacy unit/lesson records remain supported. */
+  structureNodes?: RegistryStructureNode[];
 };
 export type RegistrySubject = { id: string; title: string; order: number; domain: string; capabilities: string[]; books: RegistryBook[] };
 export type RegistryGrade = { id: string; title: string; order: number; subjects: RegistrySubject[] };
@@ -91,6 +104,7 @@ function normalizeMissingOrderFields(value: unknown): unknown {
             if (!isRecord(unit) || !Array.isArray(unit.lessons)) continue;
             normalizeOrdered(unit.lessons);
           }
+          if (Array.isArray(book.structureNodes)) normalizeOrdered(book.structureNodes);
         }
       }
     }
@@ -200,6 +214,82 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
               }
             });
           });
+          if (book.structureNodes !== undefined) {
+            if (!Array.isArray(book.structureNodes)) {
+              issue(issues, "invalid-structure-nodes", bookPath + ".structureNodes", "البنية التفصيلية للكتاب يجب أن تكون قائمة.");
+            } else {
+              const structureById = new Map<string, Record<string, unknown>>();
+              const structureRanks: Record<string, number> = { part: 1, unit: 2, chapter: 3, topic: 4, section: 5, lesson: 6, exercise: 7, review: 7 };
+              if (book.structureNodes.length > MAX_COLLECTION_ITEMS) {
+                issue(issues, "collection-too-large", bookPath + ".structureNodes", "عدد عناصر بنية الكتاب يتجاوز الحد الآمن.");
+              }
+              const structureBudget = Math.max(0, MAX_TOTAL_ITEMS - visitedItems);
+              if (book.structureNodes.length > structureBudget) {
+                issue(issues, "registry-too-large", bookPath + ".structureNodes", "تجاوزت بنية الكتاب الحد الإجمالي الآمن للفهرس.");
+              }
+              const structureEntries = book.structureNodes.slice(0, Math.min(MAX_COLLECTION_ITEMS, structureBudget));
+              const siblingOrders = new Map<string, Set<number>>();
+              structureEntries.forEach((candidate, nodeIndex) => {
+                visitedItems++;
+                const nodePath = bookPath + ".structureNodes[" + nodeIndex + "]";
+                if (!isRecord(candidate)) {
+                  issue(issues, "invalid-record", nodePath, "عنصر بنية الكتاب يجب أن يكون كائناً.");
+                  return;
+                }
+                const validId = registerId(candidate.id, nodePath + ".id");
+                if (!isBoundedText(candidate.title, 300)) issue(issues, "missing-title", nodePath + ".title", "عنوان عنصر البنية مطلوب.");
+                if (!Number.isSafeInteger(candidate.order) || !isPositiveInteger(candidate.order)) {
+                  issue(issues, "invalid-order", nodePath + ".order", "ترتيب عنصر البنية يجب أن يكون عدداً صحيحاً موجباً.");
+                } else {
+                  const parentKey = typeof candidate.parentId === "string" ? candidate.parentId : "$root";
+                  const orders = siblingOrders.get(parentKey) ?? new Set<number>();
+                  if (orders.has(Number(candidate.order))) issue(issues, "duplicate-order", nodePath + ".order", "ترتيب العناصر مكرر بين الإخوة في المستوى نفسه.");
+                  orders.add(Number(candidate.order));
+                  siblingOrders.set(parentKey, orders);
+                }
+                if (!["part", "unit", "chapter", "topic", "section", "lesson", "exercise", "review"].includes(String(candidate.kind))) {
+                  issue(issues, "invalid-structure-kind", nodePath + ".kind", "نوع عنصر بنية الكتاب غير معروف.");
+                }
+                if (!["pending", "reviewed", "approved"].includes(String(candidate.reviewStatus))) {
+                  issue(issues, "invalid-review-status", nodePath + ".reviewStatus", "حالة مراجعة عنصر البنية غير صالحة.");
+                }
+                if (!isOptionalPage(candidate.sourceStartPage) || !isOptionalPage(candidate.sourceEndPage) ||
+                    (candidate.sourceStartPage !== undefined && Number(candidate.sourceStartPage) > MAX_SOURCE_PAGE) ||
+                    (candidate.sourceEndPage !== undefined && Number(candidate.sourceEndPage) > MAX_SOURCE_PAGE) ||
+                    (candidate.sourceStartPage !== undefined && candidate.sourceEndPage !== undefined && Number(candidate.sourceEndPage) < Number(candidate.sourceStartPage))) {
+                  issue(issues, "invalid-source-range", nodePath, "نطاق صفحات عنصر البنية غير صالح.");
+                }
+                if (candidate.reviewStatus === "approved" && candidate.kind === "lesson" &&
+                    (candidate.sourceStartPage === undefined || candidate.sourceEndPage === undefined)) {
+                  issue(issues, "approved-without-source", nodePath, "اعتماد الدرس يتطلب توثيق نطاق صفحات المصدر.", "warning");
+                }
+                if (isText(candidate.id)) structureById.set(candidate.id, candidate);
+              });
+              for (const [nodeIndex, candidate] of structureEntries.entries()) {
+                if (!isRecord(candidate) || candidate.parentId === undefined) continue;
+                const nodePath = bookPath + ".structureNodes[" + nodeIndex + "]";
+                const parent = structureById.get(String(candidate.parentId));
+                if (!parent) {
+                  issue(issues, "missing-structure-parent", nodePath + ".parentId", "العنصر مرتبط بأب غير موجود داخل بنية الكتاب.");
+                } else if ((structureRanks[String(parent.kind)] ?? 99) >= (structureRanks[String(candidate.kind)] ?? -1)) {
+                  issue(issues, "invalid-structure-parent-rank", nodePath + ".parentId", "يجب أن يكون الأب أعلى مستوى بنيوياً من العنصر التابع.");
+                }
+              }
+              for (const [nodeIndex, candidate] of structureEntries.entries()) {
+                if (!isRecord(candidate) || candidate.parentId === undefined) continue;
+                let parentId: unknown = candidate.parentId;
+                const visited = new Set<string>([String(candidate.id)]);
+                while (typeof parentId === "string" && structureById.has(parentId)) {
+                  if (visited.has(parentId)) {
+                    issue(issues, "structure-parent-cycle", bookPath + ".structureNodes[" + nodeIndex + "].parentId", "توجد حلقة في التسلسل الهرمي لبنية الكتاب.");
+                    break;
+                  }
+                  visited.add(parentId);
+                  parentId = structureById.get(parentId)?.parentId;
+                }
+              }
+            }
+          }
         });
       });
     });

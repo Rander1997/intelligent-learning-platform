@@ -10,6 +10,8 @@ export type CurriculumUnit = {
   id: string;
   title: string;
   order: number;
+  kind?: "part" | "unit" | "chapter" | "topic" | "section";
+  path?: string[];
   lessons: CurriculumLesson[];
 };
 
@@ -159,15 +161,62 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
             editionLabel: book.editionLabel,
             language: book.language,
             rightsStatus: book.rightsStatus,
-            units: book.units.map((unit) => ({
-              id: unit.id,
-              title: unit.title,
-              order: unit.order,
-              lessons: unit.lessons
-                .filter((lesson) => lesson.reviewStatus === "approved" &&
-                  lesson.sourceStartPage !== undefined && lesson.sourceEndPage !== undefined)
-                .map(({ id, title, order }) => ({ id, title, order })),
-            })).filter((unit) => unit.lessons.length > 0),
+            units: (() => {
+              const approvedLessons = (items: Array<{ id: string; title: string; order: number; parentId?: string; kind: string; reviewStatus: string; sourceStartPage?: number; sourceEndPage?: number }>) => {
+                const byId = new Map<string, (typeof items)[number]>(items.map((item) => [item.id, item] as const));
+                const descendants = (parentId: string) => items.filter((item) => {
+                  if (item.kind !== "lesson" || item.reviewStatus !== "approved" ||
+                      item.sourceStartPage === undefined || item.sourceEndPage === undefined) return false;
+                  let current = item.parentId;
+                  const seen = new Set<string>();
+                  while (current && !seen.has(current)) {
+                    if (current === parentId) return true;
+                    seen.add(current);
+                    current = byId.get(current)?.parentId;
+                  }
+                  return false;
+                }).map(({ id, title, order }) => ({ id, title, order }));
+                return items.filter((item) => item.kind !== "lesson" && ["part", "unit", "chapter", "topic", "section"].includes(item.kind))
+                  .map((item) => {
+                    const path: string[] = [];
+                    let current: string | undefined = item.id;
+                    const seen = new Set<string>();
+                    while (current && !seen.has(current)) {
+                      seen.add(current);
+                      const ancestor = byId.get(current);
+                      if (!ancestor) break;
+                      path.unshift(ancestor.title);
+                      current = ancestor.parentId;
+                    }
+                    return { id: item.id, title: item.title, order: item.order,
+                      kind: item.kind as "part" | "unit" | "chapter" | "topic" | "section",
+                      path, lessons: descendants(item.id) };
+                  }).filter((section) => section.lessons.length > 0)
+                  .sort((a, b) => a.order - b.order || a.path.join(" / ").localeCompare(b.path.join(" / ")));
+              };
+              const sections = book.structureNodes?.length
+                ? approvedLessons(book.structureNodes)
+                : [];
+              if (book.structureNodes?.length) {
+                const rootLessons = book.structureNodes.filter((node) => node.kind === "lesson" &&
+                  !node.parentId && node.reviewStatus === "approved" &&
+                  node.sourceStartPage !== undefined && node.sourceEndPage !== undefined)
+                  .map(({ id, title, order }) => ({ id, title, order }));
+                if (rootLessons.length) sections.push({
+                  id: book.id + ":root-lessons", title: "دروس الكتاب", order: 0,
+                  kind: "section" as const, path: ["دروس الكتاب"], lessons: rootLessons,
+                });
+                return sections;
+              }
+              return book.units.map((unit) => ({
+                id: unit.id, title: unit.title, order: unit.order, kind: "unit" as const,
+                path: [unit.title],
+                lessons: unit.lessons
+                  .filter((lesson) => lesson.reviewStatus === "approved" &&
+                    lesson.sourceStartPage !== undefined && lesson.sourceEndPage !== undefined)
+                  .map(({ id, title, order }) => ({ id, title, order })),
+              })).filter((unit) => unit.lessons.length > 0);
+            })(),
           }))
           .filter((book) => book.units.length > 0),
       })).filter((subject) => subject.books.length > 0),

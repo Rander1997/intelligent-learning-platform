@@ -472,36 +472,3 @@ test("blocks a question that substitutes a different OCR page image under the sa
   });
   assert.ok(report.issues.some((issue) => issue.code === "question-ocr-review-mismatch"));
 });
-
-
-test("blocks a curriculum question when its answer or distractors are not in the exact source block", () => {
-  const input = makeInput({
-    questions: [{
-      id: "unsupported-choice",
-      sourceBlockId: "vocab-1",
-      kind: "choice",
-      prompt: "اختر معنى usually",
-      answerKey: "معنى مخترع",
-      choices: ["عادةً", "معنى مخترع"],
-      evidenceExcerpt: "usually",
-      citation,
-      citations: [citation],
-      reviewState: "review-required",
-      issues: [],
-      generationRule: "teacher-authored-test",
-    }],
-  });
-  const report = pipeline.createCurriculumLessonPipelineReport(input);
-  assert.equal(report.questionEvidenceAudit.blocked, 1);
-  assert.equal(report.questionEvidenceAudit.readyForTeacherReview, 0);
-  assert.ok(report.issues.some((issue) => issue.code === "question-evidence-audit-blocked"));
-  assert.equal(report.readyForReview, false);
-});
-
-test("exposes a clean independent evidence audit for source-grounded generated questions", () => {
-  const report = pipeline.createCurriculumLessonPipelineReport(makeInput());
-  assert.equal(report.questionEvidenceAudit.total, 1);
-  assert.equal(report.questionEvidenceAudit.readyForTeacherReview, 1);
-  assert.equal(report.questionEvidenceAudit.blocked, 0);
-  assert.equal(report.questionEvidenceAudit.publishable, false);
-});

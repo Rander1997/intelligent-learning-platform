@@ -1,3 +1,4 @@
+import { toAsciiDigits } from "./numeral-policy";
 /**
  * Immutable assessment-attempt snapshots.
  *
@@ -60,25 +61,21 @@ const isCanonicalUtc = (value: unknown): value is string => {
 };
 
 function normalizeQuestionText(value: string): string {
-  const digits: Record<string, string> = {
-    "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
-    "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
-  };
-  return value.normalize("NFKC").replace(/[٠-٩۰-۹]/g, (digit) => digits[digit] ?? digit)
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
-    .trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return toAsciiDigits(value.normalize("NFKC"))
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .trim().replace(/\\s+/g, " ").toLocaleLowerCase();
 }
-
 function questionFingerprint(item: import("./question-bank").QuestionBankItem): string {
   const choices = (item.choices ?? []).map((choice) => normalizeQuestionText(choice.text)).sort();
-  const scoring = item.scoring.mode === "exact-choice"
-    ? { mode: item.scoring.mode, answer: normalizeQuestionText(item.choices?.find((choice) => choice.id === item.scoring.correctChoiceId)?.text ?? "") }
-    : item.scoring.mode === "numeric"
-      ? { mode: item.scoring.mode, values: [...item.scoring.acceptedValues].sort((a, b) => a - b), tolerance: item.scoring.tolerance ?? 0, unit: normalizeQuestionText(item.scoring.unit ?? "") }
-      : item.scoring.mode === "accepted-text"
-        ? { mode: item.scoring.mode, answers: item.scoring.acceptedAnswers.map(normalizeQuestionText).sort() }
-        : { mode: item.scoring.mode };
+  const scoringValue = item.scoring;
+  const scoring = scoringValue.mode === "exact-choice"
+    ? { mode: scoringValue.mode, answer: normalizeQuestionText(item.choices?.find((choice) => choice.id === scoringValue.correctChoiceId)?.text ?? "") }
+    : scoringValue.mode === "numeric"
+      ? { mode: scoringValue.mode, values: [...scoringValue.acceptedValues].sort((a, b) => a - b), tolerance: scoringValue.tolerance ?? 0, unit: normalizeQuestionText(scoringValue.unit ?? "") }
+      : scoringValue.mode === "accepted-text"
+        ? { mode: scoringValue.mode, answers: scoringValue.acceptedAnswers.map(normalizeQuestionText).sort() }
+        : { mode: scoringValue.mode };
   return JSON.stringify({
     subjectId: item.subjectId, curriculumId: item.curriculumId, textbookEditionId: item.textbookEditionId,
     gradeId: item.gradeId, interaction: item.interaction, stem: normalizeQuestionText(item.stem), choices, scoring,
@@ -185,17 +182,18 @@ export function createAssessmentAttemptSnapshot(input: {
       !isRecord(input.objectiveTargets) || !Object.keys(input.objectiveTargets).length ||
       Object.keys(input.objectiveTargets).some((key) => !isText(key)) ||
       Object.values(input.objectiveTargets).some((count) => !Number.isInteger(count) || (count as number) < 0) ||
-      Object.values(input.objectiveTargets).reduce((sum, count) => sum + (count as number), 0) !== input.requestedCount ||
+      Object.values(input.objectiveTargets).reduce<number>((sum, count) => sum + (count as number), 0) !== input.requestedCount ||
       (input.difficultyTargets !== undefined && (!isRecord(input.difficultyTargets) ||
         Object.entries(input.difficultyTargets).some(([key, count]) =>
           !["introductory", "developing", "proficient", "advanced"].includes(key) ||
           !Number.isInteger(count) || (count as number) < 0) ||
-        Object.values(input.difficultyTargets).reduce((sum, count) => sum + (count as number), 0) !== input.requestedCount)) ||
+        Object.values(input.difficultyTargets).reduce<number>((sum, count) => sum + (count as number), 0) !== input.requestedCount)) ||
       !Array.isArray(input.selected) || input.selected.length !== input.requestedCount) {
     return { ok: false, issues: [{ code: "invalid-snapshot", message: "بيانات بدء المحاولة ناقصة أو أن خطة الاختبار غير مكتملة." }] };
   }
-  if (!isRecord(input.context) || !["subjectId", "curriculumId", "textbookEditionId", "gradeId"]
-      .every((key) => isText(input.context[key]))) {
+  const context = input.context;
+  const contextKeys = ["subjectId", "curriculumId", "textbookEditionId", "gradeId"] as const;
+  if (!isRecord(context) || !contextKeys.every((key) => isText(context[key]))) {
     issues.push({ code: "invalid-context", message: "سياق المادة والمنهج والطبعة والصف غير مكتمل." });
   }
   const seen = new Set<string>();
@@ -281,19 +279,20 @@ export function inspectAssessmentAttemptSnapshot(value: unknown): AssessmentAtte
       !isRecord(value.objectiveTargets) || !Object.keys(value.objectiveTargets).length ||
       Object.keys(value.objectiveTargets).some((key) => !isText(key)) ||
       Object.values(value.objectiveTargets).some((count) => !Number.isInteger(count) || (count as number) < 0) ||
-      Object.values(value.objectiveTargets).reduce((sum, count) => sum + (count as number), 0) !== value.requestedCount ||
+      Object.values(value.objectiveTargets).reduce<number>((sum, count) => sum + (count as number), 0) !== value.requestedCount ||
       (value.difficultyTargets !== undefined && (!isRecord(value.difficultyTargets) ||
         Object.entries(value.difficultyTargets).some(([key, count]) =>
           !["introductory", "developing", "proficient", "advanced"].includes(key) ||
           !Number.isInteger(count) || (count as number) < 0) ||
-        Object.values(value.difficultyTargets).reduce((sum, count) => sum + (count as number), 0) !== value.requestedCount)) ||
+        Object.values(value.difficultyTargets).reduce<number>((sum, count) => sum + (count as number), 0) !== value.requestedCount)) ||
       !Array.isArray(value.items) || value.items.length !== value.requestedCount ||
       !isText(value.integrityDigest)) {
     return [{ code: "invalid-snapshot", message: "بنية نسخة المحاولة غير صالحة." }];
   }
   const issues: AssessmentAttemptSnapshotIssue[] = [];
-  if (!isRecord(value.context) || !["subjectId", "curriculumId", "textbookEditionId", "gradeId"]
-      .every((key) => isText(value.context[key]))) {
+  const context = value.context;
+  const contextKeys = ["subjectId", "curriculumId", "textbookEditionId", "gradeId"] as const;
+  if (!isRecord(context) || !contextKeys.every((key) => isText(context[key]))) {
     issues.push({ code: "invalid-context", message: "سياق نسخة المحاولة غير صالح." });
   }
   const seen = new Set<string>();

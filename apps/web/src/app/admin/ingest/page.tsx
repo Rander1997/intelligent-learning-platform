@@ -5,15 +5,22 @@ import { Icon } from "../../../components/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";
+import { createTesseractPdfPageEvidence } from "../../../lib/tesseract-pdf-evidence-adapter";
+import { proposeCurriculumStructure } from "../../../lib/curriculum-structure-proposal";
 import "./ingest.css";
 
-type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number };
+type ExtractedPage = {
+  pageNumber: number; text: string; characterCount: number;
+  extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number;
+  ocrRegions?: Array<{ id: string; text: string; bbox: { x: number; y: number; width: number; height: number } | null; confidence: number | null }>;
+};
 type CandidateHeading = { pageNumber: number; text: string };
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
 export default function TextbookIngestionPage() {
   const [fileName, setFileName] = useState("");
+  const [sourceDocumentRef, setSourceDocumentRef] = useState("");
   const [bookTitle, setBookTitle] = useState("");
   const [subject, setSubject] = useState("اللغة الإنجليزية");
   const [grade, setGrade] = useState("الثالث المتوسط");
@@ -49,6 +56,11 @@ export default function TextbookIngestionPage() {
     }
     return result.slice(0, 250);
   }, [pages]);
+
+  const structureProposal = useMemo(() => proposeCurriculumStructure(pages.map((page) => ({
+    pageNumber: page.pageNumber, text: page.text, extractionMethod: page.extractionMethod,
+    ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}), reviewed: false,
+  })), { maximumCandidates: 500 }), [pages]);
 
   const totalCharacters = useMemo(() => pages.reduce((sum, page) => sum + page.characterCount, 0), [pages]);
   const activePage = pages.find((page) => page.pageNumber === selectedPage);
@@ -106,6 +118,7 @@ export default function TextbookIngestionPage() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const data = new Uint8Array(await file.arrayBuffer());
+      setSourceDocumentRef(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}`);
       setPdfData(data.slice());
       const loadingTask = pdfjs.getDocument({ data, isEvalSupported: false });
       const pdf: PDFDocumentProxy = await loadingTask.promise;
@@ -175,9 +188,42 @@ export default function TextbookIngestionPage() {
         await page.render({ canvasContext: context, viewport }).promise;
         const result = await worker.recognize(canvas);
         const recognized = result.data.text.trim();
+        const rawLines = (result.data as unknown as { lines?: Array<{
+          text?: string; confidence?: number;
+          bbox?: { x0: number; y0: number; x1: number; y1: number };
+        }> }).lines ?? [];
+        const ocrRegions = rawLines.flatMap((line, index) => {
+          const text = (line.text ?? "").trim();
+          if (!text) return [];
+          const rawBox = line.bbox;
+          const bbox = rawBox &&
+            [rawBox.x0, rawBox.y0, rawBox.x1, rawBox.y1].every(Number.isFinite) &&
+            rawBox.x1 > rawBox.x0 && rawBox.y1 > rawBox.y0 &&
+            rawBox.x0 >= 0 && rawBox.y0 >= 0 &&
+            rawBox.x1 <= canvas.width && rawBox.y1 <= canvas.height
+            ? {
+                x: rawBox.x0 / canvas.width,
+                y: rawBox.y0 / canvas.height,
+                width: (rawBox.x1 - rawBox.x0) / canvas.width,
+                height: (rawBox.y1 - rawBox.y0) / canvas.height,
+              }
+            : null;
+          return [{
+            id: `page-${target.pageNumber}-line-${index + 1}`,
+            text,
+            bbox,
+            confidence: typeof line.confidence === "number" && Number.isFinite(line.confidence) &&
+              line.confidence >= 0 && line.confidence <= 100
+              ? normalizeOcrConfidence(line.confidence) : null,
+          }];
+        });
         setPages((current) => current.map((item) =>
           item.pageNumber === target.pageNumber && !item.text.trim()
-            ? { ...item, text: recognized, characterCount: recognized.length, extractionMethod: "ocr", ocrConfidence: normalizeOcrConfidence(result.data.confidence) }
+            ? {
+                ...item, text: recognized, characterCount: recognized.length,
+                extractionMethod: "ocr", ocrConfidence: normalizeOcrConfidence(result.data.confidence),
+                ocrRegions,
+              }
             : item
         ));
         canvas.width = 0;
@@ -202,6 +248,7 @@ export default function TextbookIngestionPage() {
       source: { fileName, title: bookTitle || fileName, subject, grade, country, curriculum, ...(edition.trim() ? { edition: edition.trim() } : {}), bookRole, pageCount },
       extraction: { method: "PDF.js native text layer with optional Tesseract.js OCR", note: "OCR results are machine-generated and require human review; OCR language data is downloaded by the browser when first used.", pages },
       candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),
+      proposedCurriculumStructure: structureProposal,
       reviewStatus: "draft-not-reviewed",
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
@@ -213,11 +260,31 @@ export default function TextbookIngestionPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function downloadOcrReviewEvidence() {
+    const page = pages.find((item) => item.pageNumber === selectedPage);
+    if (!page || !sourceDocumentRef) return;
+    const payload = createTesseractPdfPageEvidence({
+      pageNumber: page.pageNumber,
+      sourcePageRef: `local-pdf:${sourceDocumentRef}:page:${page.pageNumber}`,
+      extractionMethod: page.extractionMethod,
+      text: page.text,
+      pageConfidence: page.ocrConfidence ?? null,
+      regions: page.ocrRegions,
+    });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `rander-ocr-page-${page.pageNumber}.json`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <main className="ingest-page" dir="rtl">
       <header className="ingest-header">
         <Link href="/" className="ingest-brand">راندَر <span>إدارة المحتوى التعليمي</span></Link>
-        <div className="ingest-header-links"><Link href="/admin/curriculum-library" className="ingest-back"><Icon name="library" size={14} /> مدير مكتبة المناهج</Link><Link href="/curriculum" className="ingest-back"><Icon name="arrow-left" size={14} /> العودة إلى مكتبة المناهج</Link></div>
+        <div className="ingest-header-links"><Link href="/admin/curriculum-library" className="ingest-back"><Icon name="library" size={14} /> مدير مكتبة المناهج</Link><Link href="/admin/ocr-review" className="ingest-back"><Icon name="scan-search" size={14} /> مراجعة OCR</Link><Link href="/curriculum" className="ingest-back"><Icon name="arrow-left" size={14} /> العودة إلى مكتبة المناهج</Link></div>
       </header>
       <section className="ingest-intro">
         <span className="ingest-eyebrow">مصنع الدروس الذكي · المرحلة الأولى</span>
@@ -261,10 +328,31 @@ export default function TextbookIngestionPage() {
           </div>
         </div>
         <div className="ingest-card">
+          <div className="ingest-card-title"><div><strong>المخطط البنيوي المقترح</strong><small>تحليل هرمي تجريبي مع دليل الصفحة والسطر · غير معتمد</small></div><span>03</span></div>
+          <div className="ingest-stats">
+            <article><strong>{structureProposal.summary.parts}</strong><span>جزء</span></article>
+            <article><strong>{structureProposal.summary.units}</strong><span>وحدة</span></article>
+            <article><strong>{structureProposal.summary.chapters}</strong><span>فصل</span></article>
+            <article><strong>{structureProposal.summary.topics}</strong><span>موضوع</span></article>
+            <article><strong>{structureProposal.summary.lessons}</strong><span>درس مرشح</span></article>
+            <article><strong>{structureProposal.summary.requiringReview}</strong><span>عنصر يحتاج مراجعة</span></article>
+          </div>
+          {structureProposal.candidates.length ? <ul className="ingest-heading-list">{structureProposal.candidates.map((candidate) => <li key={candidate.id}>
+            <span>ص. {candidate.startPage}–{candidate.endPage}</span>
+            <div className="ingest-heading-edit"><strong>{candidate.kind === "part" ? "جزء" : candidate.kind === "unit" ? "وحدة" : candidate.kind === "chapter" ? "فصل" : candidate.kind === "topic" ? "موضوع" : candidate.kind === "lesson" ? "درس" : candidate.kind === "section" ? "قسم" : candidate.kind === "exercise" ? "تمرين" : "مراجعة"} · {candidate.title}</strong>
+              <small>السطر {candidate.evidence.lineNumber} · ثقة {Math.round(candidate.confidence * 100)}% · {candidate.confidenceBand === "high" ? "مرتفعة نسبياً" : candidate.confidenceBand === "medium" ? "متوسطة" : "منخفضة"} · {candidate.evidence.extractionMethod === "ocr" ? "OCR" : candidate.evidence.extractionMethod === "native" ? "نص PDF" : candidate.evidence.extractionMethod === "manual" ? "نص مصحح" : "مصدر غير محدد"}</small>
+              <small>الدليل الأصلي: {candidate.evidence.exactText}</small>
+              {candidate.reviewReasons.length > 0 && <small>تنبيهات: {candidate.reviewReasons.join("، ")}</small>}
+            </div>
+          </li>)}</ul> : <p className="ingest-empty">لم يتم العثور على عناوين بنيوية واضحة. لا تُستنتج بنية الكتاب من النص العادي وحده.</p>}
+          {structureProposal.issues.length > 0 && <p className="ingest-ocr-status">تنبيهات البنية: {structureProposal.issues.length} · {structureProposal.issues.slice(0, 4).map((issue) => issue.detail).join(" · ")}</p>}
+          <p className="ingest-empty">جميع الحدود مؤقتة وغير مؤكدة. لا يمكن اعتماد اقتراحات الصفحة الواحدة عندما توجد عناوين متعددة فيها؛ يجب مراجعة صورة الصفحة الأصلية قبل إنشاء الدروس.</p>
+        </div>
+        <div className="ingest-card">
           <div className="ingest-card-title"><div><strong>عناوين مرشحة للوحدات والدروس</strong><small>اقتراحات آلية أولية وليست فهرساً معتمداً</small></div><span>03</span></div>
           {headings.length ? <ul className="ingest-heading-list">{headings.map((heading, index) => <li key={`${heading.pageNumber}-${index}`}><span>ص. {heading.pageNumber}</span><div className="ingest-heading-edit"><input aria-label={`تعديل العنوان ${index + 1}`} value={headingEdits[index] ?? heading.text} onChange={(event) => setHeadingEdits((current) => ({ ...current, [index]: event.target.value }))} /><label><input type="checkbox" checked={confirmedHeadings[index] ?? false} onChange={(event) => setConfirmedHeadings((current) => ({ ...current, [index]: event.target.checked }))} /> تم التحقق من العنوان</label></div></li>)}</ul> : <p className="ingest-empty">لم تُكتشف عناوين واضحة تلقائياً. يجب مراجعة الفهرس يدوياً أو إضافة مرحلة OCR وتحليل بصري.</p>}
         </div>
-        <div className="ingest-actions">{pages.some((page) => !page.text.trim()) && <button type="button" onClick={() => void runOcr()} disabled={ocrStatus === "loading"}>{ocrStatus === "loading" ? `جارٍ تشغيل OCR ${ocrProgress}%` : "تشغيل OCR للصفحات المصوّرة"}</button>}<button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><span>التنزيل يحفظ النص والصفحات والعناوين المرشحة للمراجعة اللاحقة.</span></div>{ocrMessage && <p className={ocrStatus === "error" ? "ingest-error" : "ingest-ocr-status"}>{ocrMessage}</p>}
+        <div className="ingest-actions">{pages.some((page) => !page.text.trim()) && <button type="button" onClick={() => void runOcr()} disabled={ocrStatus === "loading"}>{ocrStatus === "loading" ? `جارٍ تشغيل OCR ${ocrProgress}%` : "تشغيل OCR للصفحات المصوّرة"}</button>}<button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><button type="button" onClick={downloadOcrReviewEvidence} disabled={!pages.find((page) => page.pageNumber === selectedPage)?.text.trim()}>تصدير الصفحة المحددة للمراجعة</button><span>صدّر الصفحة الحالية إلى Workbench لمراجعة النصوص ومناطق OCR مقابل ملف المصدر.</span></div>{ocrMessage && <p className={ocrStatus === "error" ? "ingest-error" : "ingest-ocr-status"}>{ocrMessage}</p>}
       </section>}
 
       <aside className="ingest-notice"><strong>حدود هذه النسخة التجريبية</strong><p>لا يُرفع الكتاب إلى خادم ولا يُحفظ بعد إغلاق الصفحة. استخراج النص يعمل مع النص الموجود فعلياً داخل PDF؛ يمكن تشغيل OCR تجريبي للصفحات المصوّرة بالعربية والإنجليزية؛ نتائجه آلية وتحتاج مراجعة بشرية. التعرّف على الوحدات والدروس ما زال اقتراحاً أولياً. لا يُنشر أي محتوى ولا يُنشأ درس تلقائياً قبل المراجعة والتحقق من حقوق الكتاب.</p></aside>
