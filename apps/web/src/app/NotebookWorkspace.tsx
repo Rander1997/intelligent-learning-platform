@@ -1088,6 +1088,8 @@ export default function HomePage() {
   const toggleFolderExpanded = (folderId: string) => setExpandedFolderIds((items) => items.includes(folderId) ? items.filter((id) => id !== folderId) : [...items, folderId]);
 
   const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? `${activeNotebook.subject} / ${activeNotebook.meta}` : "Personal notebook", heading: activeNotebook?.title ?? "My notes", body: activeNotebook ? `مساحة تدوين مخصصة لمادة ${activeNotebook.subject}. اكتب ملاحظاتك وارسم المخططات وأضف الصور على الصفحة مباشرة.` : "ابدأ بإنشاء دفتر جديد لتدوين ملاحظاتك.", example: "", note: "يمكنك الكتابة والرسم وإضافة الأشكال والصور بحرية. تُحفظ تغييراتك على هذا الجهاز." };
+  const notebookTemplate = activeNotebook?.template ?? (/رياضيات|math|فيزياء|physics|كيمياء|chemistry/i.test(activeNotebook?.subject ?? "") ? "grid" : /انجليزي|إنجليزي|english/i.test(activeNotebook?.subject ?? "") ? "english" : "ruled");
+  const notebookPageCount = Math.max(1, activeNotebook?.pageCount ?? 1);
   const toolNames: Record<string, string> = {
     cursor: "Select", pen: "Pen", highlighter: "Highlighter", eraser: "Eraser", text: "Text",
     shape: "Shapes", image: "Image", "blue-ink": "Blue ink", "black-ink": "Black ink", "yellow-highlight": "Highlighter Yellow",
@@ -1408,7 +1410,7 @@ export default function HomePage() {
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">Linked book: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
-          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${activeNotebook?.template ?? "blank"}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
+          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab">
@@ -1448,7 +1450,7 @@ export default function HomePage() {
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="Drawing and handwriting area" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
-              <div className="paper-topline"><span>Rander · Subject notebook</span><span>{String(page).padStart(2, "0")} / 03</span></div>
+              <div className="paper-topline"><span>Rander · {activeNotebook?.subject ?? "Personal notebook"}</span><span>{String(page).padStart(2, "0")} / {String(notebookPageCount).padStart(2, "0")}</span></div>
               <div className="lesson-tag">{lesson.subtitle}</div>
               <h2>{page === 1 ? lesson.heading : page === 2 ? "Examples and practice" : "Test your understanding"}</h2>
               {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">Examples</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>Teacher note</strong><p>{lesson.note}</p></div></div></> :
