@@ -79,6 +79,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
           {pageNumber === safeCurrentPage
             ? <div ref={pageMeasureRef} className="rander-virtual-notebook-active">{children}</div>
             : renderPlaceholder ? renderPlaceholder(pageNumber, pageHeight) : <div className={"paper-page notebook-paper-page rander-virtual-page-placeholder " + templateClassName} style={{ height: pageHeight, boxSizing: "border-box" }} aria-hidden="true" />
+          }
         </div>
       ))}
       <div style={{ height: Math.max(0, safePageCount - windowEnd) * pageStep }} aria-hidden="true" />
