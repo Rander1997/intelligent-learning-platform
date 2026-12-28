@@ -2,6 +2,7 @@
 
 import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
