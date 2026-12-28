@@ -20,6 +20,9 @@ export type LocalNotebook = {
   subject: string;
   meta: string;
   date: string;
+  createdAt?: string;
+  lastActivityAt?: string;
+  template?: "blank" | "ruled" | "english" | "grid" | "lesson";
   pageCount?: number;
   pageTitles?: Record<string, string>;
   folderId?: string | null;
@@ -136,7 +139,10 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
     ids.add(item.id);
     return typeof item.title === "string" && typeof item.subject === "string" &&
       typeof item.meta === "string" && typeof item.date === "string" &&
+      (item.createdAt === undefined || (typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt)))) &&
+      (item.lastActivityAt === undefined || (typeof item.lastActivityAt === "string" && Number.isFinite(Date.parse(item.lastActivityAt)))) &&
       (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 500)) &&
+      (item.template === undefined || ["blank", "ruled", "english", "grid", "lesson"].includes(String(item.template))) &&
       (item.pageTitles === undefined || (isRecord(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
       (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
       (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= (item.pageCount ?? 500)))) &&
@@ -251,7 +257,26 @@ export function loadLocalLearnerWorkspace(
         updatedAt: value.updatedAt === undefined ? new Date().toISOString() : value.updatedAt,
       };
       if (isValidWorkspaceSnapshot(candidate, learnerId)) {
-        return candidate;
+        // Remove only untouched legacy demo notebooks; keep any notebook that contains user work.
+        const legacyDemoIds = new Set(["english", "math", "arabic"]);
+        const hasSavedWork = (notebook: LocalNotebook) =>
+          Object.keys(candidate.drawings).some((key) => key.startsWith(`${notebook.id}:page:`) && candidate.drawings[key]?.length) ||
+          Object.keys(candidate.annotations).some((key) => key.startsWith(`${notebook.id}:page:`) && candidate.annotations[key]?.length) ||
+          (notebook.pageCount ?? 1) > 1 ||
+          Object.keys(notebook.pageTitles ?? {}).length > 0 ||
+          Boolean(notebook.isFavorite || notebook.curriculumLink || notebook.bookmarkedPages?.length) ||
+          (notebook.id === "english" && notebook.title !== "Unit 1 · My day") ||
+          (notebook.id === "math" && notebook.title !== "Linear equations") ||
+          (notebook.id === "arabic" && notebook.title !== "Subject and predicate");
+        const notebooks = candidate.notebooks.filter((notebook) =>
+          !legacyDemoIds.has(notebook.id) || hasSavedWork(notebook)
+        );
+        const activeNotebookId = notebooks.some((notebook) => notebook.id === candidate.activeNotebookId)
+          ? candidate.activeNotebookId
+          : notebooks[0]?.id ?? "";
+        return notebooks.length === candidate.notebooks.length && activeNotebookId === candidate.activeNotebookId
+          ? candidate
+          : { ...candidate, notebooks, activeNotebookId };
       }
     }
     if (parsedSuccessfully) preserveDamagedWorkspace(raw);
@@ -260,13 +285,23 @@ export function loadLocalLearnerWorkspace(
   let notebooks = initialNotebooks;
   let drawings: LocalDrawingMap = {};
   try {
-    const legacyNotebooks: unknown = JSON.parse(window.localStorage.getItem(LEGACY_NOTEBOOKS_KEY) ?? "null");
-    if (isNotebookList(legacyNotebooks)) notebooks = legacyNotebooks;
-  } catch { /* Keep the supplied starter notebooks. */ }
-  try {
     const legacyDrawings: unknown = JSON.parse(window.localStorage.getItem(LEGACY_DRAWINGS_KEY) ?? "null");
     drawings = sanitizeDrawingMap(legacyDrawings);
   } catch { /* Keep an empty drawing map. */ }
+  try {
+    const legacyNotebooks: unknown = JSON.parse(window.localStorage.getItem(LEGACY_NOTEBOOKS_KEY) ?? "null");
+    if (isNotebookList(legacyNotebooks)) notebooks = legacyNotebooks;
+  } catch { /* Keep the supplied starter notebooks. */ }
+
+  // Do not resurrect untouched demo notebooks from the pre-library storage keys.
+  // If a learner drew or annotated on one, retain it so existing work is never discarded.
+  const legacyDemoIds = new Set(["english", "math", "arabic"]);
+  notebooks = notebooks.filter((notebook) => {
+    if (!legacyDemoIds.has(notebook.id)) return true;
+    return Object.keys(drawings).some((key) =>
+      key.startsWith(`${notebook.id}:page:`) && (drawings[key]?.length ?? 0) > 0
+    );
+  });
 
   return {
     learnerId,
@@ -275,7 +310,7 @@ export function loadLocalLearnerWorkspace(
     drawings,
     annotations: {},
     progress: {},
-    activeNotebookId: notebooks[0]?.id ?? "english",
+    activeNotebookId: notebooks[0]?.id ?? "",
     currentPage: 1,
     updatedAt: new Date().toISOString(),
   };

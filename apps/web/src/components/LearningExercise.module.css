@@ -116,3 +116,44 @@
   .prompt { font-size: 16px; }
   .submit { width: 100%; }
 }
+
+.completedActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.savedLocally {
+  color: var(--muted, #626b7c);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.retry, .markReview, .reviewMarked {
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--border, #dce1eb);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.retry { border-color: var(--accent, #315de8); color: var(--accent, #315de8); }
+.markReview, .reviewMarked { justify-self: start; }
+.reviewMarked {
+  border-color: var(--accent, #315de8);
+  background: color-mix(in srgb, var(--accent, #315de8) 8%, transparent);
+}
+.choice:has(input:disabled), .choiceSelected:has(input:disabled) { cursor: default; }
+.textInput:disabled, .textArea:disabled { opacity: .72; cursor: not-allowed; }
+.submit:focus-visible, .retry:focus-visible, .markReview:focus-visible,
+.reviewMarked:focus-visible, .choice:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--accent, #315de8) 35%, transparent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice, .choiceSelected { transition: none; }
+}
