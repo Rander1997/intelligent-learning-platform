@@ -1451,12 +1451,14 @@ export default function HomePage() {
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
               <div className="paper-topline"><span>Rander · {activeNotebook?.subject ?? "Personal notebook"}</span><span>{String(page).padStart(2, "0")} / {String(notebookPageCount).padStart(2, "0")}</span></div>
-              <div className="lesson-tag">{lesson.subtitle}</div>
-              <h2>{page === 1 ? lesson.heading : page === 2 ? "Examples and practice" : "Test your understanding"}</h2>
-              {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">Examples</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>Teacher note</strong><p>{lesson.note}</p></div></div></> :
-                page === 2 ? <><p className="lesson-paragraph">Review the examples, then choose the rule that applies. Write your solution steps or explain your choice.</p><div className="example-panel"><span className="example-label">Guided practice</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
-                <><p className="lesson-paragraph">Answer the following question to check your understanding.</p><div className="question-card"><strong>Quick question</strong><p>{selected === "english" ? "Choose the correct sentence:" : selected === "math" ? "If x - 3 = 4, what is the value of x?" : "Identify the subject in: The sky is clear."}</p><div className="answer-placeholder">Your answer</div></div></>}
-              <div className="paper-footer"><span>Understand the idea, then apply it yourself.</span><span>{page}</span></div>
+              <div className="lesson-tag">{activeNotebook?.subject ?? lesson.subtitle}</div>
+              {isSampleLesson ? <>
+                <h2>{page === 1 ? lesson.heading : page === 2 ? "Examples and practice" : "Test your understanding"}</h2>
+                {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">Examples</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>Teacher note</strong><p>{lesson.note}</p></div></div></> :
+                  page === 2 ? <><p className="lesson-paragraph">Review the examples, then choose the rule that applies. Write your solution steps or explain your choice.</p><div className="example-panel"><span className="example-label">Guided practice</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
+                  <><p className="lesson-paragraph">Answer the following question to check your understanding.</p><div className="question-card"><strong>Quick question</strong><p>{selected === "english" ? "Choose the correct sentence:" : selected === "math" ? "If x - 3 = 4, what is the value of x?" : "Identify the subject in: The sky is clear."}</p><div className="answer-placeholder">Your answer</div></div></>}
+              </> : <div className="notebook-writing-surface"><h2>{activeNotebook?.title ?? "دفتر جديد"}</h2><p>ابدأ الكتابة أو الرسم على هذه الصفحة.</p></div>}
+              <div className="paper-footer"><span>{activeNotebook?.title ?? "Rander notebook"}</span><span>{page}</span></div>
             </>}
           </article>
           {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="Study book">
