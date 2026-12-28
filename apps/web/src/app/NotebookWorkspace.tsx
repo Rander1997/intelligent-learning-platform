@@ -1303,7 +1303,7 @@ export default function HomePage() {
       <section className="main-area">
         <header className="top-header">
           <div className="breadcrumb"><span>My Library</span><b>/</b><strong>{lesson.title}</strong></div>
-          <div className="header-actions"><a className="catalog-shortcut" href="/curriculum">Curriculum</a><a className="catalog-shortcut" href="/reader">PDF Reader</a><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>Export / Print <Icon name="arrow-up-right" size={14} /></button><button className="avatar-small" aria-label="Profile">R</button></div>
+          <div className="header-actions"><Link className="catalog-shortcut" href="/curriculum">Curriculum</Link><Link className="catalog-shortcut" href="/reader">PDF Reader</Link><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>Export / Print <Icon name="arrow-up-right" size={14} /></button><button className="avatar-small" aria-label="Profile">R</button></div>
         </header>
 
         <div className="document-header">
