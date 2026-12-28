@@ -98,7 +98,7 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
-    let saved = 0;
+    let changed = 0;
     const complete = transactionComplete(transaction);
     const request = store.getAll();
     request.onsuccess = () => {
@@ -112,20 +112,22 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
         const annotations = maps.annotations[key] ?? [];
         const previous = existingByKey.get(key);
         if (!drawings.length && !annotations.length) {
-          if (previous) store.delete(key);
-        } else {
-          const unchanged = previous &&
-            JSON.stringify(previous.drawings ?? []) === JSON.stringify(drawings) &&
-            JSON.stringify(previous.annotations ?? []) === JSON.stringify(annotations);
-          if (!unchanged) {
-            store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
-            saved += 1;
+          if (previous) {
+            store.delete(key);
+            changed += 1;
           }
+          continue;
         }
+        const unchanged = previous
+          && JSON.stringify(previous.drawings ?? []) === JSON.stringify(drawings)
+          && JSON.stringify(previous.annotations ?? []) === JSON.stringify(annotations);
+        if (unchanged) continue;
+        store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
+        changed += 1;
       }
     };
     await complete;
-    return saved;
+    return changed;
   } finally {
     db.close();
   }
