@@ -95,7 +95,7 @@ export default function OcrReviewPage() {
 
   useEffect(() => {
     let cancelled = false;
-    let renderTask: { cancel: () => void } | undefined;
+    let renderTask: { cancel: () => void; promise: Promise<void> } | undefined;
     let loadedPdf: { destroy: () => Promise<void> } | undefined;
     async function renderPage() {
       if (!pdfData || !canvasRef.current || !model) return;
@@ -124,7 +124,7 @@ export default function OcrReviewPage() {
         canvas.width = Math.ceil(viewport.width);
         canvas.height = Math.ceil(viewport.height);
         renderTask = page.render({ canvasContext: context, viewport });
-        await (renderTask as { promise: Promise<void> }).promise;
+        await renderTask.promise;
         if (!cancelled) setRenderStatus("");
       } catch {
         if (!cancelled) setRenderStatus("تعذر عرض هذه الصفحة من ملف PDF.");
