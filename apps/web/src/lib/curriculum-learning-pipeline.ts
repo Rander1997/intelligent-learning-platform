@@ -41,7 +41,8 @@ export type CurriculumPipelineIssueCode =
   | "block-content-unit-not-textbook"
   | "block-evidence-citation-mismatch"
   | "duplicate-content-unit"
-  | "orphan-content-unit"\n  | "question-grounding-failed";
+  | "orphan-content-unit"
+  | "question-grounding-failed";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
