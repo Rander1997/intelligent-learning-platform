@@ -184,14 +184,10 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
       const dy = last.y - first.y;
       return {
         shape: "line",
-        controlPoints: [
-          { x: ((first.x - ((first.x + last.x) / 2 - Math.max(24, width) / 2)) / Math.max(24, width)) * 100, y: ((first.y - ((first.y + last.y) / 2 - Math.max(14, height) / 2)) / Math.max(14, height)) * 100 },
-          { x: ((last.x - ((first.x + last.x) / 2 - Math.max(24, width) / 2)) / Math.max(24, width)) * 100, y: ((last.y - ((first.y + last.y) / 2 - Math.max(14, height) / 2)) / Math.max(14, height)) * 100 },
-        ],
         centerX: (first.x + last.x) / 2,
         centerY: (first.y + last.y) / 2,
-        width: Math.max(24, width),
-        height: Math.max(14, height),
+        width: Math.max(24, directDistance),
+        height: 14,
         rotation: Math.atan2(dy, dx) * 180 / Math.PI,
         confidence: clamp(straightness, 0.91, 0.99),
       };

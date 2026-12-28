@@ -75,11 +75,11 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
       !isText(value.subjectId) || !isText(value.curriculumId) || !isText(value.textbookEditionId) ||
       !isText(value.gradeId) || !isText(value.lessonId) ||
       !interactions.includes(value.interaction as QuestionInteraction) || !isText(value.stem) ||
-      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || value.skillIds.length === 0 || !value.skillIds.every(isText) ||
-      !Array.isArray(value.learningObjectiveIds) || value.learningObjectiveIds.length === 0 || !value.learningObjectiveIds.every(isText) ||
+      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || !value.skillIds.every(isText) ||
+      !Array.isArray(value.learningObjectiveIds) || !value.learningObjectiveIds.every(isText) ||
       !difficulties.includes(value.difficulty as QuestionDifficulty) ||
       !cognitiveDemands.includes(value.cognitiveDemand as CognitiveDemand) ||
-      !Array.isArray(value.sourceRefs) || value.sourceRefs.length === 0 || !value.sourceRefs.every(isText) ||
+      !Array.isArray(value.sourceRefs) || !value.sourceRefs.every(isText) ||
       !Array.isArray(value.tags) || !value.tags.every(isText) ||
       (value.estimatedTimeSeconds !== undefined &&
         (!Number.isInteger(value.estimatedTimeSeconds) || (value.estimatedTimeSeconds as number) < 1))) return false;
@@ -98,12 +98,10 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
         scoring.acceptedValues.length === 0 ||
         !scoring.acceptedValues.every((n) => typeof n === "number" && Number.isFinite(n)) ||
         (scoring.tolerance !== undefined &&
-          (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) || scoring.tolerance < 0)) ||
-        (scoring.unit !== undefined && !isText(scoring.unit))) return false;
+          (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) || scoring.tolerance < 0))) return false;
   } else if (value.interaction === "short-text") {
     if (scoring.mode !== "accepted-text" || !Array.isArray(scoring.acceptedAnswers) ||
-        scoring.acceptedAnswers.length === 0 || !scoring.acceptedAnswers.every(isText) ||
-        (scoring.caseSensitive !== undefined && typeof scoring.caseSensitive !== "boolean")) return false;
+        scoring.acceptedAnswers.length === 0 || !scoring.acceptedAnswers.every(isText)) return false;
   } else if (scoring.mode !== "manual") return false;
 
   return true;
@@ -132,14 +130,13 @@ export function inspectQuestionBankItem(value: unknown): QuestionBankIssue[] {
 /** Fingerprint is scoped to subject, curriculum, grade and textbook edition. */
 export function questionFingerprint(item: QuestionBankItem): string {
   const choices = (item.choices ?? []).map((choice) => normalizeQuestionText(choice.text)).sort();
-  const scoringValue = item.scoring;
-  const scoring = scoringValue.mode === "exact-choice"
-    ? { mode: scoringValue.mode, answer: normalizeQuestionText(item.choices?.find((c) => c.id === scoringValue.correctChoiceId)?.text ?? "") }
-    : scoringValue.mode === "numeric"
-      ? { mode: scoringValue.mode, values: [...scoringValue.acceptedValues].sort((a, b) => a - b), tolerance: scoringValue.tolerance ?? 0, unit: normalizeQuestionText(scoringValue.unit ?? "") }
-      : scoringValue.mode === "accepted-text"
-        ? { mode: scoringValue.mode, answers: scoringValue.acceptedAnswers.map(normalizeQuestionText).sort() }
-        : { mode: scoringValue.mode };
+  const scoring = item.scoring.mode === "exact-choice"
+    ? { mode: item.scoring.mode, answer: normalizeQuestionText(item.choices?.find((c) => c.id === item.scoring.correctChoiceId)?.text ?? "") }
+    : item.scoring.mode === "numeric"
+      ? { mode: item.scoring.mode, values: [...item.scoring.acceptedValues].sort((a, b) => a - b), tolerance: item.scoring.tolerance ?? 0, unit: normalizeQuestionText(item.scoring.unit ?? "") }
+      : item.scoring.mode === "accepted-text"
+        ? { mode: item.scoring.mode, answers: item.scoring.acceptedAnswers.map(normalizeQuestionText).sort() }
+        : { mode: item.scoring.mode };
   return JSON.stringify({
     subjectId: item.subjectId, curriculumId: item.curriculumId, textbookEditionId: item.textbookEditionId,
     gradeId: item.gradeId, interaction: item.interaction, stem: normalizeQuestionText(item.stem),

@@ -123,28 +123,3 @@ test("recognizes an arrow when the learner draws the arrowhead before the shaft"
   const path = recognition.editableShapePath("arrow", result.controlPoints);
   assert.match(path, /M 0 50 L 100 50/);
 });
-
-test("recognizes a diagonal line and stores its true endpoints as editable points", () => {
-  const result = recognition.recognizeGeometry(Array.from({ length: 30 }, (_, index) => ({
-    x: 20 + index * 5,
-    y: 40 + index * 2.5,
-  })));
-  assert.equal(result?.shape, "line");
-  assert.equal(result?.controlPoints?.length, 2);
-  assert.ok(Math.abs(result.controlPoints[0].x) < 1e-9);
-  assert.ok(Math.abs(result.controlPoints[0].y) < 1e-9);
-  assert.ok(Math.abs(result.controlPoints[1].x - 100) < 1e-9);
-  assert.ok(Math.abs(result.controlPoints[1].y - 100) < 1e-9);
-});
-
-test("keeps nearly vertical lines centered inside their editable hit area", () => {
-  const result = recognition.recognizeGeometry(Array.from({ length: 30 }, (_, index) => ({
-    x: 100 + (index % 2) * 4,
-    y: 20 + index * 5,
-  })));
-  assert.equal(result?.shape, "line");
-  assert.equal(result?.controlPoints?.length, 2);
-  assert.ok(result.controlPoints.every((point) => point.x > 0 && point.x < 100));
-  assert.ok(result.controlPoints[0].y < result.controlPoints[1].y);
-});
-

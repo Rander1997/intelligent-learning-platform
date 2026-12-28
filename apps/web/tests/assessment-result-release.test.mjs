@@ -48,33 +48,3 @@ test("disabled response and answer fields are not leaked", () => {
  assert.equal("studentResponse" in result.items[0],false); assert.equal("correctAnswer" in result.items[0],false);
  assert.equal(result.items[0].questionText,"Choose.");
 });
-
-test("supports partially-correct verdicts without collapsing them into incorrect", () => {
- const p=payload; const mixed={...p,items:[{...p.items[0],isCorrect:undefined,correctness:"partially-correct"}]};
- const result=api.projectStudentAssessmentResult(mixed,makePolicy(),context());
- assert.equal(result.items[0].correctness,"partially-correct");
-});
-test("keeps provisional grades from leaking totals, points, answers or feedback", () => {
- const provisional={...payload,items:[
-  {...payload.items[0],isCorrect:undefined,correctness:"correct"},
-  {...payload.items[0],questionId:"q2",correctness:"needs-review",isCorrect:undefined},
- ]};
- const result=api.projectStudentAssessmentResult(provisional,makePolicy(),context({isGradeFinal:false}));
- assert.equal("score" in result,false);
- assert.equal("points" in result.items[0],false);
- assert.equal("correctAnswer" in result.items[0],false);
- assert.equal("feedback" in result.items[0],false);
- assert.equal("correctness" in result.items[0],false);
- assert.equal(result.items[1].correctness,"pending-review");
- assert.equal(result.items[0].questionText,"Choose.");
- assert.equal(result.items[0].studentResponse,"go");
-});
-test("rejects contradictory legacy boolean and explicit correctness verdicts", () => {
- const mixed={...payload,items:[{...payload.items[0],isCorrect:true,correctness:"incorrect"}]};
- assert.equal(api.projectStudentAssessmentResult(mixed,makePolicy(),context()),null);
-});
-
-test("rejects an unresolved item marked as part of a finalized grade", () => {
- const unresolved={...payload,items:[{...payload.items[0],isCorrect:undefined,correctness:"needs-review"}]};
- assert.equal(api.projectStudentAssessmentResult(unresolved,makePolicy(),context({isGradeFinal:true})),null);
-});

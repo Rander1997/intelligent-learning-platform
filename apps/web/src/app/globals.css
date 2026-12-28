@@ -709,15 +709,3 @@ button, input, select, textarea {
 .rander-network-banner p{margin:0}
 .rander-network-banner strong{font-weight:750}
 @media(max-width:600px){.rander-network-banner{align-items:flex-start;padding:10px 13px;font-size:11px;gap:8px}}
-
-
-/* Notebook templates selected from the single New menu. */
-.paper-page.template-ruled{background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#e5eaf3 36px);background-position:0 26px}
-.paper-page.template-english{background-color:#fff;background-image:linear-gradient(to right,transparent 0,transparent 47px,#f0c9cf 48px,transparent 49px),repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#dfe7f2 36px);background-position:0 0,0 26px}
-.paper-page.template-grid{background-color:#fff;background-image:linear-gradient(#e7ebf2 1px,transparent 1px),linear-gradient(90deg,#e7ebf2 1px,transparent 1px);background-size:24px 24px}
-.paper-page.template-blank{background-color:#fff;background-image:none}
-.catalog-start-lesson{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;margin-top:18px;padding:9px 12px;border:1px solid #dce4ff;border-radius:9px;background:#f3f6ff;color:#4e66d5;text-decoration:none;font-size:10px;font-weight:700;transition:background .15s,border-color .15s}
-.catalog-start-lesson:hover{background:#eaf0ff;border-color:#cbd7ff}
-@media(max-width:760px){.paper-page.template-english{background-size:auto,auto}.paper-page.template-grid{background-size:20px 20px}}
-
-.paper-page.template-lesson{background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#e5eaf3 36px);background-position:0 26px}

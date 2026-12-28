@@ -166,7 +166,6 @@ export function generatePdfLearningActivities(
   const issues: PdfLearningActivityIssue[] = [];
   const skipped = { lowConfidence: 0, missingAnswer: 0, ambiguousAnswer: 0, duplicates: 0 };
   const seen = new Set<string>();
-  const countedDuplicateGroups = new Set<string>();
 
   function add(activity: PdfLearningActivity, sourceNodes: PdfLearningNode[], sourceEdges: typeof confirmedEdges) {
     if (!confidencePasses(sourceNodes, minimumConfidence) ||
@@ -177,11 +176,7 @@ export function generatePdfLearningActivities(
     }
     const key = [activity.kind, normalize(activity.prompt), normalize(activity.expectedAnswer)].join("|");
     if (seen.has(key)) {
-      const duplicateGroup = [normalize(activity.prompt), normalize(activity.expectedAnswer)].join("|");
-      if (!countedDuplicateGroups.has(duplicateGroup)) {
-        skipped.duplicates++;
-        countedDuplicateGroups.add(duplicateGroup);
-      }
+      skipped.duplicates++;
       issues.push({ code: "duplicate", message: "تم تجاوز نشاط مكرر بعد تطبيع النص.", nodeIds: sourceNodes.map((node) => node.id) });
       return;
     }
@@ -194,8 +189,7 @@ export function generatePdfLearningActivities(
       const optionEdges = edgesByRelation("has-option").filter((edge) => edge.fromNodeId === question.id && nodeById.has(edge.toNodeId));
       const answerEdges = edgesByRelation("answers").filter((edge) => edge.toNodeId === question.id);
       if (answerEdges.length !== 1) {
-        if (answerEdges.length > 1) skipped.ambiguousAnswer++;
-        else skipped.missingAnswer++;
+        skipped.missingAnswer++;
         issues.push({
           code: answerEdges.length ? "ambiguous-answer" : "missing-answer",
           message: answerEdges.length ? "لم يُنشأ سؤال اختيار من متعدد لوجود أكثر من إجابة معتمدة." : "لم يُنشأ سؤال اختيار من متعدد لعدم وجود إجابة معتمدة مرتبطة به.",

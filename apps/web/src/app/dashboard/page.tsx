@@ -1,139 +1,54 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
-import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
+import LearningProgressPanel from "../../components/LearningProgressPanel";
 import "./dashboard.css";
 
-const nav = [
-  { href: "/dashboard", label: "Home", icon: "home" as const },
-  { href: "/notebooks", label: "Notebooks", icon: "book" as const },
-  { href: "/curriculum", label: "Curriculum", icon: "graduation-cap" as const },
-  { href: "/gallery", label: "Gallery", icon: "image" as const },
+const subjectGroups = [
+  { title: "اللغات", description: "العربية والإنجليزية وسائر اللغات", detail: "قراءة · قواعد · مفردات · كتابة", icon: "book" as const },
+  { title: "الرياضيات", description: "من المفاهيم الأساسية إلى المسائل المتقدمة", detail: "فهم · تدريب · حلول متدرجة", icon: "shapes" as const },
+  { title: "العلوم الطبيعية", description: "الفيزياء والكيمياء والأحياء والعلوم", detail: "تجارب · نماذج · تفسيرات", icon: "sparkles" as const },
+  { title: "العلوم الإنسانية", description: "التاريخ والجغرافيا والاجتماعيات", detail: "خرائط · أحداث · مصادر", icon: "library" as const },
+  { title: "التقنية والحاسوب", description: "الحاسوب والبرمجة والتقنيات", detail: "مفاهيم · تطبيقات · مهارات", icon: "file" as const },
+  { title: "الفنون والمهارات", description: "الفنون والاقتصاد والمهارات الأخرى", detail: "استكشاف · ممارسة · إنتاج", icon: "image" as const },
 ];
 
-const dateLabel = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
-
 export default function DashboardPage() {
-  const [workspace, setWorkspace] = useState<LocalLearnerWorkspace | null>(null);
-  const [query, setQuery] = useState("");
-  const [foldersOpen, setFoldersOpen] = useState(true);
-
-  useEffect(() => {
-    try { setWorkspace(loadLocalLearnerWorkspace([])); }
-    catch { /* The home screen remains usable when local storage is unavailable. */ }
-  }, []);
-
-  const notebooks = workspace?.notebooks ?? [];
-  const folders = workspace?.folders ?? [];
-  const shown = notebooks.filter((item) => `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const last = notebooks.find((item) => item.id === workspace?.activeNotebookId) ?? notebooks[0];
-
-  function createFolder() {
-    const title = window.prompt("Folder name");
-    if (!title?.trim() || !workspace) return;
-    const folder = {
-      id: `folder-${crypto.randomUUID()}`,
-      title: title.trim(),
-      color: ["#6c83ed", "#3eaa9b", "#a17be7", "#d59b4a"][folders.length % 4],
-      createdAt: new Date().toISOString(),
-      parentId: null,
-    };
-    const next = { ...workspace, folders: [...folders, folder] };
-    try {
-      saveLocalLearnerWorkspace(next);
-      setWorkspace({ ...next, updatedAt: new Date().toISOString() });
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : "The folder could not be saved on this device.");
-    }
-  }
-
   return (
-    <main className="orbit" dir="ltr">
-      <aside className="orbit-side">
-        <Link href="/dashboard" className="orbit-brand">
-          <span className="orbit-brand-mark"><Icon name="brand" size={25} /></span>
-          <span><strong>Rander</strong><small>Study workspace</small></span>
+    <main className="dashboard-page" dir="rtl">
+      <header className="dashboard-header">
+        <Link href="/dashboard" className="dashboard-brand" aria-label="راندَر، الرئيسية">
+          <span className="dashboard-brand-mark"><Icon name="brand" size={25} strokeWidth={2.4} /></span>
+          <span><strong>راندَر</strong><small>منصة التعلّم الذكي</small></span>
         </Link>
-
-        <label className="orbit-search">
-          <Icon name="search" size={16} />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your library" aria-label="Search your library" />
-          <kbd>⌘ K</kbd>
-        </label>
-
-        <nav className="orbit-nav" aria-label="Main navigation">
-          {nav.map((item) => (
-            <Link key={item.href} href={item.href} className={item.href === "/dashboard" ? "active" : undefined}>
-              <Icon name={item.icon} size={18} /><span>{item.label}</span>
-            </Link>
-          ))}
+        <nav className="dashboard-nav" aria-label="التنقل الرئيسي">
+          <Link className="current" href="/dashboard"><Icon name="home" size={16} /> الرئيسية</Link>
+          <Link href="/curriculum"><Icon name="library" size={16} /> المناهج</Link>
+          <Link href="/reader"><Icon name="book" size={16} /> الكتب</Link>
+          <Link href="/"><Icon name="pen" size={16} /> مساحة الدراسة</Link>
         </nav>
-
-        <div className="orbit-section-heading">
-          <button type="button" className="orbit-section-toggle" onClick={() => setFoldersOpen((value) => !value)} aria-expanded={foldersOpen}>
-            <Icon name="chevron-down" size={14} /> Folders
-          </button>
-          <button type="button" className="orbit-add-folder" onClick={createFolder} aria-label="Create folder" title="Create folder"><Icon name="plus" size={16} /></button>
-        </div>
-        {foldersOpen && <div className="orbit-folder-list">
-          {folders.map((folder) => <button type="button" key={folder.id} className="orbit-folder">
-            <span className="orbit-folder-mark" style={{ background: folder.color }} />
-            <span>{folder.title}</span>
-          </button>)}
-          {folders.length === 0 && <p className="orbit-folder-empty">No folders yet</p>}
-        </div>}
-
-        <div className="orbit-side-bottom">
-          <span className="orbit-avatar">R</span>
-          <span><strong>My workspace</strong><small>On this device</small></span>
-          <button type="button" aria-label="More options"><Icon name="more" size={18} /></button>
-        </div>
-      </aside>
-
-      <section className="orbit-main">
-        <header className="orbit-topbar">
-          <div className="orbit-breadcrumb"><span>Library</span><b>/</b><strong>Home</strong></div>
-          <div className="orbit-top-actions"><span className="orbit-date">{dateLabel.format(new Date())}</span><span className="orbit-avatar small">R</span></div>
-        </header>
-
-        <div className="orbit-content">
-          <section className="orbit-welcome">
-            <div><span className="orbit-eyebrow">YOUR LEARNING SPACE</span><h1>Welcome back</h1><p>Everything you need for a focused study session.</p></div>
-            <details className="orbit-new-menu">
-              <summary className="orbit-primary"><Icon name="plus" size={17} /> New <Icon name="chevron-down" size={14} /></summary>
-              <div className="orbit-new-menu-panel">
-                <Link href="/notebooks?new=blank"><span className="orbit-menu-icon"><Icon name="pen" size={16} /></span><span><strong>Blank notebook</strong><small>Start with an empty page</small></span></Link>
-                <Link href="/notebooks?new=ruled"><span className="orbit-menu-icon"><Icon name="file-text" size={16} /></span><span><strong>Ruled notebook</strong><small>Classic writing lines</small></span></Link>
-                <Link href="/notebooks?new=english"><span className="orbit-menu-icon"><Icon name="book-open" size={16} /></span><span><strong>English notebook</strong><small>Language learning layout</small></span></Link>
-                <Link href="/notebooks?new=grid"><span className="orbit-menu-icon"><Icon name="shapes" size={16} /></span><span><strong>Grid notebook</strong><small>For math and diagrams</small></span></Link>
-                <Link href="/gallery"><span className="orbit-menu-icon"><Icon name="upload" size={16} /></span><span><strong>Import PDF</strong><small>Open and organize a document</small></span></Link>
-                <Link href="/curriculum"><span className="orbit-menu-icon"><Icon name="graduation-cap" size={16} /></span><span><strong>From curriculum</strong><small>Choose a subject and lesson</small></span></Link>
-              </div>
-            </details>
-          </section>
-
-          <section className="orbit-resume">
-            <div className="orbit-section-title"><div><span className="orbit-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Continue studying</h2></div>{last && <Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>Open notebooks <Icon name="arrow-up-right" size={14} /></Link>}</div>
-            {last ? <Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="orbit-resume-card">
-              <span className="orbit-resume-cover"><Icon name="book-open" size={28} /></span>
-              <span className="orbit-resume-copy"><small>RECENT NOTEBOOK</small><strong>{last.title}</strong><span>{last.subject} · {last.meta}</span></span>
-              <span className="orbit-resume-meta">Last opened <strong>{workspace?.currentPage ? `Page ${workspace.currentPage}` : "Recently"}</strong></span>
-              <span className="orbit-resume-arrow"><Icon name="arrow-up-right" size={18} /></span>
-            </Link> : <div className="orbit-empty-state"><span><Icon name="book-open" size={25} /></span><strong>Your workspace is ready</strong><p>Create a notebook or import a PDF to begin.</p><Link href="/notebooks?new=blank">Create your first notebook</Link></div>}
-          </section>
-
-          <section className="orbit-notebooks">
-            <div className="orbit-section-title"><div><span className="orbit-eyebrow">YOUR LIBRARY</span><h2>Recent notebooks</h2></div><Link href="/notebooks">View all <Icon name="arrow-up-right" size={14} /></Link></div>
-            {shown.length ? <div className="orbit-notebook-list">{shown.slice(0, 6).map((note, index) => <Link key={note.id} href={`/notebooks?notebook=${encodeURIComponent(note.id)}`} className="orbit-notebook-row">
-              <span className={`orbit-note-icon tone-${index % 4}`}><Icon name="file-text" size={19} /></span>
-              <span className="orbit-note-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small></span>
-              <span className="orbit-note-date">{note.date}</span><Icon name="chevron-right" size={16} />
-            </Link>)}</div> : <p className="orbit-folder-empty">{notebooks.length ? "No notebooks match your search." : "Your recent notebooks will appear here."}</p>}
-          </section>
-        </div>
-      </section>
+        <span className="dashboard-local-state"><span /> يعمل على هذا الجهاز</span>
+      </header>
+      <div className="dashboard-content">
+        <section className="dashboard-welcome">
+          <div><span className="dashboard-eyebrow">مساحتك التعليمية</span><h1>تعلّم بوضوح. تقدّم بثقة.</h1><p>مكان واحد لمناهجك، وكتبك، ودروسك، وملاحظاتك — مهما كانت المادة التي تدرسها.</p></div>
+          <div className="dashboard-welcome-mark" aria-hidden="true"><span className="welcome-orbit orbit-one" /><span className="welcome-orbit orbit-two" /><span className="welcome-core"><Icon name="brand" size={48} strokeWidth={1.8} /></span></div>
+        </section>
+        <section className="dashboard-continue" aria-labelledby="continue-title">
+          <div className="continue-copy"><span className="dashboard-section-kicker">ابدأ من هنا</span><h2 id="continue-title">مساحة الدراسة</h2><p>افتح دفترك، اكتب ملاحظاتك، ارسم أفكارك، واربط عملك بالكتاب الذي تدرسه.</p><div className="continue-actions"><Link className="dashboard-primary-action" href="/">افتح مساحة الدراسة <Icon name="arrow-left" size={16} /></Link><Link className="dashboard-secondary-action" href="/curriculum">استكشف المناهج</Link></div></div>
+          <div className="continue-preview" aria-hidden="true"><div className="preview-sheet"><div className="preview-sheet-top"><span /><span /><span /></div><div className="preview-title-line" /><div className="preview-line wide" /><div className="preview-line medium" /><div className="preview-equation"><span /><b /><span /></div><div className="preview-line short" /></div><div className="preview-note"><Icon name="pen" size={17} /><span>دفترك، بطريقتك</span></div></div>
+        </section>
+        <section className="dashboard-quick" aria-label="الوصول السريع">
+          <Link href="/curriculum" className="quick-link"><span className="quick-icon"><Icon name="library" size={21} /></span><span><strong>مكتبة المناهج</strong><small>اختر الدولة والصف والمادة والدرس</small></span><Icon name="chevron-left" size={17} /></Link>
+          <Link href="/reader" className="quick-link"><span className="quick-icon"><Icon name="book" size={21} /></span><span><strong>الكتب وملفات PDF</strong><small>استورد كتبك واقرأها ودوّن عليها</small></span><Icon name="chevron-left" size={17} /></Link>
+          <Link href="/" className="quick-link"><span className="quick-icon"><Icon name="pen" size={21} /></span><span><strong>دفاتري وملاحظاتي</strong><small>تابع الكتابة والرسم من مكان واحد</small></span><Icon name="chevron-left" size={17} /></Link>
+        </section>
+        <LearningProgressPanel />
+        <section className="dashboard-subjects">
+          <div className="dashboard-section-heading"><div><span className="dashboard-section-kicker">تعلّم بلا حدود</span><h2>جميع المواد في مساحة واحدة</h2></div><Link href="/curriculum">تصفّح مكتبة المناهج <Icon name="arrow-left" size={15} /></Link></div>
+          <div className="subject-grid">{subjectGroups.map((subject) => <Link href="/curriculum" className="subject-card" key={subject.title}><span className="subject-icon"><Icon name={subject.icon} size={21} /></span><strong>{subject.title}</strong><span className="subject-description">{subject.description}</span><small>{subject.detail}</small><span className="subject-arrow"><Icon name="arrow-left" size={15} /></span></Link>)}</div>
+        </section>
+        <footer className="dashboard-footer"><span>مصممة لتخدم كل مادة، وكل منهج، وكل طريقة تعلّم.</span><span>المحتوى والملفات المحلية محفوظة على هذا الجهاز حالياً.</span></footer>
+      </div>
     </main>
   );
 }

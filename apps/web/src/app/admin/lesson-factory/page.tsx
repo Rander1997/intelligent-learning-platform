@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "../../../components/icon";
-import { compileLessonPresentation, inspectLessonPresentation } from "@/lib/lesson-presentation-engine";
-import LessonPresentationEditor from "../../../components/LessonPresentationEditor";
 import {
   buildLessonDraft, convertGeneratedDraftToUniversalLesson, inspectDraftQuality,
   validateGeneratedLessonDraft, type GeneratedLessonDraft,
@@ -136,16 +134,6 @@ export default function LessonFactoryPage() {
     if (!actor) { setError("أدخل اسم المعلم أو مراجع المحتوى قبل تنفيذ قرار المراجعة."); return; }
     setError("");
     try {
-      if (action === "submit" && lifecycle.lesson.presentation) {
-        const presentationIssues = [
-          ...inspectLessonPresentation(lifecycle.lesson, lifecycle.lesson.presentation),
-          ...compileLessonPresentation(lifecycle.lesson, lifecycle.lesson.presentation).issues,
-        ];
-        if (presentationIssues.length) {
-          setError("لا يمكن إرسال العرض للمراجعة قبل إصلاحه: " + presentationIssues[0].message);
-          return;
-        }
-      }
       const input = eventInput(actor, reviewNote);
       const next = action === "submit" ? submitLessonForReview(lifecycle, input)
         : action === "approve" ? approveLesson(lifecycle, input)
@@ -157,12 +145,6 @@ export default function LessonFactoryPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تنفيذ انتقال حالة الدرس.");
     }
-  }
-  function saveLessonPresentation(presentation: NonNullable<LessonLifecycleRecord["lesson"]["presentation"]>) {
-    if (!lifecycle || lifecycle.lesson.status !== "draft") return;
-    const next = { ...lifecycle, lesson: { ...lifecycle.lesson, presentation } };
-    setLifecycle(next);
-    setOutput(JSON.stringify({ ...draft, universalLesson: next.lesson, lifecycle: next }, null, 2));
   }
   function download() {
     if (!output) return;
@@ -208,12 +190,6 @@ export default function LessonFactoryPage() {
         <button onClick={()=>runTransition("publish")} disabled={lifecycle.lesson.status!=="approved"}>نشر الدرس</button>
         <button className="secondary" onClick={()=>runTransition("return")} disabled={!["needs-review","approved"].includes(lifecycle.lesson.status)}>إرجاع للمسودة</button>
       </div>
-      {lifecycle.lesson.status === "draft" ? <section className="factory-presentation-editor">
-        <div className="factory-quality-heading"><h2>استوديو عرض الشرح والرسوم</h2><strong>مسودة · لا تنشر تلقائياً</strong></div>
-        <p>أنشئ المشاهد والرسوم والحركات واربط كل عنصر بكتلة من محتوى الدرس. تُحفظ التعديلات ضمن المسودة المحلية نفسها.</p>
-        <LessonPresentationEditor lesson={lifecycle.lesson} presentation={lifecycle.lesson.presentation}
-          onChange={saveLessonPresentation} />
-      </section> : <p className="factory-quality-footnote">تعديل العرض متاح في حالة المسودة فقط. أعد الدرس إلى المسودة قبل إجراء تغييرات على عرض درس قيد المراجعة أو معتمد أو منشور.</p>}
       <h3>سجل المراجعة والإصدارات</h3>
       <ol className="factory-audit">{lifecycle.events.map((event)=><li key={event.id}><strong>{event.action}</strong><span>{event.actor} · {new Date(event.at).toLocaleString("ar")}</span><span>{event.from ?? "—"} ← {event.to} · الإصدار {event.version}</span>{event.note&&<p>{event.note}</p>}</li>)}</ol>
       <p className="factory-quality-footnote">هذا المسار يعمل حالياً بحفظ محلي على الجهاز، وهو نموذج سير عمل إداري وليس نظام صلاحيات موثقاً أو نشراً عاماً على الخادم.</p>

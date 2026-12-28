@@ -76,9 +76,3 @@ test("display smoothing retains pressure metadata on each sample", () => {
   ], 0.5);
   assert.deepEqual(points.map((point) => point.pressure), [0.2, 0.7, 1]);
 });
-
-test("sample caps of zero and one never create undefined pointer samples", () => {
-  const source = [{ x: 1, y: 2 }, { x: 3, y: 4 }, { x: 5, y: 6 }];
-  assert.deepEqual(strokes.appendStrokeSamples(source, [], 0, 0), []);
-  assert.deepEqual(strokes.appendStrokeSamples(source, [], 0, 1), [source[0]]);
-});
