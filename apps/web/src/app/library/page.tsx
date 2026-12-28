@@ -63,7 +63,8 @@ export default function NotebookLibraryPage() {
 
   function persistNotebooks(next: LocalNotebook[]) {
     if (!workspace) return;
-    const updated = { ...workspace, notebooks: next, updatedAt: new Date().toISOString() };
+    const activeNotebookId = next.some((item) => item.id === workspace.activeNotebookId) ? workspace.activeNotebookId : next[0]?.id ?? workspace.activeNotebookId;
+    const updated = { ...workspace, notebooks: next, activeNotebookId, updatedAt: new Date().toISOString() };
     try { saveLocalLearnerWorkspace(updated); setWorkspace(updated); }
     catch (error) { window.alert(error instanceof Error ? error.message : "تعذر حفظ التغييرات على هذا الجهاز."); }
   }
