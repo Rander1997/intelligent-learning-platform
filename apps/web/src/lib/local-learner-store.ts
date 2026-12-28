@@ -257,7 +257,21 @@ export function loadLocalLearnerWorkspace(
         updatedAt: value.updatedAt === undefined ? new Date().toISOString() : value.updatedAt,
       };
       if (isValidWorkspaceSnapshot(candidate, learnerId)) {
-        return candidate;
+        // Remove only untouched legacy demo notebooks; keep any notebook that contains user work.
+        const legacyDemoIds = new Set(["english", "math", "arabic"]);
+        const hasSavedWork = (id: string) =>
+          Boolean(candidate.progress && Object.prototype.hasOwnProperty.call(candidate.progress, id)) ||
+          Object.keys(candidate.drawings).some((key) => key.startsWith(`${id}:page:`) && (candidate.drawings as LocalDrawingMap)[key]?.length) ||
+          Object.keys(candidate.annotations).some((key) => key.startsWith(`${id}:page:`) && (candidate.annotations as LocalAnnotationMap)[key]?.length);
+        const notebooks = candidate.notebooks.filter((notebook) =>
+          !legacyDemoIds.has(notebook.id) || hasSavedWork(notebook.id)
+        );
+        const activeNotebookId = notebooks.some((notebook) => notebook.id === candidate.activeNotebookId)
+          ? candidate.activeNotebookId
+          : notebooks[0]?.id ?? "";
+        return notebooks.length === candidate.notebooks.length && activeNotebookId === candidate.activeNotebookId
+          ? candidate
+          : { ...candidate, notebooks, activeNotebookId };
       }
     }
     if (parsedSuccessfully) preserveDamagedWorkspace(raw);
