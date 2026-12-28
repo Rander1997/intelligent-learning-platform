@@ -79,16 +79,21 @@ export default function WritingSwipeMenu({ title, kind }: Props) {
             </div>
             <Link href="/notes" className={styles.newButton}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> New</Link>
             <h2>Recent Notes</h2><p className={styles.currentNote}>Open now: {title}</p>
+            <input className={styles.searchInput} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notes" aria-label="Search notes" />
             <div className={styles.tabs}>{["All Notes", "Recents", "Favorites", "Unfiled"].map((item) => <button type="button" key={item} className={tab === item ? styles.activeTab : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
-            <Link href={kind === "pdf" ? "/reader" : "/notes"} className={styles.noteItem}>
-              <span className={styles.thumb}>{kind === "pdf" ? "PDF" : "Aa"}</span>
-              <span className={styles.noteCopy}><strong>{title}</strong><small>Opened recently</small><i>{kind === "pdf" ? "PDF" : "Notebook"}</i></span>
-            </Link>
+            <div className={styles.noteList}>
+              {tab !== "Favorites" && items.filter((item) => item.title.toLowerCase().includes(query.toLowerCase()) && (tab !== "Unfiled" || !item.folder)).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).map((item) => <Link href={item.kind === "pdf" ? "/reader" : `/notes/${item.id}`} key={item.id} className={styles.noteItem}>
+                <span className={styles.thumb} style={{ borderTop: `3px solid ${item.color}` }}>{item.kind === "pdf" ? "PDF" : "Aa"}</span>
+                <span className={styles.noteCopy}><strong>{item.title}</strong><small>{new Date(item.updatedAt).toLocaleDateString("en-US")}</small><i style={{ backgroundColor: `${item.color}30`, color: item.color }}>{item.kind === "pdf" ? "PDF" : "Notebook"}</i></span>
+              </Link>)}
+              {items.length === 0 && <p className={styles.folderHint}>No saved notes were found on this device.</p>}
+              {tab === "Favorites" && <p className={styles.folderHint}>Favorites are not available in the current local notes model yet.</p>}
+            </div>
             <Link href="/notes" className={styles.allNotes}>Browse all notes</Link>
           </>
         ) : (
           <>
-            <div className={styles.topIcons}><button type="button" aria-label="Back to recent notes" onClick={() => setLevel(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button><button type="button" aria-label="Close" onClick={() => setLevel(0)}>×</button></div>
+            <div className={styles.topIcons}><button type="button" aria-label="Back to recent notes" onClick={() => setLevel(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button><button type="button" aria-label="Close" onClick={() => setLevel(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
             <nav className={styles.mainNav}>
               <Link href="/notes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg><span>Search</span></Link>
               <Link href="/dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v10h-6v-6H9v6H3z" /></svg><span>Home</span></Link>
