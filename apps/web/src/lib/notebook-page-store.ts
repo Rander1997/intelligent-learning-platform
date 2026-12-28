@@ -115,7 +115,7 @@ function openPageDatabase(): Promise<IDBDatabase> {
               baseRevision: 0,
               originDeviceId,
               updatedAt: record.updatedAt || Date.now(),
-            payload: {
+              payload: {
               notebookId: record.notebookId,
               pageNumber: record.pageNumber,
               drawings: record.drawings ?? [],
