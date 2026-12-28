@@ -38,9 +38,10 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [children]);
+  }, [children, enabled]);
 
   useEffect(() => {
+    if (!enabled) { lastScrollPage.current = null; lastScrollStep.current = null; return; }
     const viewport = viewportRef.current;
     if (!viewport) return;
     const pageStepChanged = lastScrollStep.current !== null && lastScrollStep.current !== pageStep;
@@ -55,7 +56,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
       viewport.scrollTo({ top: targetOffset + preservedOffset, behavior: "auto" });
     }
     lastScrollStep.current = pageStep;
-  }, [safeCurrentPage, pageStep]);
+  }, [safeCurrentPage, pageStep, enabled]);
 
   if (!enabled) return <>{children}</>;
 
