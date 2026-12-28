@@ -222,7 +222,9 @@ export function buildPdfOcrReviewWorkbenchModel(
     missingGeometryCount: regions.filter((region) => region.bbox === null).length,
     fallbackCount: regions.filter((region) => region.parseStatus === "image_fallback").length,
     failedCount: regions.filter((region) => region.parseStatus === "failed").length,
-    unknownConfidenceCount: regions.filter((region) => region.confidence.combined === null).length,
+    unknownConfidenceCount: regions.filter((region) =>
+      region.confidence.text === null || region.confidence.layout === null || region.confidence.combined === null
+    ).length,
     priorityCounts: {
       critical: regions.filter((region) => region.priority === "critical").length,
       high: regions.filter((region) => region.priority === "high").length,
