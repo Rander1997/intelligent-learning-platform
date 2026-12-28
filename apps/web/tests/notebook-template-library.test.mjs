@@ -8,6 +8,7 @@ const pageStore = await loadTypeScriptModule(new URL("../src/lib/notebook-page-s
 const templates = await loadTypeScriptModule(new URL("../src/lib/notebook-templates.ts", import.meta.url));
 const learnerStore = await loadTypeScriptModule(new URL("../src/lib/local-learner-store.ts", import.meta.url));
 const virtualization = await loadTypeScriptModule(new URL("../src/lib/notebook-page-virtualization.ts", import.meta.url));
+const drawingInput = await loadTypeScriptModule(new URL("../src/lib/drawing-input.ts", import.meta.url));
 
 class MemoryStorage {
   values = new Map();
@@ -184,4 +185,10 @@ test("writes only changed page records during autosave", async () => {
   const reloaded = await pageStore.loadNotebookPageMaps();
   assert.equal(reloaded.drawings["notebook-diff:page:1"][0].changed, true);
   assert.equal(reloaded.drawings["notebook-diff:page:100"][0].id, "stroke-hundred");
+});
+
+test("accepts Apple Pencil pointer input while allowing finger scrolling", () => {
+  assert.equal(drawingInput.shouldAcceptDrawingPointer("pen", true), true);
+  assert.equal(drawingInput.shouldAcceptDrawingPointer("touch", true), false);
+  assert.equal(drawingInput.shouldAcceptDrawingPointer("mouse", true), true);
 });
