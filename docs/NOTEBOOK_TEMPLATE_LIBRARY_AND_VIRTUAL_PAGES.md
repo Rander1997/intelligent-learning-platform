@@ -25,7 +25,7 @@ Page offsets use the measured outer page height, including paper padding, plus t
 - Drawings and annotations are stored in IndexedDB as one record per non-empty notebook page.
 - Empty pages have no page-content record; the 100-page count is metadata only.
 - Autosave compares each existing page payload and only writes changed page records, avoiding full-book rewrites after every stroke.
-- Existing localStorage drawing and annotation maps are migrated to IndexedDB before the metadata snapshot is reduced to empty page maps.
+- Existing localStorage drawing and annotation maps are migrated to IndexedDB before the metadata snapshot is reduced to empty page maps. When a legacy snapshot and an IndexedDB record conflict, their timestamps are compared so a newer local fallback is not silently discarded.
 - If IndexedDB is unavailable or a write fails, the existing localStorage persistence path is used as a fallback.
 - Storage usage is estimated after IndexedDB writes. Near-quota usage is surfaced in the workspace save status.
 - The app requests persistent browser storage when a new notebook is created. Browsers may deny this request; when denied, the UI warns that backups should be exported regularly.
