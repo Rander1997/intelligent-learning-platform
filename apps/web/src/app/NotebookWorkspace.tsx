@@ -1453,6 +1453,7 @@ export default function HomePage() {
                 <NotebookPagePreview
                   key={pageNumber}
                   pageNumber={pageNumber}
+                  pageCount={notebookPageCount}
                   pageHeight={pageHeight}
                   templateClassName={"template-" + notebookTemplate}
                   subject={activeNotebook.subject}
