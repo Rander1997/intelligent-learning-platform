@@ -362,8 +362,8 @@ export function measureThreePointAngle(points: EditableControlPoint[]): ThreePoi
   const endAngle = Math.atan2(by, bx);
   const start = { x: vertex.x + Math.cos(startAngle) * radius, y: vertex.y + Math.sin(startAngle) * radius };
   const end = { x: vertex.x + Math.cos(endAngle) * radius, y: vertex.y + Math.sin(endAngle) * radius };
-  const sweep = cross < 0 ? 1 : 0;
-  const midAngle = startAngle + (cross < 0 ? 1 : -1) * radians / 2;
+  const sweep = cross > 0 ? 1 : 0;
+  const midAngle = startAngle + (cross > 0 ? 1 : -1) * radians / 2;
   const labelRadius = Math.min(20, radius + 7);
   return {
     degrees,
