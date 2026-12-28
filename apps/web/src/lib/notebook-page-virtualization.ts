@@ -34,3 +34,11 @@ export function getNotebookPageScrollOffset(pageNumber: number, pageHeight: numb
   const safeGap = Number.isFinite(pageGap) ? Math.max(0, pageGap) : 24;
   return (safePage - 1) * (safeHeight + safeGap);
 }
+
+export function normalizeNotebookPageCount(pageCount: number | undefined, highestStoredPage = 0, minimumPages = 100, maximumPages = 500): number {
+  const existing = Number.isFinite(pageCount) ? Math.max(0, Math.floor(pageCount ?? 0)) : 0;
+  const stored = Number.isFinite(highestStoredPage) ? Math.max(0, Math.floor(highestStoredPage)) : 0;
+  const minimum = Number.isFinite(minimumPages) ? Math.max(1, Math.floor(minimumPages)) : 100;
+  const maximum = Number.isFinite(maximumPages) ? Math.max(minimum, Math.floor(maximumPages)) : 500;
+  return Math.min(maximum, Math.max(minimum, existing, stored));
+}
