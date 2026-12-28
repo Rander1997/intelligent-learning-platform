@@ -131,3 +131,12 @@ export async function estimateNotebookPageStorage(): Promise<{ usage?: number; q
     ...(typeof estimate.quota === "number" ? { quota: estimate.quota } : {}),
   };
 }
+
+export async function requestNotebookStoragePersistence(): Promise<boolean | null> {
+  if (typeof navigator === "undefined" || !navigator.storage?.persist) return null;
+  try {
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
