@@ -67,7 +67,7 @@ export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legac
         const drawings = legacy.drawings[key] ?? [];
         const annotations = legacy.annotations[key] ?? [];
         if (!drawings.length && !annotations.length) continue;
-        store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
+        store.put({ key, ...identity, drawings, annotations, updatedAt: Number.isFinite(legacyTimestamp) ? Math.max(Date.now(), legacyTimestamp) : Date.now() } satisfies StoredPageRecord);
         migrated += 1;
       }
     };
