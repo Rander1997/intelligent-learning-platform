@@ -570,3 +570,18 @@ html[data-writing-drawer="1"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer,h
 @media(orientation:landscape) and (max-height:560px){.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar{top:max(4px,env(safe-area-inset-top));min-height:34px}.pdf-page-navigator{min-height:96px;bottom:6px}}
 
 .pdf-reader:has(.pdf-annotated-page) .pdf-ink-layer{touch-action:pan-y!important}
+
+
+/* Keep the PDF chrome visually separated into the same three floating controls as notebooks. */
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;justify-content:space-between;gap:7px;width:min(calc(100% - 20px),980px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill{min-width:0;min-height:42px;display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 5px;border:1px solid #aab5c4a8;border-radius:999px;background:#dce2e9b8;box-shadow:0 4px 16px #26364a18;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);pointer-events:auto}
+.pdf-reader:has(.pdf-annotated-page) .pdf-back-pill .pdf-writing-back{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#34445a}
+.pdf-reader:has(.pdf-annotated-page) .pdf-tools-pill{max-width:min(62vw,620px);overflow:hidden}
+.pdf-reader:has(.pdf-annotated-page) .pdf-tools-pill>div{min-width:0;max-width:100%!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-actions-pill{flex:none}
+.pdf-reader:has(.pdf-annotated-page) .pdf-actions-pill>button{width:34px;height:34px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:#34445a}
+.pdf-reader:has(.pdf-annotated-page) .pdf-actions-pill>button svg,.pdf-reader:has(.pdf-annotated-page) .pdf-back-pill svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pdf-reader:has(.pdf-annotated-page) .pdf-hidden-actions,.pdf-reader:has(.pdf-annotated-page) .pdf-ocr-word-toolbar,.pdf-reader:has(.pdf-annotated-page) .pdf-ocr-structure,.pdf-reader:has(.pdf-annotated-page) .pdf-page-revisions,.pdf-reader:has(.pdf-annotated-page) .pdf-placeholder{display:none!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-reader-header,.pdf-reader:has(.pdf-annotated-page) .pdf-page-actions,.pdf-reader:has(.pdf-annotated-page) .pdf-thumbnails,.pdf-reader:has(.pdf-annotated-page) .pdf-bookmarks{display:none!important}
+@media(max-width:760px){.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar{width:calc(100% - 12px);grid-template-columns:auto minmax(0,1fr) auto;gap:4px}.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill{min-height:39px;padding:2px 3px}.pdf-reader:has(.pdf-annotated-page) .pdf-tools-pill{max-width:calc(100vw - 160px)}.pdf-reader:has(.pdf-annotated-page) .pdf-actions-pill>button{width:30px;height:30px}}
+@media(orientation:landscape) and (max-height:560px){.pdf-reader:has(.pdf-annotated-page) .pdf-ink-pill{min-height:34px}.pdf-reader:has(.pdf-annotated-page) .pdf-actions-pill>button{width:28px;height:28px}}
