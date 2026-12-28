@@ -64,12 +64,18 @@ export default function NotebookLibraryPage() {
     return inFolder && pdf.name.toLowerCase().includes(query.trim().toLowerCase());
   }).sort((a, b) => stamp(b.lastActivityAt ?? b.updatedAt) - stamp(a.lastActivityAt ?? a.updatedAt)), [pdfs, folderId, filter, query]);
 
-  function persistNotebooks(next: LocalNotebook[]) {
-    if (!workspace) return;
-    const activeNotebookId = next.some((item) => item.id === workspace.activeNotebookId) ? workspace.activeNotebookId : next[0]?.id ?? workspace.activeNotebookId;
+  function persistNotebooks(next: LocalNotebook[]): boolean {
+    if (!workspace) {
+      window.alert("تعذر تحميل مكتبتك المحلية. أعد تحميل الصفحة قبل إنشاء دفتر جديد.");
+      return false;
+    }
+    const activeNotebookId = next.some((item) => item.id === workspace.activeNotebookId) ? workspace.activeNotebookId : next[0]?.id ?? "";
     const updated = { ...workspace, notebooks: next, activeNotebookId, updatedAt: new Date().toISOString() };
-    try { saveLocalLearnerWorkspace(updated); setWorkspace(updated); }
-    catch (error) { window.alert(error instanceof Error ? error.message : "تعذر حفظ التغييرات على هذا الجهاز."); }
+    try { saveLocalLearnerWorkspace(updated); setWorkspace(updated); return true; }
+    catch (error) {
+      window.alert(error instanceof Error ? error.message : "تعذر حفظ التغييرات على هذا الجهاز.");
+      return false;
+    }
   }
 
   function addFolder() {
@@ -100,7 +106,7 @@ export default function NotebookLibraryPage() {
     const id = `note-${crypto.randomUUID()}`;
     const now = new Date().toISOString();
     const created: LocalNotebook = { id, title: title.trim(), subject, meta: "دفتر شخصي", date: "Today", template: template as LocalNotebook["template"], pageCount: 1, folderId, createdAt: now, lastActivityAt: now };
-    persistNotebooks([...notebooks, created]);
+    if (!persistNotebooks([...notebooks, created])) return;
     router.push(`/notebooks?notebook=${encodeURIComponent(id)}`);
   }
 
