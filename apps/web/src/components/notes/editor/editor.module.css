@@ -232,3 +232,7 @@
   .editorShell[data-writing-screen="notebook"] .canvasStage { position: static; overflow: visible; }
   .editorShell[data-writing-screen="notebook"] .paper { min-height: 100vh; }
 }
+
+:global(html[data-writing-drawer="1"]) .editorShell[data-writing-screen="notebook"] .canvasStage,
+:global(html[data-writing-drawer="2"]) .editorShell[data-writing-screen="notebook"] .canvasStage { transform: translateX(min(34vw,390px)); filter: brightness(.62); transition: transform .22s ease, filter .22s ease; }
+.editorShell[data-writing-screen="notebook"] .canvasStage { transition: transform .22s ease, filter .22s ease; }
