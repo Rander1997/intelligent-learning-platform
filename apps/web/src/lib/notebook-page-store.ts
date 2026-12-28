@@ -103,13 +103,14 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
     const request = store.getAll();
     request.onsuccess = () => {
       const existing = request.result as StoredPageRecord[];
-      const keys = new Set([...existing.map((record) => record.key), ...Object.keys(maps.drawings), ...Object.keys(maps.annotations)]);
+      const existingByKey = new Map(existing.map((record) => [record.key, record]));
+      const keys = new Set([...existingByKey.keys(), ...Object.keys(maps.drawings), ...Object.keys(maps.annotations)]);
       for (const key of keys) {
         const identity = pageIdentity(key);
         if (!identity) continue;
         const drawings = maps.drawings[key] ?? [];
         const annotations = maps.annotations[key] ?? [];
-        const previous = existing.find((record) => record.key === key);
+        const previous = existingByKey.get(key);
         if (!drawings.length && !annotations.length) {
           if (previous) store.delete(key);
         } else {
