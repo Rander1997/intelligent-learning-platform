@@ -144,7 +144,7 @@ export function inspectCurriculumOcrReviewEvidence(
         add("review-page-mismatch", "مرجع صورة الصفحة في الاستشهاد لا يطابق هوية الصفحة الأصلية داخل جلسة OCR.", sessionId);
         continue;
       }
-      const regionIds = reference.regionIds.map(clean);
+      const regionIds = reference.regionIds.map((id: string) => clean(id));
       if (regionIds.some((id) => !id) || new Set(regionIds).size !== regionIds.length ||
           regionIds.some((id) => !projection.evidence.regions.some((region) => region.id === id))) {
         add("review-region-missing", "يجب أن تشير إحالة OCR إلى مناطق موجودة وفريدة في الصفحة التي راجعها المدرّس.", sessionId);
