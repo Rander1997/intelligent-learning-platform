@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";\nimport { getNotebookPageScrollOffset, getVirtualizedNotebookPageWindow } from "@/lib/notebook-page-virtualization";
 
 type Props = {
   pageCount: number;
@@ -19,12 +19,13 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
   const pageMeasureRef = useRef<HTMLDivElement>(null);
   const lastScrollPage = useRef<number | null>(null);
   const [pageHeight, setPageHeight] = useState(DEFAULT_PAGE_HEIGHT);
-  const safePageCount = Math.max(1, Math.floor(pageCount));
-  const safeCurrentPage = Math.min(safePageCount, Math.max(1, currentPage));
+  const pageWindow = getVirtualizedNotebookPageWindow(pageCount, currentPage, 2);
+  const safePageCount = pageWindow.pageCount;
+  const safeCurrentPage = pageWindow.currentPage;
   const pageStep = pageHeight + PAGE_GAP;
-  const windowStart = Math.max(1, Math.min(safeCurrentPage - 2, Math.max(1, safePageCount - 4)));
-  const windowEnd = Math.min(safePageCount, windowStart + 4);
-  const renderedPages = useMemo(() => Array.from({ length: windowEnd - windowStart + 1 }, (_, index) => windowStart + index), [windowStart, windowEnd]);
+  const windowStart = pageWindow.start;
+  const windowEnd = pageWindow.end;
+  const renderedPages = useMemo(() => pageWindow.pageNumbers, [windowStart, windowEnd]);
 
   useEffect(() => {
     const element = pageMeasureRef.current?.firstElementChild as HTMLElement | null;
@@ -40,7 +41,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport || lastScrollPage.current === safeCurrentPage) return;
-    viewport.scrollTo({ top: (safeCurrentPage - 1) * pageStep, behavior: "auto" });
+    viewport.scrollTo({ top: getNotebookPageScrollOffset(safeCurrentPage, pageHeight, PAGE_GAP), behavior: "auto" });
     lastScrollPage.current = safeCurrentPage;
   }, [safeCurrentPage, pageStep]);
 
