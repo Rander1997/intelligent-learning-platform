@@ -550,7 +550,8 @@ export default function PdfReaderPage() {
       if (requestId !== ocrRequestRef.current) return;
       const extracted = content.items.map((item) => {
         if (!("str" in item)) return "";
-        return item.str + ("hasEOL" in item && item.hasEOL ? "\n" : " ");
+        return item.str + ("hasEOL" in item && item.hasEOL ? "
+" : " ");
       }).join("");
       if (requestId === ocrRequestRef.current) setPageStudyAnalysis(analyzePdfPageText(pageNumber, extracted));
     } catch {
@@ -1118,7 +1119,11 @@ export default function PdfReaderPage() {
           onRedo={redoInkStroke}
           canUndo={history.canUndo}
           canRedo={history.canRedo}
-          moreLabel="Info"\n          paperLabel="Go to page"\n          onMore={() => window.alert(`${activeDocument?.name ?? "PDF"}\\n${pageCount} pages`)}\n          onPaper={() => { const requested = Number(window.prompt("Page number", String(pageNumber))); if (Number.isInteger(requested) && requested >= 1 && requested <= pageCount) setPageNumber(requested); }}
+          moreLabel="Info"
+          paperLabel="Go to page"
+          onMore={() => window.alert(`${activeDocument?.name ?? "PDF"}\
+${pageCount} pages`)}
+          onPaper={() => { const requested = Number(window.prompt("Page number", String(pageNumber))); if (Number.isInteger(requested) && requested >= 1 && requested <= pageCount) setPageNumber(requested); }}
           onShare={() => { const data = { title: activeDocument?.name ?? "Rander PDF", url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
           onPick={(id, p) => {
             setInkTool(PENS.includes(id) ? "pen" : id === "marker" || id === "tape" ? "highlight" : id === "eraser" ? "eraser" : "off");
@@ -1126,7 +1131,8 @@ export default function PdfReaderPage() {
             setInkStyle({ color: p.color, scale: p.scale });
             if (id === "image") imagePickerRef.current?.click();
           }}
-          disabledTools={["shape", "ruler"]}\n
+          disabledTools={["shape", "ruler"]}
+
         />
 
         <div className="pdf-search-panel">
@@ -1228,7 +1234,8 @@ export default function PdfReaderPage() {
             </div>}
             </div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="Handwriting and highlighting layer" /></div> : <div className="pdf-placeholder">Book pages will appear here after import.</div>}</div>
         {pdf && activeDocument && <WritingSwipeMenu title={activeDocument.name} kind="pdf" />}
-        {pdf && <nav className="pdf-page-navigator" aria-label="PDF page navigation"><button type="button" aria-label="Previous page" disabled={pageNumber <= 1} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>↑</button><span>{pageNumber}<small> / {pageCount}</small></span><button type="button" aria-label="Next page" disabled={pageNumber >= pageCount} onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))}>↓</button></nav>}\n        {status && <p className="pdf-status">{status}</p>}
+        {pdf && <nav className="pdf-page-navigator" aria-label="PDF page navigation"><button type="button" aria-label="Previous page" disabled={pageNumber <= 1} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>↑</button><span>{pageNumber}<small> / {pageCount}</small></span><button type="button" aria-label="Next page" disabled={pageNumber >= pageCount} onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))}>↓</button></nav>}
+        {status && <p className="pdf-status">{status}</p>}
       </section>
     </main>
   );
