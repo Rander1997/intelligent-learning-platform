@@ -32,7 +32,7 @@ export default function NotebookTemplateLibrary({ onSelect, onClose }: Props) {
                 {group.templates.map((template) => (
                   <button className={styles.card} type="button" key={template.id} onClick={() => onSelect(template.id)}>
                     <span className={styles.previewFrame}>
-                      <span className={styles.preview + " " + (styles[template.id] ?? "")} aria-hidden="true">
+                      <span className={styles.preview + " " + (styles["preview-" + template.id] ?? "")} aria-hidden="true">
                         {template.id === "cornell" && <><i className={styles.cornellCue} /><i className={styles.cornellSummary} /></>}
                         {template.id === "weekly-planner" && <i className={styles.weekColumns} />}
                         {template.id === "class-timetable" && <i className={styles.timetableGrid} />}
