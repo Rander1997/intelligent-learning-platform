@@ -694,6 +694,7 @@ export default function NotebookEditorPage() {
         onShare={() => { const data = { title: subject.name, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
         moreLabel="معلومات"
         paperLabel="الانتقال إلى صفحة"
+        compactWritingMode
         onMore={() => window.alert(`${subject.name} - ${saveStateLabel(saveState)}`)}
         onPaper={() => { const requested = Number(window.prompt("Page number", String(visiblePageNumber))); if (Number.isInteger(requested) && requested >= 1 && requested <= document.pages.length) scrollToPage(requested); }}
         disabledTools={["shape", "ruler"]}
