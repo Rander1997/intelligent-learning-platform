@@ -96,7 +96,7 @@ export function InkBar({
     border: 0, borderBottom: current === id ? "2px solid #38e8ff" : "2px solid transparent", borderRadius: 9, cursor: "pointer",
   });
   return (
-    <div dir="ltr" style={{ width: "100%", minWidth: 0, display: "grid", gap: 5, color: "#eef1fb", position: "sticky", top: 6, zIndex: 30 }}>
+    <div dir="ltr" className="rander-editor-toolbar" style={{ width: "100%", minWidth: 0, display: "grid", gap: 5, color: "#eef1fb", position: "sticky", top: 6, zIndex: 30 }}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs>
         <linearGradient id="rander-ink-metal"><stop stopColor="#6b7689" /><stop offset=".4" stopColor="#fff" /><stop offset="1" stopColor="#7d889c" /></linearGradient>
         <linearGradient id="rander-ink-navy"><stop stopColor="#0b1440" /><stop offset=".4" stopColor="#5b7cff" /><stop offset="1" stopColor="#101c5c" /></linearGradient>
@@ -111,7 +111,7 @@ export function InkBar({
             </button>
           ))}
           <button type="button" aria-label="صفحة جديدة" title="صفحة جديدة" disabled={!onAddPage} onClick={onAddPage} style={{ ...buttonStyle("add-page"), color: "#edf1fb", borderBottom: 0, opacity: onAddPage ? 1 : .35 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v10M7 12h10" /></svg></button>
-          <button type="button" aria-label="الأدوات التالية" title="الأدوات التالية" onClick={() => toolStripRef.current?.scrollBy({ left: 180, behavior: "smooth" })} style={{ ...buttonStyle("next-tools"), color: "#edf1fb", borderBottom: 0 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg></button>
+          <button type="button" aria-label="الأدوات التالية" title="الأدوات التالية" onClick={() => { const strip = toolStripRef.current; if (!strip) return; const max = strip.scrollWidth - strip.clientWidth; strip.scrollTo({ left: strip.scrollLeft >= max - 2 ? 0 : strip.scrollLeft + 200, behavior: "smooth" }); }} style={{ ...buttonStyle("next-tools"), color: "#edf1fb", borderBottom: 0 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg></button>
         </div>
         <div style={fixedGroup}>
           {iconButton("تراجع", onUndo, !canUndo, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6 4 10l4 4M4 10h11a5 4.5 0 0 1 0 9h-3" /></svg>)}
