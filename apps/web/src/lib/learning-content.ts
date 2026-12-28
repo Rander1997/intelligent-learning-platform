@@ -40,6 +40,8 @@ export type LearningCitation = {
   bookRole?: "student" | "activity" | "workbook" | "reference";
   edition?: string;
   ocrConfidence?: number;
+  /** Exact teacher-reviewed OCR provenance required before OCR text can support curriculum content. */
+  ocrReview?: { sessionId: string; revision: number; sourcePageRef: string; regionIds: string[] };
 };
 
 export type LearningBlock =
