@@ -1,5 +1,6 @@
 "use client";
 
+import { InkBar, PENS } from "@/components/notes/InkBar";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { flushSync } from "react-dom";
@@ -710,27 +711,14 @@ export default function NotebookEditorPage() {
           <button type="button" className={styles.fixedToolButton} onClick={history.redo} disabled={!history.canRedo} aria-label="إعادة"><RedoIcon /></button>
         </div>
         <div className={styles.toolScroller}>
-          <div className={styles.toolGroup}>
-            {toolOrder.map((item) => (
-              <ToolButton key={item} active={tool === item} label={item === "select" ? "تحديد" : item === "lasso" ? "تحديد حر" : item === "text" ? "نص" : item === "pen" ? "قلم" : "ممحاة ذكية"} picked={pickedTool === item} onClick={() => handleToolPress(item)}>
-                {item === "select" ? <SelectIcon /> : item === "lasso" ? <LassoIcon /> : item === "text" ? <TextIcon /> : item === "pen" ? <PenIcon /> : <EraserIcon />}
-              </ToolButton>
-            ))}
-            <button type="button" className={reorderingTools ? styles.toolActive : styles.reorderButton} aria-label="إعادة ترتيب الأدوات" aria-pressed={reorderingTools} onClick={() => { setReorderingTools((active) => !active); setPickedTool(null); setToolOptionsOpen(false); }}><ReorderIcon /></button>
-          </div>
+          <InkBar tools={["browse", ...PENS, "eraser", "lasso", "text"]} active={tool === "select" ? "browse" : tool} onPick={(id, p) => {
+            setTool(id === "browse" ? "select" : PENS.includes(id) ? "pen" : id as Tool);
+            if (PENS.includes(id)) { setInkColor(p.color); setInkWidth(3 * p.scale); }
+            if (id === "eraser") setEraserSize(18 * p.scale);
+          }} />
         </div>
-        {tool === "eraser" && toolOptionsOpen && <div className={styles.eraserSettings}>
-          <label>حجم الممحاة<input aria-label="حجم الممحاة" type="range" min="6" max="40" step="2" value={eraserSize} onChange={(event) => setEraserSize(Number(event.target.value))} /></label>
-          <span>{eraserSize.toLocaleString("ar")} px</span>
-          <span>تمحو أجزاء الرسم بدقة</span>
-        </div>}
-        {tool === "pen" && toolOptionsOpen && <div className={styles.penSettings}>
-          {(["#17243b", "#d32f2f", "#1565c0", "#2e7d32", "#8e24aa"] as const).map((color) => <button key={color} type="button" className={styles.colorDot} style={{ background: color }} aria-label={"لون " + color} aria-pressed={inkColor === color} onClick={() => setInkColor(color)} />)}
-          <label className={styles.miniSetting}>السماكة<input aria-label="سماكة القلم" type="range" min="1" max="8" step="0.2" value={inkWidth} onChange={(event) => setInkWidth(Number(event.target.value))} /></label>
-          <label className={styles.miniSetting}>تنعيم<input aria-label="تنعيم الخط" type="range" min="0" max="100" step="5" value={smoothing * 100} onChange={(event) => setSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} /></label>
-          <label className={styles.touchSetting}><input type="checkbox" checked={ignoreFingerTouch} onChange={(event) => setIgnoreFingerTouch(event.target.checked)} /> تجاهل الإصبع</label>
-          <label className={styles.smartToggle}><input type="checkbox" checked={smartRecognition} onChange={(event) => setSmartRecognition(event.target.checked)} /> تحويل الأشكال الذكي</label>
-        </div>}
+        
+        
         {selectedIds.length > 1 && <div className={styles.shapeActions}>
           <span>{selectedIds.length.toLocaleString("ar")} عناصر محددة</span>
           <button type="button" onClick={duplicateSelection}>نسخ المجموعة</button>
@@ -775,26 +763,29 @@ export default function NotebookEditorPage() {
       </nav>
 
       <section className={styles.canvasStage} aria-label="صفحة الدفتر">
+        {document.pages.map((pg) => {
+          const live = pg.id === activePage.id;
+          const sheet = (
         <div
-          ref={pageRef}
-          className={styles.paper + " " + styles["paper_" + activePage.background]}
+          ref={live ? pageRef : undefined}
+          className={styles.paper + " " + styles["paper_" + pg.background]}
           data-tool={tool}
-          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (tool === "eraser") startEraser(event); else if (tool === "lasso") startLasso(event); else if (tool === "select" && event.target === pageRef.current && pageRef.current) { const rect = pageRef.current.getBoundingClientRect(); const point = toNormalizedPoint(event.clientX, event.clientY, rect); const hit = hitTestNoteElements(activePage.elements, { x: point.x * 1000, y: point.y * 1000 }, 18 / Math.max(1, rect.width) * 1000); if (hit) { setSelectedId(hit); setSelectedIds([hit]); } else clearSelection(); } else if (event.target === pageRef.current) clearSelection(); }}
+          onPointerDown={(event) => { if (tool === "text") createTextAt(event); else if (tool === "pen") startInk(event); else if (tool === "eraser") startEraser(event); else if (tool === "lasso") startLasso(event); else if (tool === "select" && event.target === pageRef.current && pageRef.current) { const rect = pageRef.current.getBoundingClientRect(); const point = toNormalizedPoint(event.clientX, event.clientY, rect); const hit = hitTestNoteElements(pg.elements, { x: point.x * 1000, y: point.y * 1000 }, 18 / Math.max(1, rect.width) * 1000); if (hit) { setSelectedId(hit); setSelectedIds([hit]); } else clearSelection(); } else if (event.target === pageRef.current) clearSelection(); }}
           onPointerMove={(event) => { if (tool === "eraser") moveEraser(event); else if (tool === "lasso") moveLasso(event); else incomingSamples(event); }}
           onPointerUp={(event) => { if (tool === "eraser") endEraser(event); else if (tool === "lasso") endLasso(event); else finishInk(event); }}
           onPointerCancel={(event) => { if (tool === "eraser") endEraser(event); else if (tool === "lasso") { lassoRef.current = null; setLassoPoints([]); } else cancelInk(event); }}
         >
           <svg className={styles.inkLayer} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-            {activePage.elements.filter((item): item is InkStroke => item.type === "ink").map(renderStroke)}
+            {pg.elements.filter((item): item is InkStroke => item.type === "ink").map(renderStroke)}
           </svg>
-          <canvas ref={liveCanvasRef} className={styles.liveInkCanvas} aria-hidden="true" />
-          {tool === "lasso" && lassoPoints.length > 1 && <svg className={styles.lassoOverlay} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline points={lassoPoints.map((point) => point.x + "," + point.y).join(" ")} /></svg>}
-          {tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} onKeyDown={moveGroupByKeyboard} role="group" tabIndex={0} aria-label="المجموعة المحددة، استخدم الأسهم لتحريكها"><button type="button" className={styles.groupRotateHandle} aria-label="تدوير المجموعة، استخدم السهمين الأيمن والأيسر للتدوير" onPointerDown={startGroupRotate} onPointerMove={moveGroupRotate} onPointerUp={endGroupRotate} onPointerCancel={endGroupRotate} onKeyDown={rotateGroupByKeyboard} /><button type="button" className={styles.groupResizeHandle} aria-label="تغيير حجم المجموعة مع الحفاظ على تناسبها، استخدم الأسهم للتكبير والتصغير" onPointerDown={startGroupResize} onPointerMove={moveGroupResize} onPointerUp={endGroupResize} onPointerCancel={endGroupResize} onKeyDown={resizeGroupByKeyboard} /></div>}
-          {tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
-          {activePage.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
+          {live && <canvas ref={liveCanvasRef} className={styles.liveInkCanvas} aria-hidden="true" />}
+          {live && tool === "lasso" && lassoPoints.length > 1 && <svg className={styles.lassoOverlay} viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline points={lassoPoints.map((point) => point.x + "," + point.y).join(" ")} /></svg>}
+          {live && tool === "select" && selectedIds.length > 1 && selectionBounds && <div className={styles.groupSelection} style={{ left: selectionBounds.x / 10 + "%", top: selectionBounds.y / 10 + "%", width: selectionBounds.width / 10 + "%", height: selectionBounds.height / 10 + "%" }} onPointerDown={startGroupMove} onPointerMove={moveGroup} onPointerUp={endGroupMove} onPointerCancel={endGroupMove} onKeyDown={moveGroupByKeyboard} role="group" tabIndex={0} aria-label="المجموعة المحددة، استخدم الأسهم لتحريكها"><button type="button" className={styles.groupRotateHandle} aria-label="تدوير المجموعة، استخدم السهمين الأيمن والأيسر للتدوير" onPointerDown={startGroupRotate} onPointerMove={moveGroupRotate} onPointerUp={endGroupRotate} onPointerCancel={endGroupRotate} onKeyDown={rotateGroupByKeyboard} /><button type="button" className={styles.groupResizeHandle} aria-label="تغيير حجم المجموعة مع الحفاظ على تناسبها، استخدم الأسهم للتكبير والتصغير" onPointerDown={startGroupResize} onPointerMove={moveGroupResize} onPointerUp={endGroupResize} onPointerCancel={endGroupResize} onKeyDown={resizeGroupByKeyboard} /></div>}
+          {live && tool === "eraser" && eraserCursor && <div className={styles.eraserCursor} style={{ left: eraserCursor.x * 100 + "%", top: eraserCursor.y * 100 + "%", width: eraserSize, height: eraserSize }} aria-hidden="true" />}
+          {pg.elements.filter((item): item is ShapeElement => item.type === "shape").map((element) => (
             <ShapeObject key={element.id} element={element} selected={selectedId === element.id} pageRef={pageRef} onSelect={() => { setSelectedId(element.id); setSelectedIds([element.id]); }} onChange={updateShape} />
           ))}
-          {activePage.elements.filter((item): item is TextElement => item.type === "text").map((element) => (
+          {pg.elements.filter((item): item is TextElement => item.type === "text").map((element) => (
             <TextBox
               key={element.id}
               element={element}
@@ -806,8 +797,18 @@ export default function NotebookEditorPage() {
               onDelete={() => { updatePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== element.id) })); clearSelection(); }}
             />
           ))}
-          {activePage.elements.length === 0 && <span className={styles.pageHint}>{tool === "text" ? "المس الصفحة مرة واحدة لبدء الكتابة" : tool === "pen" ? "اكتب أو ارسم بالقلم على الصفحة" : "اختر أداة للبدء"}</span>}
+          {pg.elements.length === 0 && <span className={styles.pageHint}>{tool === "text" ? "المس الصفحة مرة واحدة لبدء الكتابة" : tool === "pen" ? "اكتب أو ارسم بالقلم على الصفحة" : "اختر أداة للبدء"}</span>}
         </div>
+          );
+          return live ? <div key={pg.id} className={styles.sheetSlot}>{sheet}</div> : (
+            <div key={pg.id} className={styles.sheetSlot} role="button" tabIndex={0} aria-label="تعديل هذه الصفحة"
+              onClick={() => { setSelectedId(null); setSelectedIds([]); setDocument({ ...document, activePageId: pg.id }); }}
+              onKeyDown={(event) => { if (event.key === "Enter") setDocument({ ...document, activePageId: pg.id }); }}>
+              <div style={{ pointerEvents: "none", display: "contents" }}>{sheet}</div>
+            </div>
+          );
+        })}
+        <button type="button" className={styles.pageActionButton} onClick={addPage}>+ صفحة جديدة</button>
       </section>
 
       <footer className={styles.pageFooter}>
@@ -836,8 +837,8 @@ function ReorderIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><pat
 function UndoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2" /></svg>; }
 function RedoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5h-9a7 7 0 0 0 0 14h2" /></svg>; }
 function AddIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>; }
-function SelectIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 11-7 1-3 6z" /></svg>; }
-function TextIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h16v2M12 4v16m-4 0h8" /></svg>; }
-function PenIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16zM14.5 6.5l3 3" /></svg>; }
-function EraserIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 14.5 8.8-9a2 2 0 0 1 2.9 0l3.3 3.3a2 2 0 0 1 0 2.9l-8.8 9H8.2l-3.7-3.7a1.8 1.8 0 0 1 0-2.5ZM8.5 10.5l7 7M12.5 20.7h8" /></svg>; }
-function LassoIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9.5c0 4.1-4 7.5-9 7.5S1.5 13.6 1.5 9.5 5.5 2 10.5 2s9 3.4 9 7.5ZM19.5 9.5c0 2.5-2.5 4.5-5.5 4.5M14 14l3 7 2-2 2 1-3-7" /></svg>; }
+function SelectIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><path d="m5 2 15 12-7 1-3 7z" fill="url(#ig-m)" stroke="#38e8ff"/></svg>; }
+function TextIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><path d="M4 3h16v5h-2l-1-2h-3v13l2 1v2H8v-2l2-1V6H7L6 8H4z" fill="url(#ig-m)"/></svg>; }
+function PenIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><g transform="rotate(45 12 12)"><rect x="8.8" y="-1" width="6.4" height="20" rx="2" fill="url(#ig-m)"/><rect x="11" y="0" width="2" height="18" fill="#1746d1"/><rect x="8.8" y="14" width="6.4" height="5" fill="url(#ig-n)"/><path d="M8.8 19h6.4l-2.4 6h-1.6z" fill="url(#ig-m)"/><circle cx="12" cy="25.5" r="1" fill="#38e8ff"/></g></svg>; }
+function EraserIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><g transform="rotate(45 12 12)"><rect x="7" y="0" width="10" height="14" rx="3" fill="#ff8fb3"/><rect x="7" y="11" width="10" height="3" fill="url(#ig-m)"/><rect x="7" y="14" width="10" height="11" rx="2" fill="url(#ig-n)"/></g></svg>; }
+function LassoIcon() { return <svg className={styles.realIcon} viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ig-m"><stop stopColor="#6b7689"/><stop offset=".4" stopColor="#fff"/><stop offset="1" stopColor="#7d889c"/></linearGradient><linearGradient id="ig-n"><stop stopColor="#0b1440"/><stop offset=".4" stopColor="#5b7cff"/><stop offset="1" stopColor="#101c5c"/></linearGradient></defs><ellipse cx="11" cy="9" rx="9" ry="6.5" fill="#38e8ff33" stroke="#38e8ff" strokeWidth="1.8" strokeDasharray="3 2"/><path d="m13 11 9 5-4 1 3 5-2 1-3-5-3 3z" fill="url(#ig-m)"/></svg>; }
