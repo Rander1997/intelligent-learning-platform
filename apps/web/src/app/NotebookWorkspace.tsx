@@ -218,7 +218,7 @@ export default function HomePage() {
     void (async () => {
       try {
         const persistent = await requestNotebookStoragePersistence();
-        if (!cancelled) setStoragePersistenceDenied(persistent !== true);
+        if (!cancelled) setStoragePersistenceDenied(persistent === false);
         const legacySnapshot = loadLocalLearnerWorkspace(initialNotes);
         await migrateLegacyNotebookPageMaps({ drawings, annotations }, legacySnapshot.updatedAt);
         const stored = await loadNotebookPageMaps<Stroke, LocalAnnotation>();
