@@ -42,3 +42,24 @@ export function normalizeNotebookPageCount(pageCount: number | undefined, highes
   const minimum = Number.isSafeInteger(minimumPages) ? Math.max(1, Math.floor(minimumPages)) : 100;
   return Math.max(minimum, existing, stored);
 }
+
+/** Bounds the page-thumbnail DOM to a small window while keeping bookmarks accessible. */
+export function getNotebookThumbnailPageNumbers(
+  pageCount: number,
+  currentPage: number,
+  bookmarkedPages: number[] = [],
+  bookmarksOnly = false,
+  radius = 20,
+): number[] {
+  const safeCount = Number.isSafeInteger(pageCount) ? Math.max(1, pageCount) : 1;
+  const safeCurrent = Number.isSafeInteger(currentPage) ? Math.min(safeCount, Math.max(1, currentPage)) : 1;
+  if (bookmarksOnly) {
+    return [...new Set(bookmarkedPages.filter((value) => Number.isSafeInteger(value) && value >= 1 && value <= safeCount))]
+      .sort((a, b) => a - b);
+  }
+  const safeRadius = Number.isSafeInteger(radius) ? Math.max(1, Math.min(50, radius)) : 20;
+  const windowSize = safeRadius * 2 + 1;
+  const start = Math.max(1, Math.min(safeCurrent - safeRadius, safeCount - windowSize + 1));
+  const end = Math.min(safeCount, start + windowSize - 1);
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+}
