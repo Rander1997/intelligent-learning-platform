@@ -41,7 +41,7 @@ export type CurriculumPipelineIssueCode =
   | "block-content-unit-not-textbook"
   | "block-evidence-citation-mismatch"
   | "duplicate-content-unit"
-  | "orphan-content-unit";
+  | "orphan-content-unit"\n  | "question-grounding-failed";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -300,6 +300,22 @@ export function createCurriculumLessonPipelineReport(
     }
   }
 
+  // Question candidates are not trusted merely because they carry a citation.
+  // Verify their evidence, answer key and provenance against the original lesson blocks.
+  const questionGroundingReports = questions.map((question) =>
+    auditCurriculumQuestionGrounding(question, lesson.blocks),
+  );
+  for (const report of questionGroundingReports) {
+    if (!report.grounded) {
+      issues.push({
+        code: "question-grounding-failed",
+        itemId: report.candidateId,
+        sourceId: report.sourceBlockId,
+        message: `تعذّر إثبات ارتباط السؤال بمصدره الأصلي: ${report.issues.map((issue) => issue.code).join(", ")}`,
+      });
+    }
+  }
+
   const contentUnitIds = new Map<string, GroundedContentUnit>();
   for (const unit of input.contentUnits) {
     if (!unit || typeof unit.id !== "string" || !unit.id.trim()) continue;
@@ -369,10 +385,17 @@ export function createCurriculumLessonPipelineReport(
       assessed: true,
       evidence: citations.map((citation) => {
         const page = resolveCitationPage(citation, [...pageMap.values()]).page;
+        const sourceUnit = contentUnitIds.get(question.sourceBlockId);
+        const pageEvidence = sourceUnit?.evidence?.find((item) =>
+          item.sourceId === citation.sourceId &&
+          (item.pageNumber === undefined || item.pageNumber === page?.pageNumber),
+        );
         return {
           sourceId: citation.sourceId,
           pageNumber: page?.pageNumber ?? citation.pageNumber ?? 0,
-          quote: question.evidenceExcerpt,
+          // The source-page quote comes from verified lesson evidence;
+          // the question audit separately checks the excerpt against its block.
+          quote: pageEvidence?.quote ?? question.evidenceExcerpt,
         };
       }),
     };
