@@ -176,7 +176,7 @@ export function generateCurriculumQuestionCandidates(
           const meaning = clean(block.meaning);
           if (!term || !meaning) break;
           add(candidate(block, citation, "short-answer", `ما معنى المصطلح «${term}» كما ورد في الكتاب؟`,
-            meaning, `المصطلح: ${term}\nالمعنى: ${meaning}`, "vocabulary-definition", baseIssues,
+            meaning, `${term}\n${meaning}`, "vocabulary-definition", baseIssues,
             "1", "الإجابة مأخوذة من معنى المصطلح المسجل في كتلة المفردات."));
           break;
         }
