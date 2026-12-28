@@ -9,6 +9,7 @@ import {
   generateCurriculumQuestionCandidates,
   type CurriculumQuestionCandidate,
 } from "./curriculum-question-engine.js";
+import { auditCurriculumQuestionGrounding, type QuestionGroundingReport } from "./curriculum-question-grounding.js";
 import {
   inspectSourceGrounding,
   type CurriculumScope,
