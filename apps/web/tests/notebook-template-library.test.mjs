@@ -254,3 +254,53 @@ test("keeps a delete tombstone when a previously saved page becomes empty", asyn
   assert.equal(pending[0].revision, 2);
   assert.deepEqual(await pageStore.loadNotebookPageMaps(), { drawings: {}, annotations: {} });
 });
+
+
+test("upgrades existing v1 IndexedDB page records without losing content", async () => {
+  const request = indexedDB.open("rander.notebook.page-content.v1", 1);
+  await new Promise((resolve, reject) => {
+    request.onupgradeneeded = () => {
+      const store = request.result.createObjectStore("pages", { keyPath: "key" });
+      store.createIndex("notebookId", "notebookId", { unique: false });
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      const transaction = db.transaction("pages", "readwrite");
+      transaction.objectStore("pages").put({
+        key: "legacy-v1-notebook:page:100",
+        notebookId: "legacy-v1-notebook",
+        pageNumber: 100,
+        drawings: [{ id: "kept-ink" }],
+        annotations: [{ id: "kept-note" }],
+        updatedAt: Date.now(),
+      });
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = () => reject(transaction.error);
+    };
+    request.onerror = () => reject(request.error);
+  });
+  const content = await pageStore.loadNotebookPageMaps();
+  assert.equal(content.drawings["legacy-v1-notebook:page:100"][0].id, "kept-ink");
+  assert.equal(content.annotations["legacy-v1-notebook:page:100"][0].id, "kept-note");
+  const pending = await pageStore.listPendingNotebookPageChanges();
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].operation, "upsert");
+  assert.equal(pending[0].baseRevision, 0);
+  assert.ok(pending[0].originDeviceId);
+});
+
+test("accepts notebook metadata with a page count above the former 500-page limit", () => {
+  const draft = {
+    learnerId: learnerStore.getOrCreateLocalLearnerId(),
+    notebooks: [{
+      id: "large-notebook", title: "Large notebook", subject: "Math", meta: "Personal notebook",
+      date: "2026-12-28", template: "grid", pageCount: 12000,
+    }],
+    folders: [], drawings: {}, annotations: {}, progress: {},
+    activeNotebookId: "large-notebook", currentPage: 12000,
+  };
+  learnerStore.saveLocalLearnerWorkspace(draft, { preserveBackup: false });
+  const loaded = learnerStore.loadLocalLearnerWorkspace([]);
+  assert.equal(loaded.notebooks[0].pageCount, 12000);
+  assert.equal(loaded.currentPage, 12000);
+});
