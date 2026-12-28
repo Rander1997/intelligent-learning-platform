@@ -47,8 +47,28 @@ function clean(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function citationIdentity(citation: LearningCitation): string {
+  return [citation.sourceId, citation.pageNumber ?? "", clean(citation.section)].join("#");
+}
+
+function normalizeKey(value: unknown): string {
+  return clean(value).normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    .replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
 function stableId(blockId: string, rule: string, suffix = "1"): string {
-  return `q-${blockId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48)}-${rule}-${suffix}`;
+  let hash = 2166136261;
+  for (let index = 0; index < blockId.length; index += 1) {
+    hash ^= blockId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `q-${blockId.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 36)}-${rule}-${suffix}-${(hash >>> 0).toString(36)}`;
 }
 
 function validCitation(citation: LearningCitation | undefined): citation is LearningCitation {
@@ -63,8 +83,7 @@ function sourceIssues(citation: LearningCitation | undefined, minimumOcrConfiden
   if (!validCitation(citation)) issues.push("missing-page-or-section");
   if (citation.extractionMethod === "ocr" &&
       (typeof citation.ocrConfidence !== "number" || !Number.isFinite(citation.ocrConfidence) ||
-       citation.ocrConfidence < 0 || citation.ocrConfidence > 1 ||
-       citation.ocrConfidence < minimumOcrConfidence)) {
+       (citation.ocrConfidence < minimumOcrConfidence || citation.ocrConfidence > 1))) {
     issues.push("low-ocr-confidence");
   }
   return issues;
@@ -96,7 +115,7 @@ function candidate(
       : toAsciiDigits(answerKey) } : {}),
     ...(choices?.length ? { choices: choices.map(toAsciiDigits) } : {}),
     ...(explanation ? { explanation: toAsciiDigits(explanation) } : {}),
-    // Evidence remains verbatim; only learner-facing generated fields are normalized.
+    // Keep evidenceExcerpt byte-for-byte faithful to the cited textbook source.
     evidenceExcerpt,
     citation,
     citations: [citation],
@@ -115,7 +134,7 @@ export function generateCurriculumQuestionCandidates(
   blocks: LearningBlock[],
   options: QuestionEngineOptions = {},
 ): CurriculumQuestionCandidate[] {
-  const safeOptions = options && typeof options === "object" ? options : {};
+  const safeOptions = isRecord(options) ? options : {};
   const minimumOcrConfidence = Number.isFinite(safeOptions.minimumOcrConfidence)
     ? Math.min(1, Math.max(0, safeOptions.minimumOcrConfidence as number))
     : DEFAULTS.minimumOcrConfidence;
@@ -128,15 +147,13 @@ export function generateCurriculumQuestionCandidates(
   const results: CurriculumQuestionCandidate[] = [];
   const seenPrompts = new Set<string>();
 
-  if (!Array.isArray(blocks)) return results;
-
   const add = (item: CurriculumQuestionCandidate) => {
     if (results.length >= maximumCandidates) return;
     if (item.prompt.length > maximumTextLength || item.evidenceExcerpt.length > maximumTextLength) {
       item.issues = [...new Set<QuestionQualityIssue>([...item.issues, "oversized-content"])];
       item.reviewState = "blocked";
     }
-    const key = clean(item.prompt).toLocaleLowerCase();
+    const key = normalizeKey(item.prompt);
     const sameBlockDuplicate = key
       ? results.find((existing) => existing.id === item.id &&
           existing.sourceBlockId === item.sourceBlockId &&
@@ -144,9 +161,7 @@ export function generateCurriculumQuestionCandidates(
       : undefined;
     if (sameBlockDuplicate) {
       if (!sameBlockDuplicate.citations.some((existing) =>
-        existing.sourceId === item.citation.sourceId &&
-        existing.pageNumber === item.citation.pageNumber &&
-        existing.section === item.citation.section)) {
+        citationIdentity(existing) === citationIdentity(item.citation))) {
         sameBlockDuplicate.citations.push(item.citation);
       }
       sameBlockDuplicate.issues = [...new Set([...sameBlockDuplicate.issues, ...item.issues])];
@@ -161,9 +176,10 @@ export function generateCurriculumQuestionCandidates(
     results.push(item);
   };
 
+  if (!Array.isArray(blocks)) return results;
   for (const block of blocks) {
     if (results.length >= maximumCandidates) break;
-    if (!block || typeof block !== "object") continue;
+    if (!isRecord(block) || !clean(block.id) || !clean(block.type)) continue;
     const citations = Array.isArray(block.citations) ? block.citations : [];
     const sourceCitations = citations.length ? citations : [{ sourceId: "", sourceTitle: "" } as LearningCitation];
     for (const citation of sourceCitations) {
@@ -183,9 +199,11 @@ export function generateCurriculumQuestionCandidates(
         case "formula": {
           const expression = clean(block.expression);
           if (!expression) break;
-          const evidence = [expression, ...(block.variables ?? []).map((item) =>
+          const variables = Array.isArray(block.variables) ? block.variables : [];
+          const conditions = Array.isArray(block.conditions) ? block.conditions : [];
+          const evidence = [expression, ...variables.filter(isRecord).map((item) =>
             [clean(item.symbol), clean(item.meaning), clean(item.unit)].filter(Boolean).join(" — ")),
-          ...(block.conditions ?? []).map(clean)].filter(Boolean).join("\n");
+          ...conditions.map(clean)].filter(Boolean).join("\n");
           add(candidate(block, citation, "short-answer", "اكتب الصيغة كما وردت في الكتاب.",
             expression, evidence, "formula-recall", baseIssues, "1",
             "تُصحح المطابقة مع الصيغة المصدرية؛ لا تُقبل صيغة بديلة دون اعتماد المعلم."));
@@ -195,7 +213,8 @@ export function generateCurriculumQuestionCandidates(
           const prompt = clean(block.prompt);
           const answer = clean(block.answer);
           if (!prompt || !answer) break;
-          const evidence = [prompt, ...(block.steps ?? []).map(clean), answer].filter(Boolean).join("\n");
+          const steps = Array.isArray(block.steps) ? block.steps : [];
+          const evidence = [prompt, ...steps.map(clean), answer].filter(Boolean).join("\n");
           add(candidate(block, citation, "short-answer", prompt, answer, evidence,
             "worked-example-recall", baseIssues, "1",
             "الإجابة والخطوات من المثال المحلول نفسه؛ يجب على المعلم التأكد من ملاءمة السؤال كاختبار مستقل."));
@@ -205,10 +224,10 @@ export function generateCurriculumQuestionCandidates(
           if (!Array.isArray(block.columns) || block.columns.length < 2) break;
           const headers = block.columns.map(clean);
           if (headers.some((header) => !header)) break;
-          const rows = (block.rows ?? []).slice(0, 100);
-          const duplicateHeaders = new Set(headers).size !== headers.length;
+          const rows = (Array.isArray(block.rows) ? block.rows : []).slice(0, 100);
+          const duplicateHeaders = new Set(headers.map(normalizeKey)).size !== headers.length;
           const rowLabels = rows.filter((row) => Array.isArray(row)).map((row) => clean(row[0])).filter(Boolean);
-          const duplicateRowLabels = new Set(rowLabels).size !== rowLabels.length;
+          const duplicateRowLabels = new Set(rowLabels.map(normalizeKey)).size !== rowLabels.length;
           rows.forEach((row, rowIndex) => {
             if (results.length >= maximumCandidates || !Array.isArray(row) || row.length !== headers.length) return;
             const cells = row.map(clean);
@@ -226,7 +245,8 @@ export function generateCurriculumQuestionCandidates(
           break;
         }
         case "timeline": {
-          const events = (block.events ?? []).map((event) => clean(event.title)).filter(Boolean);
+          const events = (Array.isArray(block.events) ? block.events : [])
+            .filter(isRecord).map((event) => clean(event.title)).filter(Boolean);
           if (events.length < 2) break;
           add(candidate(block, citation, "ordering", "رتّب الأحداث التالية وفق تسلسلها في الكتاب.",
             events, events.join("\n"), "timeline-order", baseIssues, "1",
@@ -237,17 +257,22 @@ export function generateCurriculumQuestionCandidates(
           const prompt = clean(block.prompt);
           if (!prompt) break;
           const answer = clean(block.answerKey);
-          const choices = (block.choices ?? []).map(clean).filter(Boolean);
-          const duplicateChoices = new Set(choices).size !== choices.length;
-          const answerMissingFromChoices = Boolean(answer) && !choices.some((choice) => choice === answer);
+          const acceptedAnswers = Array.isArray(block.acceptedAnswers)
+            ? block.acceptedAnswers.map(clean).filter(Boolean) : [];
+          const answerValues = [...new Set([answer, ...acceptedAnswers].filter(Boolean))];
+          const answerKey = answerValues.length > 1 ? answerValues : answerValues[0];
+          const choices = (Array.isArray(block.choices) ? block.choices : []).map(clean).filter(Boolean);
+          const duplicateChoices = new Set(choices.map(normalizeKey)).size !== choices.length;
+          const answerMissingFromChoices = answerValues.length > 0 &&
+            answerValues.some((value) => !choices.includes(value));
           const choiceIssues = block.responseType === "choice" && (choices.length < 2 || duplicateChoices || answerMissingFromChoices)
             ? ["ambiguous-choice-set" as const] : [];
           const kind: QuestionKind = block.responseType === "numeric" ? "numeric"
             : block.responseType === "choice" ? "choice" : "teacher-authored";
-          add(candidate(block, citation, kind, prompt, answer || undefined,
-            [prompt, ...choices, answer].filter(Boolean).join("\n"),
+          add(candidate(block, citation, kind, prompt, answerKey,
+            [prompt, ...choices, ...answerValues].filter(Boolean).join("\n"),
             "existing-textbook-exercise", [...baseIssues, ...choiceIssues], "1",
-            answer ? "تم نقل مفتاح الإجابة من سجل التمرين الأصلي." : undefined,
+            answerValues.length ? "تم نقل الإجابات المقبولة من سجل التمرين الأصلي دون إنشاء إجابات بديلة." : undefined,
             choices.length ? choices : undefined));
           break;
         }
@@ -273,34 +298,60 @@ export function generateCurriculumQuestionCandidates(
 
 /** Rechecks candidate integrity before it can enter an editorial review queue. */
 export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQualityIssue[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return ["missing-answer-evidence"];
+  if (!isRecord(value)) return ["missing-answer-evidence"];
   const item = value as Partial<CurriculumQuestionCandidate>;
   const issues: QuestionQualityIssue[] = [];
-  if (!clean(item.sourceBlockId) || !clean(item.prompt) || !clean(item.evidenceExcerpt)) issues.push("missing-answer-evidence");
-  const citations = Array.isArray(item.citations) && item.citations.length ? item.citations : [item.citation];
+  const knownKinds = new Set<QuestionKind>([
+    "short-answer", "numeric", "choice", "ordering", "table-lookup", "teacher-authored",
+  ]);
+  const knownIssues = new Set<QuestionQualityIssue>([
+    "missing-source", "missing-page-or-section", "low-ocr-confidence", "missing-answer-evidence",
+    "ambiguous-table", "ambiguous-choice-set", "insufficient-items", "unsupported-block-type",
+    "duplicate-question", "oversized-content",
+  ]);
+  if (!clean(item.id) || !clean(item.sourceBlockId) || !clean(item.prompt) ||
+      !clean(item.evidenceExcerpt) || !clean(item.generationRule) || !knownKinds.has(item.kind as QuestionKind) ||
+      !["review-required", "blocked"].includes(String(item.reviewState))) {
+    issues.push("missing-answer-evidence");
+  }
+  const citations = Array.isArray(item.citations) ? item.citations :
+    item.citation ? [item.citation] : [];
+  if (!isRecord(item.citation)) issues.push("missing-source", "missing-page-or-section");
   if (!citations.length) {
-    issues.push("missing-source");
+    issues.push("missing-source", "missing-page-or-section");
   } else {
-    for (const citation of citations) {
-      issues.push(...sourceIssues(citation, DEFAULTS.minimumOcrConfidence));
+    const validCitations = citations.filter((citation) => isRecord(citation));
+    if (validCitations.length !== citations.length) {
+      issues.push("missing-source", "missing-page-or-section");
+    }
+    for (const citation of validCitations) {
+      issues.push(...sourceIssues(citation as LearningCitation, DEFAULTS.minimumOcrConfidence));
+    }
+    const identities = validCitations.map((citation) => citationIdentity(citation as LearningCitation));
+    if (new Set(identities).size !== identities.length) issues.push("missing-source");
+    if (item.citation && isRecord(item.citation) && item.citations &&
+        !item.citations.some((citation) => isRecord(citation) &&
+          citationIdentity(citation as LearningCitation) === citationIdentity(item.citation as LearningCitation))) {
+      issues.push("missing-source");
     }
   }
-  if (!item.answerKey || (Array.isArray(item.answerKey) && !item.answerKey.length)) issues.push("missing-answer-evidence");
+  const answers = Array.isArray(item.answerKey) ? item.answerKey.map(clean).filter(Boolean) :
+    clean(item.answerKey) ? [clean(item.answerKey)] : [];
+  if (!answers.length) issues.push("missing-answer-evidence");
   if (item.kind === "choice") {
     const choices = Array.isArray(item.choices) ? item.choices.map(clean).filter(Boolean) : [];
-    const answer = clean(item.answerKey);
-    if (choices.length < 2 || new Set(choices).size !== choices.length ||
-        !answer || !choices.includes(answer)) {
+    const normalizedChoices = choices.map(normalizeKey);
+    if (choices.length < 2 || new Set(normalizedChoices).size !== normalizedChoices.length ||
+        !answers.length || answers.some((answer) =>
+          !normalizedChoices.includes(normalizeKey(answer)))) {
       issues.push("ambiguous-choice-set");
     }
   }
   if (Array.isArray(item.issues)) {
-    const knownIssues = new Set<QuestionQualityIssue>([
-      "missing-source", "missing-page-or-section", "low-ocr-confidence", "missing-answer-evidence",
-      "ambiguous-table", "ambiguous-choice-set", "insufficient-items", "unsupported-block-type",
-      "duplicate-question", "oversized-content",
-    ]);
     for (const issue of item.issues) if (knownIssues.has(issue)) issues.push(issue);
+    if (item.issues.some((issue) => !knownIssues.has(issue))) issues.push("missing-answer-evidence");
+  } else {
+    issues.push("missing-answer-evidence");
   }
   return [...new Set(issues)];
 }
