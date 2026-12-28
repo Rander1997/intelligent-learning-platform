@@ -217,5 +217,3 @@ html[data-writing-drawer="1"] .editorShell .canvasStage,html[data-writing-drawer
 @media(prefers-reduced-motion:reduce){.editorShell{transition:none}}
 
 .editorShell .paper,.editorShell .paper[data-tool="pen"],.editorShell .paper[data-tool="eraser"],.editorShell .paper[data-tool="lasso"]{touch-action:pan-y!important}
-
-.editorShell .pageActionButton{display:none!important}
