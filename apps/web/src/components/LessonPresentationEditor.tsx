@@ -294,6 +294,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
           <InkBar
             tools={EDITOR_TOOL_ORDER}
             disabledTools={EDITOR_TOOL_ORDER.filter((id) => !["text", "shape", "ruler", "note"].includes(id))}
+            optionlessTools={["text", "note", "ruler"]}
             active={activeAuthoringTool}
             onBack={() => window.history.back()}
             onUndo={undo}
@@ -311,13 +312,19 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
               </label>
               {formulaBlock && <button type="button" onClick={addFormula}>صيغة من الدرس</button>}
             </>}
-            onPick={(id) => {
-              if (activeAuthoringTool === id) return;
-              setActiveAuthoringTool(id);
-              if (id === "text") addText();
-              else if (id === "shape") addShape();
-              else if (id === "ruler") addGeometry();
-              else if (id === "note") addNarrationCue();
+            onPick={(id, pick) => {
+              if (activeAuthoringTool !== id) {
+                setActiveAuthoringTool(id);
+                if (id === "text") addText();
+                else if (id === "shape") addShape();
+                else if (id === "ruler") addGeometry();
+                else if (id === "note") addNarrationCue();
+                return;
+              }
+              if (id === "shape" && selectedScene && selectedVisual?.type === "shape") {
+                const shape = pick.shapeKind === "oval" ? "ellipse" : pick.shapeKind === "tri" ? "triangle" : pick.shapeKind === "line" ? "line" : "rectangle";
+                updateSelected({ fill: pick.rgb, stroke: pick.rgb, strokeWidth: pick.scale, shape });
+              }
             }}
           />
           <div className={styles.preview}>
