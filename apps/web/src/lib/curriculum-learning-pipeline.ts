@@ -67,6 +67,7 @@ export type CurriculumLessonPipelineInput = {
 export type CurriculumLessonPipelineReport = {
   scope: CurriculumScope;
   questions: CurriculumQuestionCandidate[];
+  questionGroundingReports: QuestionGroundingReport[];
   lessonReview: LessonReviewReport;
   issues: CurriculumPipelineIssue[];
   groundingIssues: SourceGroundingIssue[];
@@ -417,6 +418,7 @@ export function createCurriculumLessonPipelineReport(
   return {
     scope,
     questions,
+    questionGroundingReports,
     lessonReview,
     issues,
     groundingIssues,
