@@ -1118,7 +1118,7 @@ export default function PdfReaderPage() {
           onRedo={redoInkStroke}
           canUndo={history.canUndo}
           canRedo={history.canRedo}
-          onMore={() => setSnapshotsOpen((value) => !value)}
+          moreLabel="Info"\n          paperLabel="Go to page"\n          onMore={() => window.alert(`${activeDocument?.name ?? "PDF"}\\n${pageCount} pages`)}\n          onPaper={() => { const requested = Number(window.prompt("Page number", String(pageNumber))); if (Number.isInteger(requested) && requested >= 1 && requested <= pageCount) setPageNumber(requested); }}
           onShare={() => { const data = { title: activeDocument?.name ?? "Rander PDF", url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
           onPick={(id, p) => {
             setInkTool(PENS.includes(id) ? "pen" : id === "marker" || id === "tape" ? "highlight" : id === "eraser" ? "eraser" : "off");
