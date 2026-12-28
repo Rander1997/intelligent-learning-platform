@@ -594,3 +594,7 @@
   .pdf-reader.is-writing .rander-editor-toolbar > div:first-of-type > div:last-child { max-width: 146px; }
   .pdf-reader.is-writing .rander-editor-toolbar > div:first-of-type button { width: 29px !important; min-width: 29px !important; height: 34px !important; }
 }
+
+html[data-writing-drawer="1"] .pdf-reader.is-writing .pdf-page-stage,
+html[data-writing-drawer="2"] .pdf-reader.is-writing .pdf-page-stage { transform: translateX(min(34vw,390px)); filter: brightness(.62); transition: transform .22s ease, filter .22s ease; }
+.pdf-reader.is-writing .pdf-page-stage { transition: transform .22s ease, filter .22s ease; }
