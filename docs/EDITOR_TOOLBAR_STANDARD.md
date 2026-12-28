@@ -18,27 +18,28 @@ The owner-provided reference file `rander-notebooks(2).html` is the visual and i
 
 ## Canonical tool inventory and order
 
-1. Browse / select
-2. Fountain pen
-3. Ballpoint pen
-4. Gel pen
-5. Fine pen
-6. Arabic calligraphy pen
-7. Neon pen
-8. Brush
-9. Pencil
-10. Highlighter
-11. Masking tape
-12. Eraser
-13. Lasso / select and move
-14. Shapes
-15. Text
-16. Sticky note
-17. Image
-18. Ruler
-19. Laser pointer
-20. Finger writing
-21. Audio recording
+1. Fountain pen
+2. Ballpoint pen
+3. Gel pen
+4. Fine pen
+5. Arabic calligraphy pen
+6. Neon pen
+7. Brush
+8. Pencil
+9. Highlighter
+10. Eraser
+11. Text
+12. Masking tape
+13. Audio recording
+14. Laser pointer
+15. Ruler
+16. Finger writing
+17. Lasso / select and move
+18. Shapes
+19. Sticky note
+20. Image
+
+The horizontal strip then includes the reference's New Page and next-tools controls. Do not add an extra browse/cursor icon; selection and movement are represented by the reference's lasso tool.
 
 Use custom, consistent SVG icons only. Do not use emoji or substitute icon styles.
 
