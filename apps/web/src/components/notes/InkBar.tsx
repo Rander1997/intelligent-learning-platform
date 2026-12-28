@@ -52,12 +52,12 @@ function art(id: string, color: string) {
 
 export function InkBar({
   tools = EDITOR_TOOL_ORDER, active, onPick, onBack, onUndo, onRedo, canUndo = true, canRedo = true,
-  onShare, onMore, onPaper, onAddPage, contextContent, disabledTools = [], optionlessTools = [], newPageLabel = "صفحة جديدة", moreLabel = "معلومات", paperLabel = "الصفحات",
+  onShare, onMore, onPaper, onAddPage, contextContent, disabledTools = [], optionlessTools = [], newPageLabel = "صفحة جديدة", moreLabel = "المزيد", paperLabel = "نوع الورق", compactWritingMode = false,
 }: {
   tools?: string[]; active: string; onPick: (id: string, pick: InkPick) => void;
   onBack?: () => void; onUndo?: () => void; onRedo?: () => void; canUndo?: boolean; canRedo?: boolean;
   onShare?: () => void; onMore?: () => void; onPaper?: () => void; onAddPage?: () => void;
-  contextContent?: ReactNode; disabledTools?: string[]; optionlessTools?: string[]; newPageLabel?: string; moreLabel?: string; paperLabel?: string;
+  contextContent?: ReactNode; disabledTools?: string[]; optionlessTools?: string[]; newPageLabel?: string; moreLabel?: string; paperLabel?: string; compactWritingMode?: boolean;
 }) {
   const [saved, setSaved] = useState<Record<string, Cfg>>({});
   const [open, setOpen] = useState(false);
@@ -135,8 +135,8 @@ export function InkBar({
           {iconButton("تراجع", onUndo, !canUndo, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6 4 10l4 4M4 10h11a5 4.5 0 0 1 0 9h-3" /></svg>)}
           {iconButton("إعادة", onRedo, !canRedo, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m16 6 4 4-4 4m4-4H9a5 4.5 0 0 0 0 9h3" /></svg>)}
           {iconButton("مشاركة", onShare, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 10H5v11h14V10h-3M12 15V3m-4 4 4-4 4 4" /></svg>)}
-          {iconButton(moreLabel, onMore, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 10.5v6M12 7.2v.1" /></svg>)}
-          {iconButton(paperLabel, onPaper, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h10l3 3v15H4V3zM17 3v4h4M8 12h8M8 16h8" /></svg>)}
+          {iconButton(moreLabel, onMore, false, compactWritingMode ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 10.5v6M12 7.2v.1" /></svg> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v.1M12 12v.1M12 17v.1" /></svg>)}
+          {iconButton(paperLabel, onPaper, false, compactWritingMode ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h10l3 3v15H4V3zM17 3v4h4M8 12h8M8 16h8" /></svg> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h12v18H5V8zM7 3v5H5m4 5h8m-8 4h8" /></svg>)}
         </div>
       </div>
       {open && TOOL_META[current] && !optionlessTools.includes(current) && !["lasso", "image", "mic", "hand", "laser", "ruler"].includes(current) && (
