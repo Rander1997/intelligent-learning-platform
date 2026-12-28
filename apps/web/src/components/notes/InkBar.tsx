@@ -52,12 +52,12 @@ function art(id: string, color: string) {
 
 export function InkBar({
   tools = EDITOR_TOOL_ORDER, active, onPick, onBack, onUndo, onRedo, canUndo = true, canRedo = true,
-  onShare, onMore, onPaper, onAddPage, contextContent,
+  onShare, onMore, onPaper, onAddPage, contextContent, disabledTools = [], newPageLabel = "صفحة جديدة",
 }: {
   tools?: string[]; active: string; onPick: (id: string, pick: InkPick) => void;
   onBack?: () => void; onUndo?: () => void; onRedo?: () => void; canUndo?: boolean; canRedo?: boolean;
   onShare?: () => void; onMore?: () => void; onPaper?: () => void; onAddPage?: () => void;
-  contextContent?: ReactNode;
+  contextContent?: ReactNode; disabledTools?: string[]; newPageLabel?: string;
 }) {
   const [saved, setSaved] = useState<Record<string, Cfg>>({});
   const [open, setOpen] = useState(false);
@@ -121,13 +121,14 @@ export function InkBar({
       <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, width: "100%" }}>
         {onBack && <div style={fixedGroup}>{iconButton("رجوع", onBack, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4m6-6-6 6 6 6" /></svg>)}</div>}
         <div ref={toolStripRef} role="toolbar" aria-label="أدوات التحرير" style={{ display: "flex", alignItems: "center", flex: "1 1 0", minWidth: 0, height: 48, padding: "2px 7px", gap: 2, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorInline: "contain", background: "#9a9a9ecc", backdropFilter: "blur(14px)", borderRadius: 24 }}>
-          {tools.filter((id) => TOOL_META[id]).map((id) => (
-            <button key={id} type="button" title={TOOL_META[id].label} aria-label={TOOL_META[id].label} aria-pressed={current === id}
-              style={buttonStyle(id)} onClick={() => select(id)}>
+          {tools.filter((id) => TOOL_META[id]).map((id) => {
+            const disabled = disabledTools.includes(id);
+            return <button key={id} type="button" title={TOOL_META[id].label} aria-label={TOOL_META[id].label} aria-pressed={current === id} aria-disabled={disabled}
+              disabled={disabled} style={{ ...buttonStyle(id), opacity: disabled ? .32 : 1, cursor: disabled ? "not-allowed" : "pointer" }} onClick={() => { if (!disabled) select(id); }}>
               <svg width="24" height="24" viewBox="0 0 24 24" style={{ overflow: "visible", fill: "none", stroke: "none" }} aria-hidden="true">{art(id, cfg(id).c)}</svg>
-            </button>
-          ))}
-          <button type="button" aria-label="صفحة جديدة" title="صفحة جديدة" disabled={!onAddPage} onClick={onAddPage} style={{ ...buttonStyle("add-page"), color: "#edf1fb", borderBottom: 0, opacity: onAddPage ? 1 : .35 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v10M7 12h10" /></svg></button>
+            </button>;
+          })}
+          <button type="button" aria-label={newPageLabel} title={newPageLabel} disabled={!onAddPage} onClick={onAddPage} style={{ ...buttonStyle("add-page"), color: "#edf1fb", borderBottom: 0, opacity: onAddPage ? 1 : .35 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 7v10M7 12h10" /></svg></button>
           <button type="button" aria-label="الأدوات التالية" title="الأدوات التالية" onClick={() => { const strip = toolStripRef.current; if (!strip) return; const max = strip.scrollWidth - strip.clientWidth; strip.scrollTo({ left: strip.scrollLeft >= max - 2 ? 0 : strip.scrollLeft + 200, behavior: "smooth" }); }} style={{ ...buttonStyle("next-tools"), color: "#edf1fb", borderBottom: 0 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg></button>
         </div>
         <div style={fixedGroup}>
