@@ -9,6 +9,52 @@ import { listLocalPdfs, readLocalPdf } from "@/lib/local-pdf-store";
 
 type Props = { title: string };
 
+function createNotebookThumbnail(document: NonNullable<Awaited<ReturnType<typeof loadDocument>>>): string {
+  const canvas = window.document.createElement("canvas");
+  canvas.width = 160;
+  canvas.height = 210;
+  const context = canvas.getContext("2d");
+  if (!context) return "";
+  const page = document.pages[0];
+  context.fillStyle = page?.background === "night" ? "#172235" : "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (page?.background === "lined") {
+    context.strokeStyle = page.background === "night" ? "#52647e" : "#dce5f1";
+    context.lineWidth = 0.7;
+    for (let y = 24; y < 210; y += 12) { context.beginPath(); context.moveTo(0, y); context.lineTo(160, y); context.stroke(); }
+  } else if (page?.background === "grid" || page?.background === "dotted") {
+    context.fillStyle = page.background === "night" ? "#65758d" : "#d7e0ed";
+    for (let y = 12; y < 210; y += 12) for (let x = 8; x < 160; x += 12) {
+      if (page.background === "grid") { context.fillRect(x, y, 0.6, 0.6); }
+      else { context.beginPath(); context.arc(x, y, 0.65, 0, Math.PI * 2); context.fill(); }
+    }
+  }
+  for (const element of page?.elements ?? []) {
+    if (element.type === "text") {
+      context.fillStyle = element.color;
+      context.font = `${Math.max(5, Math.min(13, element.fontSize * 0.35))}px Arial`;
+      context.textAlign = element.align === "left" ? "left" : element.align === "center" ? "center" : "right";
+      const lines = element.text.split("\\n").slice(0, 5);
+      lines.forEach((line, index) => context.fillText(line.slice(0, 45), element.x * 160, element.y * 210 + index * 9, Math.max(12, element.width * 160)));
+    } else {
+      const points = element.type === "ink" ? element.points : element.sourceStroke.points;
+      if (points.length < 2) continue;
+      context.strokeStyle = element.type === "ink" ? element.color : element.sourceStroke.color;
+      context.lineWidth = Math.max(0.7, (element.type === "ink" ? element.width : element.sourceStroke.width) * 0.35);
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.beginPath();
+      context.moveTo((points[0].x / 1000) * 160, (points[0].y / 1000) * 210);
+      for (const point of points.slice(1)) context.lineTo((point.x / 1000) * 160, (point.y / 1000) * 210);
+      context.stroke();
+    }
+  }
+  const preview = canvas.toDataURL("image/webp", 0.78);
+  canvas.width = 0;
+  canvas.height = 0;
+  return preview;
+}
+
 export default function WritingSwipeMenu({ title }: Props) {
   const [level, setLevel] = useState<0 | 1 | 2>(0);
   const [tab, setTab] = useState("All Notes");
@@ -79,6 +125,13 @@ export default function WritingSwipeMenu({ title }: Props) {
         });
         const orderedItems = [...workspaceItems, ...notebookItems, ...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));
         setItems(orderedItems);
+        const recentNotebooks = [...notebookItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)).slice(0, 6);
+        const notebookPreviews: Record<string, string> = {};
+        for (const item of recentNotebooks) {
+          const entry = stored.find((candidate) => candidate.subject.id === item.id);
+          if (entry?.document) notebookPreviews[item.id] = createNotebookThumbnail(entry.document);
+        }
+        if (Object.keys(notebookPreviews).length) setThumbnails((current) => ({ ...current, ...notebookPreviews }));
         const recentPdfs = [...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)).slice(0, 6);
         void (async () => {
           if (!recentPdfs.length) return;
