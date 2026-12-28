@@ -78,7 +78,7 @@ export default function WritingSwipeMenu({ title, kind }: Props) {
               <button type="button" aria-label="Close" onClick={() => setLevel(0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
             </div>
             <Link href="/notes" className={styles.newButton}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> New</Link>
-            <h2>Recent Notes</h2>
+            <h2>Recent Notes</h2><p className={styles.currentNote}>Open now: {title}</p>
             <div className={styles.tabs}>{["All Notes", "Recents", "Favorites", "Unfiled"].map((item) => <button type="button" key={item} className={tab === item ? styles.activeTab : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
             <Link href={kind === "pdf" ? "/reader" : "/notes"} className={styles.noteItem}>
               <span className={styles.thumb}>{kind === "pdf" ? "PDF" : "Aa"}</span>
@@ -92,7 +92,7 @@ export default function WritingSwipeMenu({ title, kind }: Props) {
             <nav className={styles.mainNav}>
               <Link href="/notes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg><span>Search</span></Link>
               <Link href="/dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v10h-6v-6H9v6H3z" /></svg><span>Home</span></Link>
-              <Link href="/notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM16 3v4h4M8 11h8M8 15h8" /></svg><span>Notes <small>1</small></span></Link>
+              <Link href="/notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM16 3v4h4M8 11h8M8 15h8" /></svg><span>Notes <small>{items.length}</small></span></Link>
               <Link href="/reader"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m4 18 6-5 4 3 3-4 4 5" /></svg><span>Gallery</span></Link>
             </nav>
             <div className={styles.folderHeading}><strong>Folders</strong><Link href="/notes" aria-label="Add folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></Link></div>
