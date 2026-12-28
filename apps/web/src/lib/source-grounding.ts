@@ -61,7 +61,11 @@ export type SourceGroundingIssueCode =
   | "external-content-not-analogy"
   | "analogy-used-as-assessment"
   | "invalid-reviewed-page"
-  | "duplicate-reviewed-page";
+  | "duplicate-reviewed-page"
+  | "invalid-input"
+  | "empty-content"
+  | "duplicate-unit-id"
+  | "unsupported-content-kind";
 
 export type SourceGroundingIssue = {
   code: SourceGroundingIssueCode;
@@ -110,6 +114,12 @@ export function inspectSourceGrounding(
   reviewedPages: SourcePage[],
 ): SourceGroundingIssue[] {
   const issues: SourceGroundingIssue[] = [];
+  if (!Array.isArray(units) || !Array.isArray(reviewedPages)) {
+    return [{ code: "invalid-input", unitId: "*", message: "يجب تمرير قائمة محتوى وقائمة صفحات مصدر صالحتين للتحقق." }];
+  }
+  if (units.length === 0) {
+    return [{ code: "empty-content", unitId: "*", message: "لا توجد وحدات محتوى يمكن اعتمادها؛ يجب إيقاف مسار التوليد الفارغ." }];
+  }
   if (!validScope(selectedScope)) {
     return [{ code: "invalid-scope", unitId: "*", message: "يجب تحديد المادة والمنهج والصف والطبعة والدرس قبل التوليد." }];
   }
@@ -143,12 +153,17 @@ export function inspectSourceGrounding(
     pageIndex.set(key, page);
   }
 
+  const seenUnitIds = new Set<string>();
   for (const raw of units) {
-    const unitId = isRecord(raw) && isText(raw.id) ? raw.id : "*";
-    if (!isRecord(raw) || !isText(raw.text) || !validScope(raw.scope)) {
+    const unitId = isRecord(raw) && isText(raw.id) ? raw.id.trim() : "*";
+    if (!isRecord(raw) || !isText(raw.id) || !isText(raw.text) || !validScope(raw.scope)) {
       issues.push({ code: "invalid-scope", unitId, message: "وحدة المحتوى لا تحتوي على نص أو نطاق منهجي صالح." });
       continue;
     }
+    if (seenUnitIds.has(unitId)) {
+      issues.push({ code: "duplicate-unit-id", unitId, message: "معرّف وحدة المحتوى مكرر؛ يجب أن يكون لكل وحدة محتوى معرّف ثابت وفريد." });
+    }
+    seenUnitIds.add(unitId);
     if (!sameScope(raw.scope, selectedScope)) {
       issues.push({ code: "scope-mismatch", unitId, message: "المحتوى لا يطابق المادة والمنهج والصف والطبعة والدرس المحدد." });
     }
@@ -165,6 +180,10 @@ export function inspectSourceGrounding(
     }
     if (origin !== "textbook") {
       issues.push({ code: "external-content-not-analogy", unitId, message: "مصدر المحتوى غير معروف؛ تم رفضه." });
+      continue;
+    }
+    if (!["explanation", "example", "worked-example", "question", "exercise", "answer", "hint", "feedback", "summary"].includes(String(raw.kind))) {
+      issues.push({ code: "unsupported-content-kind", unitId, message: "نوع وحدة المحتوى غير مدعوم؛ لا يمكن اعتماد نوع غير معروف ضمن محتوى المنهج." });
       continue;
     }
 
