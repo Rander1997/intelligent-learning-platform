@@ -182,7 +182,7 @@ export default function PdfReaderPage() {
       void touchLocalPdfActivity(id).then(refreshDocuments).catch(() => undefined);
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not open the book."); }
     finally { setBusy(false); }
-  }, []);
+  }, [refreshDocuments]);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("document");
@@ -637,7 +637,7 @@ export default function PdfReaderPage() {
       })();
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [inkKey, ink, currentInk, inkLoadedKey]);
+  }, [inkKey, ink, currentInk, inkLoadedKey, activeId]);
 
 
   useEffect(() => {
@@ -649,7 +649,7 @@ export default function PdfReaderPage() {
       })();
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [inkKey, pageAnnotations, inkLoadedKey]);
+  }, [inkKey, pageAnnotations, inkLoadedKey, activeId]);
 
 
   function addGeometryLine() {
