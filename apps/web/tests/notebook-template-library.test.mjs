@@ -206,3 +206,11 @@ test("a newer local fallback snapshot replaces an older IndexedDB page record", 
   const reloaded = await pageStore.loadNotebookPageMaps();
   assert.equal(reloaded.drawings["notebook-recency:page:1"][0].id, "new-local-fallback");
 });
+
+test("normalizes existing notebooks to at least 100 pages without hiding stored pages", () => {
+  assert.equal(virtualization.normalizeNotebookPageCount(1), 100);
+  assert.equal(virtualization.normalizeNotebookPageCount(100), 100);
+  assert.equal(virtualization.normalizeNotebookPageCount(240), 240);
+  assert.equal(virtualization.normalizeNotebookPageCount(20, 120), 120);
+  assert.equal(virtualization.normalizeNotebookPageCount(900, 900), 500);
+});
