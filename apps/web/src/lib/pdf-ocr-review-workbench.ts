@@ -171,6 +171,7 @@ export function buildPdfOcrReviewWorkbenchModel(
   const regions: PdfOcrWorkbenchRegion[] = projection.evidence.regions.map((region, index) => {
     const original = originalById.get(region.id);
     const disposition = reviewedById.get(region.id);
+    const status: PdfOcrWorkbenchRegionStatus = disposition ?? "pending";
     return {
       id: region.id,
       kind: region.kind,
@@ -184,7 +185,7 @@ export function buildPdfOcrReviewWorkbenchModel(
       sourceImageRef: region.sourceImageRef,
       parentRegionId: region.parentRegionId,
       sourceOrder: index,
-      status: disposition ?? "pending",
+      status,
       priority: priorityFor(region),
     };
   }).sort((a, b) =>
