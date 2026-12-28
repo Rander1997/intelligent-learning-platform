@@ -226,6 +226,43 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
         </div>
       </header>
 
+      <InkBar
+        tools={EDITOR_TOOL_ORDER}
+        disabledTools={EDITOR_TOOL_ORDER.filter((id) => !["text", "shape", "ruler", "note"].includes(id))}
+        optionlessTools={["text", "note", "ruler"]}
+        active={activeAuthoringTool}
+        onBack={() => window.history.back()}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={history.past.length > 0}
+        canRedo={history.future.length > 0}
+        onShare={() => { const data = { title: lesson.title, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
+        onAddPage={addScene}
+        newPageLabel="مشهد جديد"
+        contextContent={<>
+          <label className={styles.sourcePicker}>مرجع المحتوى
+            <select value={selectedBlockId} onChange={(event) => setSelectedBlockId(event.target.value)}>
+              {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : block.id)}</option>)}
+            </select>
+          </label>
+          {formulaBlock && <button type="button" onClick={addFormula}>صيغة من الدرس</button>}
+        </>}
+        onPick={(id, pick) => {
+          if (activeAuthoringTool !== id) {
+            setActiveAuthoringTool(id);
+            if (id === "text") addText();
+            else if (id === "shape") addShape();
+            else if (id === "ruler") addGeometry();
+            else if (id === "note") addNarrationCue();
+            return;
+          }
+          if (id === "shape" && selectedScene && selectedVisual?.type === "shape") {
+            const shape = pick.shapeKind === "oval" ? "ellipse" : pick.shapeKind === "tri" ? "triangle" : pick.shapeKind === "line" ? "line" : "rectangle";
+            updateSelected({ fill: pick.rgb, stroke: pick.rgb, strokeWidth: pick.scale, shape });
+          }
+        }}
+      />
+
       <div className={styles.summary} aria-live="polite">
         <span>{summary.sceneCount} مشاهد</span>
         <span>{summary.visualCount} عناصر مرئية</span>
@@ -291,42 +328,7 @@ export default function LessonPresentationEditor({ lesson, presentation, assetUr
         </aside>
 
         <main className={styles.canvasColumn}>
-          <InkBar
-            tools={EDITOR_TOOL_ORDER}
-            disabledTools={EDITOR_TOOL_ORDER.filter((id) => !["text", "shape", "ruler", "note"].includes(id))}
-            optionlessTools={["text", "note", "ruler"]}
-            active={activeAuthoringTool}
-            onBack={() => window.history.back()}
-            onUndo={undo}
-            onRedo={redo}
-            canUndo={history.past.length > 0}
-            canRedo={history.future.length > 0}
-            onShare={() => { const data = { title: lesson.title, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
-            onAddPage={addScene}
-            newPageLabel="مشهد جديد"
-            contextContent={<>
-              <label className={styles.sourcePicker}>مرجع المحتوى
-                <select value={selectedBlockId} onChange={(event) => setSelectedBlockId(event.target.value)}>
-                  {lesson.blocks.map((block) => <option key={block.id} value={block.id}>{("title" in block && typeof block.title === "string" ? block.title : block.id)}</option>)}
-                </select>
-              </label>
-              {formulaBlock && <button type="button" onClick={addFormula}>صيغة من الدرس</button>}
-            </>}
-            onPick={(id, pick) => {
-              if (activeAuthoringTool !== id) {
-                setActiveAuthoringTool(id);
-                if (id === "text") addText();
-                else if (id === "shape") addShape();
-                else if (id === "ruler") addGeometry();
-                else if (id === "note") addNarrationCue();
-                return;
-              }
-              if (id === "shape" && selectedScene && selectedVisual?.type === "shape") {
-                const shape = pick.shapeKind === "oval" ? "ellipse" : pick.shapeKind === "tri" ? "triangle" : pick.shapeKind === "line" ? "line" : "rectangle";
-                updateSelected({ fill: pick.rgb, stroke: pick.rgb, strokeWidth: pick.scale, shape });
-              }
-            }}
-          />
+
           <div className={styles.preview}>
             <LessonPresentationPlayer lesson={lesson} presentation={current} assetUrls={assetUrls} allowDraftPreview />
           </div>
