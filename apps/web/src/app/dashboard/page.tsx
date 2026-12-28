@@ -76,7 +76,7 @@ export default function DashboardPage() {
   }
   function createNotebook(item: typeof covers[number]) {
     setPickerOpen(false);
-    window.location.href = `/notebooks?new=${item.template}&title=${encodeURIComponent(item.name === "فارغ" ? "دفتر جديد" : `دفتر ${item.name}`)}&subject=${encodeURIComponent(item.name)}`;
+    window.location.href = `/notebooks?new=${item.template}&title=${encodeURIComponent(item.name === "فارغ" ? "دفتر جديد" : `دفتر ${item.name}`)}&subject=${encodeURIComponent(item.name)}${activeFolderId ? `&folderId=${encodeURIComponent(activeFolderId)}` : ""}`;
   }
   return (
     <main className="rander-home" dir="rtl">
