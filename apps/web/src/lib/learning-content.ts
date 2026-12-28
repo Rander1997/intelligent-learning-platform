@@ -99,25 +99,25 @@ export const subjectEngineProfiles: SubjectEngineDescriptor[] = [
   {
     id: "language-learning",
     title: "محرك تعلم اللغات",
-    capabilities: ["explanation", "language-skills", "vocabulary", "grammar", "reading", "writing", "listening", "speaking", "practice"],
+    capabilities: ["language-skills", "vocabulary", "grammar", "reading", "listening", "speaking"],
     supportedBlockTypes: ["explanation", "vocabulary", "worked-example", "exercise", "media", "table", "custom"],
   },
   {
     id: "mathematical-reasoning",
     title: "محرك التفكير الرياضي",
-    capabilities: ["explanation", "worked-examples", "formulas", "calculations", "diagrams", "practice", "data-interpretation"],
+    capabilities: ["calculations"],
     supportedBlockTypes: ["explanation", "formula", "worked-example", "diagram", "table", "exercise", "custom"],
   },
   {
     id: "experimental-sciences",
     title: "محرك العلوم التجريبية",
-    capabilities: ["explanation", "formulas", "calculations", "experiments", "lab-safety", "diagrams", "models", "classification", "data-interpretation", "practice"],
+    capabilities: ["experiments", "lab-safety", "classification"],
     supportedBlockTypes: ["explanation", "formula", "worked-example", "experiment", "diagram", "table", "media", "exercise", "custom"],
   },
   {
     id: "humanities",
     title: "محرك المواد الإنسانية",
-    capabilities: ["explanation", "timelines", "maps", "source-analysis", "writing", "research", "data-interpretation", "practice"],
+    capabilities: ["timelines", "maps", "source-analysis"],
     supportedBlockTypes: ["explanation", "timeline", "map", "source-analysis", "table", "media", "exercise", "custom"],
   },
   {
@@ -133,7 +133,13 @@ export function getSubjectEngineProfiles(capabilities: LearningCapability[]): Su
   const matches = subjectEngineProfiles.filter((profile) =>
     profile.id !== "general-learning" && profile.capabilities.some((capability) => requested.has(capability))
   );
-  return matches.length ? matches : [subjectEngineProfiles[subjectEngineProfiles.length - 1]];
+  if (matches.length === 0) return [subjectEngineProfiles[subjectEngineProfiles.length - 1]];
+  const maxSpecificMatches = Math.max(...matches.map((profile) =>
+    profile.capabilities.filter((capability) => requested.has(capability)).length
+  ));
+  return matches.filter((profile) =>
+    profile.capabilities.filter((capability) => requested.has(capability)).length === maxSpecificMatches
+  );
 }
 
 export function getSubjectEngineProfile(capabilities: LearningCapability[]): SubjectEngineDescriptor {
