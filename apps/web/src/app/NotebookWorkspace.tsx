@@ -4,7 +4,7 @@ import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
 import NotebookTemplateLibrary from "@/components/notes/NotebookTemplateLibrary";
 import VirtualizedNotebookPages from "@/components/notes/VirtualizedNotebookPages";
 import { getNotebookTemplate, type NotebookTemplateId } from "../lib/notebook-templates";
-import { loadNotebookPageMaps, migrateLegacyNotebookPageMaps, saveNotebookPageMaps } from "../lib/notebook-page-store";
+import { estimateNotebookPageStorage, loadNotebookPageMaps, migrateLegacyNotebookPageMaps, saveNotebookPageMaps } from "../lib/notebook-page-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
@@ -80,16 +80,8 @@ export default function HomePage() {
   const [highlighterWidth, setHighlighterWidth] = useState(18);
   const [smartShapes, setSmartShapes] = useState(true);
   const [strokeSmoothing, setStrokeSmoothing] = useState(0.25);
-  const [ignoreTouchWhileDrawing, setIgnoreTouchWhileDrawing] = useState(true);
+  const ignoreTouchWhileDrawing = true;
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("rander-ignore-touch-while-drawing");
-      if (saved === "true" || saved === "false") setIgnoreTouchWhileDrawing(saved === "true");
-    } catch {
-      // Keep the in-memory preference when browser storage is unavailable.
-    }
-  }, []);
   const [query, setQuery] = useState("");
   const [showOutline, setShowOutline] = useState(true);
   const [showCurriculumEditor, setShowCurriculumEditor] = useState(false);
@@ -256,12 +248,14 @@ export default function HomePage() {
         const notebooksWithActivity = notebooks.map((item) => item.id === selected ? { ...item, lastActivityAt: activityTime } : item);
         try {
           await saveNotebookPageMaps({ drawings, annotations });
+          const storageEstimate = await estimateNotebookPageStorage();
+          const storageNearLimit = Boolean(storageEstimate.usage && storageEstimate.quota && storageEstimate.usage / storageEstimate.quota > 0.9);
           saveLocalLearnerWorkspace({
             learnerId, notebooks: notebooksWithActivity, folders, drawings: {}, annotations: {},
             progress, activeNotebookId: selected, currentPage: page,
           }, { preserveBackup: false });
           setBackupRaw(getLocalWorkspaceBackup());
-          setSaveStatus("Page content saved in IndexedDB; notebook library saved on this device.");
+          setSaveStatus(storageNearLimit ? "Saved in IndexedDB. Device storage is nearly full; export a backup soon." : "Page content saved in IndexedDB; notebook library saved on this device.");
         } catch (indexedDbError) {
           try {
             saveLocalLearnerWorkspace({
