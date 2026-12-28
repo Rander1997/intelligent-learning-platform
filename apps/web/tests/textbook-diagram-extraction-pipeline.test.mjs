@@ -54,6 +54,7 @@ test("builds a source-grounded diagram teaching object from a vision proposal", 
   assert.equal(result.diagram?.steps.at(-1)?.kind, "answer-review");
   assert.equal(result.diagram?.sourceId, input.sourceId);
   assert.equal(result.detectedRegion?.width, 0.5);
+  assert.deepEqual(result.ocrQuality, { confidence: 0.96, band: "high", lineCount: 1, reviewLineCount: 0 });
 });
 
 test("abstains when the vision provider cannot confidently interpret the figure", async () => {
@@ -245,4 +246,67 @@ test("rejects duplicate or malformed verifier approvals instead of silently norm
   const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver(), duplicateVerifier);
   assert.equal(result.status, "needs-review");
   assert.ok(result.issues.some((item) => item.code === "semantic-verification-incomplete"));
+});
+
+
+test("rejects collapsed diagram polygons with no drawable area", async () => {
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].shape = [{x:0.1,y:0.1},{x:0.2,y:0.2},{x:0.3,y:0.3}];
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
+
+test("rejects self-crossing diagram polygons instead of rendering ambiguous shapes", async () => {
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].shape = [
+    {x:0.1,y:0.1},{x:0.3,y:0.3},{x:0.1,y:0.3},{x:0.3,y:0.1},
+  ];
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
+
+test("rejects repeated polygon vertices that can collapse a diagram outline", async () => {
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].shape = [
+    {x:0.1,y:0.1},{x:0.3,y:0.1},{x:0.3,y:0.1},{x:0.1,y:0.3},
+  ];
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
+
+
+test("bounds the number of lesson blocks before resolving page assets", async () => {
+  let resolverCalled = false;
+  const oversized = { ...input, lessonBlockIds: Array.from({length:81},(_,index)=>`block-${index}`) };
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(oversized, provider(), {
+    async resolveOfficialPage() { resolverCalled = true; return resolvedPage; },
+  }, verifier()));
+  assert.equal(resolverCalled, false);
+});
+
+test("rejects implausible page dimensions before calling OCR or vision providers", async () => {
+  let visionCalled = false;
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, {
+    providerId: "test", async analyzePage() { visionCalled = true; return proposal; },
+  }, resolver({ ...resolvedPage, pageWidth: 100001 }), verifier()));
+  assert.equal(visionCalled, false);
+});
+
+
+test("exposes OCR uncertainty to review UI without manufacturing a confidence score", async () => {
+  const noScore = words.map((word) => {
+    const { confidence, ...rest } = word;
+    return rest;
+  });
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(), resolver({
+    ...resolvedPage, ocrWords: noScore,
+  }), verifier());
+  assert.equal(result.status, "needs-review");
+  assert.equal(result.ocrQuality.confidence, null);
+  assert.equal(result.ocrQuality.band, "unknown");
+  assert.equal(result.ocrQuality.lineCount, 1);
+  assert.equal(result.ocrQuality.reviewLineCount, 1);
 });
