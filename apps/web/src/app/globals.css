@@ -869,3 +869,23 @@ html[data-writing-drawer="1"] .workspace.writing.immersive-writing .canvas-wrap,
 html[data-writing-drawer="2"] .workspace.writing.immersive-writing .canvas-wrap{transform:translateX(34vw);filter:brightness(.66);transition:transform .22s ease,filter .22s ease}
 @media(max-width:760px){.workspace.writing.immersive-writing .tool-ribbon{width:calc(100% - 12px);gap:3px;top:max(6px,env(safe-area-inset-top));padding:2px 3px}.workspace.writing.immersive-writing .tool-ribbon>div:has([role="toolbar"]){max-width:calc(100vw - 160px)}.workspace.writing.immersive-writing .tool-ribbon [role="toolbar"] button{width:30px!important;min-width:30px!important;height:32px!important;flex-basis:30px!important}.workspace.writing.immersive-writing .tool-ribbon>button{width:30px;height:30px}.workspace.writing.immersive-writing .page-pill{right:max(7px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:38px;min-height:112px}}
 @media(orientation:landscape) and (max-height:560px){.workspace.writing.immersive-writing .tool-ribbon{top:max(4px,env(safe-area-inset-top));min-height:34px}.workspace.writing.immersive-writing .page-pill{min-height:96px;bottom:6px}}
+
+
+/* Manual editing tools are retired until the unified editor design is supplied. */
+.tool-ribbon,
+.smart-shape-toggle,
+.geometry-instruments,
+.writing-swipe-menu,
+.ink-bar,
+.ink-toolbar,
+.notebook-editor-toolbar,
+.notebook-editor-popover { display: none !important; }
+.workspace .paper-page,
+.workspace .paper-page canvas,
+.workspace .paper-page .annotation-object,
+.workspace .paper-page .annotation-layer,
+.pdf-annotated-page,
+.pdf-annotated-page canvas,
+.pdf-object-layer,
+.pdf-object-layer .pdf-object { pointer-events: none !important; }
+.pdf-ink-toolbar > :not(.pdf-writing-back) { display: none !important; }
