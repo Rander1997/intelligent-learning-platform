@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
-export type InkPick = { color: string; rgb: string; scale: number };
+export type InkPick = { color: string; rgb: string; scale: number; shapeKind: Cfg["shape"]; eraseMode: Cfg["erase"] };
 type Cfg = { c: string; w: number; a: number; erase: "part" | "whole" | "highlight"; shape: "line" | "arrow" | "rect" | "oval" | "tri" };
 const TOOL_META: Record<string, { label: string; color: string; alpha: number }> = {
   fountain: { label: "قلم حبر", color: "#1b2a6b", alpha: 1 },
@@ -52,12 +52,12 @@ function art(id: string, color: string) {
 
 export function InkBar({
   tools = EDITOR_TOOL_ORDER, active, onPick, onBack, onUndo, onRedo, canUndo = true, canRedo = true,
-  onShare, onMore, onPaper, onAddPage, contextContent, disabledTools = [], newPageLabel = "صفحة جديدة",
+  onShare, onMore, onPaper, onAddPage, contextContent, disabledTools = [], optionlessTools = [], newPageLabel = "صفحة جديدة",
 }: {
   tools?: string[]; active: string; onPick: (id: string, pick: InkPick) => void;
   onBack?: () => void; onUndo?: () => void; onRedo?: () => void; canUndo?: boolean; canRedo?: boolean;
   onShare?: () => void; onMore?: () => void; onPaper?: () => void; onAddPage?: () => void;
-  contextContent?: ReactNode; disabledTools?: string[]; newPageLabel?: string;
+  contextContent?: ReactNode; disabledTools?: string[]; optionlessTools?: string[]; newPageLabel?: string;
 }) {
   const [saved, setSaved] = useState<Record<string, Cfg>>({});
   const [open, setOpen] = useState(false);
@@ -86,7 +86,7 @@ export function InkBar({
   const current = selectedTool ?? (active === "highlighter" ? "marker" : PENS.includes(active) ? active : active === "pen" ? pen : active === "cursor" || active === "select" || active === "off" ? "lasso" : active);
   const send = (id: string, v: Cfg) => {
     const n = Number.parseInt(v.c.slice(1), 16);
-    onPick(id, { rgb: v.c, color: `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${v.a})`, scale: v.w * (FACTOR[id] ?? 1) });
+    onPick(id, { rgb: v.c, color: `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${v.a})`, scale: v.w * (FACTOR[id] ?? 1), shapeKind: v.shape, eraseMode: v.erase });
   };
   const change = (id: string, patch: Partial<Cfg>) => {
     const next = { ...cfg(id), ...patch };
@@ -139,7 +139,7 @@ export function InkBar({
           {iconButton("نوع الورق", onPaper, false, <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h12v18H5V8zM7 3v5H5m4 5h8m-8 4h8" /></svg>)}
         </div>
       </div>
-      {open && TOOL_META[current] && !["lasso", "image", "mic", "hand", "laser", "ruler"].includes(current) && (
+      {open && TOOL_META[current] && !optionlessTools.includes(current) && !["lasso", "image", "mic", "hand", "laser", "ruler"].includes(current) && (
         <div dir="rtl" style={{ display: "flex", alignItems: "center", gap: 9, maxWidth: "100%", overflowX: "auto", padding: "5px 9px", color: "#eef1fb", background: "#171a26f2", borderRadius: 20, boxShadow: "0 10px 30px #0b102040" }}>
           {current === "eraser" ? <>
             {([["part", "ممحاة دقيقة"], ["whole", "مسح الخط"], ["highlight", "مسح التظليل"]] as const).map(([value, label]) => <button key={value} type="button" onClick={() => { setErase(value); change(current, { erase: value }); }} style={optionButton(erase === value)}>{label}</button>)}
