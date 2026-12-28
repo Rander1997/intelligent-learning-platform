@@ -1,14 +1,12 @@
 "use client";
 
 import { InkBar, PENS } from "@/components/notes/InkBar";
+import WritingSwipeMenu from "@/components/notes/WritingSwipeMenu";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
 import { Icon } from "../components/icon";
-import GeometryInstruments from "../components/GeometryInstruments";
-import GeometryProblemBuilder from "../components/GeometryProblemBuilder";
 import CurriculumContextEditor from "../components/CurriculumContextEditor";
-import AlgebraProblemBuilder from "../components/AlgebraProblemBuilder";
 import type { MouseEvent, PointerEvent } from "react";
 import type { LearnerId } from "../lib/account-data";
 import { NOTEBOOK_FONT_SIZES, NOTEBOOK_LINE_HEIGHTS, getNotebookTextStylePatch, normalizeNotebookFontSize, normalizeNotebookLineHeight, type NotebookTextStyleId } from "../lib/notebook-typography";
@@ -64,13 +62,12 @@ const EMPTY_STROKES: Stroke[] = [];
 const EMPTY_ANNOTATIONS: LocalAnnotation[] = [];
 
 export default function HomePage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
   const [selected, setSelected] = useState("");
+  const pageSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const [activeTool, setActiveTool] = useState("pen");
   const [penColor, setPenColor] = useState("#315de8");
   const [penWidth, setPenWidth] = useState(2.6);
@@ -872,7 +869,7 @@ export default function HomePage() {
   };
 
   const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!isDrawing || !hydrated || !shouldAcceptDrawingPointer(event.pointerType, ignoreTouchWhileDrawing)) return;
+    if (!isDrawing || !hydrated || event.pointerType === "touch" || !shouldAcceptDrawingPointer(event.pointerType, ignoreTouchWhileDrawing)) return;
     if (activePointerIdRef.current !== null && activePointerIdRef.current !== event.pointerId) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -933,7 +930,7 @@ export default function HomePage() {
       }
       flushLiveInk();
       const committedStroke = { ...completedStroke, points: [...completedStroke.points] };
-      const canRecognize = smartShapes && !committedStroke.erase && activeTool !== "highlighter" && activeTool !== "yellow-highlight";
+      const canRecognize = false;
       const recognized = canRecognize ? recognizeGeometry(committedStroke.points) : null;
       const canvasBounds = canvasRef.current?.getBoundingClientRect();
       const paperBounds = paperRef.current?.getBoundingClientRect();
@@ -1039,6 +1036,18 @@ export default function HomePage() {
     setActiveFolderId(folder.id);
     if (parentId) setExpandedFolderIds((items) => items.includes(parentId) ? items : [...items, parentId]);
   };
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("createFolder") !== "1") return;
+    params.delete("createFolder");
+    const query = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : ""));
+    createFolder();
+    // This effect runs only for the explicit folder-create URL action.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
 
   const renameActiveFolder = () => {
     const folder = folders.find((item) => item.id === activeFolderId);
@@ -1269,11 +1278,9 @@ export default function HomePage() {
   }
 
   return (
-    <main className={menuOpen ? "workspace writing menu-open" : "workspace writing"} dir="ltr"
-      onTouchStart={(event) => { const t = event.touches[0]; const pen = (t as unknown as { touchType?: string }).touchType === "stylus"; swipeStart.current = !pen && event.touches.length === 1 && (menuOpen || t.clientX < 80) ? { x: t.clientX, y: t.clientY } : null; }}
-      onTouchEnd={(event) => { const from = swipeStart.current; if (!from) return; const t = event.changedTouches[0]; const dx = t.clientX - from.x; if (Math.abs(dx) > 70 && Math.abs(t.clientY - from.y) < 60) setMenuOpen(dx > 0); }}>
-      {menuOpen && <button type="button" className="menu-dim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
-      <aside className="sidebar" onClick={(event) => { if ((event.target as HTMLElement).closest(".note-list button, .workspace-nav a")) setMenuOpen(false); }}>
+    <main className="workspace writing immersive-writing" dir="ltr">
+      
+      <aside className="sidebar">
         <div className="sidebar-brand">
           <div className="brand-symbol"><Icon name="brand" size={28} strokeWidth={2.5} /></div>
           <div><strong>Rander</strong><span>Learning Space</span></div>
@@ -1339,9 +1346,9 @@ export default function HomePage() {
         {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "Unspecified curriculum"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "Unspecified grade"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>Printed pages: {activeNotebook.curriculumLink.sourcePages}</span>}{activeNotebook.curriculumLink.pdfPageStart && <span>PDF pages: {activeNotebook.curriculumLink.pdfPageStart}{activeNotebook.curriculumLink.pdfPageEnd && activeNotebook.curriculumLink.pdfPageEnd !== activeNotebook.curriculumLink.pdfPageStart ? `–${activeNotebook.curriculumLink.pdfPageEnd}` : ""}</span>}{linkedPdf && activeNotebook.curriculumLink.pdfPageStart && <button type="button" className="curriculum-source-open" onClick={openCurriculumSource}><Icon name="book-open" size={14} /> Open lesson source</button>}<button type="button" onClick={clearCurriculumLink} aria-label="Remove curriculum link" title="Remove link"><Icon name="x" size={14} /></button></div>}
 
         <nav className="tool-ribbon" aria-label="Note-taking tools">
-          <button type="button" className="writing-back" aria-label="القائمة" onClick={() => setMenuOpen(true)}>←</button>
-          <button type="button" className="writing-share" aria-label="مشاركة أو طباعة" onClick={() => window.print()}>⇪</button>
-          <InkBar tools={["browse", ...PENS, "marker", "eraser", "text", "shape"]} active={activeTool === "cursor" ? "browse" : activeTool === "highlighter" ? "marker" : activeTool} onPick={(id, p) => {
+          <button type="button" className="writing-back" aria-label="Back to notebooks" onClick={() => window.location.assign("/library")}><Icon name="arrow-left" size={18} /></button>
+          <button type="button" className="writing-share" aria-label="Share" onClick={() => { const payload = { title: activeNotebook?.title ?? "Rander notebook", url: window.location.href }; if (navigator.share) void navigator.share(payload).catch(() => undefined); else if (navigator.clipboard) void navigator.clipboard.writeText(payload.url).catch(() => undefined); }}><Icon name="arrow-up-right" size={17} /></button>
+          <InkBar tools={["browse", ...PENS, "marker", "eraser", "text"]} active={activeTool === "cursor" ? "browse" : activeTool === "highlighter" ? "marker" : activeTool} onPick={(id, p) => {
             setActiveTool(id === "browse" ? "cursor" : PENS.includes(id) ? "pen" : id === "marker" ? "highlighter" : id);
             if (PENS.includes(id)) { setPenColor(p.color); setPenWidth(2.6 * p.scale); }
             if (id === "marker") { setHighlighterColor(p.color); setHighlighterWidth(18 * p.scale); }
@@ -1364,9 +1371,26 @@ export default function HomePage() {
           <span className="active-tool-label">Tool: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
           <button className="undo-button" onClick={undo} title="Undo (Ctrl/Cmd+Z)" aria-label="Undo last edit" disabled={!history.canUndo}><Icon name="undo" size={17} /></button>
           <button className="undo-button" onClick={redo} title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo last edit" disabled={!history.canRedo}><Icon name="redo" size={17} /></button>
+          <button className="writing-info" type="button" aria-label="Save information" title={saveStatus}><Icon name="info" size={16} /></button>
         </nav>
 
-        <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
+        <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            const stylus = (touch as unknown as { touchType?: string }).touchType === "stylus";
+            pageSwipeStart.current = stylus ? null : { x: touch.clientX, y: touch.clientY };
+          }}
+          onTouchEnd={(event) => {
+            const start = pageSwipeStart.current;
+            pageSwipeStart.current = null;
+            if (!start) return;
+            const touch = event.changedTouches[0];
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            if (Math.abs(dy) > 55 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+              setPage((current) => Math.max(1, Math.min(pageCount, current + (dy < 0 ? 1 : -1))));
+            }
+          }}>
           <section className="page-management" aria-label="Notebook pages">
             <div className="page-controls">
               <button onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} aria-label="Previous page"><Icon name="chevron-right" size={16} /></button>
@@ -1397,18 +1421,13 @@ export default function HomePage() {
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">Linked book: {linkedPdf.name}</div>}
           <nav className="page-pill" aria-label="الصفحات">
-              <button type="button" aria-label="الصفحة السابقة" disabled={page <= 1} onClick={() => setPage(Math.max(1, page - 1))}>˄</button>
+              <button type="button" aria-label="الصفحة السابقة" disabled={page <= 1} onClick={() => setPage(Math.max(1, page - 1))}><Icon name="arrow-up" size={16} /></button>
               <span>{page}<hr />{pageCount}</span>
-              <button type="button" aria-label="الصفحة التالية" disabled={page >= pageCount} onClick={() => setPage(Math.min(pageCount, page + 1))}>˅</button>
+              <button type="button" aria-label="الصفحة التالية" disabled={page >= pageCount} onClick={() => setPage(Math.min(pageCount, page + 1))}><Icon name="chevron-down" size={16} /></button>
             </nav>
             <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
-            <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
-            <details className="problem-lab">
-              <summary><Icon name="shapes" size={16} /> Math tools</summary>
-              <div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div>
-            </details>
             {pageAnnotations.map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: normalizeNotebookFontSize(item.fontSize), lineHeight: normalizeNotebookLineHeight(item.lineHeight), fontWeight: item.fontWeight ?? 400 }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={moveAnnotation} onPointerUp={() => { annotationGroupDrag.current = null; }} onPointerCancel={() => { annotationGroupDrag.current = null; }} onClick={(event) => { event.stopPropagation(); if (!event.shiftKey && !multiSelectMode) { setSelectedAnnotationId(item.id); setSelectedAnnotationIds([item.id]); } }} title="Hold Shift to add items to the selection">{item.text}</button>
             ) : item.type === "shape" ? (
@@ -1462,6 +1481,7 @@ export default function HomePage() {
         </div>
         <footer className="statusbar"><span>Study notebook</span><span>100%</span><span>English (US)</span><span className="status-spacer" /><span className="keyboard-hint">Draw directly on the page · Automatically saved on this device</span></footer>
       </section>
-    </main>
+          <WritingSwipeMenu title={activeNotebook?.title ?? "Notebook"} />
+</main>
   );
 }
