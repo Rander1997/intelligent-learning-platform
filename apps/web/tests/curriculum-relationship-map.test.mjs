@@ -64,3 +64,51 @@ test("wrong book roles are reported and never represented as a publishable map",
   assert.ok(result.issues.some((item) => item.code === "book-role-mismatch"));
   assert.equal(result.publication.publishable, false);
 });
+
+test("rejects mismatched book editions and activity links to another student book", () => {
+  const wrongEdition = { ...activity, editionId: "2025" };
+  const editionResult = engine.buildCurriculumRelationshipMap(student, wrongEdition);
+  assert.ok(editionResult.issues.some((item) => item.code === "book-edition-mismatch"));
+
+  const wrongLink = { ...activity, linkedBookId: "different-student-book" };
+  const linkResult = engine.buildCurriculumRelationshipMap(student, wrongLink);
+  assert.ok(linkResult.issues.some((item) => item.code === "linked-book-mismatch"));
+});
+
+test("rejects malformed structural nodes without crashing or matching them", () => {
+  const malformed = { ...student, nodes: [
+    ...student.nodes,
+    { id: "bad", kind: "unknown", title: null, order: "first", source: null, confirmed: true },
+  ] };
+  const result = engine.buildCurriculumRelationshipMap(malformed, activity);
+  assert.ok(result.issues.some((item) => item.code === "invalid-node-shape"));
+  assert.equal(result.relationships.every((item) => item.candidates.every((candidate) => candidate.lessonId !== "bad")), true);
+});
+
+test("uses safe defaults for null and non-finite matching options", () => {
+  assert.doesNotThrow(() => engine.buildCurriculumRelationshipMap(student, activity, null));
+  const result = engine.buildCurriculumRelationshipMap(student, activity, {
+    minimumSuggestionScore: Number.NaN,
+    ambiguityMargin: Number.POSITIVE_INFINITY,
+    maximumCandidates: Number.NaN,
+  });
+  assert.equal(result.relationships.length, 2);
+});
+
+test("does not emit candidate links when book roles or editions conflict", () => {
+  const wrongRole = engine.buildCurriculumRelationshipMap({ ...student, role: "activity" }, student);
+  assert.equal(wrongRole.relationships.length, 0);
+
+  const wrongEdition = engine.buildCurriculumRelationshipMap(student, { ...activity, editionId: "2025" });
+  assert.equal(wrongEdition.relationships.length, 0);
+
+  const wrongSourceEdition = {
+    ...activity,
+    nodes: activity.nodes.map((node, index) => index === 0
+      ? { ...node, source: { ...node.source, editionId: "2025" } } : node),
+  };
+  const sourceEditionResult = engine.buildCurriculumRelationshipMap(student, wrongSourceEdition);
+  assert.ok(sourceEditionResult.issues.some((item) => item.code === "invalid-source-range"));
+  assert.equal(sourceEditionResult.relationships[0].candidates.length, 0);
+});
+
