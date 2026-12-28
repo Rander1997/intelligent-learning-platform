@@ -665,6 +665,8 @@ export default function NotebookEditorPage() {
         canUndo={history.canUndo}
         canRedo={history.canRedo}
         onAddPage={addPage}
+        onShare={() => { const data = { title: subject.name, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
+        onMore={() => window.print()}
         onPaper={() => changeBackground(activePage.background === "dotted" ? "lined" : activePage.background === "lined" ? "grid" : activePage.background === "grid" ? "plain" : activePage.background === "plain" ? "night" : "dotted")}
         contextContent={<>
           {selectedIds.length > 1 && <div className={styles.shapeActions}>
