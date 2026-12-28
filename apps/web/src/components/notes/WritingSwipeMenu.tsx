@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import styles from "./WritingSwipeMenu.module.css";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import { loadDocument } from "@/lib/notes/editor/storage";
-import { listLocalPdfs } from "@/lib/local-pdf-store";
+import { listLocalPdfs, readLocalPdf } from "@/lib/local-pdf-store";
 
 type Props = { title: string };
 
