@@ -1250,6 +1250,21 @@ export default function HomePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey, geometryPlacement, measuringAngle, undo, redo]);
 
+  if (hydrated && !activeNotebook) {
+    return (
+      <main className="workspace" dir="rtl">
+        <section className="main-area" style={{ minHeight: "100svh", alignItems: "center", justifyContent: "center", padding: 32 }}>
+          <div style={{ width: "min(100%, 520px)", textAlign: "center", padding: 36, border: "1px solid #344363", borderRadius: 24, background: "#151e33", color: "#eaf0ff" }}>
+            <Icon name="book" size={34} />
+            <h1 style={{ margin: "18px 0 8px", fontSize: 24 }}>لا توجد دفاتر مفتوحة</h1>
+            <p style={{ margin: "0 0 22px", color: "#aab8d8", lineHeight: 1.8 }}>أنشئ دفتراً من المكتبة، وستظهر هنا دفاترك التي بدأت باستخدامها.</p>
+            <Link href="/library" className="new-note" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", padding: "0 22px" }}>فتح دفاتري</Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="workspace" dir="ltr">
       <aside className="sidebar">
