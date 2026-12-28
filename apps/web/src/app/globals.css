@@ -793,3 +793,28 @@ button, input, select, textarea {
 .workspace .tool-ribbon .active-tool-label { display: none !important; }
 
 @media print{.rander-editor-toolbar{display:none!important}}
+
+/* Continuous notebook pages: render only the small page window around the scroll position. */
+.rander-virtual-notebook-viewport{width:100%;height:calc(100svh - 270px);min-height:380px;max-height:1100px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scroll-behavior:auto}
+.rander-virtual-notebook-page{width:100%;display:flex;justify-content:center;align-items:flex-start;box-sizing:border-box}
+.rander-virtual-notebook-active{width:100%;display:flex;justify-content:center}
+.rander-virtual-notebook-active>.paper-page{flex:0 1 790px;margin:0 auto}
+.rander-virtual-page-placeholder{width:min(100%,790px);min-height:760px;margin:0 auto;pointer-events:none}
+.drawing-layer.drawing-enabled{touch-action:pan-y!important}
+
+/* Extended study and planning paper systems. Empty pages remain visual-only placeholders. */
+.paper-page.template-lined{background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#e5eaf3 36px);background-position:0 26px}
+.paper-page.template-dotted{background-color:#fff;background-image:radial-gradient(#c8d2e1 .8px,transparent .9px);background-size:20px 20px}
+.paper-page.template-arabic{background-color:#fff;background-image:linear-gradient(to left,transparent 0 12%,#e9b6bd 12.2%,transparent 12.5%),repeating-linear-gradient(to bottom,transparent 0,transparent 39px,#dbe4f0 40px);background-position:0 0,0 22px}
+.paper-page.template-english-four-line{background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0 13px,#91a9cc 14px,transparent 15px 27px,#d58b8b 28px,transparent 29px 41px,#91a9cc 42px,transparent 43px 55px,#91a9cc 56px,transparent 57px 68px);background-position:0 20px}
+.paper-page.template-math{background-color:#fff;background-image:linear-gradient(#e3eaf3 1px,transparent 1px),linear-gradient(90deg,#e3eaf3 1px,transparent 1px);background-size:18px 18px}
+.paper-page.template-graph-paper{background-color:#fff;background-image:linear-gradient(#e3eaf3 1px,transparent 1px),linear-gradient(90deg,#e3eaf3 1px,transparent 1px),linear-gradient(#b7c8df 1px,transparent 1px),linear-gradient(90deg,#b7c8df 1px,transparent 1px);background-size:10px 10px,10px 10px,50px 50px,50px 50px}
+.paper-page.template-science{background-color:#fff;background-image:linear-gradient(to right,transparent 0 18%,#c5dce7 18.2%,transparent 18.5%),repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#e1e9f2 36px);background-position:0 0,0 26px}
+.paper-page.template-cornell{background-color:#fff;background-image:linear-gradient(to right,transparent 0 29%,#b8c8dd 29.2%,transparent 29.5%),linear-gradient(to bottom,transparent 0 75%,#b8c8dd 75.2%,transparent 75.5%),repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#e1e9f2 36px);background-position:0 0,0 0,0 26px}
+.paper-page.template-weekly-planner{background-color:#fff;background-image:repeating-linear-gradient(to right,transparent 0 calc(14.285% - 1px),#cbd6e5 calc(14.285% - 1px) 14.285%),repeating-linear-gradient(to bottom,transparent 0,transparent 74px,#dce4ef 75px);background-size:100% 100%}
+.paper-page.template-class-timetable{background-color:#fff;background-image:repeating-linear-gradient(to right,transparent 0 calc(20% - 1px),#c5d2e4 calc(20% - 1px) 20%),repeating-linear-gradient(to bottom,transparent 0,transparent 69px,#c5d2e4 70px),linear-gradient(to bottom,#eef3fa 0 70px,transparent 70px)}
+.paper-page.template-to-do-list{background-color:#fff;background-image:linear-gradient(to right,transparent 0 52px,#d6e0ed 53px,transparent 54px),repeating-linear-gradient(to bottom,transparent 0,transparent 38px,#e0e8f2 39px);background-position:0 0,0 20px}
+.paper-page.template-sketchbook{background-color:#fff;background-image:linear-gradient(#edf1f6 1px,transparent 1px),linear-gradient(90deg,#edf1f6 1px,transparent 1px);background-size:100% 100%;background-origin:content-box}
+.paper-page.template-music-staff{background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0 17px,#8c9bb1 18px,transparent 19px 35px,#8c9bb1 36px,transparent 37px 53px,#8c9bb1 54px,transparent 55px 71px,#8c9bb1 72px,transparent 73px 89px,#8c9bb1 90px,transparent 91px 130px)}
+.paper-page.template-arabic-calligraphy{background-color:#fff;background-image:linear-gradient(to bottom,transparent 0 30%,#c4d0df 30.2%,transparent 30.5%,transparent 66%,#c4d0df 66.2%,transparent 66.5%),repeating-linear-gradient(to bottom,transparent 0,transparent 43px,#e7edf4 44px);background-position:0 0,0 18px}
+@media(max-width:760px){.rander-virtual-notebook-viewport{height:calc(100svh - 230px);min-height:320px}.rander-virtual-page-placeholder{min-height:620px}}
