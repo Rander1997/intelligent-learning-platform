@@ -15,7 +15,7 @@ New notebooks created from this library or the existing template query flow star
 
 ## Continuous scrolling and virtualization
 
-`VirtualizedNotebookPages` keeps a five-page window around the current scroll position (two pages before and after). Only the current page mounts the interactive editor surface; adjacent page shells are visual-only placeholders. Spacer elements preserve the full scroll height without creating a DOM node for every page.
+`VirtualizedNotebookPages` keeps a five-page window around the current scroll position (two pages before and after). Only the current page mounts the interactive editor surface; adjacent page shells render static previews of their saved ink and annotations. Spacer elements preserve the full scroll height without creating a DOM node for every page.
 
 Page offsets use the measured outer page height, including paper padding, plus the page gap. The viewport is vertical-scroll only and the drawing surface ignores touch pointers while accepting pen pointers. The existing shared `InkBar` remains the only editing toolbar.
 
