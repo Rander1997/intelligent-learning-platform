@@ -113,7 +113,8 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
 
   const regions: PdfOcrRegionEvidence[] = [];
   const ids = new Set<string>();
-  let rejectedRegionCount = 0;
+  let rejectedRegionCount = Number.isSafeInteger(page.rejectedRegionCount) && Number(page.rejectedRegionCount) >= 0
+    ? Number(page.rejectedRegionCount) : 0;
   for (const raw of rawRegions) {
     const item = record(raw);
     const id = boundedString(item?.id, 128);
@@ -190,7 +191,8 @@ export function normalizePdfOcrProviderPageEvidence(input: unknown): PdfOcrProvi
 
   const relationships: PdfOcrExplicitRelationship[] = [];
   const relationshipIds = new Set<string>();
-  let rejectedRelationshipCount = 0;
+  let rejectedRelationshipCount = Number.isSafeInteger(page.rejectedRelationshipCount) && Number(page.rejectedRelationshipCount) >= 0
+    ? Number(page.rejectedRelationshipCount) : 0;
   rawRelationships.forEach((raw, index) => {
     const item = record(raw);
     const id = boundedString(item?.id, 128) ?? `provider-relation-${index + 1}`;
