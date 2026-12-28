@@ -23,11 +23,7 @@ import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPre
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
-const initialNotes = [
-  { id: "english", title: "Unit 1 · My day", subject: "English", meta: "Grade 9", date: "Today" },
-  { id: "math", title: "Linear equations", subject: "Mathematics", meta: "Grade 9", date: "Yesterday" },
-  { id: "arabic", title: "Subject and predicate", subject: "Arabic", meta: "Grade 8", date: "Sunday" },
-];
+const initialNotes: Notebook[] = [];
 
 const lessonContent: Record<string, { title: string; subtitle: string; heading: string; body: string; example: string; note: string }> = {
   english: {
