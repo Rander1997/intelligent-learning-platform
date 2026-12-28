@@ -161,10 +161,10 @@ test("measures a right angle and returns an SVG arc and bisector label", () => {
 
 test("measures obtuse angles and rejects degenerate angle points", () => {
   const obtuse = recognition.measureThreePointAngle([
-    { x: 0, y: 0 }, { x: 50, y: 50 }, { x: 100, y: 0 },
+    { x: 0, y: 0 }, { x: 50, y: 50 }, { x: 100, y: 20 },
   ]);
   assert.ok(obtuse);
-  assert.equal(Math.round(obtuse.degrees), 90);
+  assert.ok(obtuse.degrees > 90 && obtuse.degrees < 180);
   assert.equal(recognition.measureThreePointAngle([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 1 }]), null);
   assert.equal(recognition.measureThreePointAngle([{ x: 0, y: 0 }, { x: 1, y: 1 }]), null);
 });
