@@ -217,7 +217,10 @@ export default function PdfReaderPage() {
     const safeTarget = Math.max(1, Math.min(pageCount, target));
     const stage = pdfStageRef.current;
     const page = stage?.querySelector<HTMLElement>(`[data-pdf-page="${safeTarget}"]`);
-    if (stage && page) stage.scrollTo({ top: page.offsetTop - stage.offsetTop - 12, behavior: "smooth" });
+    if (stage && page) {
+      const top = page.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop - 12;
+      stage.scrollTo({ top, behavior: "smooth" });
+    }
     setPageNumber(safeTarget);
   }, [pageCount]);
 
