@@ -1,6 +1,5 @@
 "use client";
 
-import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
 import Link from "next/link";
 import NextImage from "next/image";
 import { Icon } from "../../components/icon";
@@ -12,12 +11,11 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, touchLocalPdfActivity, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
 import type { PdfInkStroke, PdfPageAnnotation, PdfPageSnapshot, PdfOcrWordBox } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
 import { drawSmoothStroke } from "../../lib/smooth-stroke";
-import WritingSwipeMenu from "@/components/notes/WritingSwipeMenu";
 import { useEditHistory } from "../../lib/use-edit-history";
 import { analyzePdfPageText } from "../../lib/pdf-page-study-analysis";
 import type { PdfPageStudyAnalysis } from "../../lib/pdf-page-study-analysis";
@@ -66,7 +64,6 @@ export default function PdfReaderPage() {
   const ocrRequestRef = useRef(0);
   const ocrWorkerRef = useRef<Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null>(null);
   const [inkTool, setInkTool] = useState<"off" | "pen" | "highlight" | "eraser">("off");
-  const [inkStyle, setInkStyle] = useState({ color: "#2457d6", scale: 1 });
   const [smartShapes, setSmartShapes] = useState(true);
   const [ink, setInk] = useState<PdfInkStroke[]>([]);
   const [inkLoadedKey, setInkLoadedKey] = useState("");
@@ -152,7 +149,6 @@ export default function PdfReaderPage() {
     objectDragRef.current = null;
   }, [inkKey]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pageSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
 
   const refreshDocuments = useCallback(async () => {
@@ -183,17 +179,9 @@ export default function PdfReaderPage() {
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const loaded = await pdfjs.getDocument({ data: new Uint8Array(stored.data), isEvalSupported: false }).promise;
       setPdf(loaded); setActiveId(id); setPageCount(loaded.numPages); setPageNumber(1); setInkTool("off"); setStatus("");
-      void touchLocalPdfActivity(id).then(refreshDocuments).catch(() => undefined);
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not open the book."); }
     finally { setBusy(false); }
-  }, [refreshDocuments]);
-
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("document");
-    if (requested && documents.some((item) => item.id === requested) && activeId !== requested && !busy) {
-      void openDocument(requested);
-    }
-  }, [documents, activeId, busy, openDocument]);
+  }, []);
 
   async function exportEditableBackup() {
     if (!activeId || busy) return;
@@ -246,9 +234,7 @@ export default function PdfReaderPage() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const loaded = await pdfjs.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
-      const params = new URLSearchParams(window.location.search);
-      const requestedFolderId = params.get("folderId");
-      const item: LocalPdfDocument = { id: crypto.randomUUID(), name: file.name, size: file.size, pageCount: loaded.numPages, updatedAt: new Date().toISOString(), lastActivityAt: new Date().toISOString(), ...(requestedFolderId ? { folderId: requestedFolderId } : {}) };
+      const item: LocalPdfDocument = { id: crypto.randomUUID(), name: file.name, size: file.size, pageCount: loaded.numPages, updatedAt: new Date().toISOString() };
       await saveLocalPdf({ ...item, data: bytes });
       await loaded.destroy();
       await refreshDocuments();
@@ -636,24 +622,24 @@ export default function PdfReaderPage() {
     if (!inkKey || currentInk || inkLoadedKey !== inkKey) return;
     const timeout = window.setTimeout(() => {
       void (async () => {
-        try { await savePdfPageInk(inkKey, ink); await touchLocalPdfActivity(activeId); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
+        try { await savePdfPageInk(inkKey, ink); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
         catch { setStatus("Could not save page ink or create a safe version."); }
       })();
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [inkKey, ink, currentInk, inkLoadedKey, activeId]);
+  }, [inkKey, ink, currentInk, inkLoadedKey]);
 
 
   useEffect(() => {
     if (!inkKey || inkLoadedKey !== inkKey) return;
     const timeout = window.setTimeout(() => {
       void (async () => {
-        try { await savePdfPageAnnotations(inkKey, pageAnnotations); await touchLocalPdfActivity(activeId); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
+        try { await savePdfPageAnnotations(inkKey, pageAnnotations); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
         catch { setStatus("Could not save page items or create a safe version."); }
       })();
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [inkKey, pageAnnotations, inkLoadedKey, activeId]);
+  }, [inkKey, pageAnnotations, inkLoadedKey]);
 
 
   function addGeometryLine() {
@@ -987,11 +973,11 @@ export default function PdfReaderPage() {
     updateSelectedPdfShape({ measurementScale: undefined, measurementUnit: undefined });
   }
   function startInk(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (inkTool === "off" || event.pointerType === "touch") return;
+    if (inkTool === "off") return;
     const rect = event.currentTarget.getBoundingClientRect();
     event.currentTarget.setPointerCapture(event.pointerId);
     const erase = inkTool === "eraser";
-    setCurrentInk({ points: [{ x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }], color: inkStyle.color, width: (inkTool === "highlight" ? 16 : erase ? 20 : 2.5) * inkStyle.scale, erase });
+    setCurrentInk({ points: [{ x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }], color: inkTool === "highlight" ? "rgba(255, 215, 55, .38)" : "#2457d6", width: inkTool === "highlight" ? 16 : erase ? 20 : 2.5, erase });
   }
   function moveInk(event: React.PointerEvent<HTMLCanvasElement>) {
     if (!currentInk) return;
@@ -1072,7 +1058,7 @@ export default function PdfReaderPage() {
   const ocrPageStructure = useMemo(() => ocrLayoutIsCurrent ? analyzePdfOcrPageStructure(ocrWordLayout) : null, [ocrLayoutIsCurrent, ocrWordLayout]);
   const ocrTableCandidates = useMemo(() => ocrLayoutIsCurrent ? detectPdfOcrTableCandidates(ocrWordLayout) : [], [ocrLayoutIsCurrent, ocrWordLayout]);
   return (
-    <main className={`pdf-reader${pdf && activeDocument ? " is-writing" : ""}`} dir="rtl">
+    <main className="pdf-reader" dir="rtl">
       <header className="pdf-reader-header">
         <Link href="/dashboard" className="pdf-reader-brand"><span className="pdf-reader-brand-mark"><Icon name="brand" size={22} /></span><span>Rander<small>Intelligent Learning Platform</small></span></Link>
         <nav className="pdf-reader-nav" aria-label="Main navigation">
@@ -1110,30 +1096,6 @@ export default function PdfReaderPage() {
             </select>
           </label>
         </div>
-        <InkBar
-          tools={EDITOR_TOOL_ORDER}
-          active={annotationTool === "text" ? "text" : annotationTool !== "off" ? "shape" : inkTool === "off" ? "lasso" : inkTool === "highlight" ? "marker" : inkTool}
-          onBack={() => window.location.assign("/notes")}
-          onUndo={undoInk}
-          onRedo={redoInkStroke}
-          canUndo={history.canUndo}
-          canRedo={history.canRedo}
-          moreLabel="Info"
-          paperLabel="Go to page"
-          compactWritingMode
-          onMore={() => window.alert(`${activeDocument?.name ?? "PDF"} - ${pageCount} pages`)}
-          onPaper={() => { const requested = Number(window.prompt("Page number", String(pageNumber))); if (Number.isInteger(requested) && requested >= 1 && requested <= pageCount) setPageNumber(requested); }}
-          onShare={() => { const data = { title: activeDocument?.name ?? "Rander PDF", url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
-          onPick={(id, p) => {
-            setInkTool(PENS.includes(id) ? "pen" : id === "marker" || id === "tape" ? "highlight" : id === "eraser" ? "eraser" : "off");
-            setAnnotationTool(id === "text" || id === "note" ? "text" : id === "shape" ? "rectangle" : "off");
-            setInkStyle({ color: p.color, scale: p.scale });
-            if (id === "image") imagePickerRef.current?.click();
-          }}
-          disabledTools={["shape", "ruler"]}
-
-        />
-
         <div className="pdf-search-panel">
           <form className="pdf-search-form" onSubmit={(event) => { event.preventDefault(); void searchDocument(); }}>
             <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search for a word or phrase in the book…" disabled={!pdf || searching} aria-label="Search within book" />
@@ -1176,6 +1138,7 @@ export default function PdfReaderPage() {
           words={ocrLayoutIsCurrent ? ocrWordLayout : []}
           confidence={pageOcrQuality?.confidence ?? null}
         />}
+        <div className="pdf-ink-toolbar"><button className={inkTool === "off" && annotationTool === "off" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("off"); }}>Browse</button><button className={inkTool === "pen" ? "active" : ""} onClick={() => setInkTool("pen")}>Pen</button><button className={inkTool === "highlight" ? "active" : ""} onClick={() => setInkTool("highlight")}>Highlighter</button><button className={inkTool === "eraser" ? "active" : ""} onClick={() => setInkTool("eraser")}>Eraser</button><button onClick={undoInk} disabled={!history.canUndo} title="Undo last edit" aria-label="Undo"><Icon name="undo" size={15} /></button><button onClick={redoInkStroke} disabled={!history.canRedo} title="Redo last edit" aria-label="Redo"><Icon name="redo" size={15} /></button><button type="button" disabled={!pdf} onClick={() => setSnapshotsOpen((value) => !value)} aria-expanded={snapshotsOpen} aria-controls="pdf-page-revisions" title="Page version history">Revisions ({pageSnapshots.length})</button><button className={smartShapes ? "active smart-pdf-shapes" : "smart-pdf-shapes"} onClick={toggleSmartShapes} aria-pressed={smartShapes}>Smart shape recognition</button>{selectedPdfShape && <><span className="pdf-tool-divider" /><div className="pdf-shape-edit-controls" role="group" aria-label="Selected shape settings"><div className="pdf-shape-edit-colors">{["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"].map((color) => <button key={color} type="button" className={selectedPdfShape.color === color ? "active" : ""} style={{ backgroundColor: color }} onClick={() => updateSelectedPdfShape({ color })} aria-label={`Color ${color}`} aria-pressed={selectedPdfShape.color === color} />)}</div><div className="pdf-shape-edit-widths">{[1.5, 2.5, 4, 6].map((width) => <button key={width} type="button" className={(selectedPdfShape.strokeWidth ?? 2.8) === width ? "active" : ""} onClick={() => updateSelectedPdfShape({ strokeWidth: width })} aria-label={"Width " + width} aria-pressed={(selectedPdfShape.strokeWidth ?? 2.8) === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="pdf-angle-actions"><button type="button" className={selectedPdfShape.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMeasures: !selectedPdfShape.showAngleMeasures })}>Measure angles</button><button type="button" className={selectedPdfShape.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAngleMarks: !selectedPdfShape.showAngleMarks })}>Angle markers</button><button type="button" className={selectedPdfShape.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showSideMeasures: !selectedPdfShape.showSideMeasures })}>Measure sides</button><button type="button" className={selectedPdfShape.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => updateSelectedPdfShape({ showAreaMeasures: !selectedPdfShape.showAreaMeasures })}>Area and perimeter</button><button type="button" disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={calibrateSelectedPdfShape}>Calibrate units</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedPdfShape.shape ?? "")} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>Analyze shape</button>{selectedPdfShape.measurementScale && <button type="button" onClick={clearSelectedPdfShapeCalibration}>Clear calibration</button>}</div>{geometryAnalysisOpen && selectedPdfShape.shape && isClosedPolygonShape(selectedPdfShape.shape) && (() => { const pageRect = canvasRef.current?.getBoundingClientRect(); const aspect = pageRect && selectedPdfShape.width && selectedPdfShape.height ? (selectedPdfShape.width / selectedPdfShape.height) * (pageRect.width / pageRect.height) : (selectedPdfShape.width ?? 1) / (selectedPdfShape.height ?? 1); const validation = validatePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape)); const analysis = validation ? null : analyzePolygon(selectedPdfShape.controlPoints ?? defaultShapeControlPoints(selectedPdfShape.shape), aspect, selectedPdfShape.measurementScale && selectedPdfShape.measurementUnit ? { scale: selectedPdfShape.measurementScale, unit: selectedPdfShape.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>Geometry analysis unavailable</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div></>}<span className="pdf-tool-divider" /><button className={annotationTool === "text" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("text"); }}>Text</button><button className={annotationTool === "rectangle" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("rectangle"); }}>Rectangle</button><button className={annotationTool === "ellipse" ? "active" : ""} onClick={() => { setInkTool("off"); setAnnotationTool("ellipse"); }}>Circle</button><button onClick={() => imagePickerRef.current?.click()}>Image</button><input ref={imagePickerRef} type="file" accept="image/*" hidden onChange={(event) => { addPageImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>
         <div className="pdf-ocr-word-toolbar" role="group" aria-label="OCR word layer">
           <button type="button" disabled={!ocrLayoutIsCurrent || !ocrWordLayout.length} className={ocrWordOverlayEnabled && ocrLayoutIsCurrent ? "active" : ""} aria-pressed={ocrWordOverlayEnabled} onClick={() => { setOcrWordOverlayEnabled((value) => !value); setSelectedOcrWordIndex(null); }}>
             {ocrWordOverlayEnabled ? "Hide word positions" : "Show word positions"}{ocrWordLayout.length ? ` · ${ocrWordLayout.length.toLocaleString("en-US")}` : ""}
@@ -1211,7 +1174,7 @@ export default function PdfReaderPage() {
           {ocrPageStructure.mixedDirection && <small>This page contains Arabic and English lines. Mixed-direction line order may need review.</small>}
         </details>}
         {ocrTableCandidates.length > 0 && <PdfOcrTableReview candidates={ocrTableCandidates} pageNumber={pageNumber} />}
-        {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="Page version history"><div className="pdf-page-revisions-heading"><strong>Current page versions</strong><span>Editable copies · saved on this device</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("en-US")}</strong><small>{snapshot.record.strokes.length} pen strokes · {(snapshot.record.annotations ?? []).length} annotations</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>Restore this version</button></li>)}</ol> : <p>There are no previous versions of this page yet. A previous copy will be created automatically after the first saved edit.</p>}</section>}<div className="pdf-page-stage" onTouchStart={(event) => { if (event.touches.length === 1) pageSwipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={(event) => { const start = pageSwipeStartRef.current; pageSwipeStartRef.current = null; const touch = event.changedTouches[0]; if (!start || !touch) return; const dx = touch.clientX - start.x; const dy = touch.clientY - start.y; if (Math.abs(dy) > 90 && Math.abs(dy) > Math.abs(dx) * 1.3) setPageNumber((value) => Math.max(1, Math.min(pageCount, value + (dy < 0 ? 1 : -1)))); }} >{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}><GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setAnnotationTool("off"); setInkTool("off"); }} measuringAngle={measuringAngle} />
+        {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="Page version history"><div className="pdf-page-revisions-heading"><strong>Current page versions</strong><span>Editable copies · saved on this device</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("en-US")}</strong><small>{snapshot.record.strokes.length} pen strokes · {(snapshot.record.annotations ?? []).length} annotations</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>Restore this version</button></li>)}</ol> : <p>There are no previous versions of this page yet. A previous copy will be created automatically after the first saved edit.</p>}</section>}<div className="pdf-page-stage">{pdf ? <div className="pdf-annotated-page" onClick={addPageAnnotation} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement} style={geometryPlacement ? { cursor: "crosshair", touchAction: "none" } : undefined}><GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setAnnotationTool("off"); setInkTool("off"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab"><summary><Icon name="shapes" size={16} /> Math tools</summary><div className="problem-lab-content"><GeometryProblemBuilder /><AlgebraProblemBuilder /></div></details><canvas ref={canvasRef} aria-label={`PDF page ${pageNumber}`} />
             {ocrWordOverlayEnabled && ocrLayoutIsCurrent && ocrWordLayout.length > 0 && inkTool === "off" && annotationTool === "off" && !geometryPlacement && !measuringAngle && <div className="pdf-ocr-word-layer" aria-label="Extracted word positions" dir="ltr">
               {ocrWordLayout.slice(0, 5000).map((word, index) => {
@@ -1232,8 +1195,6 @@ export default function PdfReaderPage() {
               <button type="button" onClick={() => { setSelectedAnnotation(null); setSelectedAnnotationIds([]); }} aria-label="Close item tools"><Icon name="x" size={14} /></button>
             </div>}
             </div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="Handwriting and highlighting layer" /></div> : <div className="pdf-placeholder">Book pages will appear here after import.</div>}</div>
-        {pdf && activeDocument && <WritingSwipeMenu title={activeDocument.name} kind="pdf" />}
-        {pdf && <nav className="pdf-page-navigator" aria-label="PDF page navigation"><button type="button" aria-label="Previous page" disabled={pageNumber <= 1} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>↑</button><span>{pageNumber}<small> / {pageCount}</small></span><button type="button" aria-label="Next page" disabled={pageNumber >= pageCount} onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))}>↓</button></nav>}
         {status && <p className="pdf-status">{status}</p>}
       </section>
     </main>
