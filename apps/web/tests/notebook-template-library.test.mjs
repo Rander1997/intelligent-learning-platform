@@ -5,7 +5,15 @@ import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 globalThis.indexedDB = indexedDB;
 const pageStore = await loadTypeScriptModule(new URL("../src/lib/notebook-page-store.ts", import.meta.url));
-const templates = await loadTypeScriptModule(new URL("../src/lib/notebook-templates.ts", import.meta.url));\nconst learnerStore = await loadTypeScriptModule(new URL("../src/lib/local-learner-store.ts", import.meta.url));\n\nclass MemoryStorage {\n  values = new Map();\n  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; }\n  setItem(key, value) { this.values.set(key, String(value)); }\n  removeItem(key) { this.values.delete(key); }\n}
+const templates = await loadTypeScriptModule(new URL("../src/lib/notebook-templates.ts", import.meta.url));
+const learnerStore = await loadTypeScriptModule(new URL("../src/lib/local-learner-store.ts", import.meta.url));
+
+class MemoryStorage {
+  values = new Map();
+  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; }
+  setItem(key, value) { this.values.set(key, String(value)); }
+  removeItem(key) { this.values.delete(key); }
+}
 
 function deletePageDatabase() {
   return new Promise((resolve, reject) => {
