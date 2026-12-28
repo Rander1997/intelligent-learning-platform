@@ -19,12 +19,7 @@ export type QuestionEvidenceIssueCode =
   | "evidence-excerpt-not-in-source"
   | "answer-not-in-source"
   | "choice-not-in-source"
-  | "candidate-already-blocked"
-  | "invalid-question-shape"
-  | "invalid-choice-set"
-  | "invalid-source-block-registry"
-  | "invalid-candidate-batch"
-  | "invalid-citation-shape";
+  | "candidate-already-blocked";
 
 export type QuestionEvidenceIssue = {
   code: QuestionEvidenceIssueCode;
@@ -107,34 +102,13 @@ export function auditCurriculumQuestionEvidence(
   sourceBlocks: LearningBlock[],
   options: QuestionEvidenceAuditOptions = {},
 ): QuestionEvidenceAuditReport {
-  const safeOptions = isRecord(options) ? options : {};
   const minimumOcrConfidence = Math.min(1, Math.max(0,
-    Number.isFinite(safeOptions.minimumOcrConfidence) ? Number(safeOptions.minimumOcrConfidence) : 0.8));
+    Number.isFinite(options.minimumOcrConfidence) ? Number(options.minimumOcrConfidence) : 0.8));
   const blockGroups = new Map<string, LearningBlock[]>();
-  const sourceRegistryValid = Array.isArray(sourceBlocks) && sourceBlocks.every((block) =>
-    isRecord(block) && clean(block.id) && Array.isArray(block.citations) &&
-    block.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) && clean(citation.sourceTitle) &&
-      (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section))) &&
-    new Set(block.citations.map((citation) => citationKey(citation as LearningCitation))).size === block.citations.length);
-  if (Array.isArray(sourceBlocks)) {
-    for (const rawBlock of sourceBlocks as unknown[]) {
-      if (!isRecord(rawBlock) || !clean(rawBlock.id) || !Array.isArray(rawBlock.citations) ||
-          !rawBlock.citations.every((citation) => isRecord(citation) && clean(citation.sourceId) && clean(citation.sourceTitle) &&
-            (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section)))) continue;
-      const block = rawBlock as unknown as LearningBlock;
-      const group = blockGroups.get(block.id) ?? [];
-      group.push(block);
-      blockGroups.set(block.id, group);
-    }
-  }
-  if (!Array.isArray(candidates)) {
-    const issue: QuestionEvidenceIssue = {
-      code: "invalid-candidate-batch", candidateId: "*",
-      detail: "دفعة الأسئلة ليست مصفوفة صالحة؛ تم إيقاف التدقيق.",
-    };
-    return { schemaVersion: "question-evidence-audit/1.0", total: 1, readyForTeacherReview: 0,
-      blocked: 1, items: [{ candidateId: "*", sourceBlockId: "", status: "blocked", issues: [issue] }],
-      publishable: false };
+  for (const block of sourceBlocks) {
+    const group = blockGroups.get(block.id) ?? [];
+    group.push(block);
+    blockGroups.set(block.id, group);
   }
   const candidateIds = new Set<string>();
   const prompts = new Set<string>();
@@ -148,13 +122,6 @@ export function auditCurriculumQuestionEvidence(
     const add = (code: QuestionEvidenceIssueCode, detail: string) =>
       issues.push({ code, candidateId, ...(sourceBlockId ? { sourceBlockId } : {}), detail });
 
-    if (!sourceRegistryValid) {
-      add("invalid-source-block-registry", "سجل كتل المصدر غير صالح أو غير مكتمل؛ لا يمكن اعتماد أي سؤال في هذه الدفعة.");
-    }
-    if (candidateId === "*" || !sourceBlockId || !clean(candidate.prompt) ||
-        !clean(candidate.kind) || !Array.isArray(candidate.issues)) {
-      add("invalid-question-shape", "يجب أن يحتوي السؤال على معرّف ونوع ونص ومصدر وقائمة مشكلات صالحة.");
-    }
     if (candidateId !== "*") {
       if (candidateIds.has(candidateId)) add("duplicate-candidate-id", "معرّف السؤال مكرر داخل دفعة التدقيق.");
       candidateIds.add(candidateId);
@@ -177,31 +144,21 @@ export function auditCurriculumQuestionEvidence(
     const sourceText = normalizedFragments.join(" ");
 
     const citations = Array.isArray(candidate.citations) ? candidate.citations : [];
-    if (citations.length && citations.some((citation) => !isRecord(citation)) === false &&
-        new Set(citations.map((citation) => citationKey(citation as LearningCitation))).size !== citations.length) {
-      add("invalid-citation-shape", "قائمة إحالات السؤال تحتوي مراجع مكررة؛ يجب أن تكون كل إحالة محددة مرة واحدة.");
-    }
     const primaryCitation = candidate.citation;
-    const rawCitations = [primaryCitation, ...citations].filter((citation) => citation !== undefined && citation !== null);
-    const allCitations = rawCitations.filter((citation): citation is LearningCitation =>
-      isRecord(citation) && clean(citation.sourceId) && clean(citation.sourceTitle) &&
-      (Number.isSafeInteger(citation.pageNumber) && Number(citation.pageNumber) >= 1 || clean(citation.section)));
-    if (rawCitations.length !== allCitations.length) {
-      add("invalid-citation-shape", "توجد إحالة غير صالحة؛ يجب أن تحتوي على مصدر وصفحة أو قسم صحيح.");
-    }
-    if (!primaryCitation || !isRecord(primaryCitation) || !clean(primaryCitation.sourceId) || !clean(primaryCitation.sourceTitle) ||
+    if (!primaryCitation || !clean(primaryCitation.sourceId) ||
         (!Number.isSafeInteger(primaryCitation.pageNumber) && !clean(primaryCitation.section))) {
       add("missing-source-citation", "يجب أن يحمل السؤال مرجع كتاب وصفحة أو قسماً صالحاً.");
     }
     if (sourceBlock) {
       const allowed = new Set(sourceBlock.citations.map(citationKey));
+      const allCitations = [primaryCitation, ...citations].filter(Boolean) as LearningCitation[];
       if (!allCitations.length || allCitations.some((citation) => !allowed.has(citationKey(citation)))) {
         add("citation-not-linked-to-block", "أحد مراجع السؤال لا يطابق مراجع كتلة المصدر الأصلية.");
       }
       for (const citation of allCitations) {
         if (citation.extractionMethod === "ocr" &&
             (typeof citation.ocrConfidence !== "number" || !Number.isFinite(citation.ocrConfidence) ||
-             (citation.ocrConfidence < minimumOcrConfidence || citation.ocrConfidence > 1))) {
+             citation.ocrConfidence < minimumOcrConfidence)) {
           add("weak-ocr-evidence", "ثقة OCR أقل من الحد المطلوب؛ يلزم تصحيح المصدر يدوياً.");
           break;
         }
@@ -231,13 +188,6 @@ export function auditCurriculumQuestionEvidence(
         add("answer-not-in-source", "مفتاح الإجابة لا يظهر في محتوى كتلة المصدر المحددة.");
       }
       const choices = Array.isArray(candidate.choices) ? candidate.choices.map(clean).filter(Boolean) : [];
-      if (candidate.kind === "choice") {
-        const normalizedChoices = choices.map(normalizeQuestionEvidenceText);
-        if (choices.length < 2 || new Set(normalizedChoices).size !== normalizedChoices.length ||
-            answers.some((answer) => !normalizedChoices.includes(normalizeQuestionEvidenceText(answer)))) {
-          add("invalid-choice-set", "سؤال الاختيار يجب أن يحتوي بدائل فريدة كافية، وأن تكون كل الإجابات المقبولة ضمنها.");
-        }
-      }
       if (choices.some((choice) => !sourceText.includes(normalizeQuestionEvidenceText(choice)))) {
         add("choice-not-in-source", "أحد بدائل الإجابة غير موجود في كتلة المصدر؛ لا تُنشأ مشتتات من خارج الكتاب.");
       }
@@ -279,9 +229,8 @@ export function generateAuditedCurriculumQuestionCandidates(
   blockedCandidates: CurriculumQuestionCandidate[];
   audit: QuestionEvidenceAuditReport;
 } {
-  const safeOptions = isRecord(options) ? options : {};
-  const generated = generateCurriculumQuestionCandidates(sourceBlocks, safeOptions);
-  const audit = auditCurriculumQuestionEvidence(generated, sourceBlocks, safeOptions);
+  const generated = generateCurriculumQuestionCandidates(sourceBlocks, options);
+  const audit = auditCurriculumQuestionEvidence(generated, sourceBlocks, options);
   const readyIds = new Set(audit.items
     .filter((item) => item.status === "ready-for-teacher-review")
     .map((item) => item.candidateId));

@@ -149,3 +149,95 @@
 .realIcon, .realIcon * { overflow: visible; }
 .realIcon { fill: initial !important; stroke: none !important; }
 @media print { .sheetSlot + button, .canvasStage > button { display: none; } }
+
+
+/* Full-screen notebook writing surface */
+.editorShell[data-writing-screen="notebook"] {
+  --ink: #17243b; --mute: #7b8799;
+  position: fixed; inset: 0; z-index: 20; width: 100%; height: 100dvh; min-height: 0;
+  overflow: hidden; padding: 0; color: var(--ink); background: #fff;
+}
+.editorShell[data-writing-screen="notebook"] > .header,
+.editorShell[data-writing-screen="notebook"] > .pageFooter { display: none !important; }
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar {
+  position: fixed !important; top: max(8px, env(safe-area-inset-top)) !important; left: 50% !important;
+  z-index: 80 !important; width: calc(100% - 18px) !important; max-width: 1100px !important;
+  transform: translateX(-50%); padding: 0; gap: 4px !important; pointer-events: none;
+}
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type { pointer-events: auto; gap: 5px !important; }
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div {
+  height: 42px !important; padding: 1px 4px !important; border-radius: 24px !important;
+  background: rgba(105,112,124,.62) !important; backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:first-child { width: 42px; justify-content: center; }
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:last-child { max-width: 194px; overflow: hidden; }
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:nth-child(2) {
+  background: rgba(105,112,124,.62) !important; border-radius: 24px !important;
+}
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type button {
+  width: 32px !important; min-width: 32px !important; height: 36px !important; padding: 5px !important;
+}
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type button svg { width: 19px; height: 19px; }
+.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:nth-of-type(2) { pointer-events: auto; }
+.editorShell[data-writing-screen="notebook"] .canvasStage {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; display: block;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scroll-snap-type: y proximity;
+  padding: 0 0 max(10px, env(safe-area-inset-bottom)); margin: 0; background: #fff; gap: 0;
+  -webkit-overflow-scrolling: touch;
+}
+.editorShell[data-writing-screen="notebook"] .sheetSlot {
+  width: 100%; min-height: 100dvh; display: flex; align-items: flex-start; justify-content: center;
+  padding: 0; margin: 0; scroll-snap-align: start; background: #fff;
+}
+.editorShell[data-writing-screen="notebook"] .sheetSlot + .sheetSlot { border-top: 1px solid #dce3ec; }
+.editorShell[data-writing-screen="notebook"] .paper {
+  width: 100%; min-width: 100%; max-width: none; min-height: 100dvh; height: auto; aspect-ratio: auto;
+  border: 0; border-radius: 0; box-shadow: none; overflow: hidden; touch-action: pan-y;
+  background-color: #fff; background-image: repeating-linear-gradient(to bottom, transparent 0 31px, #dce5ef 31px 32px) !important;
+}
+.editorShell[data-writing-screen="notebook"] .paper_dotted,
+.editorShell[data-writing-screen="notebook"] .paper_grid,
+.editorShell[data-writing-screen="notebook"] .paper_night,
+.editorShell[data-writing-screen="notebook"] .paper_plain { background-color: #fff !important; background-image: repeating-linear-gradient(to bottom, transparent 0 31px, #dce5ef 31px 32px) !important; }
+.editorShell[data-writing-screen="notebook"] .pageHint { display: none !important; }
+.editorShell[data-writing-screen="notebook"] .pageNavigator {
+  position: fixed; z-index: 90; right: max(10px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  width: 42px; min-height: 126px; display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+  border-radius: 24px; color: #fff; background: rgba(24,29,39,.82); backdrop-filter: blur(14px);
+  box-shadow: 0 4px 18px #17243b2b; padding: 5px 2px;
+}
+.editorShell[data-writing-screen="notebook"] .pageNavigator button {
+  width: 32px; height: 32px; border: 0; border-radius: 50%; color: #fff; background: transparent; font-size: 20px; line-height: 1;
+}
+.editorShell[data-writing-screen="notebook"] .pageNavigator button:disabled { opacity: .28; }
+.editorShell[data-writing-screen="notebook"] .pageNavigator span { display: grid; gap: 1px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.editorShell[data-writing-screen="notebook"] .pageNavigator small { color: #c5ccd8; font-size: 9px; }
+@media (orientation: landscape) {
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar { max-width: 1000px !important; }
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:last-child { max-width: 220px; }
+}
+@media (max-width: 760px) {
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar { width: calc(100% - 12px) !important; }
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type { gap: 3px !important; }
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div { height: 39px !important; }
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:last-child { max-width: 146px; }
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type button { width: 29px !important; min-width: 29px !important; height: 34px !important; }
+  .editorShell[data-writing-screen="notebook"] .paper { min-height: 100dvh; }
+}
+@media print {
+  .editorShell[data-writing-screen="notebook"] { position: static; height: auto; overflow: visible; }
+  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar,
+  .editorShell[data-writing-screen="notebook"] .pageNavigator { display: none !important; }
+  .editorShell[data-writing-screen="notebook"] .canvasStage { position: static; overflow: visible; }
+  .editorShell[data-writing-screen="notebook"] .paper { min-height: 100vh; }
+}
+
+:global(html[data-writing-drawer="1"]) .editorShell[data-writing-screen="notebook"] .canvasStage,
+:global(html[data-writing-drawer="2"]) .editorShell[data-writing-screen="notebook"] .canvasStage { transform: translateX(min(34vw,390px)); filter: brightness(.62); transition: transform .22s ease, filter .22s ease; }
+.editorShell[data-writing-screen="notebook"] .canvasStage { transition: transform .22s ease, filter .22s ease; }
+
+.editorShell[data-writing-screen="notebook"] .paper,
+.editorShell[data-writing-screen="notebook"] .paper[data-tool="pen"],
+.editorShell[data-writing-screen="notebook"] .paper[data-tool="eraser"],
+.editorShell[data-writing-screen="notebook"] .paper[data-tool="lasso"] { touch-action: pan-y !important; }

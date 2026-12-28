@@ -148,3 +148,23 @@ test("keeps nearly vertical lines centered inside their editable hit area", () =
   assert.ok(result.controlPoints[0].y < result.controlPoints[1].y);
 });
 
+test("measures a right angle and returns an SVG arc and bisector label", () => {
+  const result = recognition.measureThreePointAngle([
+    { x: 10, y: 50 }, { x: 50, y: 50 }, { x: 50, y: 10 },
+  ]);
+  assert.ok(result);
+  assert.equal(Math.round(result.degrees), 90);
+  assert.match(result.arcPath, /^M .* A /);
+  assert.ok(Number.isFinite(result.labelX));
+  assert.ok(Number.isFinite(result.labelY));
+});
+
+test("measures obtuse angles and rejects degenerate angle points", () => {
+  const obtuse = recognition.measureThreePointAngle([
+    { x: 0, y: 0 }, { x: 50, y: 50 }, { x: 100, y: 20 },
+  ]);
+  assert.ok(obtuse);
+  assert.ok(obtuse.degrees > 90 && obtuse.degrees < 180);
+  assert.equal(recognition.measureThreePointAngle([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 1 }]), null);
+  assert.equal(recognition.measureThreePointAngle([{ x: 0, y: 0 }, { x: 1, y: 1 }]), null);
+});
