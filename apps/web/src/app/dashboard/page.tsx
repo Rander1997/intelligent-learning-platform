@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { listLocalPdfs, type LocalPdfDocument } from "../../lib/local-pdf-store";
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
+import { pickPdf } from "../../lib/pick-pdf";
 import "./dashboard.css";
 
 const nav = [
@@ -97,7 +98,7 @@ export default function DashboardPage() {
       <section className="rander-main">
         <header className="rander-topbar"><span>المكتبة <b>/</b> الرئيسية</span><div><time>{dateLabel.format(new Date())}</time><span className="rander-avatar">R</span></div></header>
         <div className="rander-content">
-          <div className="rander-actions"><button onClick={()=>router.push("/reader")}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>router.push("/reader")}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>router.push("/reader")}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>router.push("/curriculum")}><Icon name="book-open" size={20}/> إضافة المنهج</button></div>
+          <div className="rander-actions"><button onClick={()=>router.push("/reader")}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>router.push("/reader")}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>pickPdf()}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>router.push("/curriculum")}><Icon name="book-open" size={20}/> إضافة المنهج</button></div>
           <div className="rander-welcome"><span>{activeFolderId ? folders.find((f)=>f.id===activeFolderId)?.title ?? "المجلد" : "مساحة التعلّم الخاصة بك"}</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
           <section className="rander-resume"><div className="rander-section-title"><h2>أكمل من حيث توقفت</h2>{last&&<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>فتح الدفاتر <Icon name="arrow-up-right" size={15}/></Link>}</div>
             {last?<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="rander-last-card"><span className="rander-last-cover"><Icon name="book-open" size={27}/></span><span className="rander-last-copy"><small>آخر ما فتحته</small><strong>{last.subject} · {last.title}</strong><span>{last.meta}</span></span><span className="rander-last-page">الصفحة {workspace?.currentPage ?? 1}</span><Icon name="arrow-left" size={19}/></Link>:<div className="rander-empty"><strong>مساحة دراستك جاهزة</strong><p>أنشئ دفتراً جديداً لتبدأ.</p><button onClick={()=>setPickerOpen(true)}>إنشاء أول دفتر</button></div>}
