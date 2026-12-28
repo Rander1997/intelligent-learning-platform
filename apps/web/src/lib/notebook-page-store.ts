@@ -46,7 +46,7 @@ function transactionComplete(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legacy: NotebookPageMaps<TDrawing, TAnnotation>): Promise<number> {
+export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legacy: NotebookPageMaps<TDrawing, TAnnotation>, legacyUpdatedAt?: string | number): Promise<number> {
   const db = await openPageDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -56,11 +56,14 @@ export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legac
     const request = store.getAll();
     request.onsuccess = () => {
       const existing = request.result as StoredPageRecord[];
-      const known = new Set(existing.map((record) => record.key));
+      const existingByKey = new Map(existing.map((record) => [record.key, record]));
+      const legacyTimestamp = typeof legacyUpdatedAt === "number" ? legacyUpdatedAt : legacyUpdatedAt ? Date.parse(legacyUpdatedAt) : Number.NaN;
       const keys = new Set([...Object.keys(legacy.drawings), ...Object.keys(legacy.annotations)]);
       for (const key of keys) {
         const identity = pageIdentity(key);
-        if (!identity || known.has(key)) continue;
+        if (!identity) continue;
+        const previous = existingByKey.get(key);
+        if (previous && (!Number.isFinite(legacyTimestamp) || previous.updatedAt >= legacyTimestamp)) continue;
         const drawings = legacy.drawings[key] ?? [];
         const annotations = legacy.annotations[key] ?? [];
         if (!drawings.length && !annotations.length) continue;
