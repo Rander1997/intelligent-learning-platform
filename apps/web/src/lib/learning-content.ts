@@ -40,6 +40,13 @@ export type LearningCitation = {
   bookRole?: "student" | "activity" | "workbook" | "reference";
   edition?: string;
   ocrConfidence?: number;
+  /** Exact teacher-reviewed OCR page/session and the regions supporting this citation. */
+  ocrReview?: {
+    sessionId: string;
+    sourcePageRef: string;
+    revision: number;
+    regionIds: string[];
+  };
 };
 
 export type LearningBlock =
@@ -128,12 +135,32 @@ export const subjectEngineProfiles: SubjectEngineDescriptor[] = [
   },
 ];
 
+const SUBJECT_SPECIFIC_CAPABILITIES = new Set<LearningCapability>([
+  "language-skills", "vocabulary", "grammar", "reading", "writing", "listening", "speaking",
+  "formulas", "calculations", "experiments", "lab-safety", "models", "classification",
+  "timelines", "maps", "source-analysis",
+]);
+
+/**
+ * Selects specialist engines by their subject-specific capabilities.
+ * Shared capabilities such as explanation/practice must never cause every
+ * lesson to be misclassified as the first specialist profile in the list.
+ * All matched specialist engines are retained for interdisciplinary lessons.
+ */
 export function getSubjectEngineProfiles(capabilities: LearningCapability[]): SubjectEngineDescriptor[] {
   const requested = new Set(capabilities);
-  const matches = subjectEngineProfiles.filter((profile) =>
-    profile.id !== "general-learning" && profile.capabilities.some((capability) => requested.has(capability))
-  );
-  return matches.length ? matches : [subjectEngineProfiles[subjectEngineProfiles.length - 1]];
+  const ranked = subjectEngineProfiles
+    .filter((profile) => profile.id !== "general-learning")
+    .map((profile) => ({
+      profile,
+      score: profile.capabilities.filter((capability) =>
+        SUBJECT_SPECIFIC_CAPABILITIES.has(capability) && requested.has(capability),
+      ).length,
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort((left, right) => right.score - left.score);
+  if (!ranked.length) return [subjectEngineProfiles[subjectEngineProfiles.length - 1]];
+  return ranked.map((entry) => entry.profile);
 }
 
 export function getSubjectEngineProfile(capabilities: LearningCapability[]): SubjectEngineDescriptor {
