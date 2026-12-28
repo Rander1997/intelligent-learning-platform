@@ -35,7 +35,7 @@ IndexedDB is durable across ordinary app closes and reloads, but browser storage
 
 `apps/web/tests/notebook-template-library.test.mjs` covers:
 
-- all 17 template IDs and the four group counts;
+- all 16 template IDs and the four group counts;
 - legacy template aliases;
 - 100-page template metadata validation;
 - legacy page migration and preservation of already-migrated records;
@@ -52,7 +52,7 @@ npm run typecheck
 npm run build
 ```
 
-Then, on an iPad-class browser, open each of the 17 templates and verify:
+Then, on an iPad-class browser, open each of the 16 templates and verify:
 
 1. the notebook opens with pages 1 through 100;
 2. writing on page 1 and page 100 works with Apple Pencil;
