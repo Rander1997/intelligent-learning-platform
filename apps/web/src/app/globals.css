@@ -809,3 +809,63 @@ button, input, select, textarea {
 .page-pill button { width: 36px; height: 36px; border: 0; background: none; color: inherit; font-size: 20px; }
 .page-pill hr { margin: 2px 0; opacity: .5; }
 @media print { .page-pill, .workspace.writing .tool-ribbon { display: none !important; } }
+
+
+/* Primary workspace writing mode: edge-to-edge paper and floating controls. */
+.workspace.writing.immersive-writing{position:fixed;inset:0;display:block;width:100vw;height:100dvh;min-height:0;overflow:hidden;background:#fff;color:#17243b}
+.workspace.writing.immersive-writing>.sidebar{display:none!important}
+.workspace.writing.immersive-writing>.main-area{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;display:block;overflow:hidden;background:#fff}
+.workspace.writing.immersive-writing .top-header,
+.workspace.writing.immersive-writing .document-header,
+.workspace.writing.immersive-writing .curriculum-link-summary,
+.workspace.writing.immersive-writing .curriculum-context-editor,
+.workspace.writing.immersive-writing .page-management,
+.workspace.writing.immersive-writing .linked-book-label,
+.workspace.writing.immersive-writing .statusbar{display:none!important}
+.workspace.writing.immersive-writing .tool-ribbon{position:fixed;z-index:115;top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 20px),980px);min-height:42px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:7px;margin:0;padding:3px 5px;border:1px solid #aab5c4a8;border-radius:999px;background:#dce2e9b8;box-shadow:0 4px 16px #26364a18;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.workspace.writing.immersive-writing .tool-ribbon>*:not(.writing-back):not(.writing-share):not(.undo-button):not(:has([role="toolbar"])){display:none!important}
+.workspace.writing.immersive-writing .writing-back,
+.workspace.writing.immersive-writing .writing-share,
+.workspace.writing.immersive-writing .undo-button,
+.workspace.writing.immersive-writing .writing-info{width:34px;height:34px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:#34445a;text-decoration:none}
+.workspace.writing.immersive-writing .writing-back svg,
+.workspace.writing.immersive-writing .writing-share svg,
+.workspace.writing.immersive-writing .undo-button svg,
+.workspace.writing.immersive-writing .writing-info svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.workspace.writing.immersive-writing .tool-ribbon>div:has([role="toolbar"]){min-width:0;max-width:min(62vw,620px);display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden}
+.workspace.writing.immersive-writing .tool-ribbon [role="toolbar"]{display:flex!important;flex-wrap:nowrap!important;gap:1px!important;max-width:100%!important;padding:0!important;border-radius:0!important;background:transparent!important;color:#33445a!important;overflow-x:auto;scrollbar-width:none}
+.workspace.writing.immersive-writing .tool-ribbon [role="toolbar"]::-webkit-scrollbar{display:none}
+.workspace.writing.immersive-writing .tool-ribbon [role="toolbar"] button{width:34px!important;min-width:34px!important;height:34px!important;flex:0 0 34px!important;padding:6px!important;border:0!important;border-radius:50%!important;border-bottom:0!important;color:#40516a!important}
+.workspace.writing.immersive-writing .tool-ribbon [role="toolbar"] button[aria-pressed="true"]{background:#ffffffb8!important;box-shadow:inset 0 0 0 1px #9fb2ca!important}
+.workspace.writing.immersive-writing .tool-ribbon [role="toolbar"] button svg{width:20px!important;height:20px!important}
+.workspace.writing.immersive-writing .canvas-wrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:block;overflow:auto;padding:0;margin:0;background:#fff;overscroll-behavior:contain;scrollbar-width:none}
+.workspace.writing.immersive-writing .canvas-wrap::-webkit-scrollbar{display:none}
+.workspace.writing.immersive-writing .single-study-layout,
+.workspace.writing.immersive-writing .split-study-layout{display:block;width:100%;height:100%;max-width:none;margin:0;padding:0}
+.workspace.writing.immersive-writing .split-pdf-pane{display:none!important}
+.workspace.writing.immersive-writing .paper-page{position:relative;display:block;width:100vw;max-width:none;min-width:0;height:100dvh;min-height:100dvh;aspect-ratio:auto;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;box-shadow:none;background-color:#fff}
+.workspace.writing.immersive-writing .notebook-paper-page{background-image:repeating-linear-gradient(to bottom,#fff 0,#fff 31px,#dce6f1 32px)!important}
+.workspace.writing.immersive-writing .paper-topline,
+.workspace.writing.immersive-writing .lesson-tag,
+.workspace.writing.immersive-writing .paper-footer,
+.workspace.writing.immersive-writing .notebook-writing-surface h2,
+.workspace.writing.immersive-writing .notebook-writing-surface p,
+.workspace.writing.immersive-writing .lesson-paragraph,
+.workspace.writing.immersive-writing .example-panel,
+.workspace.writing.immersive-writing .teacher-tip,
+.workspace.writing.immersive-writing .writing-lines,
+.workspace.writing.immersive-writing .question-card,
+.workspace.writing.immersive-writing .geometry-instruments,
+.workspace.writing.immersive-writing .problem-lab{display:none!important}
+.workspace.writing.immersive-writing .drawing-layer{position:absolute;z-index:5;inset:0;width:100%;height:100%;pointer-events:none;touch-action:pan-y!important}
+.workspace.writing.immersive-writing .drawing-layer.drawing-enabled{pointer-events:auto;touch-action:pan-y!important}
+.workspace.writing.immersive-writing .live-ink-layer{position:absolute;z-index:6;inset:0;width:100%;height:100%;pointer-events:none}
+.workspace.writing.immersive-writing .page-pill{position:fixed;z-index:114;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:42px;min-height:122px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;gap:6px;margin:0;padding:8px 4px;border:1px solid #ffffff25;border-radius:24px;background:#182235e8;color:#fff;box-shadow:0 6px 22px #0d182d30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.workspace.writing.immersive-writing .page-pill button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;font-size:0}
+.workspace.writing.immersive-writing .page-pill button svg{width:17px;height:17px}
+.workspace.writing.immersive-writing .page-pill span{display:grid;justify-items:center;gap:3px;color:#fff;font:600 11px/1.1 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+.workspace.writing.immersive-writing .page-pill hr{width:15px;height:1px;margin:0;border:0;background:#ffffff66}
+html[data-writing-drawer="1"] .workspace.writing.immersive-writing .canvas-wrap,
+html[data-writing-drawer="2"] .workspace.writing.immersive-writing .canvas-wrap{transform:translateX(34vw);filter:brightness(.66);transition:transform .22s ease,filter .22s ease}
+@media(max-width:760px){.workspace.writing.immersive-writing .tool-ribbon{width:calc(100% - 12px);gap:3px;top:max(6px,env(safe-area-inset-top));padding:2px 3px}.workspace.writing.immersive-writing .tool-ribbon>div:has([role="toolbar"]){max-width:calc(100vw - 160px)}.workspace.writing.immersive-writing .tool-ribbon [role="toolbar"] button{width:30px!important;min-width:30px!important;height:32px!important;flex-basis:30px!important}.workspace.writing.immersive-writing .tool-ribbon>button{width:30px;height:30px}.workspace.writing.immersive-writing .page-pill{right:max(7px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:38px;min-height:112px}}
+@media(orientation:landscape) and (max-height:560px){.workspace.writing.immersive-writing .tool-ribbon{top:max(4px,env(safe-area-inset-top));min-height:34px}.workspace.writing.immersive-writing .page-pill{min-height:96px;bottom:6px}}
