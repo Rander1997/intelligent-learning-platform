@@ -137,8 +137,7 @@ export function inspectPresentationScene(
       !isStringArray(raw.bodyEvidenceIds) || !isStringArray(raw.objectiveIds) ||
       !Array.isArray(raw.evidence) || !Array.isArray(raw.elements) ||
       !Array.isArray(raw.transitions) || !isRecord(raw.fallback) ||
-      !["static", "stepwise"].includes(String(raw.fallback.mode)) ||
-      !isText(raw.fallback.description) || !isRecord(raw.accessibility) ||
+      !["static", "stepwise"].includes(String(raw.fallback.mode)) || !isRecord(raw.accessibility) ||
       typeof raw.accessibility.reducedMotionSupported !== "boolean" ||
       typeof raw.accessibility.pauseSupported !== "boolean" ||
       typeof raw.accessibility.captionsAvailable !== "boolean") {

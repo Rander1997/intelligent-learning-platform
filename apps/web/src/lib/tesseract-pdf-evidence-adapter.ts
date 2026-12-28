@@ -43,7 +43,7 @@ export function createTesseractPdfPageEvidence(
   const invalidPageConfidence = input.pageConfidence != null && validConfidence(input.pageConfidence) === null;
   const invalidLineConfidence = suppliedRegions.some((region) =>
     region.confidence != null && validConfidence(region.confidence) === null);
-  const textLines = input.text.split(/\r?\n|\\r?\\n/).map((text) => text.trim()).filter(Boolean);
+  const textLines = input.text.split(/\r?\n|\\r\\n|\\n/).map((text) => text.trim()).filter(Boolean);
   const regions = suppliedRegions.length
     ? suppliedRegions.map((region) => ({
         id: region.id,
