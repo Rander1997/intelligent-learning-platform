@@ -206,3 +206,70 @@ test("duplicates a visual without pushing it beyond the canvas", () => {
   assert.equal(applied.presentation.scenes[0].visuals[1].bounds.x, 0.8);
   assert.equal(applied.presentation.scenes[0].visuals[1].bounds.y, 0.8);
 });
+
+
+test("authoring edits preserve and validate structured semantic formula trees",()=>{
+ const formula=visual({id:"formula",type:"formula",expression:"x = 1/2",
+  description:"إكس يساوي نصف",semantic:{type:"fraction",
+   numerator:{type:"number",text:"1"},denominator:{type:"number",text:"2"}}});
+ const initial={...presentation(),scenes:[scene({visuals:[formula]})]};
+ const applied=authoring.applyPresentationEdit(lesson,initial,{
+  type:"update-visual",sceneId:"scene-1",visualId:"formula",
+  patch:{semantic:{type:"superscript",base:{type:"identifier",text:"x"},script:{type:"number",text:"2"}}}
+ });
+ assert.equal(applied.changed,true);
+ assert.equal(applied.presentation.scenes[0].visuals[0].semantic.type,"superscript");
+ const rejected=authoring.applyPresentationEdit(lesson,applied.presentation,{
+  type:"update-visual",sceneId:"scene-1",visualId:"formula",
+  patch:{semantic:{type:"raw-markup",text:"<math/>"}}
+ });
+ assert.equal(rejected.changed,false);
+ assert.equal(rejected.presentation.scenes[0].visuals[0].semantic.type,"superscript");
+});
+
+
+test("duplicates geometry visuals and remaps their narration step targets",()=>{
+ const diagram=visual({id:"diagram",type:"geometry",construction:{
+  schemaVersion:"lesson-geometry/1.0",lessonId:lesson.id,stepCount:1,
+  constructions:[{id:"A",type:"point",at:{x:0.2,y:0.2},sourceBlockIds:["explain-1"],visibleFromStep:0}],
+ }});
+ const initial={...presentation(),scenes:[scene({visuals:[diagram],narration:[
+  {id:"step-cue",blockId:"explain-1",startMs:500,endMs:1500,
+   geometryStep:{visualId:"diagram",stepIndex:0}},
+ ]})]};
+ const applied=authoring.applyPresentationEdit(lesson,initial,{
+  type:"duplicate-scene",sceneId:"scene-1",newSceneId:"scene-copy",
+ });
+ assert.equal(applied.changed,true);
+ const clone=applied.presentation.scenes[1];
+ assert.equal(clone.visuals[0].id,"diagram-scene-copy-0");
+ assert.equal(clone.narration[0].geometryStep.visualId,"diagram-scene-copy-0");
+});
+
+test("removing a geometry visual also removes narration cues that target it",()=>{
+ const diagram=visual({id:"diagram",type:"geometry",construction:{
+  schemaVersion:"lesson-geometry/1.0",lessonId:lesson.id,stepCount:1,
+  constructions:[{id:"A",type:"point",at:{x:0.2,y:0.2},sourceBlockIds:["explain-1"],visibleFromStep:0}],
+ }});
+ const initial={...presentation(),scenes:[scene({visuals:[diagram],narration:[
+  {id:"step-cue",blockId:"explain-1",startMs:500,endMs:1500,
+   geometryStep:{visualId:"diagram",stepIndex:0}},
+  {id:"plain-cue",blockId:"explain-1",startMs:1600,endMs:2000},
+ ]})]};
+ const applied=authoring.applyPresentationEdit(lesson,initial,{
+  type:"remove-visual",sceneId:"scene-1",visualId:"diagram",
+ });
+ assert.equal(applied.changed,true);
+ assert.deepEqual(applied.presentation.scenes[0].narration.map(cue=>cue.id),["plain-cue"]);
+});
+
+test("authoring summary counts narration cues bound to geometry steps",()=>{
+ const value=presentation();
+ value.scenes[0].narration=[
+  {id:"plain",blockId:"explain-1",startMs:0,endMs:1000},
+  {id:"step",blockId:"explain-1",startMs:1200,endMs:2000,geometryStep:{visualId:"diagram",stepIndex:0}},
+ ];
+ const summary=authoring.getPresentationAuthoringSummary(value);
+ assert.equal(summary.narrationCueCount,2);
+ assert.equal(summary.geometryStepCueCount,1);
+});
