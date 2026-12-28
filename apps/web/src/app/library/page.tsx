@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace, type LocalNotebook } from "../../lib/local-learner-store";
 import { listLocalPdfs, updateLocalPdfFolder, type LocalPdfDocument } from "../../lib/local-pdf-store";
@@ -29,6 +30,8 @@ function stamp(value?: string) {
 }
 
 export default function NotebookLibraryPage() {
+  const router = useRouter();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [workspace, setWorkspace] = useState<LocalLearnerWorkspace | null>(null);
   const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);
   const [query, setQuery] = useState("");
@@ -98,7 +101,7 @@ export default function NotebookLibraryPage() {
     const now = new Date().toISOString();
     const created: LocalNotebook = { id, title: title.trim(), subject, meta: "دفتر شخصي", date: "Today", template: template as LocalNotebook["template"], pageCount: 1, folderId, createdAt: now, lastActivityAt: now };
     persistNotebooks([...notebooks, created]);
-    window.location.href = `/notebooks?notebook=${encodeURIComponent(id)}`;
+    router.push(`/notebooks?notebook=${encodeURIComponent(id)}`);
   }
 
   return (
@@ -119,9 +122,8 @@ export default function NotebookLibraryPage() {
       <section className="library-main">
         <header className="library-topbar"><span>المكتبة <b>/</b> دفاتري</span><Link href="/dashboard">العودة للرئيسية</Link></header>
         <div className="library-content">
-          <div className="library-heading"><div><span>مكتبتك الدراسية</span><h1>{folderId ? folders.find((f)=>f.id===folderId)?.title ?? "المجلد" : filter === "favorites" ? "دفاترك المفضلة" : filter === "unfiled" ? "دفاتر غير مصنّفة" : "دفاتري"}</h1><p>اختر دفتراً للمتابعة. كل مادة لها هوية واضحة ومساحة كتابة تناسبها.</p></div><button className="library-create" onClick={()=>newNotebook("blank","ملاحظات شخصية")}><Icon name="plus" size={18}/> دفتر جديد</button></div>
+          <div className="library-heading"><div><span>مكتبتك الدراسية</span><h1>{folderId ? folders.find((f)=>f.id===folderId)?.title ?? "المجلد" : filter === "favorites" ? "دفاترك المفضلة" : filter === "unfiled" ? "دفاتر غير مصنّفة" : "دفاتري"}</h1><p>اختر دفتراً للمتابعة. كل مادة لها هوية واضحة ومساحة كتابة تناسبها.</p></div><button className="library-create" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> دفتر جديد</button></div>
           <div className="library-controls"><label><Icon name="search" size={18}/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="ابحث عن دفتر أو مادة..." /></label><div className="library-view-toggle"><button className={view==="grid"?"active":""} onClick={()=>setView("grid")} aria-label="عرض شبكي"><Icon name="layers" size={17}/></button><button className={view==="list"?"active":""} onClick={()=>setView("list")} aria-label="عرض قائمة"><Icon name="library" size={17}/></button></div></div>
-          <section className="library-subject-picks"><div className="library-section-title"><h2>إنشاء دفتر حسب المادة</h2><span>قوالب منظمة حسب طبيعة المادة</span></div><div className="library-subject-grid">{subjects.map((item)=><button key={item.keys[0]} onClick={()=>newNotebook(item.template,item.keys[0] === "english" ? "اللغة الإنجليزية" : item.keys[0] === "arabic" ? "اللغة العربية" : item.keys[0] === "math" ? "الرياضيات" : item.keys[0] === "physics" ? "الفيزياء" : item.keys[0] === "chemistry" ? "الكيمياء" : item.keys[0] === "biology" ? "الأحياء" : item.keys[0] === "history" ? "التاريخ" : "الجغرافية")}><span style={{background:item.color}}>{item.glyph}</span><strong>{item.keys[0] === "english" ? "الإنجليزية" : item.keys[0] === "arabic" ? "العربية" : item.keys[0] === "math" ? "الرياضيات" : item.keys[0] === "physics" ? "الفيزياء" : item.keys[0] === "chemistry" ? "الكيمياء" : item.keys[0] === "biology" ? "الأحياء" : item.keys[0] === "history" ? "التاريخ" : "الجغرافية"}</strong></button>)}</div></section>
           <section className="library-items"><div className="library-section-title"><h2>دفاترك وملفاتك</h2><span>{visibleNotebooks.length + visiblePdfs.length} عنصر</span></div>
             {!ready ? <div className="library-empty">جارٍ تحميل المكتبة...</div> : visibleNotebooks.length + visiblePdfs.length === 0 ? <div className="library-empty"><strong>لا توجد دفاتر في هذا العرض</strong><p>أنشئ دفتراً جديداً أو غيّر المجلد المحدد.</p></div> :
             <div className={view==="grid"?"library-cards":"library-rows"}>
@@ -131,6 +133,16 @@ export default function NotebookLibraryPage() {
           </section>
         </div>
       </section>
+      {pickerOpen && <div className="library-picker-backdrop" onMouseDown={(event)=>{if(event.target===event.currentTarget)setPickerOpen(false);}}>
+        <section className="library-picker" role="dialog" aria-modal="true" aria-labelledby="library-picker-title">
+          <header><div><small>أنشئ دفترًا جديدًا</small><h2 id="library-picker-title">اختر نوع الدفتر</h2></div><button onClick={()=>setPickerOpen(false)} aria-label="إغلاق"><Icon name="x" size={20}/></button></header>
+          <div className="library-picker-grid">{subjects.map((item)=>{const name=item.keys[0]==="english"?"اللغة الإنجليزية":item.keys[0]==="arabic"?"اللغة العربية":item.keys[0]==="math"?"الرياضيات":item.keys[0]==="physics"?"الفيزياء":item.keys[0]==="chemistry"?"الكيمياء":item.keys[0]==="biology"?"الأحياء":item.keys[0]==="history"?"التاريخ":"الجغرافية";return <button key={item.keys[0]} onClick={()=>{setPickerOpen(false);newNotebook(item.template,name);}}><span style={{background:item.color}}>{item.glyph}</span><strong>{name}</strong></button>;})}
+          <button onClick={()=>{setPickerOpen(false);newNotebook("ruled","دفتر مسطّر");}}><span style={{background:"#59667e"}}>≡</span><strong>مسطّر</strong></button>
+          <button onClick={()=>{setPickerOpen(false);newNotebook("grid","دفتر مربعات");}}><span style={{background:"#92712c"}}>▦</span><strong>مربعات</strong></button>
+          <button onClick={()=>{setPickerOpen(false);newNotebook("blank","دفتر فارغ");}}><span style={{background:"#9a496c"}}>✎</span><strong>فارغ</strong></button></div>
+          <button className="library-picker-pdf" onClick={()=>{setPickerOpen(false);router.push(folderId?"/reader?folderId="+encodeURIComponent(folderId):"/reader");}}><Icon name="upload" size={19}/> استيراد ملف PDF من الجهاز</button>
+        </section>
+      </div>}
     </main>
   );
 }
