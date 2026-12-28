@@ -37,7 +37,9 @@ function PdfPagePreview({ pdf, pageNumber, zoom }: { pdf: PDFDocumentProxy; page
   useEffect(() => {
     let cancelled = false;
     let renderTask: { cancel: () => void } | null = null;
+    let rendered = false;
     const render = async () => {
+      if (rendered || cancelled) return;
       try {
         const page = await pdf.getPage(pageNumber);
         const base = page.getViewport({ scale: 1 });
@@ -52,6 +54,7 @@ function PdfPagePreview({ pdf, pageNumber, zoom }: { pdf: PDFDocumentProxy; page
         const task = page.render({ canvasContext: context, viewport });
         renderTask = task;
         await task.promise;
+        rendered = true;
       } catch (error) {
         if (!cancelled && error instanceof Error && error.name !== "RenderingCancelledException") {
           if (canvasRef.current) canvasRef.current.dataset.renderError = "true";
@@ -62,9 +65,16 @@ function PdfPagePreview({ pdf, pageNumber, zoom }: { pdf: PDFDocumentProxy; page
     const root = host?.closest(".pdf-page-stage") ?? null;
     if (host && typeof IntersectionObserver !== "undefined") {
       const observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          void render();
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            void render();
+          } else if (rendered) {
+            renderTask?.cancel();
+            renderTask = null;
+            rendered = false;
+            const canvas = canvasRef.current;
+            if (canvas) { canvas.width = 0; canvas.height = 0; }
+          }
         }
       }, { root, rootMargin: "900px 0px" });
       observer.observe(host);
@@ -85,7 +95,6 @@ export default function PdfReaderPage() {
   const [activeId, setActiveId] = useState("");
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
-  const pdfSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [status, setStatus] = useState("Choose a PDF to start reading.");
@@ -200,7 +209,16 @@ export default function PdfReaderPage() {
     objectDragRef.current = null;
   }, [inkKey]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pdfStageRef = useRef<HTMLDivElement>(null);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+
+  const navigateToPdfPage = useCallback((target: number) => {
+    const safeTarget = Math.max(1, Math.min(pageCount, target));
+    const stage = pdfStageRef.current;
+    const page = stage?.querySelector<HTMLElement>(`[data-pdf-page="${safeTarget}"]`);
+    if (stage && page) stage.scrollTo({ top: page.offsetTop - stage.offsetTop - 12, behavior: "smooth" });
+    setPageNumber(safeTarget);
+  }, [pageCount]);
 
   const refreshDocuments = useCallback(async () => {
     try { setDocuments(await listLocalPdfs()); }
@@ -1146,9 +1164,9 @@ export default function PdfReaderPage() {
             <button onClick={() => setZoom((value) => Math.max(.6, +(value - .1).toFixed(1)))} disabled={!pdf} aria-label="Zoom out"><Icon name="minus" size={15} /></button>
             <span>{Math.round(zoom * 100)}%</span>
             <button onClick={() => setZoom((value) => Math.min(2, +(value + .1).toFixed(1)))} disabled={!pdf} aria-label="Zoom in"><Icon name="plus" size={15} /></button>
-            <button onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={!pdf || pageNumber <= 1}>Previous</button>
+            <button onClick={() => navigateToPdfPage(pageNumber - 1)} disabled={!pdf || pageNumber <= 1}>Previous</button>
             <span>{pdf ? `Page ${pageNumber} / ${pageCount}` : "—"}</span>
-            <button onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount}>Next</button>
+            <button onClick={() => navigateToPdfPage(pageNumber + 1)} disabled={!pdf || pageNumber >= pageCount}>Next</button>
           </div>
           <label className="pdf-notebook-link">Link to notebook
             <select value={activeDocument?.linkedNotebookId ?? ""} disabled={!activeId || notebooks.length === 0} onChange={(event) => void linkDocumentToNotebook(event.target.value)}>
@@ -1239,7 +1257,7 @@ export default function PdfReaderPage() {
           {ocrPageStructure.mixedDirection && <small>This page contains Arabic and English lines. Mixed-direction line order may need review.</small>}
         </details>}
         {ocrTableCandidates.length > 0 && <PdfOcrTableReview candidates={ocrTableCandidates} pageNumber={pageNumber} />}
-        {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="Page version history"><div className="pdf-page-revisions-heading"><strong>Current page versions</strong><span>Editable copies · saved on this device</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("en-US")}</strong><small>{snapshot.record.strokes.length} pen strokes · {(snapshot.record.annotations ?? []).length} annotations</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>Restore this version</button></li>)}</ol> : <p>There are no previous versions of this page yet. A previous copy will be created automatically after the first saved edit.</p>}</section>}<div className="pdf-page-stage" onScroll={(event) => {
+        {snapshotsOpen && <section id="pdf-page-revisions" className="pdf-page-revisions" aria-label="Page version history"><div className="pdf-page-revisions-heading"><strong>Current page versions</strong><span>Editable copies · saved on this device</span></div>{pageSnapshots.length ? <ol>{pageSnapshots.map((snapshot) => <li key={snapshot.id}><span><strong>{new Date(snapshot.createdAt).toLocaleString("en-US")}</strong><small>{snapshot.record.strokes.length} pen strokes · {(snapshot.record.annotations ?? []).length} annotations</small></span><button type="button" disabled={restoringSnapshot || inkLoadedKey !== inkKey} onClick={() => void restorePageRevision(snapshot)}>Restore this version</button></li>)}</ol> : <p>There are no previous versions of this page yet. A previous copy will be created automatically after the first saved edit.</p>}</section>}<div ref={pdfStageRef} className="pdf-page-stage" onScroll={(event) => {
           const stage = event.currentTarget;
           const center = stage.getBoundingClientRect().top + stage.clientHeight * 0.46;
           const pages = Array.from(stage.querySelectorAll<HTMLElement>("[data-pdf-page]"));
