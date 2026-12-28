@@ -7,6 +7,7 @@ globalThis.indexedDB = indexedDB;
 const pageStore = await loadTypeScriptModule(new URL("../src/lib/notebook-page-store.ts", import.meta.url));
 const templates = await loadTypeScriptModule(new URL("../src/lib/notebook-templates.ts", import.meta.url));
 const learnerStore = await loadTypeScriptModule(new URL("../src/lib/local-learner-store.ts", import.meta.url));
+const virtualization = await loadTypeScriptModule(new URL("../src/lib/notebook-page-virtualization.ts", import.meta.url));
 
 class MemoryStorage {
   values = new Map();
@@ -116,4 +117,25 @@ test("every template is accepted by the learner workspace schema with 100 initia
     assert.equal(loaded.notebooks[0].template, template.id);
     assert.equal(loaded.notebooks[0].pageCount, 100);
   }
+});
+
+test("virtualizes a 100-page notebook with at most five page shells", () => {
+  const first = virtualization.getVirtualizedNotebookPageWindow(100, 1);
+  const middle = virtualization.getVirtualizedNotebookPageWindow(100, 50);
+  const last = virtualization.getVirtualizedNotebookPageWindow(100, 100);
+  assert.deepEqual(first.pageNumbers, [1, 2, 3, 4, 5]);
+  assert.deepEqual(middle.pageNumbers, [48, 49, 50, 51, 52]);
+  assert.deepEqual(last.pageNumbers, [96, 97, 98, 99, 100]);
+  assert.ok(middle.pageNumbers.length <= 5);
+});
+
+test("clamps invalid page counts and current page numbers safely", () => {
+  assert.deepEqual(virtualization.getVirtualizedNotebookPageWindow(0, 0).pageNumbers, [1]);
+  assert.deepEqual(virtualization.getVirtualizedNotebookPageWindow(100, 1000).pageNumbers, [96, 97, 98, 99, 100]);
+  assert.deepEqual(virtualization.getVirtualizedNotebookPageWindow(Number.NaN, Number.NaN).pageNumbers, [1]);
+});
+
+test("calculates continuous scroll offsets without rendering preceding pages", () => {
+  assert.equal(virtualization.getNotebookPageScrollOffset(1, 884, 24), 0);
+  assert.equal(virtualization.getNotebookPageScrollOffset(100, 884, 24), 99 * 908);
 });
