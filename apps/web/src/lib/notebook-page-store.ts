@@ -115,12 +115,6 @@ function openPageDatabase(): Promise<IDBDatabase> {
               baseRevision: 0,
               originDeviceId,
               updatedAt: record.updatedAt || Date.now(),
-              payload: {
-              notebookId: record.notebookId,
-              pageNumber: record.pageNumber,
-              drawings: record.drawings ?? [],
-              annotations: record.annotations ?? [],
-              },
             } satisfies PendingNotebookPageChange);
             cursor.continue();
           };
@@ -190,7 +184,6 @@ export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legac
         store.put({ key, ...identity, drawings, annotations, updatedAt, revision, originDeviceId, schemaVersion: 2, syncState: "pending", isDeleted: false } satisfies StoredPageRecord);
         outbox.put({
           entityId: key, entityType: "notebook-page", operation: "upsert", revision, baseRevision, originDeviceId, updatedAt,
-          payload: { ...identity, drawings, annotations },
         } satisfies PendingNotebookPageChange);
         migrated += 1;
       }
@@ -273,7 +266,6 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
         store.put(record);
         outbox.put({
           entityId: key, entityType: "notebook-page", operation: "upsert", revision, baseRevision, originDeviceId, updatedAt,
-          payload: { ...identity, drawings, annotations },
         } satisfies PendingNotebookPageChange);
         changed += 1;
       }
@@ -287,12 +279,49 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
   }
 }
 
-/** Returns compacted, unsent page mutations. No network request is made here. */
+/** Returns compacted, unsent page mutations with payloads read atomically from page storage. */
 export async function listPendingNotebookPageChanges(limit = 250): Promise<PendingNotebookPageChange[]> {
   const db = await openPageDatabase();
   try {
-    const transaction = db.transaction(OUTBOX_STORE_NAME, "readonly");
-    const records = await requestResult(transaction.objectStore(OUTBOX_STORE_NAME).getAll()) as PendingNotebookPageChange[];
+    const transaction = db.transaction([STORE_NAME, OUTBOX_STORE_NAME], "readonly");
+    const pages = transaction.objectStore(STORE_NAME);
+    const outbox = transaction.objectStore(OUTBOX_STORE_NAME);
+    const complete = transactionComplete(transaction);
+    const changesPromise = new Promise<PendingNotebookPageChange[]>((resolve, reject) => {
+      const request = outbox.getAll();
+      request.onerror = () => reject(request.error ?? new Error("Could not read the local sync queue"));
+      request.onsuccess = () => {
+        const changes = request.result as PendingNotebookPageChange[];
+        if (!changes.length) {
+          resolve([]);
+          return;
+        }
+        const hydrated = new Array<PendingNotebookPageChange>(changes.length);
+        let remaining = changes.length;
+        const finishOne = () => {
+          remaining -= 1;
+          if (remaining === 0) resolve(hydrated);
+        };
+        changes.forEach((change, index) => {
+          if (change.operation === "delete") {
+            hydrated[index] = change;
+            finishOne();
+            return;
+          }
+          const pageRequest = pages.get(change.entityId);
+          pageRequest.onerror = () => reject(pageRequest.error ?? new Error("Could not read a queued notebook page"));
+          pageRequest.onsuccess = () => {
+            const page = pageRequest.result as StoredPageRecord | undefined;
+            hydrated[index] = page && !page.isDeleted && page.revision === change.revision
+              ? { ...change, payload: { notebookId: page.notebookId, pageNumber: page.pageNumber, drawings: page.drawings, annotations: page.annotations } }
+              : change;
+            finishOne();
+          };
+        });
+      };
+    });
+    const records = await changesPromise;
+    await complete;
     const safeLimit = Number.isSafeInteger(limit) ? Math.max(1, Math.min(1000, limit)) : 250;
     return records.sort((a, b) => a.updatedAt - b.updatedAt).slice(0, safeLimit);
   } finally {
