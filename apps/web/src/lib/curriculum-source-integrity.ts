@@ -8,7 +8,6 @@ export type CurriculumSourceIssueCode =
   | "missing-page-or-section"
   | "weak-ocr-confidence"
   | "unknown-ocr-confidence"
-  | "invalid-ocr-confidence"
   | "duplicate-block-id"
   | "uncited-block"
   | "activity-source-used-as-concept"
@@ -148,15 +147,6 @@ export function inspectCurriculumSourceIntegrity(
           sourceId,
           citationIndex,
           message: "مصدر OCR لا يحتوي على درجة ثقة رقمية؛ يلزم فحص النص مقابل صورة الصفحة.",
-        });
-      } else if (citation.extractionMethod === "ocr" &&
-          (citation.ocrConfidence! < 0 || citation.ocrConfidence! > 1)) {
-        issues.push({
-          code: "invalid-ocr-confidence",
-          blockId: block.id,
-          sourceId,
-          citationIndex,
-          message: "درجة ثقة OCR يجب أن تقع ضمن النطاق من صفر إلى واحد.",
         });
       } else if (citation.extractionMethod === "ocr" && citation.ocrConfidence! < minimumOcrConfidence) {
         issues.push({

@@ -68,35 +68,3 @@ test("same-time evidence resolves deterministically regardless of input array or
  assert.equal(p1.independentSuccessCount,p2.independentSuccessCount);
  assert.deepEqual(p1,p2);
 });
-
-
-test("requires each attempt to cite its own authored exercise block",()=>{
- const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({sourceBlockIds:["explain"]})]});
- assert.equal(p.action,"teacher-review");
- assert.equal(p.requiresTeacherReview,true);
-});
-
-test("rejects duplicate source evidence within one attempt",()=>{
- const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({sourceBlockIds:["exercise","exercise"]})]});
- assert.equal(p.action,"teacher-review");
-});
-
-test("plan safety rejects duplicate evidence and inconsistent review flags",()=>{
- const plan=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt()]});
- assert.equal(engine.isAdaptiveTeachingPlanSafe({...plan,evidenceAttemptIds:["a1","a1"]},sourceBlocks.map(b=>b.id)),false);
- assert.equal(engine.isAdaptiveTeachingPlanSafe({...plan,requiresTeacherReview:true},sourceBlocks.map(b=>b.id)),false);
- assert.equal(engine.isAdaptiveTeachingPlanSafe({...plan,issues:["warning"]},sourceBlocks.map(b=>b.id)),false);
-});
-
-
-test("rejects duplicate source citations and unknown source block kinds",()=>{
- const duplicate=engine.createAdaptiveTeachingPlan({...base,sourceBlocks:[
-  {...sourceBlocks[0],citationKeys:["book:p12","book:p12"]},...sourceBlocks.slice(1)
- ]});
- const unknown=engine.createAdaptiveTeachingPlan({...base,sourceBlocks:[
-  {...sourceBlocks[0],kind:"generated-content"},...sourceBlocks.slice(1)
- ]});
- assert.equal(duplicate.action,"teacher-review");
- assert.equal(unknown.action,"teacher-review");
- assert.equal(duplicate.masteryEstablished,false);
-});

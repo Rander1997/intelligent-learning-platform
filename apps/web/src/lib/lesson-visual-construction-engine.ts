@@ -127,7 +127,7 @@ export function inspectGeometryConstruction(
   document: unknown,
 ): GeometryIssue[] {
   const issues: GeometryIssue[] = [];
-  if (!isText(lessonId) || !Array.isArray(sourceBlockIds) || !validRefs(sourceBlockIds)) {
+  if (!isText(lessonId) || !validRefs(sourceBlockIds)) {
     return [{ code: "invalid-lesson-evidence", message: "معرّف الدرس أو كتل أدلة المصدر غير صالحة." }];
   }
   if (!isRecord(document) || document.schemaVersion !== "lesson-geometry/1.0" ||
@@ -260,50 +260,12 @@ export function getGeometryConstructionState(
   step: number,
   reducedMotion = false,
 ): GeometryPrimitive[] {
-  if (!isRecord(compiled) || !isText(compiled.lessonId) ||
-      !inRange(compiled.stepCount, 1, MAX_STEPS) ||
-      !Array.isArray(compiled.issues) || compiled.issues.length !== 0 ||
-      !Array.isArray(compiled.primitives) || compiled.primitives.length === 0 ||
-      compiled.primitives.length > MAX_CONSTRUCTIONS || !finite(step)) return [];
-
-  // Treat compiled snapshots as untrusted data: they may have come from storage,
-  // a stale client, or a caller that bypassed compileGeometryConstruction.
-  const ids = new Set<string>();
-  for (const raw of compiled.primitives) {
-    if (!isRecord(raw) || !isText(raw.id) || ids.has(raw.id) ||
-        !inRange(raw.visibleFromStep, 0, compiled.stepCount - 1) ||
-        !["none", "focus", "ghost"].includes(String(raw.emphasis))) return [];
-    ids.add(raw.id);
-    if (raw.kind === "point") {
-      if (!inRange(raw.x, 0, 1) || !inRange(raw.y, 0, 1)) return [];
-    } else if (raw.kind === "path") {
-      if (!Array.isArray(raw.points) || raw.points.length < 2 ||
-          (raw.closed === true && raw.points.length < 3) ||
-          !raw.points.every(validPoint) || typeof raw.closed !== "boolean") return [];
-    } else if (raw.kind === "circle") {
-      if (!validPoint(raw.center) || !inRange(raw.radius, 0.001, 1)) return [];
-    } else if (raw.kind === "angle") {
-      if (!validPoint(raw.vertex) || !validPoint(raw.from) || !validPoint(raw.to) ||
-          !inRange(raw.radius, 0.02, 0.4)) return [];
-    } else if (raw.kind === "label" || raw.kind === "measurement") {
-      if (!isText(raw.targetId) || !isText(raw.text) || !validPoint(raw.offset)) return [];
-    } else return [];
-    if (raw.label !== undefined && !isText(raw.label)) return [];
-  }
-  // Annotation primitives must point to an existing drawable primitive, not
-  // to themselves or to another annotation. Snapshots can be restored from
-  // storage, so this relationship is revalidated independently of compilation.
-  for (const raw of compiled.primitives) {
-    if (raw.kind !== "label" && raw.kind !== "measurement") continue;
-    const target = compiled.primitives.find((candidate) => candidate.id === raw.targetId);
-    if (!target || target.id === raw.id || target.kind === "label" || target.kind === "measurement") return [];
-  }
-
+  if (compiled.issues.length || !Number.isFinite(step) || !compiled.primitives.length) return [];
   const current = Math.max(0, Math.min(compiled.stepCount - 1, Math.floor(step)));
   return compiled.primitives
     .filter((primitive) => primitive.visibleFromStep <= current)
     .map(({ visibleFromStep, ...primitive }) => ({
       ...primitive,
-      emphasis: reducedMotion === true && primitive.emphasis === "ghost" ? "none" : primitive.emphasis,
+      emphasis: reducedMotion && primitive.emphasis === "ghost" ? "none" : primitive.emphasis,
     }));
 }

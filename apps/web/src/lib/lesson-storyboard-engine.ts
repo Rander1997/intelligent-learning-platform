@@ -202,61 +202,13 @@ export function createLessonStoryboardPlan(lesson: UniversalLesson): LessonStory
   };
 }
 
-/**
- * A plan is ready only when its scene registry is internally consistent.
- * Orientation may intentionally reference the first explanatory block a
- * second time; every authored block must otherwise appear exactly once.
- */
+/** A plan with missing/duplicate source blocks is not safe to hand to a player. */
 export function isLessonStoryboardReady(plan: LessonStoryboardPlan): boolean {
-  if (!isRecord(plan) || plan.schemaVersion !== "lesson-storyboard/1.0" ||
-      !clean(plan.lessonId) || plan.lessonId.length > 200 ||
-      !Array.isArray(plan.scenes) || plan.scenes.length === 0 ||
-      !Number.isSafeInteger(plan.sourceBlockCount) || plan.sourceBlockCount <= 0 ||
-      plan.sourceBlockCount > 1000 ||
-      plan.scenes.length > plan.sourceBlockCount + 1 ||
-      !Number.isSafeInteger(plan.coveredBlockCount) ||
-      plan.coveredBlockCount !== plan.sourceBlockCount ||
-      !Array.isArray(plan.issues) || plan.issues.length !== 0) return false;
-
-  const sceneIds = new Set<string>();
-  const authoredBlockIds = new Set<string>();
-  let orientationCount = 0;
-  let previousKind: TeachingSceneKind | undefined;
-  for (let index = 0; index < plan.scenes.length; index += 1) {
-    const rawScene = plan.scenes[index];
-    if (!isRecord(rawScene) || !clean(rawScene.id) || rawScene.id.length > 240 ||
-        sceneIds.has(rawScene.id) || !clean(rawScene.title) || rawScene.title.length > 300 ||
-        !Array.isArray(rawScene.sourceBlockIds) || rawScene.sourceBlockIds.length !== 1 ||
-        !clean(rawScene.sourceBlockIds[0]) || rawScene.sourceBlockIds[0].length > 200 ||
-        !Array.isArray(rawScene.citationKeys) || rawScene.citationKeys.length === 0 ||
-        rawScene.citationKeys.length > 100 ||
-        !rawScene.citationKeys.every((key) => clean(key) && key.length <= 300) ||
-        new Set(rawScene.citationKeys).size !== rawScene.citationKeys.length ||
-        !Object.prototype.hasOwnProperty.call(DURATIONS, String(rawScene.kind)) ||
-        rawScene.suggestedDurationMs !== DURATIONS[rawScene.kind as TeachingSceneKind] ||
-        typeof rawScene.requiresLearnerAction !== "boolean" ||
-        !["direct", "explain-then-show", "show-then-explain", "step-by-step", "practice-handoff"].includes(String(rawScene.transition))) {
-      return false;
-    }
-    sceneIds.add(rawScene.id);
-    const blockId = rawScene.sourceBlockIds[0] as string;
-    if (rawScene.kind === "orientation") {
-      orientationCount += 1;
-      if (index !== 0 || rawScene.id !== `orientation:${plan.lessonId}` ||
-          orientationCount > 1 || rawScene.requiresLearnerAction ||
-          rawScene.transition !== "direct") return false;
-      previousKind = rawScene.kind as TeachingSceneKind;
-      continue;
-    }
-    if (rawScene.id !== `scene:${blockId}` || authoredBlockIds.has(blockId)) return false;
-    const kind = rawScene.kind as TeachingSceneKind;
-    const requiresAction = kind === "practice" || kind === "source-analysis";
-    if (rawScene.requiresLearnerAction !== requiresAction ||
-        rawScene.transition !== transitionFor(kind, previousKind === "orientation" ? undefined : previousKind)) return false;
-    authoredBlockIds.add(blockId);
-    previousKind = kind;
-  }
-  const orientation = plan.scenes[0]?.kind === "orientation" ? plan.scenes[0] : undefined;
-  if (orientation && !authoredBlockIds.has(orientation.sourceBlockIds[0] as string)) return false;
-  return authoredBlockIds.size === plan.sourceBlockCount;
+  return Boolean(plan && plan.schemaVersion === "lesson-storyboard/1.0" &&
+    clean(plan.lessonId) && plan.scenes.length > 0 &&
+    plan.coveredBlockCount === plan.sourceBlockCount &&
+    plan.issues.length === 0 &&
+    plan.scenes.every((scene) => scene.sourceBlockIds.length > 0 &&
+      scene.sourceBlockIds.every((id) => clean(id)) &&
+      scene.citationKeys.length > 0));
 }

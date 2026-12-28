@@ -1,5 +1,3 @@
-import { normalizeDisplayTree, toAsciiDigits } from "./numeral-policy";
-
 /**
  * Subject-neutral, versioned question-bank contract.
  *
@@ -53,27 +51,21 @@ export type QuestionBankIssue = {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   Boolean(v && typeof v === "object" && !Array.isArray(v));
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
-const uniqueTextValues = (values: unknown[], normalize = (value: string) => value.trim()): boolean =>
-  values.every(isText) && new Set(values.map((value) => normalize(value as string))).size === values.length;
 const interactions: QuestionInteraction[] = ["choice", "numeric", "short-text", "essay", "drawing", "matching", "ordering"];
 const lifecycles: QuestionLifecycle[] = ["draft", "needs-review", "approved", "retired"];
 const difficulties: QuestionDifficulty[] = ["introductory", "developing", "proficient", "advanced"];
 const cognitiveDemands: CognitiveDemand[] = ["remember", "understand", "apply", "analyze", "evaluate", "create"];
 
 export function normalizeQuestionText(value: string): string {
-  return toAsciiDigits(value.normalize("NFKC"))
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
-    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
-    .trim().replace(/\\s+/g, " ").toLocaleLowerCase();
-}
-
-/**
- * Build a learner-facing copy of a bank item with the platform numeral policy.
- * Numeric scoring values and all identifiers/source references remain unchanged.
- * Persist and audit the original authored item; normalize only at presentation.
- */
-export function normalizeQuestionBankDisplayItem(item: QuestionBankItem): QuestionBankItem {
-  return normalizeDisplayTree(item);
+  const digits: Record<string, string> = {
+    "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+    "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+  };
+  return value.normalize("NFKC")
+    .replace(/[٠-٩۰-۹]/g, (digit) => digits[digit] ?? digit)
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    .trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 export function validateQuestionBankItem(value: unknown): value is QuestionBankItem {
@@ -83,12 +75,12 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
       !isText(value.subjectId) || !isText(value.curriculumId) || !isText(value.textbookEditionId) ||
       !isText(value.gradeId) || !isText(value.lessonId) ||
       !interactions.includes(value.interaction as QuestionInteraction) || !isText(value.stem) ||
-      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || value.skillIds.length === 0 || !uniqueTextValues(value.skillIds) ||
-      !Array.isArray(value.learningObjectiveIds) || value.learningObjectiveIds.length === 0 || !uniqueTextValues(value.learningObjectiveIds) ||
+      !isRecord(value.scoring) || !Array.isArray(value.skillIds) || value.skillIds.length === 0 || !value.skillIds.every(isText) ||
+      !Array.isArray(value.learningObjectiveIds) || value.learningObjectiveIds.length === 0 || !value.learningObjectiveIds.every(isText) ||
       !difficulties.includes(value.difficulty as QuestionDifficulty) ||
       !cognitiveDemands.includes(value.cognitiveDemand as CognitiveDemand) ||
-      !Array.isArray(value.sourceRefs) || value.sourceRefs.length === 0 || !uniqueTextValues(value.sourceRefs) ||
-      !Array.isArray(value.tags) || !uniqueTextValues(value.tags, normalizeQuestionText) ||
+      !Array.isArray(value.sourceRefs) || value.sourceRefs.length === 0 || !value.sourceRefs.every(isText) ||
+      !Array.isArray(value.tags) || !value.tags.every(isText) ||
       (value.estimatedTimeSeconds !== undefined &&
         (!Number.isInteger(value.estimatedTimeSeconds) || (value.estimatedTimeSeconds as number) < 1))) return false;
 
@@ -105,13 +97,12 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
     if (scoring.mode !== "numeric" || !Array.isArray(scoring.acceptedValues) ||
         scoring.acceptedValues.length === 0 ||
         !scoring.acceptedValues.every((n) => typeof n === "number" && Number.isFinite(n)) ||
-        new Set(scoring.acceptedValues).size !== scoring.acceptedValues.length ||
         (scoring.tolerance !== undefined &&
           (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) || scoring.tolerance < 0)) ||
         (scoring.unit !== undefined && !isText(scoring.unit))) return false;
   } else if (value.interaction === "short-text") {
     if (scoring.mode !== "accepted-text" || !Array.isArray(scoring.acceptedAnswers) ||
-        scoring.acceptedAnswers.length === 0 || !uniqueTextValues(scoring.acceptedAnswers, normalizeQuestionText) ||
+        scoring.acceptedAnswers.length === 0 || !scoring.acceptedAnswers.every(isText) ||
         (scoring.caseSensitive !== undefined && typeof scoring.caseSensitive !== "boolean")) return false;
   } else if (scoring.mode !== "manual") return false;
 
@@ -468,7 +459,7 @@ export type QuestionItemAnalysis = {
   difficultyIndex: number | null;
   discriminationIndex: number | null;
   pointBiserial: number | null;
-  warnings: Array<"small-sample" | "too-easy" | "too-hard" | "negative-discrimination" | "no-score-variance" | "duplicate-learner" | "invalid-observations">;
+  warnings: Array<"small-sample" | "too-easy" | "too-hard" | "negative-discrimination" | "no-score-variance" | "duplicate-learner">;
 };
 
 /**
@@ -480,23 +471,12 @@ export function analyzeQuestionResponses(observations: ItemResponseObservation[]
   const seen = new Set<string>();
   const rows: ItemResponseObservation[] = [];
   let duplicateLearner = false;
-  if (!Array.isArray(observations)) {
-    warnings.push("invalid-observations", "small-sample");
-    return { responseCount: 0, correctCount: 0, difficultyIndex: null,
-      discriminationIndex: null, pointBiserial: null, warnings };
-  }
-  let invalidObservation = false;
   for (const row of observations) {
-    if (!isRecord(row) || !isText(row.learnerId) || typeof row.isCorrect !== "boolean" ||
-        typeof row.totalScore !== "number" || !Number.isFinite(row.totalScore)) {
-      invalidObservation = true;
-      continue;
-    }
-    const learnerId = row.learnerId.trim();
-    if (seen.has(learnerId)) { duplicateLearner = true; continue; }
-    seen.add(learnerId); rows.push({ ...row, learnerId });
+    if (!isText(row.learnerId) || typeof row.isCorrect !== "boolean" ||
+        typeof row.totalScore !== "number" || !Number.isFinite(row.totalScore)) continue;
+    if (seen.has(row.learnerId)) { duplicateLearner = true; continue; }
+    seen.add(row.learnerId); rows.push(row);
   }
-  if (invalidObservation) warnings.push("invalid-observations");
   if (duplicateLearner) warnings.push("duplicate-learner");
   const n = rows.length;
   if (n < 30) warnings.push("small-sample");

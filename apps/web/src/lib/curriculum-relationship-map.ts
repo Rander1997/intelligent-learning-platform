@@ -38,7 +38,7 @@ export type CurriculumBook = {
 export type RelationshipIssue = {
   code: "invalid-book" | "book-role-mismatch" | "missing-parent" |
     "parent-cycle" | "unconfirmed-node" | "invalid-source-range" |
-    "duplicate-node-id" | "invalid-node-shape" | "book-edition-mismatch" | "linked-book-mismatch" | "no-lesson-nodes" | "no-activity-nodes";
+    "duplicate-node-id" | "no-lesson-nodes" | "no-activity-nodes";
   bookId?: string;
   nodeId?: string;
   message: string;
@@ -128,31 +128,14 @@ function validateBook(book: CurriculumBook, issues: RelationshipIssue[]): Map<st
     issues.push({ code: "invalid-book", bookId: book?.id, message: "بيانات الكتاب أو نوعه غير صالحة." });
     return map;
   }
-  for (const rawNode of book.nodes as unknown[]) {
-    if (!rawNode || typeof rawNode !== "object" || Array.isArray(rawNode)) {
-      issues.push({ code: "invalid-node-shape", bookId: book.id, message: "عنصر بنية الكتاب ليس سجلاً صالحاً." });
+  for (const node of book.nodes) {
+    if (!node || typeof node.id !== "string" || !node.id.trim() || map.has(node.id)) {
+      issues.push({ code: "duplicate-node-id", bookId: book.id, nodeId: node?.id, message: "معرّف عنصر بنية الكتاب مفقود أو مكرر." });
       continue;
     }
-    const node = rawNode as CurriculumStructureNode;
-    if (typeof node.id !== "string" || !node.id.trim() || map.has(node.id)) {
-      issues.push({ code: "duplicate-node-id", bookId: book.id, nodeId: node.id, message: "معرّف عنصر بنية الكتاب مفقود أو مكرر." });
-      continue;
-    }
-    if (!["part","unit","chapter","topic","lesson","section","exercise","review"].includes(String(node.kind)) ||
-        typeof node.title !== "string" || !node.title.trim() || node.title.length > 300 ||
-        !Number.isSafeInteger(node.order) || node.order < 0 ||
-        typeof node.confirmed !== "boolean" ||
-        (node.parentId !== undefined && (typeof node.parentId !== "string" || !node.parentId.trim())) ||
-        (node.contentText !== undefined && typeof node.contentText !== "string")) {
-      issues.push({ code: "invalid-node-shape", bookId: book.id, nodeId: node.id, message: "عنوان العنصر أو نوعه أو ترتيبه أو علاقته الهرمية غير صالح." });
-      continue;
-    }
-    if (!node.source || typeof node.source !== "object" || node.source.bookId !== book.id || node.source.bookRole !== book.role ||
+    if (!node.source || node.source.bookId !== book.id || node.source.bookRole !== book.role ||
         !Number.isSafeInteger(node.source.pageStart) || !Number.isSafeInteger(node.source.pageEnd) ||
-        node.source.pageStart < 1 || node.source.pageEnd < node.source.pageStart ||
-        (node.source.editionId !== undefined && typeof node.source.editionId !== "string") ||
-        (book.editionId !== undefined && node.source.editionId !== undefined &&
-          node.source.editionId !== book.editionId)) {
+        node.source.pageStart < 1 || node.source.pageEnd < node.source.pageStart) {
       issues.push({ code: "invalid-source-range", bookId: book.id, nodeId: node.id, message: "مرجع صفحات العنصر غير صالح أو لا يطابق الكتاب." });
       continue;
     }
@@ -235,38 +218,19 @@ export function buildCurriculumRelationshipMap(
   options: { minimumSuggestionScore?: number; ambiguityMargin?: number; maximumCandidates?: number } = {}
 ): CurriculumRelationshipMap {
   const issues: RelationshipIssue[] = [];
-  const safeOptions = options && typeof options === "object" && !Array.isArray(options) ? options : {};
   if (studentBook?.role !== "student" || !["activity", "workbook"].includes(activityBook?.role)) {
     issues.push({ code: "book-role-mismatch", message: "يلزم كتاب طالب وكتاب نشاط أو تمارين منفصل." });
   }
-  if (studentBook?.editionId && activityBook?.editionId && studentBook.editionId !== activityBook.editionId) {
-    issues.push({ code: "book-edition-mismatch", message: "طبعة كتاب النشاط لا تطابق طبعة كتاب الطالب." });
-  }
-  if (activityBook?.linkedBookId && activityBook.linkedBookId !== studentBook?.id) {
-    issues.push({ code: "linked-book-mismatch", message: "كتاب النشاط مرتبط بكتاب طالب مختلف." });
-  }
   const studentNodes = validateBook(studentBook, issues);
   const activityNodes = validateBook(activityBook, issues);
-  const booksCompatible = studentBook?.role === "student" &&
-    ["activity", "workbook"].includes(activityBook?.role) &&
-    !(studentBook?.editionId && activityBook?.editionId && studentBook.editionId !== activityBook.editionId) &&
-    !(activityBook?.linkedBookId && activityBook.linkedBookId !== studentBook?.id);
-  const lessons = booksCompatible
-    ? [...studentNodes.values()].filter((node) => node.kind === "lesson" && node.confirmed) : [];
-  const activities = booksCompatible
-    ? [...activityNodes.values()].filter((node) =>
-      ["exercise", "section", "lesson", "topic"].includes(node.kind) && node.confirmed) : [];
+  const lessons = [...studentNodes.values()].filter((node) => node.kind === "lesson" && node.confirmed);
+  const activities = [...activityNodes.values()].filter((node) =>
+    ["exercise", "section", "lesson", "topic"].includes(node.kind) && node.confirmed);
   if (!lessons.length) issues.push({ code: "no-lesson-nodes", bookId: studentBook?.id, message: "لا توجد دروس مؤكدة في كتاب الطالب." });
   if (!activities.length) issues.push({ code: "no-activity-nodes", bookId: activityBook?.id, message: "لا توجد عناصر نشاط مؤكدة في كتاب النشاط." });
-  const thresholdValue = safeOptions.minimumSuggestionScore;
-  const marginValue = safeOptions.ambiguityMargin;
-  const limitValue = safeOptions.maximumCandidates;
-  const threshold = typeof thresholdValue === "number" && Number.isFinite(thresholdValue)
-    ? Math.max(1, Math.min(100, thresholdValue)) : 45;
-  const margin = typeof marginValue === "number" && Number.isFinite(marginValue)
-    ? Math.max(0, Math.min(50, marginValue)) : 8;
-  const limit = typeof limitValue === "number" && Number.isFinite(limitValue)
-    ? Math.max(1, Math.min(10, Math.floor(limitValue))) : 3;
+  const threshold = Math.max(1, Math.min(100, options.minimumSuggestionScore ?? 45));
+  const margin = Math.max(0, Math.min(50, options.ambiguityMargin ?? 8));
+  const limit = Math.max(1, Math.min(10, options.maximumCandidates ?? 3));
   const relationships = activities.map((activity): ActivityLessonRelationship => {
     const candidates = lessons.map((lesson) => scorePair(lesson, activity, studentNodes, activityNodes))
       .filter((candidate) => candidate.score >= threshold)

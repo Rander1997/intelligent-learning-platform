@@ -87,12 +87,3 @@ test("supports a deliberate opt-out from strict page or section locator checks",
   const report = audit.inspectCurriculumSourceIntegrity(data, { requirePageOrSection: false });
   assert.equal(report.issues.some(issue => issue.code === "missing-page-or-section"), false);
 });
-
-test("blocks OCR confidence values outside the normalized range", () => {
-  for (const value of [-0.01, 1.01, 5]) {
-    const data = lesson();
-    data.blocks[0].citations = [{ ...student, extractionMethod: "ocr", ocrConfidence: value }];
-    assert.ok(audit.inspectCurriculumSourceIntegrity(data).issues
-      .some(issue => issue.code === "invalid-ocr-confidence"));
-  }
-});

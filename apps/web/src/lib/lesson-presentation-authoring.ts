@@ -141,14 +141,7 @@ export function applyPresentationEdit(
           } : {}),
         } as PresentationVisual)),
         narration: source.narration?.map((cue, cueIndex) => ({
-          ...cue,
-          id: (cue.id.slice(0, 150) + "-" + command.newSceneId.slice(0, 35) + "-" + cueIndex).slice(0, 200),
-          ...(cue.geometryStep ? {
-            geometryStep: {
-              ...cue.geometryStep,
-              visualId: visualIdMap.get(cue.geometryStep.visualId) ?? cue.geometryStep.visualId,
-            },
-          } : {}),
+          ...cue, id: (cue.id.slice(0, 150) + "-" + command.newSceneId.slice(0, 35) + "-" + cueIndex).slice(0, 200),
         })),
       };
       next = { ...current, scenes: [...current.scenes.slice(0, index + 1), clone, ...current.scenes.slice(index + 1)] };
@@ -225,7 +218,6 @@ export function applyPresentationEdit(
           visual.id !== command.visualId &&
           !(visual.type === "connector" &&
             (visual.fromElementId === command.visualId || visual.toElementId === command.visualId))),
-        narration: scene.narration?.filter((cue) => cue.geometryStep?.visualId !== command.visualId),
       }));
       break;
     case "update-visual": {
@@ -347,8 +339,6 @@ export function getPresentationAuthoringSummary(presentation: LessonPresentation
     visualCount,
     animationCount,
     narrationCueCount: narrationCount,
-    geometryStepCueCount: presentation.scenes.reduce((total, scene) =>
-      total + (scene.narration?.filter((cue) => cue.geometryStep !== undefined).length ?? 0), 0),
     durationMs: Math.max(0,
       presentation.scenes.reduce((total, scene) => total + scene.durationMs, 0) -
       presentation.scenes.slice(1).reduce((total, scene) => total + (scene.transitionIn.type === "cut" ? 0 : scene.transitionIn.durationMs), 0)),

@@ -1,4 +1,3 @@
-import { toAsciiDigits } from "./numeral-policy";
 /**
  * Immutable assessment-attempt snapshots.
  *
@@ -61,11 +60,16 @@ const isCanonicalUtc = (value: unknown): value is string => {
 };
 
 function normalizeQuestionText(value: string): string {
-  return toAsciiDigits(value.normalize("NFKC"))
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
-    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
-    .trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const digits: Record<string, string> = {
+    "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+    "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+  };
+  return value.normalize("NFKC").replace(/[٠-٩۰-۹]/g, (digit) => digits[digit] ?? digit)
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    .trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
+
 function questionFingerprint(item: import("./question-bank").QuestionBankItem): string {
   const choices = (item.choices ?? []).map((choice) => normalizeQuestionText(choice.text)).sort();
   const scoringValue = item.scoring;

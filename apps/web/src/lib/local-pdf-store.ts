@@ -4,7 +4,7 @@ import { isValidStoredPdfLearningActivity, schedulePdfLearningReview } from "./p
 import type { PdfLearningActivityReview, PdfLearningReviewRating, PdfLearningActivityStatus, StoredPdfLearningActivity } from "./pdf-learning-activity-bank";
 import type { PdfLearningActivity } from "./pdf-learning-activities";
 
-export type LocalPdfDocument = { id: string; name: string; size: number; pageCount: number; updatedAt: string; linkedNotebookId?: string };
+export type LocalPdfDocument = { id: string; name: string; size: number; pageCount: number; updatedAt: string; lastActivityAt?: string; folderId?: string | null; linkedNotebookId?: string };
 type StoredPdfLearningGraph = { documentId: string; graph: PdfLearningGraph; updatedAt: string };
 type StoredPdf = LocalPdfDocument & { data: ArrayBuffer };
 const DB_NAME = "rander-local-pdfs";
@@ -22,7 +22,9 @@ export function isValidPdfDocument(document: unknown): document is StoredPdf {
     candidate.data instanceof ArrayBuffer && candidate.data.byteLength === candidate.size &&
     typeof candidate.pageCount === "number" && Number.isInteger(candidate.pageCount) && candidate.pageCount > 0 && candidate.pageCount <= 100000 &&
     typeof candidate.updatedAt === "string" && Number.isFinite(Date.parse(candidate.updatedAt)) &&
-    (candidate.linkedNotebookId === undefined || (typeof candidate.linkedNotebookId === "string" && candidate.linkedNotebookId.length <= 200));
+    (candidate.linkedNotebookId === undefined || (typeof candidate.linkedNotebookId === "string" && candidate.linkedNotebookId.length <= 200)) &&
+    (candidate.folderId === undefined || candidate.folderId === null || (typeof candidate.folderId === "string" && candidate.folderId.length <= 200)) &&
+    (candidate.lastActivityAt === undefined || (typeof candidate.lastActivityAt === "string" && Number.isFinite(Date.parse(candidate.lastActivityAt))));
 }
 
 function storageError(error: unknown, fallback: string): Error {
@@ -377,8 +379,8 @@ export async function listLocalPdfs(): Promise<LocalPdfDocument[]> {
     transaction.oncomplete = () => {
       db.close();
       if (failure) reject(failure);
-      else resolve(documents.map(({ id, name, size, pageCount, updatedAt, linkedNotebookId }) =>
-        ({ id, name, size, pageCount, updatedAt, linkedNotebookId })));
+      else resolve(documents.map(({ id, name, size, pageCount, updatedAt, lastActivityAt, folderId, linkedNotebookId }) =>
+        ({ id, name, size, pageCount, updatedAt, lastActivityAt, folderId, linkedNotebookId })));
     };
     transaction.onerror = () => { db.close(); reject(failure ?? transaction.error ?? new Error("حدث خطأ أثناء قراءة مكتبة ملفات PDF.")); };
     transaction.onabort = () => { db.close(); reject(failure ?? transaction.error ?? new Error("أُلغيت قراءة مكتبة ملفات PDF.")); };
@@ -412,6 +414,49 @@ export async function saveLocalPdf(document: StoredPdf): Promise<void> {
     };
   });
 }
+export async function touchLocalPdfActivity(id: string): Promise<void> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const document = request.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document)) {
+        transaction.abort();
+        return;
+      }
+      store.put({ ...document, lastActivityAt: new Date().toISOString() });
+    };
+    request.onerror = () => transaction.abort();
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث نشاط ملف PDF.")); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث نشاط ملف PDF.")); };
+  });
+}
+
+export async function updateLocalPdfFolder(id: string, folderId: string | null): Promise<void> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+    let abortReason: Error | null = null;
+    request.onsuccess = () => {
+      const document = request.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document)) {
+        abortReason = new Error("ملف PDF غير موجود أو بياناته غير سليمة؛ لم يتغير موقعه.");
+        transaction.abort(); return;
+      }
+      store.put({ ...document, folderId, lastActivityAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    };
+    request.onerror = () => { abortReason = new Error("تعذرت قراءة ملف PDF قبل نقله."); transaction.abort(); };
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر نقل ملف PDF.")); };
+    transaction.onabort = () => { db.close(); reject(abortReason ?? transaction.error ?? new Error("أُلغيت عملية نقل ملف PDF.")); };
+  });
+}
+
 export async function updateLocalPdfNotebookLink(id: string, linkedNotebookId: string | null): Promise<void> {
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {

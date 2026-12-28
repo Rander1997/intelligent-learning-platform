@@ -42,9 +42,7 @@ export type TeachingFlowIssueCode =
   | "unknown-source-block"
   | "duplicate-source-block"
   | "visual-source-outside-beat"
-  | "invalid-visual-evidence"
   | "invalid-objective-index"
-  | "duplicate-objective-index"
   | "uncovered-objective"
   | "visual-beat-without-visual"
   | "example-beat-without-example-source"
@@ -180,19 +178,10 @@ export function inspectLessonTeachingFlow(
         issues.push({ code: "unknown-source-block", beatId: beat.id, sourceBlockId: sourceId, message: "مصدر الفقرة غير موجود أو معرّف المصدر غير فريد في الدرس." });
       }
     }
-    const visualIds = new Set<string>();
     for (const visual of scene.visuals as unknown[]) {
-      if (!isRecord(visual) || !isText(visual.id) || visualIds.has(visual.id) ||
-          !Array.isArray(visual.sourceBlockIds) || visual.sourceBlockIds.length === 0 ||
-          !visual.sourceBlockIds.every(isText) ||
-          new Set(visual.sourceBlockIds).size !== visual.sourceBlockIds.length) {
-        issues.push({ code: "invalid-visual-evidence", beatId: beat.id, sceneId: beat.sceneId,
-          message: "العنصر المرئي يفتقد معرّفاً فريداً أو مراجع مصدر صالحة وغير مكررة." });
-        continue;
-      }
-      visualIds.add(visual.id);
-      for (const sourceId of visual.sourceBlockIds as string[]) {
-        if (!sourceIds.has(sourceId)) {
+      if (!isRecord(visual) || !Array.isArray(visual.sourceBlockIds)) continue;
+      for (const sourceId of visual.sourceBlockIds) {
+        if (typeof sourceId === "string" && !sourceIds.has(sourceId)) {
           issues.push({ code: "visual-source-outside-beat", beatId: beat.id, sceneId: beat.sceneId, sourceBlockId: sourceId, message: "العنصر المرئي يستند إلى مصدر خارج الفقرة التعليمية الحالية." });
         }
       }
@@ -213,7 +202,7 @@ export function inspectLessonTeachingFlow(
       if (index < 0 || index >= objectiveCount) {
         issues.push({ code: "invalid-objective-index", beatId: beat.id, objectiveIndex: index, message: "الفقرة تشير إلى هدف تعلم غير موجود." });
       } else if (localObjectives.has(index)) {
-        issues.push({ code: "duplicate-objective-index", beatId: beat.id, objectiveIndex: index, message: "هدف التعلم مكرر داخل الفقرة." });
+        issues.push({ code: "invalid-objective-index", beatId: beat.id, objectiveIndex: index, message: "هدف التعلم مكرر داخل الفقرة." });
       } else {
         localObjectives.add(index);
         coveredObjectives.add(index);
@@ -238,9 +227,7 @@ export function inspectLessonTeachingFlow(
     schemaVersion: "rander-teaching-flow-report/1.0",
     lessonId: lesson.id,
     beatCount: flow.beats.length,
-    // Count only assignments that resolve to actual scenes. Unknown scene IDs
-    // must never inflate coverage above 100%.
-    sceneCoverage: sceneMap.size ? [...sceneMap.keys()].filter((id) => assignedScenes.has(id)).length / sceneMap.size : 0,
+    sceneCoverage: sceneMap.size ? assignedScenes.size / sceneMap.size : 0,
     objectiveCoverage: objectiveCount ? coveredObjectives.size / objectiveCount : 1,
     readyForTeacherReview: issues.length === 0,
     publishable: false,

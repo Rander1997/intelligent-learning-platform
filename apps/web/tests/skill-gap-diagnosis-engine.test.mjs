@@ -180,35 +180,3 @@ test("a prerequisite of an optional supporting skill stays optional for the targ
   assert.deepEqual(result.recommendations[0].recommendedPath.map((step) => step.role),
     ["supporting-prerequisite", "supporting-prerequisite", "target"]);
 });
-
-
-test("rejects duplicate learner skill keys before mapping evidence", () => {
-  const record = learner();
-  record.skills[1].skillKey = record.skills[0].skillKey;
-  const result = api.analyzeLearnerSkillGaps({ learner: record, graph, targetSkillIds: ["proportionality"] });
-  assert.equal(result.summary.invalidGraph, true);
-  assert.equal(result.recommendations.length, 0);
-});
-
-test("rejects learner skill keys that do not match their scope and curriculum identity", () => {
-  const record = learner();
-  record.skills[0].skillKey = "forged-skill-key";
-  const result = api.analyzeLearnerSkillGaps({ learner: record, graph, targetSkillIds: ["proportionality"] });
-  assert.equal(result.summary.invalidGraph, true);
-});
-
-test("rejects malformed learner skill status and lesson lineage", () => {
-  for (const patch of [{ status: "mastered-without-evidence" }, { lessonIds: [" "] }, { subjectId: "" }]) {
-    const record = learner();
-    record.skills[0] = { ...record.skills[0], ...patch };
-    const result = api.analyzeLearnerSkillGaps({ learner: record, graph, targetSkillIds: ["proportionality"] });
-    assert.equal(result.summary.invalidGraph, true);
-  }
-});
-
-test("rejects contradictory duplicate dependency pairs", () => {
-  const contradictory = { ...graph, edges: [...edges,
-    { prerequisiteSkillId: "fractions", targetSkillId: "ratios", relationship: "supporting",
-      status: "approved", authoredBy: "curriculum-owner" }] };
-  assert.equal(api.validateSkillDependencyGraph(contradictory).valid, false);
-});

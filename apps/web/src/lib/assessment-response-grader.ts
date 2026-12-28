@@ -1,4 +1,3 @@
-import { toAsciiDigits } from "./numeral-policy";
 import type { AssessmentAttemptRuntime } from "./assessment-attempt-runtime";
 import { inspectAssessmentAttemptRuntime } from "./assessment-attempt-runtime";
 import type { AssessmentAttemptSnapshot } from "./assessment-attempt-snapshot";
@@ -29,9 +28,11 @@ export type AssessmentGradeResult = { ok: true; grade: AssessmentGrade } | Asses
 const record=(v:unknown):v is Record<string,unknown>=>Boolean(v&&typeof v==="object"&&!Array.isArray(v));
 const text=(v:unknown):v is string=>typeof v==="string";
 function normalizeCaseSensitive(value:string):string{
-  return toAsciiDigits(value.normalize("NFKC"))
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"")
-    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g,"").trim().replace(/\\s+/g," ");
+  return value.normalize("NFKC").replace(/[٠-٩۰-۹]/g,d=>({
+    "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+    "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+  }[d]??d)).replace(/[\u064B-\u065F\u0670\u0640]/g,"")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g,"").trim().replace(/\s+/g," ");
 }
 function numericValue(value:unknown):number|null{
   if(typeof value==="number")return Number.isFinite(value)?value:null;

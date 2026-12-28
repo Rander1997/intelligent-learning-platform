@@ -38,11 +38,11 @@ export function prepareDiagramOcrPage(input: DiagramOcrPreparationInput): Prepar
   }
   const structure = analyzePdfOcrPageStructure(input.words);
   const lines: DiagramOcrLineEvidence[] = structure.lines.map((line: PdfOcrLine, index: number) => {
-    const rawConfidenceValues = line.wordIndexes.map((wordIndex) => input.words[wordIndex]?.confidence);
-    // Missing or malformed word confidence is unknown evidence, not a score to silently omit.
-    const confidence = rawConfidenceValues.length && rawConfidenceValues.every((value) =>
-      typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1)
-      ? Math.min(...rawConfidenceValues as number[])
+    const confidenceValues = line.wordIndexes
+      .map((wordIndex) => input.words[wordIndex]?.confidence)
+      .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1);
+    const confidence = confidenceValues.length
+      ? confidenceValues.reduce((sum, value) => sum + value, 0) / confidenceValues.length
       : null;
     return {
       index, text: line.text,
@@ -50,10 +50,9 @@ export function prepareDiagramOcrPage(input: DiagramOcrPreparationInput): Prepar
       direction: line.direction, confidence, reviewSuggested: confidence === null || confidence < 0.85,
     };
   });
-  // Use the weakest line, and return unknown if any line lacks confidence.
-  // A page average can hide one unreadable label that changes the diagram's meaning.
-  const confidence = lines.length && lines.every((line) => line.confidence !== null)
-    ? Math.min(...lines.map((line) => line.confidence as number))
+  const confidenceValues = lines.map((line) => line.confidence).filter((value): value is number => value !== null);
+  const confidence = confidenceValues.length
+    ? confidenceValues.reduce((sum, value) => sum + value, 0) / confidenceValues.length
     : null;
   const warnings: string[] = [];
   if (!lines.length) warnings.push("لم يُستخرج أي سطر OCR؛ يجب تحليل صورة الصفحة بصرياً أو مراجعة جودة المسح.");

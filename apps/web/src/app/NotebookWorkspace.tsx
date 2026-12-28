@@ -1,5 +1,6 @@
 "use client";
 
+import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
@@ -23,11 +24,7 @@ import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPre
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
-const initialNotes = [
-  { id: "english", title: "Unit 1 · My day", subject: "English", meta: "Grade 9", date: "Today" },
-  { id: "math", title: "Linear equations", subject: "Mathematics", meta: "Grade 9", date: "Yesterday" },
-  { id: "arabic", title: "Subject and predicate", subject: "Arabic", meta: "Grade 8", date: "Sunday" },
-];
+const initialNotes: Notebook[] = [];
 
 const lessonContent: Record<string, { title: string; subtitle: string; heading: string; body: string; example: string; note: string }> = {
   english: {
@@ -59,7 +56,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 type Point = { x: number; y: number; pressure?: number };
 type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
-type Notebook = { id: string; title: string; subject: string; meta: string; date: string; template?: "blank" | "ruled" | "english" | "grid" | "lesson"; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
+type Notebook = { id: string; title: string; subject: string; meta: string; date: string; createdAt?: string; lastActivityAt?: string; template?: "blank" | "ruled" | "english" | "grid" | "lesson"; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
 const shapeColorOptions = ["#315de8", "#242832", "#d64b55", "#21866b", "#8b5cf6"];
 const shapeWidthOptions = [1.5, 2.5, 4, 6];
@@ -71,7 +68,7 @@ export default function HomePage() {
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
-  const [selected, setSelected] = useState("english");
+  const [selected, setSelected] = useState("");
   const [activeTool, setActiveTool] = useState("pen");
   const [penColor, setPenColor] = useState("#315de8");
   const [penWidth, setPenWidth] = useState(2.6);
@@ -176,11 +173,13 @@ export default function HomePage() {
       setLearnerId(saved.learnerId);
       const params = new URLSearchParams(window.location.search);
       const requested = params.get("notebook");
+      const requestedFolderId = params.get("folderId");
+      const targetFolderId = requestedFolderId && saved.folders.some((folder) => folder.id === requestedFolderId) ? requestedFolderId : null;
       const requestedTemplate = params.get("new");
       const template = ["blank", "ruled", "english", "grid", "lesson"].includes(requestedTemplate ?? "") ? requestedTemplate as NonNullable<Notebook["template"]> : null;
       const requestedSubject = params.get("subject") || (template === "english" ? "English" : template === "grid" ? "Science" : "Personal notes");
       const requestedTitle = params.get("title") || (template === "english" ? "English notebook" : template === "ruled" ? "Ruled notebook" : template === "grid" ? "Grid notebook" : template === "lesson" ? "Lesson notes" : "New notebook");
-      const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 1, folderId: null } satisfies Notebook : null;
+      const created = template ? { id: `note-${crypto.randomUUID()}`, title: requestedTitle, subject: requestedSubject, meta: params.get("grade") || "Personal notebook", date: "Today", template, pageCount: 1, folderId: targetFolderId, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() } satisfies Notebook : null;
       const loadedNotebooks = created ? [...saved.notebooks, created] : saved.notebooks;
       setNotebooks(loadedNotebooks);
       setFolders(saved.folders ?? []);
@@ -234,9 +233,11 @@ export default function HomePage() {
     setSaveStatus("Saving…");
     const timeout = window.setTimeout(() => {
       try {
+        const activityTime = new Date().toISOString();
+        const notebooksWithActivity = notebooks.map((item) => item.id === selected ? { ...item, lastActivityAt: activityTime } : item);
         saveLocalLearnerWorkspace({
           learnerId,
-          notebooks,
+          notebooks: notebooksWithActivity,
           folders,
           drawings,
           annotations,
@@ -1024,7 +1025,7 @@ export default function HomePage() {
     [query, notebooks, activeFolderId, folderDescendants],
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
-  const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 3);
+  const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 1);
   const visiblePageNumbers = useMemo(() => Array.from({ length: pageCount }, (_, index) => index + 1).filter((pageNumber) => !showBookmarkedOnly || (activeNotebook?.bookmarkedPages ?? []).includes(pageNumber)), [pageCount, showBookmarkedOnly, activeNotebook?.bookmarkedPages]);
   useEffect(() => { setSelectedPageNumbers([]); setPageSelectMode(false); setShowBookmarkedOnly(false); }, [selected]);
   const createFolder = () => {
@@ -1083,7 +1084,10 @@ export default function HomePage() {
   const togglePageBookmark = () => setNotebooks((items) => items.map((item) => { if (item.id !== selected) return item; const pages = new Set(item.bookmarkedPages ?? []); if (pages.has(page)) pages.delete(page); else pages.add(page); return { ...item, bookmarkedPages: [...pages].sort((a, b) => a - b) }; }));
   const toggleFolderExpanded = (folderId: string) => setExpandedFolderIds((items) => items.includes(folderId) ? items.filter((id) => id !== folderId) : [...items, folderId]);
 
-  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "Personal notebook", heading: "My notes", body: "Use this page to capture your ideas and notes.", example: "", note: "Draw or write with the pen anywhere on the page." };
+  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? `${activeNotebook.subject} / ${activeNotebook.meta}` : "Personal notebook", heading: activeNotebook?.title ?? "My notes", body: activeNotebook ? `مساحة تدوين مخصصة لمادة ${activeNotebook.subject}. اكتب ملاحظاتك وارسم المخططات وأضف الصور على الصفحة مباشرة.` : "ابدأ بإنشاء دفتر جديد لتدوين ملاحظاتك.", example: "", note: "يمكنك الكتابة والرسم وإضافة الأشكال والصور بحرية. تُحفظ تغييراتك على هذا الجهاز." };
+  const isSampleLesson = Object.prototype.hasOwnProperty.call(lessonContent, selected);
+  const notebookTemplate = activeNotebook?.template ?? (/رياضيات|math|فيزياء|physics|كيمياء|chemistry/i.test(activeNotebook?.subject ?? "") ? "grid" : /انجليزي|إنجليزي|english/i.test(activeNotebook?.subject ?? "") ? "english" : "ruled");
+  const notebookPageCount = Math.max(1, activeNotebook?.pageCount ?? 1);
   const toolNames: Record<string, string> = {
     cursor: "Select", pen: "Pen", highlighter: "Highlighter", eraser: "Eraser", text: "Text",
     shape: "Shapes", image: "Image", "blue-ink": "Blue ink", "black-ink": "Black ink", "yellow-highlight": "Highlighter Yellow",
@@ -1247,6 +1251,21 @@ export default function HomePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey, geometryPlacement, measuringAngle, undo, redo]);
 
+  if (hydrated && !activeNotebook) {
+    return (
+      <main className="workspace" dir="rtl">
+        <section className="main-area" style={{ minHeight: "100svh", alignItems: "center", justifyContent: "center", padding: 32 }}>
+          <div style={{ width: "min(100%, 520px)", textAlign: "center", padding: 36, border: "1px solid #344363", borderRadius: 24, background: "#151e33", color: "#eaf0ff" }}>
+            <Icon name="book" size={34} />
+            <h1 style={{ margin: "18px 0 8px", fontSize: 24 }}>لا توجد دفاتر مفتوحة</h1>
+            <p style={{ margin: "0 0 22px", color: "#aab8d8", lineHeight: 1.8 }}>أنشئ دفتراً من المكتبة، وستظهر هنا دفاترك التي بدأت باستخدامها.</p>
+            <Link href="/library" className="new-note" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", padding: "0 22px" }}>فتح دفاتري</Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="workspace" dir="ltr">
       <aside className="sidebar">
@@ -1268,10 +1287,10 @@ export default function HomePage() {
             <button type="button" className="workspace-recovery-secondary" onClick={() => downloadWorkspaceSnapshot(backupRaw, `rander-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`)}>Export backup copy</button>
           </div>}
         </section>}
-        <button className="new-note" onClick={() => { const title = window.prompt("New notebook name?", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "Now", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
+        <button className="new-note" onClick={() => { const title = window.prompt("New notebook name?", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "Now", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
         <nav className="workspace-nav" aria-label="Main navigation">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> Home</Link>
-          <Link className="workspace-nav-link active" href="/"><Icon name="pen" size={17} /> Notebooks</Link>
+          <Link className="workspace-nav-link" href="/library"><Icon name="pen" size={17} /> Notebooks</Link>
           <Link className="workspace-nav-link" href="/curriculum"><Icon name="library" size={17} /> Curriculum</Link>
           <Link className="workspace-nav-link" href="/reader"><Icon name="book" size={17} /> PDF Library</Link>
         </nav>
@@ -1300,7 +1319,7 @@ export default function HomePage() {
       <section className="main-area">
         <header className="top-header">
           <div className="breadcrumb"><span>My Library</span><b>/</b><strong>{lesson.title}</strong></div>
-          <div className="header-actions"><a className="catalog-shortcut" href="/curriculum">Curriculum</a><a className="catalog-shortcut" href="/reader">PDF Reader</a><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>Export / Print <Icon name="arrow-up-right" size={14} /></button><button className="avatar-small" aria-label="Profile">R</button></div>
+          <div className="header-actions"><Link className="catalog-shortcut" href="/curriculum">Curriculum</Link><Link className="catalog-shortcut" href="/reader">PDF Reader</Link><span className="save-state"><i /> {saveStatus}</span><button className="share-button" onClick={() => window.print()}>Export / Print <Icon name="arrow-up-right" size={14} /></button><button className="avatar-small" aria-label="Profile">R</button></div>
         </header>
 
         <div className="document-header">
@@ -1314,65 +1333,32 @@ export default function HomePage() {
         {showCurriculumEditor && activeNotebook && <CurriculumContextEditor value={activeNotebook.curriculumLink} defaultSubject={activeNotebook.subject} defaultGrade={activeNotebook.meta} linkedPdf={linkedPdf ? { ...linkedPdf, pageCount: pdfPageCount } : undefined} onSave={saveCurriculumLink} onCancel={() => setShowCurriculumEditor(false)} />}
         {activeNotebook?.curriculumLink && !showCurriculumEditor && <div className="curriculum-link-summary"><span><Icon name="book-open" size={15} /> {activeNotebook.curriculumLink.curriculum || "Unspecified curriculum"} / {activeNotebook.curriculumLink.grade || activeNotebook.curriculumLink.stage || "Unspecified grade"} / {activeNotebook.curriculumLink.subject || activeNotebook.subject}</span><span>{[activeNotebook.curriculumLink.textbook, activeNotebook.curriculumLink.unit, activeNotebook.curriculumLink.lesson].filter(Boolean).join(" · ")}</span>{activeNotebook.curriculumLink.sourcePages && <span>Printed pages: {activeNotebook.curriculumLink.sourcePages}</span>}{activeNotebook.curriculumLink.pdfPageStart && <span>PDF pages: {activeNotebook.curriculumLink.pdfPageStart}{activeNotebook.curriculumLink.pdfPageEnd && activeNotebook.curriculumLink.pdfPageEnd !== activeNotebook.curriculumLink.pdfPageStart ? `–${activeNotebook.curriculumLink.pdfPageEnd}` : ""}</span>}{linkedPdf && activeNotebook.curriculumLink.pdfPageStart && <button type="button" className="curriculum-source-open" onClick={openCurriculumSource}><Icon name="book-open" size={14} /> Open lesson source</button>}<button type="button" onClick={clearCurriculumLink} aria-label="Remove curriculum link" title="Remove link"><Icon name="x" size={14} /></button></div>}
 
-        <nav className="tool-ribbon" aria-label="Note-taking tools">
-          <div className="tool-group">
-            {([["cursor", "cursor", "Select"], ["pen", "pen", "Pen"], ["highlighter", "highlighter", "Highlighter"], ["eraser", "eraser", "Eraser"]] as const).map(([id, icon, label]) =>
-              <button key={id} type="button" title={`${label} (${({ cursor: "V", pen: "P", highlighter: "H", eraser: "E" } as Record<string, string>)[id]})`} aria-keyshortcuts={({ cursor: "V", pen: "P", highlighter: "H", eraser: "E" } as Record<string, string>)[id]} aria-label={label} className={activeTool === id ? "tool-button active" : "tool-button"} onClick={() => setActiveTool(id)}><Icon name={icon} size={19} /></button>
-            )}
-          </div>
-          <span className="ribbon-divider" />
-          <div className="tool-group">
-            <button className={activeTool === "text" ? "tool-button active" : "tool-button"} title="Add text (T)" aria-keyshortcuts="T" aria-label="Add text" onClick={() => setActiveTool("text")}><Icon name="type" size={19} /></button>
-            <button className={activeTool === "shape" ? "tool-button active" : "tool-button"} title="Shapes (S)" aria-keyshortcuts="S" aria-label="Shapes" onClick={() => setActiveTool("shape")}><Icon name="shapes" size={19} /></button>
-            <button className={activeTool === "image" ? "tool-button active" : "tool-button"} title="Insert image" aria-label="Insert image" onClick={() => imageInputRef.current?.click()}><Icon name="image" size={19} /></button>
-            <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={addImageFromFile} />
-          </div>
-          <span className="ribbon-divider" />
-          {(activeTool === "pen" || activeTool === "highlighter") && <>
+        <InkBar
+          tools={EDITOR_TOOL_ORDER}
+          active={activeTool === "cursor" ? "lasso" : activeTool === "highlighter" ? "marker" : activeTool}
+          onBack={() => window.location.assign("/notes")}
+          onUndo={undo}
+          onRedo={redo}
+          canUndo={history.canUndo}
+          canRedo={history.canRedo}
+          onAddPage={linkedPdf ? undefined : addNotebookPage}
+          onShare={() => { const data = { title: activeNotebook?.title ?? "Rander", url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
+          onMore={() => setShowPageNavigator((value) => !value)}
+          contextContent={<>
             <span className="ribbon-divider" />
-            <div className="stroke-settings" role="group" aria-label={activeTool === "pen" ? "Pen settings" : "Highlighter settings"}>
-              <div className="stroke-colors" role="group" aria-label="Stroke color">
-                {(activeTool === "pen"
-                  ? [{ value: "#315de8", label: "Blue" }, { value: "#242832", label: "Black" }, { value: "#d64b55", label: "Red" }, { value: "#21866b", label: "Green" }]
-                  : [{ value: "rgba(255, 220, 74, 0.38)", label: "Yellow" }, { value: "rgba(111, 220, 167, 0.42)", label: "Green" }, { value: "rgba(255, 151, 190, 0.4)", label: "Pink" }]
-                ).map((option) => {
-                  const selectedColor = activeTool === "pen" ? penColor : highlighterColor;
-                  const chooseColor = () => activeTool === "pen" ? setPenColor(option.value) : setHighlighterColor(option.value);
-                  return <button key={option.label} type="button" className={selectedColor === option.value ? "stroke-color-option selected" : "stroke-color-option"} onClick={chooseColor} aria-label={`Color ${option.label}`} aria-pressed={selectedColor === option.value}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill={option.value} stroke="currentColor" strokeOpacity=".22" strokeWidth="1.2" /></svg>
-                  </button>;
-                })}
-              </div>
-              <div className="stroke-widths" role="group" aria-label="Stroke width">
-                {(activeTool === "pen" ? [1.6, 2.6, 4.2, 6] : [10, 18, 26]).map((width) => {
-                  const selectedWidth = activeTool === "pen" ? penWidth : highlighterWidth;
-                  const chooseWidth = () => activeTool === "pen" ? setPenWidth(width) : setHighlighterWidth(width);
-                  return <button key={width} type="button" className={selectedWidth === width ? "stroke-width-option selected" : "stroke-width-option"} onClick={chooseWidth} aria-label={`Width ${width}`} aria-pressed={selectedWidth === width}>
-                    <svg viewBox="0 0 28 18" aria-hidden="true"><path d="M3 9H25" stroke="currentColor" strokeWidth={activeTool === "pen" ? width * 1.7 : Math.max(2, width / 3)} strokeLinecap="round" /></svg>
-                  </button>;
-                })}
-              </div>
-              {activeTool === "pen" && <label className="stroke-smoothing-control">
-                <span>Fine width</span>
-                <input type="range" min="1" max="8" step="0.2" value={penWidth} onChange={(event) => setPenWidth(Math.round(Number(event.target.value) * 10) / 10)} aria-label="Fine pen width" />
-                <output>{penWidth.toFixed(1)}</output>
-              </label>}
-              {activeTool === "pen" && <label className="stroke-smoothing-control">
-                <span>Pen smoothing</span>
-                <input type="range" min="0" max="100" step="5" value={Math.round(strokeSmoothing * 100)} onChange={(event) => setStrokeSmoothing(normalizeStrokeSmoothing(Number(event.target.value) / 100))} aria-label="Pen smoothing level" />
-                <output>{Math.round(strokeSmoothing * 100)}%</output>
-              </label>}
-            </div>
+<button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="Toggle freehand-to-shape conversion"><Icon name="shapes" size={16} /><span>Smart shape recognition</span></button>
+                      <label className="smart-shape-toggle" title="Ignore finger touch while drawing; pen and mouse remain active"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>Ignore finger touch while drawing</span></label>
+                      {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="Selected shape settings"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`Color ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"Width " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>Measure angles</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>Angle markers</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>Measure sides</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>Area and perimeter</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>Calibrate units</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>Analyze shape</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>Clear calibration</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>Geometry analysis unavailable</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
           </>}
-          <button type="button" className={smartShapes ? "smart-shape-toggle active" : "smart-shape-toggle"} onClick={() => setSmartShapes((value) => !value)} aria-pressed={smartShapes} title="Toggle freehand-to-shape conversion"><Icon name="shapes" size={16} /><span>Smart shape recognition</span></button>
-          <label className="smart-shape-toggle" title="Ignore finger touch while drawing; pen and mouse remain active"><input type="checkbox" checked={ignoreTouchWhileDrawing} onChange={(event) => setIgnoreTouchWhileDrawing(event.target.checked)} /><span>Ignore finger touch while drawing</span></label>
-          {selectedShapeAnnotation && <div className="shape-edit-controls" role="group" aria-label="Selected shape settings"><div className="shape-edit-colors">{shapeColorOptions.map((color) => <button key={color} type="button" className={selectedShapeAnnotation.color === color ? "shape-edit-color active" : "shape-edit-color"} style={{ backgroundColor: color }} onClick={() => updateSelectedShape({ color })} aria-label={`Color ${color}`} aria-pressed={selectedShapeAnnotation.color === color} />)}</div><div className="shape-edit-widths">{shapeWidthOptions.map((width) => <button key={width} type="button" className={selectedShapeAnnotation.strokeWidth === width ? "shape-edit-width active" : "shape-edit-width"} onClick={() => updateSelectedShape({ strokeWidth: width })} aria-label={"Width " + width} aria-pressed={selectedShapeAnnotation.strokeWidth === width}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 6H22" stroke="currentColor" strokeWidth={width} strokeLinecap="round" /></svg></button>)}</div><div className="shape-angle-actions"><button type="button" className={selectedShapeAnnotation.showAngleMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMeasures: !selectedShapeAnnotation.showAngleMeasures })}>Measure angles</button><button type="button" className={selectedShapeAnnotation.showAngleMarks ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAngleMarks: !selectedShapeAnnotation.showAngleMarks })}>Angle markers</button><button type="button" className={selectedShapeAnnotation.showSideMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showSideMeasures: !selectedShapeAnnotation.showSideMeasures })}>Measure sides</button><button type="button" className={selectedShapeAnnotation.showAreaMeasures ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => updateSelectedShape({ showAreaMeasures: !selectedShapeAnnotation.showAreaMeasures })}>Area and perimeter</button><button type="button" disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={calibrateSelectedShape}>Calibrate units</button><button type="button" className={geometryAnalysisOpen ? "active" : ""} disabled={!isClosedPolygonShape(selectedShapeAnnotation.shape)} onClick={() => setGeometryAnalysisOpen((value) => !value)} aria-expanded={geometryAnalysisOpen}>Analyze shape</button>{selectedShapeAnnotation.measurementScale && <button type="button" onClick={clearSelectedShapeCalibration}>Clear calibration</button>}</div>{geometryAnalysisOpen && isClosedPolygonShape(selectedShapeAnnotation.shape) && (() => { const pageRect = paperRef.current?.getBoundingClientRect(); const aspect = pageRect ? (selectedShapeAnnotation.width / selectedShapeAnnotation.height) * (pageRect.width / pageRect.height) : selectedShapeAnnotation.width / selectedShapeAnnotation.height; const validation = validatePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape)); const analysis = validation ? null : analyzePolygon(selectedShapeAnnotation.controlPoints ?? defaultShapeControlPoints(selectedShapeAnnotation.shape), aspect, selectedShapeAnnotation.measurementScale && selectedShapeAnnotation.measurementUnit ? { scale: selectedShapeAnnotation.measurementScale, unit: selectedShapeAnnotation.measurementUnit } : undefined); return validation ? <section className="geometry-analysis-panel" aria-live="polite"><h3>Geometry analysis unavailable</h3><p>{validation}</p></section> : analysis ? <section className="geometry-analysis-panel" aria-live="polite"><h3>{analysis.classification}</h3><p>{analysis.sidePattern} · {analysis.anglePattern}</p><ol>{analysis.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></section> : null; })()}</div>}
-          <div className="ribbon-spacer" />
-          <span className="active-tool-label">Tool: {toolNames[activeTool]} <span className="shortcut-hint">V · P · H · E · T · S</span></span>
-          <button className="undo-button" onClick={undo} title="Undo (Ctrl/Cmd+Z)" aria-label="Undo last edit" disabled={!history.canUndo}><Icon name="undo" size={17} /></button>
-          <button className="undo-button" onClick={redo} title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo last edit" disabled={!history.canRedo}><Icon name="redo" size={17} /></button>
-        </nav>
-
+          onPick={(id, p) => {
+            const nextTool = id === "lasso" || ["hand", "laser", "mic"].includes(id) ? "cursor" : PENS.includes(id) ? "pen" : id === "marker" || id === "tape" ? "highlighter" : id === "note" ? "text" : id === "ruler" ? "shape" : id;
+            setActiveTool(nextTool);
+            if (PENS.includes(id)) { setPenColor(p.color); setPenWidth(2.6 * p.scale); }
+            if (id === "marker" || id === "tape") { setHighlighterColor(p.color); setHighlighterWidth(18 * p.scale); }
+            if (id === "hand") setIgnoreTouchWhileDrawing(false);
+            if (id === "image") imageInputRef.current?.click();
+          }}
+        />
         <div className={isSplitView ? "canvas-wrap split-canvas-wrap" : "canvas-wrap"}>
           <section className="page-management" aria-label="Notebook pages">
             <div className="page-controls">
@@ -1380,7 +1366,7 @@ export default function HomePage() {
               <span>{activeNotebook?.pageTitles?.[String(page)] ?? `Page ${page}`} · {page} / {pageCount}</span>
               <button onClick={() => setPage(Math.min(pageCount, page + 1))} disabled={page >= pageCount} aria-label="Next page"><Icon name="chevron-left" size={16} /></button>
               {!linkedPdf && <>
-                <button onClick={addNotebookPage} title="Add page" aria-label="Add page"><Icon name="plus" size={15} /></button>
+                
                 <button onClick={duplicateCurrentPage} title="Duplicate current page" aria-label="Duplicate page"><Icon name="copy" size={15} /></button>
                 <button onClick={renameCurrentPage} title="Rename page" aria-label="Rename page"><Icon name="type" size={15} /></button><button className={(activeNotebook?.bookmarkedPages ?? []).includes(page) ? "page-bookmark-button active" : "page-bookmark-button"} onClick={togglePageBookmark} aria-pressed={(activeNotebook?.bookmarkedPages ?? []).includes(page)} title="Add page bookmark" aria-label="Add page bookmark"><Icon name="bookmark" size={15} /></button>
                 <button onClick={() => reorderCurrentPage(-1)} disabled={page <= 1} title="Move page up" aria-label="Move page up"><Icon name="arrow-up" size={15} /></button>
@@ -1404,7 +1390,7 @@ export default function HomePage() {
           </section>
           {linkedPdf && !isSplitView && <div className="linked-book-label">Linked book: {linkedPdf.name}</div>}
           <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
-          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${activeNotebook?.template ?? "blank"}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
+          <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
             <GeometryInstruments onDrawCircle={addCompassCircle} onDrawLine={addGeometryLine} onDrawPolygon={addGeometryPolygon} onCancelPlacement={cancelGeometryPlacement} placementMode={geometryPlacement?.kind ?? null} onMeasureAngle={() => { setAnglePoints([]); setMeasuringAngle((value) => !value); setActiveTool("cursor"); }} measuringAngle={measuringAngle} />
             <details className="problem-lab">
@@ -1444,13 +1430,15 @@ export default function HomePage() {
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="Drawing and handwriting area" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
-              <div className="paper-topline"><span>Rander · Subject notebook</span><span>{String(page).padStart(2, "0")} / 03</span></div>
-              <div className="lesson-tag">{lesson.subtitle}</div>
-              <h2>{page === 1 ? lesson.heading : page === 2 ? "Examples and practice" : "Test your understanding"}</h2>
-              {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">Examples</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>Teacher note</strong><p>{lesson.note}</p></div></div></> :
-                page === 2 ? <><p className="lesson-paragraph">Review the examples, then choose the rule that applies. Write your solution steps or explain your choice.</p><div className="example-panel"><span className="example-label">Guided practice</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
-                <><p className="lesson-paragraph">Answer the following question to check your understanding.</p><div className="question-card"><strong>Quick question</strong><p>{selected === "english" ? "Choose the correct sentence:" : selected === "math" ? "If x - 3 = 4, what is the value of x?" : "Identify the subject in: The sky is clear."}</p><div className="answer-placeholder">Your answer</div></div></>}
-              <div className="paper-footer"><span>Understand the idea, then apply it yourself.</span><span>{page}</span></div>
+              <div className="paper-topline"><span>Rander · {activeNotebook?.subject ?? "Personal notebook"}</span><span>{String(page).padStart(2, "0")} / {String(notebookPageCount).padStart(2, "0")}</span></div>
+              <div className="lesson-tag">{activeNotebook?.subject ?? lesson.subtitle}</div>
+              {isSampleLesson ? <>
+                <h2>{page === 1 ? lesson.heading : page === 2 ? "Examples and practice" : "Test your understanding"}</h2>
+                {page === 1 ? <><p className="lesson-paragraph">{lesson.body}</p><div className="example-panel"><span className="example-label">Examples</span><pre>{lesson.example}</pre></div><div className="teacher-tip"><span className="teacher-tip-icon"><Icon name="sparkles" size={19} /></span><div><strong>Teacher note</strong><p>{lesson.note}</p></div></div></> :
+                  page === 2 ? <><p className="lesson-paragraph">Review the examples, then choose the rule that applies. Write your solution steps or explain your choice.</p><div className="example-panel"><span className="example-label">Guided practice</span><pre>{lesson.example}</pre></div><div className="writing-lines"><i /><i /><i /><i /></div></> :
+                  <><p className="lesson-paragraph">Answer the following question to check your understanding.</p><div className="question-card"><strong>Quick question</strong><p>{selected === "english" ? "Choose the correct sentence:" : selected === "math" ? "If x - 3 = 4, what is the value of x?" : "Identify the subject in: The sky is clear."}</p><div className="answer-placeholder">Your answer</div></div></>}
+              </> : <div className="notebook-writing-surface"><h2>{activeNotebook?.title ?? "دفتر جديد"}</h2><p>ابدأ الكتابة أو الرسم على هذه الصفحة.</p></div>}
+              <div className="paper-footer"><span>{activeNotebook?.title ?? "Rander notebook"}</span><span>{page}</span></div>
             </>}
           </article>
           {isSplitView && linkedPdf && <aside className="split-pdf-pane" aria-label="Study book">

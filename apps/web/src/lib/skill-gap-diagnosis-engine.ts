@@ -109,7 +109,6 @@ export function validateSkillDependencyGraph(graph: ApprovedSkillDependencyGraph
   const indegree = new Map<string, number>();
   for (const id of nodes.keys()) { outgoing.set(id, []); indegree.set(id, 0); }
   const edgeKeys = new Set<string>();
-  const edgePairs = new Set<string>();
   for (const edge of graph.edges) {
     if (!edge || !isText(edge.prerequisiteSkillId) || !isText(edge.targetSkillId) ||
         !["required", "supporting"].includes(edge.relationship) || edge.status !== "approved" ||
@@ -122,13 +121,11 @@ export function validateSkillDependencyGraph(graph: ApprovedSkillDependencyGraph
       continue;
     }
     const edgeKey = JSON.stringify([edge.prerequisiteSkillId, edge.targetSkillId, edge.relationship]);
-    const edgePair = JSON.stringify([edge.prerequisiteSkillId, edge.targetSkillId]);
-    if (edgeKeys.has(edgeKey) || edgePairs.has(edgePair)) {
+    if (edgeKeys.has(edgeKey)) {
       issues.push("توجد علاقة متطلب سابق مكررة.");
       continue;
     }
     edgeKeys.add(edgeKey);
-    edgePairs.add(edgePair);
     outgoing.get(edge.prerequisiteSkillId)!.push(edge.targetSkillId);
     indegree.set(edge.targetSkillId, indegree.get(edge.targetSkillId)! + 1);
   }
@@ -195,23 +192,6 @@ export function analyzeLearnerSkillGaps(input: {
   if (!validation.valid) return { ...invalid("خريطة المهارات غير صالحة؛ أُوقف تحليل الفجوات."), issues: validation.issues };
   const graph = input.graph;
   const nodes = new Map(graph.nodes.map((node) => [node.skillId, node]));
-  const learnerSkillKeys = input.learner.skills.map((skill) => skill?.skillKey);
-  if (input.learner.skills.some((skill) => !skill || !isText(skill.skillKey) ||
-      !isText(skill.skillId) || !isText(skill.subjectId) || !isText(skill.curriculumId) ||
-      !isText(skill.textbookEditionId) || !Array.isArray(skill.lessonIds) ||
-      skill.lessonIds.some((id) => !isText(id)) ||
-      !["not-started", "needs-teacher-review", "practice-needed", "emerging", "demonstrated"].includes(skill.status)) ||
-      new Set(learnerSkillKeys).size !== learnerSkillKeys.length) {
-    return invalid("سجل مهارات الطالب يحتوي أدلة مشوهة أو معرّفات مكررة؛ أُوقف التشخيص.");
-  }
-  for (const skill of input.learner.skills) {
-    const expectedKey = createSkillEvidenceKey({ learnerScope: input.learner.contentScope,
-      subjectId: skill.subjectId, curriculumId: skill.curriculumId,
-      textbookEditionId: skill.textbookEditionId, skillId: skill.skillId });
-    if (skill.skillKey !== expectedKey) {
-      return invalid("مفتاح دليل المهارة لا يطابق هوية المادة والمنهج والطبعة؛ أُوقف التشخيص.");
-    }
-  }
   const learnerSkills = new Map(input.learner.skills.map((skill) => [skill.skillKey, skill]));
   const statuses = new Map<string, SkillEvidenceStatus | "not-started">();
   for (const node of graph.nodes) {

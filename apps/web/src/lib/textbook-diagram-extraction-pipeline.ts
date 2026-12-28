@@ -1,6 +1,5 @@
 import {
   compileTextbookDiagramTeaching,
-  isSimpleDiagramPolygon,
   type DiagramKind,
   type DiagramPoint,
   type DiagramRegion,
@@ -123,13 +122,6 @@ export type DiagramExtractionResult = {
   diagram: CompiledDiagramTeaching | null;
   sourcePage: DiagramSourcePage;
   detectedRegion: DiagramRegion | null;
-  /** Conservative OCR quality snapshot retained for review UI and audit. */
-  ocrQuality: {
-    confidence: number | null;
-    band: "unknown" | "low" | "review" | "high";
-    lineCount: number;
-    reviewLineCount: number;
-  };
   warnings: string[];
   issues: DiagramIssue[];
   providerId: string;
@@ -137,8 +129,6 @@ export type DiagramExtractionResult = {
 };
 
 const MAX_ASSET_ID = 200;
-const MAX_LESSON_BLOCKS = 80;
-const MAX_PAGE_DIMENSION = 100000;
 const MAX_NODES = 160;
 const MAX_RELATIONS = 320;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -151,7 +141,9 @@ const validRegion = (value: unknown): value is DiagramRegion =>
   isRecord(value) && inUnit(value.x) && inUnit(value.y) && finite(value.width) &&
   finite(value.height) && value.width > 0 && value.height > 0 &&
   value.x + value.width <= 1.000001 && value.y + value.height <= 1.000001;
-const validShape = isSimpleDiagramPolygon;
+const validShape = (value: unknown): value is DiagramPoint[] =>
+  Array.isArray(value) && value.length >= 3 && value.length <= 80 &&
+  value.every((point) => isRecord(point) && inUnit(point.x) && inUnit(point.y));
 const insideRegion = (shape: DiagramPoint[], region: DiagramRegion): boolean =>
   shape.every((point) => point.x >= region.x - 0.002 && point.y >= region.y - 0.002 &&
     point.x <= region.x + region.width + 0.002 && point.y <= region.y + region.height + 0.002);
@@ -266,8 +258,7 @@ export async function extractOfficialTextbookDiagram(
   verifier: DiagramSemanticVerifier,
 ): Promise<DiagramExtractionResult> {
   if (!input || !isText(input.lessonId) || !Array.isArray(input.lessonBlockIds) ||
-      !input.lessonBlockIds.length || input.lessonBlockIds.length > MAX_LESSON_BLOCKS ||
-      input.lessonBlockIds.some((id) => !isText(id)) ||
+      !input.lessonBlockIds.length || input.lessonBlockIds.some((id) => !isText(id)) ||
       new Set(input.lessonBlockIds).size !== input.lessonBlockIds.length ||
       !isText(input.sourceId) || !Number.isSafeInteger(input.pageNumber) || input.pageNumber < 1 ||
       !provider || !isText(provider.providerId) || typeof provider.analyzePage !== "function" ||
@@ -278,8 +269,7 @@ export async function extractOfficialTextbookDiagram(
   const resolved = await resolver.resolveOfficialPage(input);
   if (!resolved || resolved.authorized !== true || resolved.sourceKind !== "official-curriculum" ||
       resolved.sourceId !== input.sourceId || resolved.pageNumber !== input.pageNumber ||
-      !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || resolved.pageWidth > MAX_PAGE_DIMENSION ||
-      !finite(resolved.pageHeight) || resolved.pageHeight <= 0 || resolved.pageHeight > MAX_PAGE_DIMENSION ||
+      !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || !finite(resolved.pageHeight) || resolved.pageHeight <= 0 ||
       !assetIdIsOpaque(resolved.pageImageAssetId) || !Array.isArray(resolved.ocrWords) ||
       !Array.isArray(resolved.lessonBlocks) || resolved.lessonBlocks.length !== input.lessonBlockIds.length ||
       resolved.lessonBlocks.some((block, index) => !isRecord(block) || block.id !== input.lessonBlockIds[index] ||
@@ -292,15 +282,8 @@ export async function extractOfficialTextbookDiagram(
     pageWidth: resolved.pageWidth, pageHeight: resolved.pageHeight, words: resolved.ocrWords,
   });
   const warnings = [...prepared.warnings];
-  const ocrQuality: DiagramExtractionResult["ocrQuality"] = {
-    confidence: prepared.confidence,
-    band: prepared.confidence === null ? "unknown" : prepared.confidence < 0.65 ? "low" :
-      prepared.confidence < 0.85 ? "review" : "high",
-    lineCount: prepared.lines.length,
-    reviewLineCount: prepared.lines.filter((line) => line.reviewSuggested).length,
-  };
   const emptyResult = (status: DiagramExtractionResult["status"], issues: DiagramIssue[] = [], region: DiagramRegion | null = null): DiagramExtractionResult => ({
-    status, diagram: null, sourcePage: prepared.page, detectedRegion: region, ocrQuality,
+    status, diagram: null, sourcePage: prepared.page, detectedRegion: region,
     warnings, issues, providerId: provider.providerId, verifierId: verifier.verifierId,
   });
   if (!prepared.lines.length || prepared.confidence === null || prepared.confidence < 0.65) {
@@ -372,7 +355,6 @@ export async function extractOfficialTextbookDiagram(
   }
   return {
     status: "ready-for-teaching", diagram: compiled, sourcePage: prepared.page,
-    detectedRegion: parsed.proposal.region, ocrQuality, warnings, issues: [],
-    providerId: provider.providerId, verifierId: verifier.verifierId,
+    detectedRegion: parsed.proposal.region, warnings, issues: [], providerId: provider.providerId, verifierId: verifier.verifierId,
   };
 }

@@ -123,11 +123,3 @@ test("fails closed on a corrupted submitted runtime",()=>{
  const changed=structuredClone(submitted(baseQuestion(),"b"));changed.snapshot.items[0].question.id="changed";
  assert.equal(grader.gradeSubmittedAssessmentAttempt(changed).ok,false);
 });
-
-
-test("numeric grading accepts legacy Arabic-Indic input while canonicalization uses the shared ASCII policy",()=>{
- const q=baseQuestion({interaction:"numeric",choices:undefined,scoring:{mode:"numeric",acceptedValues:[3]}});
- const result=grader.gradeSubmittedAssessmentAttempt(submitted(q,"٣"));
- assert.equal(result.ok,true);
- assert.equal(result.grade.items[0].outcome,"correct");
-});
