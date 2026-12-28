@@ -3,12 +3,36 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./WritingSwipeMenu.module.css";
+import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
+import { loadDocument } from "@/lib/notes/editor/storage";
+import { listLocalPdfs } from "@/lib/local-pdf-store";
 
 type Props = { title: string; kind: "notebook" | "pdf" };
 
 export default function WritingSwipeMenu({ title, kind }: Props) {
   const [level, setLevel] = useState<0 | 1 | 2>(0);
   const [tab, setTab] = useState("All Notes");
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<Array<{ id: string; title: string; kind: "notebook" | "pdf"; updatedAt: string; color: string; folder?: string | null }>>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        if (kind === "notebook") {
+          const stored = await Promise.all(NOTEBOOK_SUBJECTS.map(async (subject) => ({ subject, document: await loadDocument(subject.id) })));
+          if (cancelled) return;
+          setItems(stored.filter((entry) => entry.document).map(({ subject, document }) => ({ id: subject.id, title: document?.subjectName ?? subject.name, kind: "notebook" as const, updatedAt: new Date(document?.updatedAt ?? Date.now()).toISOString(), color: subject.color })));
+        } else {
+          const pdfs = await listLocalPdfs();
+          if (cancelled) return;
+          setItems(pdfs.map((pdf) => ({ id: pdf.id, title: pdf.name, kind: "pdf" as const, updatedAt: pdf.lastActivityAt ?? pdf.updatedAt, color: "#4d7cff", folder: pdf.folderId ?? null })));
+        }
+      } catch { if (!cancelled) setItems([]); }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [kind]);
 
   useEffect(() => {
     let startX = 0;
