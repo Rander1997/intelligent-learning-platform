@@ -5,7 +5,7 @@ import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 globalThis.indexedDB = indexedDB;
 const pageStore = await loadTypeScriptModule(new URL("../src/lib/notebook-page-store.ts", import.meta.url));
-const templates = await loadTypeScriptModule(new URL("../src/lib/notebook-templates.ts", import.meta.url));
+const templates = await loadTypeScriptModule(new URL("../src/lib/notebook-templates.ts", import.meta.url));\nconst learnerStore = await loadTypeScriptModule(new URL("../src/lib/local-learner-store.ts", import.meta.url));\n\nclass MemoryStorage {\n  values = new Map();\n  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; }\n  setItem(key, value) { this.values.set(key, String(value)); }\n  removeItem(key) { this.values.delete(key); }\n}
 
 function deletePageDatabase() {
   return new Promise((resolve, reject) => {
@@ -89,4 +89,22 @@ test("never creates storage records for untouched empty pages", async () => {
     annotations: {},
   });
   assert.deepEqual(await pageStore.loadNotebookPageMaps(), { drawings: {}, annotations: {} });
+});
+
+test("every template is accepted by the learner workspace schema with 100 initial pages", () => {
+  for (const template of templates.NOTEBOOK_TEMPLATES) {
+    const draft = {
+      learnerId: learnerStore.getOrCreateLocalLearnerId(),
+      notebooks: [{
+        id: "template-check", title: template.name, subject: template.subject, meta: "Personal notebook",
+        date: "2026-12-28", template: template.id, pageCount: 100,
+      }],
+      folders: [], drawings: {}, annotations: {}, progress: {},
+      activeNotebookId: "template-check", currentPage: 1,
+    };
+    learnerStore.saveLocalLearnerWorkspace(draft, { preserveBackup: false });
+    const loaded = learnerStore.loadLocalLearnerWorkspace([]);
+    assert.equal(loaded.notebooks[0].template, template.id);
+    assert.equal(loaded.notebooks[0].pageCount, 100);
+  }
 });
