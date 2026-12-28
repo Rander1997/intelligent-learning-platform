@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { LocalAnnotation } from "@/lib/local-learner-store";
 import { normalizeNotebookFontSize, normalizeNotebookLineHeight } from "@/lib/notebook-typography";
-import { defaultShapeControlPoints, editableShapePath } from "@/lib/shape-recognition";
+import { defaultShapeControlPoints, editableShapePath, measureThreePointAngle } from "@/lib/shape-recognition";
 import { drawPressureSmoothStroke, drawSmoothStroke } from "@/lib/smooth-stroke";
 
 type Point = { x: number; y: number; pressure?: number };
@@ -113,7 +113,8 @@ export default function NotebookPagePreview({
             }}
           >
             <svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ strokeWidth: item.strokeWidth ?? 2.8 }}>
-              {item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
+              {item.shape === "angle" ? <><path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />{(() => { const measurement = measureThreePointAngle(item.controlPoints ?? []); return measurement ? <><path className="angle-arc-marker" d={measurement.arcPath} /><text className="angle-degree-label" x={measurement.labelX} y={measurement.labelY}>{Math.round(measurement.degrees)}°</text></> : null; })()}</> :
+                item.shape === "circle" ? <circle cx="50" cy="50" r="45" /> :
                 item.shape === "ellipse" ? <ellipse cx="50" cy="50" rx="45" ry="45" /> :
                 <path d={editableShapePath(item.shape, item.controlPoints ?? defaultShapeControlPoints(item.shape))} />}
             </svg>
