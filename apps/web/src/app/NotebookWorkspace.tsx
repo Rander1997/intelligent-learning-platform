@@ -216,7 +216,8 @@ export default function HomePage() {
     let cancelled = false;
     void (async () => {
       try {
-        await migrateLegacyNotebookPageMaps({ drawings, annotations });
+        const legacySnapshot = loadLocalLearnerWorkspace(initialNotes);
+        await migrateLegacyNotebookPageMaps({ drawings, annotations }, legacySnapshot.updatedAt);
         const stored = await loadNotebookPageMaps<Stroke, LocalAnnotation>();
         if (cancelled) return;
         setDrawings((legacy) => ({ ...legacy, ...stored.drawings }));
