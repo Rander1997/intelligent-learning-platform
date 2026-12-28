@@ -1087,7 +1087,7 @@ export default function HomePage() {
   const togglePageBookmark = () => setNotebooks((items) => items.map((item) => { if (item.id !== selected) return item; const pages = new Set(item.bookmarkedPages ?? []); if (pages.has(page)) pages.delete(page); else pages.add(page); return { ...item, bookmarkedPages: [...pages].sort((a, b) => a - b) }; }));
   const toggleFolderExpanded = (folderId: string) => setExpandedFolderIds((items) => items.includes(folderId) ? items.filter((id) => id !== folderId) : [...items, folderId]);
 
-  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? activeNotebook.subject + " / " + activeNotebook.meta : "Personal notebook", heading: "My notes", body: "Use this page to capture your ideas and notes.", example: "", note: "Draw or write with the pen anywhere on the page." };
+  const lesson = lessonContent[selected] ?? { title: activeNotebook?.title ?? "New notebook", subtitle: activeNotebook ? `${activeNotebook.subject} / ${activeNotebook.meta}` : "Personal notebook", heading: activeNotebook?.title ?? "My notes", body: activeNotebook ? `مساحة تدوين مخصصة لمادة ${activeNotebook.subject}. اكتب ملاحظاتك وارسم المخططات وأضف الصور على الصفحة مباشرة.` : "ابدأ بإنشاء دفتر جديد لتدوين ملاحظاتك.", example: "", note: "يمكنك الكتابة والرسم وإضافة الأشكال والصور بحرية. تُحفظ تغييراتك على هذا الجهاز." };
   const toolNames: Record<string, string> = {
     cursor: "Select", pen: "Pen", highlighter: "Highlighter", eraser: "Eraser", text: "Text",
     shape: "Shapes", image: "Image", "blue-ink": "Blue ink", "black-ink": "Black ink", "yellow-highlight": "Highlighter Yellow",
@@ -1275,7 +1275,7 @@ export default function HomePage() {
         <button className="new-note" onClick={() => { const title = window.prompt("New notebook name?", "New notebook"); if (!title?.trim()) return; const id = `note-${Date.now()}`; const created = { id, title: title.trim(), subject: "My notes", meta: "Personal notebook", date: "Now", pageCount: 1, folderId: activeFolderId && !["__unfiled__", "__favorites__"].includes(activeFolderId) ? activeFolderId : null, createdAt: new Date().toISOString(), lastActivityAt: new Date().toISOString() }; setNotebooks((items) => [...items, created]); setSelected(id); setPage(1); }}><Icon name="plus" size={17} /> <span>New notebook</span></button>
         <nav className="workspace-nav" aria-label="Main navigation">
           <Link className="workspace-nav-link" href="/dashboard"><Icon name="home" size={17} /> Home</Link>
-          <Link className="workspace-nav-link active" href="/"><Icon name="pen" size={17} /> Notebooks</Link>
+          <Link className="workspace-nav-link" href="/library"><Icon name="pen" size={17} /> Notebooks</Link>
           <Link className="workspace-nav-link" href="/curriculum"><Icon name="library" size={17} /> Curriculum</Link>
           <Link className="workspace-nav-link" href="/reader"><Icon name="book" size={17} /> PDF Library</Link>
         </nav>
