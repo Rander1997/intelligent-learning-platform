@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
-const pipeline = await loadTypeScriptModule(new URL("../src/lib/curriculum-learning-pipeline.ts", import.meta.url));\nconst questionEngine = await loadTypeScriptModule(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url));
+const pipeline = await loadTypeScriptModule(new URL("../src/lib/curriculum-learning-pipeline.ts", import.meta.url));
+const questionEngine = await loadTypeScriptModule(new URL("../src/lib/curriculum-question-engine.ts", import.meta.url));
 
 const scope = {
   subjectId: "english",
