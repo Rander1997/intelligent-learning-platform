@@ -127,14 +127,14 @@ test("exposes accepted and rejected decisions in an ordered audit timeline", () 
 test("exposes source reading order separately from confidence-prioritized review order", () => {
   let session = makeSession();
   session = decide(session, "move-caption", {
-    type: "move-region", regionId: "caption", targetIndex: 0,
+    type: "move-region", regionId: "paragraph", targetIndex: 2,
   });
   const model = workbench.buildPdfOcrReviewWorkbenchModel(session);
-  const caption = model.regions.find((region) => region.id === "caption");
+  const paragraph = model.regions.find((region) => region.id === "paragraph");
   const heading = model.regions.find((region) => region.id === "heading");
-  assert.equal(caption.sourceOrder, 0);
-  assert.equal(heading.sourceOrder, 1);
-  assert.deepEqual(model.auditTimeline[0].regionIds, ["caption"]);
+  assert.equal(heading.sourceOrder, 0);
+  assert.equal(paragraph.sourceOrder, 2);
+  assert.deepEqual(model.auditTimeline[0].regionIds, ["paragraph", "table"]);
 });
 
 
