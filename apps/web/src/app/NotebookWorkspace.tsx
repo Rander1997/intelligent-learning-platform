@@ -1279,7 +1279,7 @@ export default function HomePage() {
 
   return (
     <main className="workspace writing immersive-writing" dir="ltr">
-      {activeNotebook && <iframe key={activeNotebook.id} title="محرر الدفتر" src={`../notebook-editor.html?id=${encodeURIComponent("nb-" + activeNotebook.id)}&back=library/`} style={{ position: "fixed", inset: 0, width: "100%", height: "100%", border: 0, zIndex: 1000 }} />}
+      {activeNotebook && <iframe key={activeNotebook.id} title="محرر الدفتر" src={`../notebook-editor.html?id=${encodeURIComponent("nb-" + activeNotebook.id)}&paper=${encodeURIComponent(activeNotebook.subject)}&back=library/`} style={{ position: "fixed", inset: 0, width: "100%", height: "100%", border: 0, zIndex: 1000 }} />}
       
       <aside className="sidebar">
         <div className="sidebar-brand">
