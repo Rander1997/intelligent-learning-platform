@@ -7,6 +7,7 @@ type StoredPageRecord = {
   annotations: unknown[];
   updatedAt: number;
   revision: number;
+  originDeviceId: string;
   schemaVersion: 2;
   syncState: "pending" | "synced";
 };
@@ -16,6 +17,8 @@ export type PendingNotebookPageChange = {
   entityType: "notebook-page";
   operation: "upsert" | "delete";
   revision: number;
+  baseRevision: number;
+  originDeviceId: string;
   updatedAt: number;
   payload?: { notebookId: string; pageNumber: number; drawings: unknown[]; annotations: unknown[] };
 };
@@ -24,8 +27,30 @@ export type NotebookPageChangeAcknowledgement = { entityId: string; revision: nu
 const DATABASE_NAME = "rander.notebook.page-content.v1";
 const STORE_NAME = "pages";
 const OUTBOX_STORE_NAME = "sync_outbox";
+const META_STORE_NAME = "meta";
 const DATABASE_VERSION = 2;
 export const MAX_NOTEBOOK_PAGES = 10000;
+
+function createDeviceId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `device-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+async function getLocalDeviceId(db: IDBDatabase): Promise<string> {
+  const transaction = db.transaction(META_STORE_NAME, "readwrite");
+  const store = transaction.objectStore(META_STORE_NAME);
+  const complete = transactionComplete(transaction);
+  const request = store.get("device-id");
+  let deviceId = "";
+  request.onsuccess = () => {
+    const existing = request.result as { key: string; value: string } | undefined;
+    deviceId = existing?.value || createDeviceId();
+    if (!existing?.value) store.put({ key: "device-id", value: deviceId });
+  };
+  await complete;
+  return deviceId;
+}
 
 function pageIdentity(key: string): { notebookId: string; pageNumber: number } | null {
   const marker = key.lastIndexOf(":page:");
@@ -51,6 +76,9 @@ function openPageDatabase(): Promise<IDBDatabase> {
         const outbox = db.createObjectStore(OUTBOX_STORE_NAME, { keyPath: "entityId" });
         outbox.createIndex("updatedAt", "updatedAt", { unique: false });
       }
+      if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+        db.createObjectStore(META_STORE_NAME, { keyPath: "key" }).put({ key: "device-id", value: createDeviceId() });
+      }
       // Non-destructively upgrade v1 page records so each has a revision and a
       // queued local change ready for a future sync transport.
       if ((event as IDBVersionChangeEvent).oldVersion < 2) {
@@ -62,27 +90,39 @@ function openPageDatabase(): Promise<IDBDatabase> {
           if (!cursor) return;
           const record = cursor.value as Partial<StoredPageRecord> & { key: string; notebookId: string; pageNumber: number; drawings: unknown[]; annotations: unknown[]; updatedAt: number };
           const revision = Number.isSafeInteger(record.revision) && Number(record.revision) > 0 ? Number(record.revision) : 1;
-          const upgraded: StoredPageRecord = {
-            ...record,
-            revision,
-            schemaVersion: 2,
-            syncState: "pending",
-          };
-          cursor.update(upgraded);
-          outbox.put({
-            entityId: record.key,
-            entityType: "notebook-page",
-            operation: "upsert",
-            revision,
-            updatedAt: record.updatedAt || Date.now(),
+          const deviceRecord = transaction.objectStore(META_STORE_NAME);
+          const deviceRequest = deviceRecord.get("device-id");
+          let originDeviceId = "";
+          deviceRequest.onsuccess = () => {
+            const device = deviceRequest.result as { key: string; value: string } | undefined;
+            originDeviceId = device?.value || createDeviceId();
+            if (!device?.value) deviceRecord.put({ key: "device-id", value: originDeviceId });
+            const upgraded: StoredPageRecord = {
+              ...record,
+              revision,
+              originDeviceId,
+              schemaVersion: 2,
+              syncState: "pending",
+            };
+            cursor.update(upgraded);
+            outbox.put({
+              entityId: record.key,
+              entityType: "notebook-page",
+              operation: "upsert",
+              revision,
+              baseRevision: 0,
+              originDeviceId,
+              updatedAt: record.updatedAt || Date.now(),
             payload: {
               notebookId: record.notebookId,
               pageNumber: record.pageNumber,
               drawings: record.drawings ?? [],
               annotations: record.annotations ?? [],
-            },
-          } satisfies PendingNotebookPageChange);
-          cursor.continue();
+              },
+            } satisfies PendingNotebookPageChange);
+            cursor.continue();
+          };
+          deviceRequest.onerror = () => transaction.abort();
         };
       }
     };
@@ -117,6 +157,7 @@ function nextRevision(previous: StoredPageRecord | undefined, queued: PendingNot
 export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legacy: NotebookPageMaps<TDrawing, TAnnotation>, legacyUpdatedAt?: string | number): Promise<number> {
   const db = await openPageDatabase();
   try {
+    const originDeviceId = await getLocalDeviceId(db);
     const transaction = db.transaction([STORE_NAME, OUTBOX_STORE_NAME], "readwrite");
     const store = transaction.objectStore(STORE_NAME);
     const outbox = transaction.objectStore(OUTBOX_STORE_NAME);
@@ -141,10 +182,12 @@ export async function migrateLegacyNotebookPageMaps<TDrawing, TAnnotation>(legac
         const annotations = legacy.annotations[key] ?? [];
         if (!drawings.length && !annotations.length) continue;
         const updatedAt = Number.isFinite(legacyTimestamp) ? Math.max(Date.now(), legacyTimestamp) : Date.now();
-        const revision = nextRevision(previous, queuedByKey.get(key));
-        store.put({ key, ...identity, drawings, annotations, updatedAt, revision, schemaVersion: 2, syncState: "pending" } satisfies StoredPageRecord);
+        const queued = queuedByKey.get(key);
+        const revision = nextRevision(previous, queued);
+        const baseRevision = queued?.baseRevision ?? previous?.revision ?? 0;
+        store.put({ key, ...identity, drawings, annotations, updatedAt, revision, originDeviceId, schemaVersion: 2, syncState: "pending" } satisfies StoredPageRecord);
         outbox.put({
-          entityId: key, entityType: "notebook-page", operation: "upsert", revision, updatedAt,
+          entityId: key, entityType: "notebook-page", operation: "upsert", revision, baseRevision, originDeviceId, updatedAt,
           payload: { ...identity, drawings, annotations },
         } satisfies PendingNotebookPageChange);
         migrated += 1;
@@ -180,6 +223,7 @@ export async function loadNotebookPageMaps<TDrawing = unknown, TAnnotation = unk
 export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: NotebookPageMaps<TDrawing, TAnnotation>): Promise<number> {
   const db = await openPageDatabase();
   try {
+    const originDeviceId = await getLocalDeviceId(db);
     const transaction = db.transaction([STORE_NAME, OUTBOX_STORE_NAME], "readwrite");
     const store = transaction.objectStore(STORE_NAME);
     const outbox = transaction.objectStore(OUTBOX_STORE_NAME);
@@ -204,9 +248,10 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
         if (!drawings.length && !annotations.length) {
           if (previous || (queued && queued.operation !== "delete")) {
             const revision = nextRevision(previous, queued);
+            const baseRevision = queued?.baseRevision ?? previous?.revision ?? 0;
             const updatedAt = Date.now();
             store.delete(key);
-            outbox.put({ entityId: key, entityType: "notebook-page", operation: "delete", revision, updatedAt } satisfies PendingNotebookPageChange);
+            outbox.put({ entityId: key, entityType: "notebook-page", operation: "delete", revision, baseRevision, originDeviceId, updatedAt } satisfies PendingNotebookPageChange);
             changed += 1;
           }
           continue;
@@ -216,11 +261,12 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
           && JSON.stringify(previous.annotations ?? []) === JSON.stringify(annotations);
         if (unchanged) continue;
         const revision = nextRevision(previous, queued);
+        const baseRevision = queued?.baseRevision ?? previous?.revision ?? 0;
         const updatedAt = Date.now();
-        const record: StoredPageRecord = { key, ...identity, drawings, annotations, updatedAt, revision, schemaVersion: 2, syncState: "pending" };
+        const record: StoredPageRecord = { key, ...identity, drawings, annotations, updatedAt, revision, originDeviceId, schemaVersion: 2, syncState: "pending" };
         store.put(record);
         outbox.put({
-          entityId: key, entityType: "notebook-page", operation: "upsert", revision, updatedAt,
+          entityId: key, entityType: "notebook-page", operation: "upsert", revision, baseRevision, originDeviceId, updatedAt,
           payload: { ...identity, drawings, annotations },
         } satisfies PendingNotebookPageChange);
         changed += 1;
