@@ -108,3 +108,19 @@ test("reports malformed reviewed source pages as blocking provenance issues", ()
   ]);
   assert.ok(issues.some((issue) => issue.code === "invalid-reviewed-page"));
 });
+
+
+test("rejects empty or malformed content and source collections", () => {
+  assert.ok(grounding.inspectSourceGrounding([], scope, pages).some((issue) => issue.code === "empty-content"));
+  assert.ok(grounding.inspectSourceGrounding([unit()], scope, null).some((issue) => issue.code === "invalid-input"));
+  assert.ok(grounding.inspectSourceGrounding(null, scope, pages).some((issue) => issue.code === "invalid-input"));
+});
+
+test("rejects duplicate content-unit identifiers and unsupported textbook unit kinds", () => {
+  const duplicate = unit({ id: "same-id" });
+  const issues = grounding.inspectSourceGrounding([duplicate, { ...duplicate, text: "A second unit with the same identity." }], scope, pages);
+  assert.ok(issues.some((issue) => issue.code === "duplicate-unit-id"));
+  const unsupported = unit({ kind: "invented-content-kind" });
+  assert.ok(grounding.inspectSourceGrounding([unsupported], scope, pages)
+    .some((issue) => issue.code === "unsupported-content-kind"));
+});
