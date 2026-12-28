@@ -698,9 +698,6 @@ export default function NotebookEditorPage() {
     <main className={styles.editorShell}>
       <header className={styles.header}>
         <div className={styles.titleBlock}><strong>{subject.name}</strong><span role="status" aria-live="polite">{saveStateLabel(saveState)}</span></div>
-        <div className={styles.headerActions}>
-          <button type="button" onClick={addPage} className={styles.addPage} disabled={document.pages.length >= MAX_NOTEBOOK_PAGES} aria-label="إضافة صفحة"><AddIcon /><span>صفحة</span></button>
-        </div>
       </header>
 
       <InkBar
@@ -811,7 +808,6 @@ export default function NotebookEditorPage() {
             </div>
           );
         })}
-        <button type="button" className={styles.pageActionButton} onClick={addPage}>+ صفحة جديدة</button>
       </section>
 
       <footer className={styles.pageFooter}>
