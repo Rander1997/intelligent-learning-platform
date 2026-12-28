@@ -29,7 +29,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
   useEffect(() => {
     const element = pageMeasureRef.current?.firstElementChild as HTMLElement | null;
     if (!element || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
+    const observer = new ResizeObserver(() => {
       const nextHeight = Math.max(480, Math.round(element.getBoundingClientRect().height || DEFAULT_PAGE_HEIGHT));
       setPageHeight((current) => current === nextHeight ? current : nextHeight);
     });
