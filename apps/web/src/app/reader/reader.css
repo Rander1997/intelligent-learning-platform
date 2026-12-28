@@ -714,3 +714,27 @@ html[data-writing-drawer="2"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer{
 @media(orientation:landscape) and (max-height:560px){
   .pdf-page-stage{max-height:calc(100dvh - 96px);min-height:220px}
 }
+
+.pdf-actions-pill{position:relative}
+.pdf-document-info-popover{
+  position:absolute;
+  z-index:80;
+  top:calc(100% + 12px);
+  right:0;
+  width:min(310px,calc(100vw - 28px));
+  padding:15px;
+  border:1px solid #aeb9c988;
+  border-radius:16px;
+  background:#f7f9fceF;
+  color:#26364c;
+  box-shadow:0 18px 48px #17263d35,inset 0 1px #ffffff;
+  backdrop-filter:blur(24px) saturate(1.4);
+  -webkit-backdrop-filter:blur(24px) saturate(1.4);
+  line-height:1.4;
+}
+.pdf-document-info-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pdf-document-info-heading strong{font-size:12px;font-weight:700}
+.pdf-document-info-heading button{display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:50%;background:#e7ebf1;color:#40516a}
+.pdf-document-info-popover dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px 12px;margin:0}
+.pdf-document-info-popover dt{color:#77859a;font-size:10px}
+.pdf-document-info-popover dd{min-width:0;margin:0;color:#35465d;font-size:10px;overflow-wrap:anywhere;text-align:right}
