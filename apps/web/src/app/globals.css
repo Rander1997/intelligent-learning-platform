@@ -791,3 +791,21 @@ button, input, select, textarea {
 .workspace .tool-ribbon { flex-wrap: wrap !important; justify-content: center !important; height: auto !important; overflow: visible !important; margin: 10px 10px 12px !important; padding: 8px !important; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; }
 .workspace .tool-ribbon > div[dir="rtl"] { flex: 0 0 100%; }
 .workspace .tool-ribbon .active-tool-label { display: none !important; }
+
+/* Full-screen writing view */
+.workspace.writing { display: block !important; background: #fff !important; }
+.workspace.writing .sidebar { position: fixed !important; inset: 0 auto 0 0; width: min(360px, 85vw) !important; height: 100% !important; overflow-y: auto !important; transform: translateX(-105%); transition: transform .25s; z-index: 60; display: flex !important; }
+.workspace.writing.menu-open .sidebar { transform: none; }
+.menu-dim { position: fixed; inset: 0; z-index: 50; border: 0; background: rgba(0,0,0,.35); }
+.workspace.writing .main-area, .workspace.writing .canvas-wrap { width: 100% !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+.workspace.writing .page-management, .workspace.writing .linked-book-label, .workspace.writing .problem-lab, .workspace.writing .geometry-instruments,
+.workspace.writing .tool-ribbon .smart-shape-toggle, .workspace.writing .paper-topline, .workspace.writing .lesson-tag, .workspace.writing .paper-footer,
+.workspace.writing .notebook-writing-surface h2, .workspace.writing .notebook-writing-surface p, .workspace.writing .lesson-paragraph, .workspace.writing .question-card,
+.workspace.writing .example-panel, .workspace.writing .teacher-tip { display: none !important; }
+.workspace.writing .tool-ribbon { position: fixed !important; inset: env(safe-area-inset-top, 0px) 0 auto 0; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; z-index: 40; }
+.workspace.writing .canvas-wrap { padding-top: 70px !important; }
+.workspace.writing .tool-ribbon .writing-back, .workspace.writing .tool-ribbon .writing-share { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(40,44,56,.75); color: #fff; font-size: 20px; order: -2; }
+.page-pill { position: fixed; right: 8px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: grid; justify-items: center; gap: 4px; padding: 6px; border-radius: 22px; background: rgba(40,44,56,.85); color: #fff; font-size: 13px; text-align: center; }
+.page-pill button { width: 36px; height: 36px; border: 0; background: none; color: inherit; font-size: 20px; }
+.page-pill hr { margin: 2px 0; opacity: .5; }
+@media print { .page-pill, .workspace.writing .tool-ribbon { display: none !important; } }
