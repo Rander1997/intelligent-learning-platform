@@ -217,6 +217,8 @@ export default function HomePage() {
     let cancelled = false;
     void (async () => {
       try {
+        const persistent = await requestNotebookStoragePersistence();
+        if (!cancelled) setStoragePersistenceDenied(persistent !== true);
         const legacySnapshot = loadLocalLearnerWorkspace(initialNotes);
         await migrateLegacyNotebookPageMaps({ drawings, annotations }, legacySnapshot.updatedAt);
         const stored = await loadNotebookPageMaps<Stroke, LocalAnnotation>();
@@ -1172,7 +1174,7 @@ export default function HomePage() {
 
   const addNotebookPage = () => {
     if (linkedPdf || !activeNotebook) return;
-    if (pageCount >= 500) { window.alert("This notebook has reached the local limit of 500 pages."); return; }
+    if (pageCount >= 10000) { window.alert("This notebook has reached the current local limit of 10000 pages."); return; }
     const nextPage = pageCount + 1;
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: nextPage, pageTitles: { ...item.pageTitles, [String(nextPage)]: "New page" } } : item));
     setPage(nextPage);
