@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { TextBox } from "@/components/notes/editor/TextBox";
+import WritingSwipeMenu from "@/components/notes/WritingSwipeMenu";
 import { ShapeObject } from "@/components/notes/editor/ShapeObject";
 import { appendStrokeSamples, prepareStrokePoints, normalizeStrokeSmoothing } from "@/lib/stroke-processing";
 import { drawPressureSmoothStroke } from "@/lib/smooth-stroke";
@@ -746,6 +747,7 @@ export default function NotebookEditorPage() {
         })}
       </section>
 
+      <WritingSwipeMenu title={subject.name} kind="notebook" />
       <nav className={styles.pageNavigator} aria-label="التنقل بين الصفحات">
         <button type="button" aria-label="الصفحة السابقة" disabled={visiblePageNumber <= 1} onClick={() => scrollToPage(Math.max(1, visiblePageNumber - 1))}>↑</button>
         <span>{visiblePageNumber}<small> / {document.pages.length}</small></span>
