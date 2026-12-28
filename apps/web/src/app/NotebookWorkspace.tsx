@@ -4,7 +4,7 @@ import { EDITOR_TOOL_ORDER, InkBar, PENS } from "@/components/notes/InkBar";
 import NotebookTemplateLibrary from "@/components/notes/NotebookTemplateLibrary";
 import VirtualizedNotebookPages from "@/components/notes/VirtualizedNotebookPages";
 import { getNotebookTemplate, type NotebookTemplateId } from "../lib/notebook-templates";
-import { estimateNotebookPageStorage, loadNotebookPageMaps, migrateLegacyNotebookPageMaps, saveNotebookPageMaps } from "../lib/notebook-page-store";
+import { estimateNotebookPageStorage, loadNotebookPageMaps, migrateLegacyNotebookPageMaps, requestNotebookStoragePersistence, saveNotebookPageMaps } from "../lib/notebook-page-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
@@ -1134,6 +1134,9 @@ export default function HomePage() {
     setShowPageNavigator(false);
     setTemplatePickerOpen(false);
     setSaveStatus("A new 100-page notebook is ready.");
+    void requestNotebookStoragePersistence().then((persistent) => {
+      if (persistent === false) setSaveStatus("Notebook saved locally. Browser storage persistence was not granted; export backups regularly.");
+    });
   };
 
   const addNotebookPage = () => {
