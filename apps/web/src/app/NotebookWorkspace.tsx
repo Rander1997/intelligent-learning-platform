@@ -5,6 +5,7 @@ import NotebookTemplateLibrary from "@/components/notes/NotebookTemplateLibrary"
 import NotebookPagePreview from "@/components/notes/NotebookPagePreview";
 import VirtualizedNotebookPages from "@/components/notes/VirtualizedNotebookPages";
 import { getNotebookTemplate, type NotebookTemplateId } from "../lib/notebook-templates";
+import { normalizeNotebookPageCount } from "../lib/notebook-page-virtualization";
 import { estimateNotebookPageStorage, loadNotebookPageMaps, migrateLegacyNotebookPageMaps, requestNotebookStoragePersistence, saveNotebookPageMaps } from "../lib/notebook-page-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -220,11 +221,34 @@ export default function HomePage() {
         await migrateLegacyNotebookPageMaps({ drawings, annotations }, legacySnapshot.updatedAt);
         const stored = await loadNotebookPageMaps<Stroke, LocalAnnotation>();
         if (cancelled) return;
+        const allPageKeys = [...new Set([
+          ...Object.keys(drawings), ...Object.keys(annotations),
+          ...Object.keys(stored.drawings), ...Object.keys(stored.annotations),
+        ])];
+        setNotebooks((items) => items.map((notebook) => {
+          const prefix = notebook.id + ":page:";
+          const highestStoredPage = allPageKeys.reduce((highest, key) => {
+            if (!key.startsWith(prefix)) return highest;
+            const number = Number(key.slice(prefix.length));
+            return Number.isInteger(number) && number > highest ? number : highest;
+          }, 0);
+          return { ...notebook, pageCount: normalizeNotebookPageCount(notebook.pageCount, highestStoredPage) };
+        }));
         setDrawings((legacy) => ({ ...legacy, ...stored.drawings }));
         setAnnotations((legacy) => ({ ...legacy, ...stored.annotations }));
         setPageStoreReady(true);
       } catch {
         if (cancelled) return;
+        const legacyPageKeys = [...new Set([...Object.keys(drawings), ...Object.keys(annotations)])];
+        setNotebooks((items) => items.map((notebook) => {
+          const prefix = notebook.id + ":page:";
+          const highestStoredPage = legacyPageKeys.reduce((highest, key) => {
+            if (!key.startsWith(prefix)) return highest;
+            const number = Number(key.slice(prefix.length));
+            return Number.isInteger(number) && number > highest ? number : highest;
+          }, 0);
+          return { ...notebook, pageCount: normalizeNotebookPageCount(notebook.pageCount, highestStoredPage) };
+        }));
         setPageStoreReady(true);
         setSaveStatus("IndexedDB is unavailable. The protected local storage fallback will be used.");
       }
