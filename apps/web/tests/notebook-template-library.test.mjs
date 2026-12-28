@@ -304,3 +304,22 @@ test("accepts notebook metadata with a page count above the former 500-page limi
   assert.equal(loaded.notebooks[0].pageCount, 12000);
   assert.equal(loaded.currentPage, 12000);
 });
+
+
+test("retains a lightweight synced tombstone so a recreated page advances its revision", async () => {
+  const key = "sync-recreate-notebook:page:4";
+  await pageStore.saveNotebookPageMaps({ drawings: { [key]: [{ id: "first-ink" }] }, annotations: {} });
+  const first = (await pageStore.listPendingNotebookPageChanges())[0];
+  await pageStore.acknowledgeNotebookPageChanges([{ entityId: key, revision: first.revision }]);
+  await pageStore.saveNotebookPageMaps({ drawings: { [key]: [] }, annotations: {} });
+  const deletion = (await pageStore.listPendingNotebookPageChanges())[0];
+  assert.equal(deletion.operation, "delete");
+  assert.equal(deletion.baseRevision, first.revision);
+  await pageStore.acknowledgeNotebookPageChanges([{ entityId: key, revision: deletion.revision }]);
+  assert.deepEqual(await pageStore.loadNotebookPageMaps(), { drawings: {}, annotations: {} });
+  await pageStore.saveNotebookPageMaps({ drawings: { [key]: [{ id: "restored-ink" }] }, annotations: {} });
+  const recreated = (await pageStore.listPendingNotebookPageChanges())[0];
+  assert.equal(recreated.operation, "upsert");
+  assert.equal(recreated.revision, deletion.revision + 1);
+  assert.equal(recreated.baseRevision, deletion.revision);
+});
