@@ -68,7 +68,7 @@ const EMPTY_STROKES: Stroke[] = [];
 const EMPTY_ANNOTATIONS: LocalAnnotation[] = [];
 
 export default function HomePage() {
-  const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);\n  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);\n  const [pageStoreReady, setPageStoreReady] = useState(false);
+  const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);\n  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);\n  const [pageStoreReady, setPageStoreReady] = useState(false);\n  const [storagePersistenceDenied, setStoragePersistenceDenied] = useState(false);
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
@@ -261,7 +261,7 @@ export default function HomePage() {
             progress, activeNotebookId: selected, currentPage: page,
           }, { preserveBackup: false });
           setBackupRaw(getLocalWorkspaceBackup());
-          setSaveStatus(storageNearLimit ? "Saved in IndexedDB. Device storage is nearly full; export a backup soon." : "Page content saved in IndexedDB; notebook library saved on this device.");
+          setSaveStatus(storageNearLimit ? "Saved in IndexedDB. Device storage is nearly full; export a backup soon." : storagePersistenceDenied ? "Saved in IndexedDB. Browser persistence was not granted; export backups regularly." : "Page content saved in IndexedDB; notebook library saved on this device.");
         } catch (indexedDbError) {
           try {
             saveLocalLearnerWorkspace({
@@ -277,7 +277,7 @@ export default function HomePage() {
       })();
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [notebooks, folders, drawings, annotations, progress, selected, page, learnerId, hydrated, recoveryRaw, pageStoreReady]);
+  }, [notebooks, folders, drawings, annotations, progress, selected, page, learnerId, hydrated, recoveryRaw, pageStoreReady, storagePersistenceDenied]);
 
   useEffect(() => {
     if (!hydrated || !selected) return;
@@ -1136,7 +1136,7 @@ export default function HomePage() {
     setTemplatePickerOpen(false);
     setSaveStatus("A new 100-page notebook is ready.");
     void requestNotebookStoragePersistence().then((persistent) => {
-      if (persistent === false) setSaveStatus("Notebook saved locally. Browser storage persistence was not granted; export backups regularly.");
+      if (persistent === false) setStoragePersistenceDenied(true);\n      else if (persistent === true) setStoragePersistenceDenied(false);
     });
   };
 
