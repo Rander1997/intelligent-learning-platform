@@ -248,8 +248,13 @@ export default function HomePage() {
         const notebooksWithActivity = notebooks.map((item) => item.id === selected ? { ...item, lastActivityAt: activityTime } : item);
         try {
           await saveNotebookPageMaps({ drawings, annotations });
-          const storageEstimate = await estimateNotebookPageStorage();
-          const storageNearLimit = Boolean(storageEstimate.usage && storageEstimate.quota && storageEstimate.usage / storageEstimate.quota > 0.9);
+          let storageNearLimit = false;
+          try {
+            const storageEstimate = await estimateNotebookPageStorage();
+            storageNearLimit = Boolean(storageEstimate.usage && storageEstimate.quota && storageEstimate.usage / storageEstimate.quota > 0.9);
+          } catch {
+            // Storage estimates are advisory; a successful IndexedDB write remains authoritative.
+          }
           saveLocalLearnerWorkspace({
             learnerId, notebooks: notebooksWithActivity, folders, drawings: {}, annotations: {},
             progress, activeNotebookId: selected, currentPage: page,
