@@ -261,7 +261,6 @@ export function projectPdfOcrReviewSession(session: PdfOcrReviewSession): PdfOcr
           reviewedRegions.delete(change.regionId);
         } else if (change.type === "set-parent") {
           reviewedRegions.delete(change.regionId);
-          if (previousParentId) reviewedRegions.delete(previousParentId);
           if (change.parentRegionId) reviewedRegions.delete(change.parentRegionId);
         } else if (change.type === "move-region") {
           reorderedRegionIds.forEach((regionId) => reviewedRegions.delete(regionId));
