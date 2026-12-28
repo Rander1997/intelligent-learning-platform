@@ -176,7 +176,7 @@ function dimensionGaps<K extends string>(
   selected: QuestionBankItem[],
   field: "cognitiveDemand" | "difficulty" | "interaction",
 ): AssessmentCoverageGap[] {
-  return (Object.entries(minimums) as [K, number][]).map(([key, required]) => {
+  return Object.entries(minimums).map(([key, required]) => {
     const count = selected.filter((item) => item[field] === key).length;
     return { key, required: required ?? 0, selected: count, missing: Math.max(0, (required ?? 0) - count) };
   });

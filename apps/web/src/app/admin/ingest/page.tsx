@@ -207,8 +207,7 @@ export default function TextbookIngestionPage() {
       importedAt: new Date().toISOString(),
       source: { fileName, title: bookTitle || fileName, subject, grade, country, curriculum, ...(edition.trim() ? { edition: edition.trim() } : {}), bookRole, pageCount },
       extraction: { method: "PDF.js native text layer with optional Tesseract.js OCR", note: "OCR results are machine-generated and require human review; OCR language data is downloaded by the browser when first used.", pages },
-      candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),
-      proposedCurriculumStructure: structureProposal,
+      candidateHeadings: headings.map((heading, index) => ({ ...heading, text: headingEdits[index] ?? heading.text, confirmed: confirmedHeadings[index] ?? false })),\n      proposedCurriculumStructure: structureProposal,
       reviewStatus: "draft-not-reviewed",
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });

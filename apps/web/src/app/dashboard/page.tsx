@@ -1,114 +1,139 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { listLocalPdfs, type LocalPdfDocument } from "../../lib/local-pdf-store";
+import { useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
 import "./dashboard.css";
 
 const nav = [
-  { href: "/dashboard", label: "الرئيسية", icon: "home" as const },
-  { href: "/library", label: "دفاتري", icon: "book" as const },
-  { href: "/gallery", label: "المعرض", icon: "image" as const },
-  { href: "/curriculum", label: "المناهج", icon: "graduation-cap" as const },
+  { href: "/dashboard", label: "Home", icon: "home" as const },
+  { href: "/notebooks", label: "Notebooks", icon: "book" as const },
+  { href: "/curriculum", label: "Curriculum", icon: "graduation-cap" as const },
+  { href: "/gallery", label: "Gallery", icon: "image" as const },
 ];
-const dateLabel = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
-const covers = [
-  { id: "arabic", name: "عربي", color: "#a94e2c", glyph: "ض", template: "ruled" },
-  { id: "english", name: "English", color: "#315fc0", glyph: "Aa", template: "english" },
-  { id: "math", name: "رياضيات", color: "#6950b7", glyph: "π", template: "grid" },
-  { id: "physics", name: "فيزياء", color: "#147d88", glyph: "∿", template: "grid" },
-  { id: "chemistry", name: "كيمياء", color: "#25865e", glyph: "◇", template: "grid" },
-  { id: "biology", name: "أحياء", color: "#658b35", glyph: "⌁", template: "ruled" },
-  { id: "ruled", name: "مسطّر", color: "#59667e", glyph: "≡", template: "ruled" },
-  { id: "grid", name: "مربعات", color: "#92712c", glyph: "▦", template: "grid" },
-  { id: "blank", name: "فارغ", color: "#9a496c", glyph: "✎", template: "blank" },
-] as const;
+
+const dateLabel = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 
 export default function DashboardPage() {
-  const router = useRouter();
   const [workspace, setWorkspace] = useState<LocalLearnerWorkspace | null>(null);
   const [query, setQuery] = useState("");
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [folderOpen, setFolderOpen] = useState(true);
-  const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);
-  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
-  useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } void listLocalPdfs().then(setPdfs).catch(() => setPdfs([])); const params = new URLSearchParams(window.location.search); setActiveFolderId(params.get("folder")); }, []);
+  const [foldersOpen, setFoldersOpen] = useState(true);
+
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPickerOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    try { setWorkspace(loadLocalLearnerWorkspace([])); }
+    catch { /* The home screen remains usable when local storage is unavailable. */ }
   }, []);
-  const notebooks = useMemo(() => workspace?.notebooks ?? [], [workspace?.notebooks]);
-  const folders = useMemo(() => workspace?.folders ?? [], [workspace?.folders]);
-  const shown = useMemo(() => notebooks.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase())), [notebooks, query, activeFolderId]);
-  const shownPdfs = useMemo(() => pdfs.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && item.name.toLowerCase().includes(query.trim().toLowerCase())), [pdfs, query, activeFolderId]);
+
+  const notebooks = workspace?.notebooks ?? [];
+  const folders = workspace?.folders ?? [];
+  const shown = notebooks.filter((item) => `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase()));
   const last = notebooks.find((item) => item.id === workspace?.activeNotebookId) ?? notebooks[0];
-  const recentItems = useMemo(() => {
-    const notebookItems = shown.map((note) => ({
-      id: note.id,
-      title: note.title,
-      detail: `${note.subject} · ${note.meta}`,
-      href: `/notebooks?notebook=${encodeURIComponent(note.id)}`,
-      stamp: note.lastActivityAt ?? note.createdAt ?? note.date,
-      type: "notebook" as const,
-    }));
-    const pdfItems = shownPdfs.map((pdf) => ({
-      id: pdf.id,
-      title: pdf.name,
-      detail: `PDF · ${pdf.pageCount} pages`,
-      href: `/reader?document=${encodeURIComponent(pdf.id)}`,
-      stamp: pdf.lastActivityAt ?? pdf.updatedAt,
-      type: "pdf" as const,
-    }));
-    const activityTime = (stamp: string) => {
-      const parsed = Date.parse(stamp);
-      return Number.isFinite(parsed) ? parsed : 0;
-    };
-    return [...notebookItems, ...pdfItems]
-      .sort((a, b) => activityTime(b.stamp) - activityTime(a.stamp))
-      .slice(0, 12);
-  }, [shown, shownPdfs]);
+
   function createFolder() {
-    if (!workspace) return;
-    const title = window.prompt("اسم المجلد");
-    if (!title?.trim()) return;
-    const folder = { id: `folder-${crypto.randomUUID()}`, title: title.trim(), color: ["#78a9f5", "#45a994", "#a17be7", "#d59b4a"][folders.length % 4], createdAt: new Date().toISOString(), parentId: null };
+    const title = window.prompt("Folder name");
+    if (!title?.trim() || !workspace) return;
+    const folder = {
+      id: `folder-${crypto.randomUUID()}`,
+      title: title.trim(),
+      color: ["#6c83ed", "#3eaa9b", "#a17be7", "#d59b4a"][folders.length % 4],
+      createdAt: new Date().toISOString(),
+      parentId: null,
+    };
     const next = { ...workspace, folders: [...folders, folder] };
-    try { saveLocalLearnerWorkspace(next); setWorkspace({ ...next, updatedAt: new Date().toISOString() }); }
-    catch (error) { window.alert(error instanceof Error ? error.message : "تعذر حفظ المجلد على هذا الجهاز."); }
+    try {
+      saveLocalLearnerWorkspace(next);
+      setWorkspace({ ...next, updatedAt: new Date().toISOString() });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "The folder could not be saved on this device.");
+    }
   }
-  function createNotebook(item: typeof covers[number]) {
-    setPickerOpen(false);
-    router.push(`/notebooks?new=${item.template}&title=${encodeURIComponent(item.name === "فارغ" ? "دفتر جديد" : `دفتر ${item.name}`)}&subject=${encodeURIComponent(item.name)}${activeFolderId ? `&folderId=${encodeURIComponent(activeFolderId)}` : ""}`);
-  }
+
   return (
-    <main className="rander-home" dir="rtl">
-      <aside className="rander-side">
-        <div className="rander-side-top"><Link href="/dashboard" className="rander-brand"><span className="rander-brand-mark"><Icon name="brand" size={25}/></span><span><strong>راندَر</strong><small>مساحة التعلّم</small></span></Link><button className="rander-icon-button" aria-label="الإعدادات"><Icon name="more" size={19}/></button></div>
-        <label className="rander-search"><Icon name="search" size={17}/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="بحث في المكتبة" aria-label="بحث في المكتبة"/></label>
-        <nav className="rander-nav" aria-label="القائمة الرئيسية">{nav.map((item)=><Link key={item.href} href={item.href} className={item.href==="/dashboard"?"active":""}><Icon name={item.icon} size={19}/><span>{item.label}</span></Link>)}</nav>
-        <div className="rander-folder-heading"><button onClick={()=>setFolderOpen(v=>!v)} aria-expanded={folderOpen}><Icon name="chevron-down" size={14}/> المجلدات</button><button className="rander-add-folder" onClick={createFolder} aria-label="إضافة مجلد"><Icon name="plus" size={19}/></button></div>
-        {folderOpen && <div className="rander-folders">{folders.map((folder)=><Link className="rander-folder" key={folder.id} href={`/dashboard?folder=${encodeURIComponent(folder.id)}`} onClick={()=>setActiveFolderId(folder.id)}><i style={{background:folder.color}}/><span>{folder.title}</span></Link>)}{folders.length===0&&<p>لا توجد مجلدات بعد. اضغط + لإضافة أول مجلد.</p>}</div>}
-        <div className="rander-profile"><span>R</span><div><strong>مساحة العمل</strong><small>الحفظ على هذا الجهاز</small></div></div>
+    <main className="orbit" dir="ltr">
+      <aside className="orbit-side">
+        <Link href="/dashboard" className="orbit-brand">
+          <span className="orbit-brand-mark"><Icon name="brand" size={25} /></span>
+          <span><strong>Rander</strong><small>Study workspace</small></span>
+        </Link>
+
+        <label className="orbit-search">
+          <Icon name="search" size={16} />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your library" aria-label="Search your library" />
+          <kbd>⌘ K</kbd>
+        </label>
+
+        <nav className="orbit-nav" aria-label="Main navigation">
+          {nav.map((item) => (
+            <Link key={item.href} href={item.href} className={item.href === "/dashboard" ? "active" : undefined}>
+              <Icon name={item.icon} size={18} /><span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="orbit-section-heading">
+          <button type="button" className="orbit-section-toggle" onClick={() => setFoldersOpen((value) => !value)} aria-expanded={foldersOpen}>
+            <Icon name="chevron-down" size={14} /> Folders
+          </button>
+          <button type="button" className="orbit-add-folder" onClick={createFolder} aria-label="Create folder" title="Create folder"><Icon name="plus" size={16} /></button>
+        </div>
+        {foldersOpen && <div className="orbit-folder-list">
+          {folders.map((folder) => <button type="button" key={folder.id} className="orbit-folder">
+            <span className="orbit-folder-mark" style={{ background: folder.color }} />
+            <span>{folder.title}</span>
+          </button>)}
+          {folders.length === 0 && <p className="orbit-folder-empty">No folders yet</p>}
+        </div>}
+
+        <div className="orbit-side-bottom">
+          <span className="orbit-avatar">R</span>
+          <span><strong>My workspace</strong><small>On this device</small></span>
+          <button type="button" aria-label="More options"><Icon name="more" size={18} /></button>
+        </div>
       </aside>
-      <section className="rander-main">
-        <header className="rander-topbar"><span>المكتبة <b>/</b> الرئيسية</span><div><time>{dateLabel.format(new Date())}</time><span className="rander-avatar">R</span></div></header>
-        <div className="rander-content">
-          <div className="rander-actions"><button onClick={()=>router.push("/reader")}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>router.push("/reader")}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>router.push("/reader")}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>router.push("/curriculum")}><Icon name="book-open" size={20}/> إضافة المنهج</button></div>
-          <div className="rander-welcome"><span>{activeFolderId ? folders.find((f)=>f.id===activeFolderId)?.title ?? "المجلد" : "مساحة التعلّم الخاصة بك"}</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
-          <section className="rander-resume"><div className="rander-section-title"><h2>أكمل من حيث توقفت</h2>{last&&<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>فتح الدفاتر <Icon name="arrow-up-right" size={15}/></Link>}</div>
-            {last?<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="rander-last-card"><span className="rander-last-cover"><Icon name="book-open" size={27}/></span><span className="rander-last-copy"><small>آخر ما فتحته</small><strong>{last.subject} · {last.title}</strong><span>{last.meta}</span></span><span className="rander-last-page">الصفحة {workspace?.currentPage ?? 1}</span><Icon name="arrow-left" size={19}/></Link>:<div className="rander-empty"><strong>مساحة دراستك جاهزة</strong><p>أنشئ دفتراً جديداً لتبدأ.</p><button onClick={()=>setPickerOpen(true)}>إنشاء أول دفتر</button></div>}
+
+      <section className="orbit-main">
+        <header className="orbit-topbar">
+          <div className="orbit-breadcrumb"><span>Library</span><b>/</b><strong>Home</strong></div>
+          <div className="orbit-top-actions"><span className="orbit-date">{dateLabel.format(new Date())}</span><span className="orbit-avatar small">R</span></div>
+        </header>
+
+        <div className="orbit-content">
+          <section className="orbit-welcome">
+            <div><span className="orbit-eyebrow">YOUR LEARNING SPACE</span><h1>Welcome back</h1><p>Everything you need for a focused study session.</p></div>
+            <details className="orbit-new-menu">
+              <summary className="orbit-primary"><Icon name="plus" size={17} /> New <Icon name="chevron-down" size={14} /></summary>
+              <div className="orbit-new-menu-panel">
+                <Link href="/notebooks?new=blank"><span className="orbit-menu-icon"><Icon name="pen" size={16} /></span><span><strong>Blank notebook</strong><small>Start with an empty page</small></span></Link>
+                <Link href="/notebooks?new=ruled"><span className="orbit-menu-icon"><Icon name="file-text" size={16} /></span><span><strong>Ruled notebook</strong><small>Classic writing lines</small></span></Link>
+                <Link href="/notebooks?new=english"><span className="orbit-menu-icon"><Icon name="book-open" size={16} /></span><span><strong>English notebook</strong><small>Language learning layout</small></span></Link>
+                <Link href="/notebooks?new=grid"><span className="orbit-menu-icon"><Icon name="shapes" size={16} /></span><span><strong>Grid notebook</strong><small>For math and diagrams</small></span></Link>
+                <Link href="/gallery"><span className="orbit-menu-icon"><Icon name="upload" size={16} /></span><span><strong>Import PDF</strong><small>Open and organize a document</small></span></Link>
+                <Link href="/curriculum"><span className="orbit-menu-icon"><Icon name="graduation-cap" size={16} /></span><span><strong>From curriculum</strong><small>Choose a subject and lesson</small></span></Link>
+              </div>
+            </details>
           </section>
-          <section className="rander-recent"><div className="rander-section-title"><h2>آخر ما فتحته</h2><Link href="/library">عرض الكل <Icon name="arrow-left" size={15}/></Link></div>
-            {recentItems.length > 0 ? <div className="rander-recent-list">{recentItems.map((item, index) => <Link key={`${item.type}-${item.id}`} href={item.href}><span className={`rander-recent-icon tone-${index % 4}`}><Icon name={item.type === "pdf" ? "file" : "file-text"} size={18} /></span><span><strong>{item.title}</strong><small>{item.detail}</small></span><Icon name="chevron-left" size={16} /></Link>)}</div> : <p className="rander-no-results">ستظهر دفاترك وملفات PDF هنا بعد فتحها أو إضافتها.</p>}
+
+          <section className="orbit-resume">
+            <div className="orbit-section-title"><div><span className="orbit-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Continue studying</h2></div>{last && <Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>Open notebooks <Icon name="arrow-up-right" size={14} /></Link>}</div>
+            {last ? <Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="orbit-resume-card">
+              <span className="orbit-resume-cover"><Icon name="book-open" size={28} /></span>
+              <span className="orbit-resume-copy"><small>RECENT NOTEBOOK</small><strong>{last.title}</strong><span>{last.subject} · {last.meta}</span></span>
+              <span className="orbit-resume-meta">Last opened <strong>{workspace?.currentPage ? `Page ${workspace.currentPage}` : "Recently"}</strong></span>
+              <span className="orbit-resume-arrow"><Icon name="arrow-up-right" size={18} /></span>
+            </Link> : <div className="orbit-empty-state"><span><Icon name="book-open" size={25} /></span><strong>Your workspace is ready</strong><p>Create a notebook or import a PDF to begin.</p><Link href="/notebooks?new=blank">Create your first notebook</Link></div>}
           </section>
-          <form className="rander-ask" onSubmit={(e)=>{e.preventDefault();router.push("/curriculum");}}><input placeholder="اسألني: ماذا أراجع اليوم؟" aria-label="اسألني"/><button aria-label="إرسال"><Icon name="arrow-up" size={18}/></button></form>
+
+          <section className="orbit-notebooks">
+            <div className="orbit-section-title"><div><span className="orbit-eyebrow">YOUR LIBRARY</span><h2>Recent notebooks</h2></div><Link href="/notebooks">View all <Icon name="arrow-up-right" size={14} /></Link></div>
+            {shown.length ? <div className="orbit-notebook-list">{shown.slice(0, 6).map((note, index) => <Link key={note.id} href={`/notebooks?notebook=${encodeURIComponent(note.id)}`} className="orbit-notebook-row">
+              <span className={`orbit-note-icon tone-${index % 4}`}><Icon name="file-text" size={19} /></span>
+              <span className="orbit-note-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small></span>
+              <span className="orbit-note-date">{note.date}</span><Icon name="chevron-right" size={16} />
+            </Link>)}</div> : <p className="orbit-folder-empty">{notebooks.length ? "No notebooks match your search." : "Your recent notebooks will appear here."}</p>}
+          </section>
         </div>
       </section>
-      {pickerOpen&&<div className="rander-picker-backdrop" onMouseDown={(e)=>{if(e.target===e.currentTarget)setPickerOpen(false);}}><section className="rander-picker" role="dialog" aria-modal="true" aria-labelledby="rander-picker-title"><header><div><small>أنشئ مساحة جديدة</small><h2 id="rander-picker-title">دفتر جديد</h2></div><button onClick={()=>setPickerOpen(false)} aria-label="إغلاق"><Icon name="x" size={20}/></button></header><div className="rander-cover-grid">{covers.map((item)=><button key={item.id} onClick={()=>createNotebook(item)}><svg viewBox="0 0 100 132" aria-hidden="true"><rect x="1" y="1" width="98" height="130" rx="10" fill={item.color}/><rect x="1" y="1" width="12" height="130" rx="5" fill="#000" opacity=".2"/><circle cx="55" cy="52" r="29" fill="#fff" opacity=".12"/><ellipse cx="55" cy="52" rx="39" ry="14" fill="none" stroke="#fff" opacity=".5" transform="rotate(-18 55 52)"/><text x="55" y="65" textAnchor="middle" fontSize={item.glyph.length>1?23:34} fill="#fff" fontWeight="600">{item.glyph}</text><rect x="25" y="99" width="61" height="7" rx="3" fill="#fff" opacity=".85"/><rect x="38" y="112" width="35" height="5" rx="2" fill="#fff" opacity=".55"/></svg><strong>{item.name}</strong></button>)}</div><button className="rander-pdf-button" onClick={()=>{setPickerOpen(false);router.push(activeFolderId?`/reader?folderId=${encodeURIComponent(activeFolderId)}`:"/reader");}}><Icon name="upload" size={20}/> رفع ملف PDF من جهازك</button></section></div>}
-      </main>
+    </main>
   );
 }

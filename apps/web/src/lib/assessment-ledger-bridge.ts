@@ -170,7 +170,9 @@ export function appendFinalizedAssessmentToLedger(
   if (!activityBlock || activityBlock.type !== "exercise") {
     return fail("معرّف النشاط لا يشير إلى كتلة تمرين معتمدة داخل الدرس.");
   }
-  const sourceBlockIds = [context.activitySourceBlockId];
+  const sourceBlockIds = [...new Set(typedFeedback.criteria.flatMap(criterion =>
+    (criterion.sourceRefs ?? []).filter(reference => blockIds.has(reference))
+  ))].sort();
   const criteriaWithoutBlockEvidence = typedFeedback.criteria.filter(criterion =>
     // The activity block alone proves which exercise was answered, not which
     // taught concept supports the criterion. Require a distinct lesson block.

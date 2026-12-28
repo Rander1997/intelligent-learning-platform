@@ -198,7 +198,7 @@ export function compileTextbookDiagramTeaching(
   const plan = steps ?? createDiagramTeachingPlan(document, lessonBlockIds);
   issues.push(...inspectDiagramTeachingPlan(document, lessonBlockIds, plan));
   if (issues.length) return { diagramId: document.id, lessonId, kind: document.kind, title: document.title,
-    sourceId: document.sourceId, pageNumber: document.pageNumber, pageAspectRatio: page.width / page.height, steps: [], marks: [], issues };
+    sourceId: document.sourceId, pageNumber: document.pageNumber, pageAspectRatio: page.pageWidth / page.pageHeight, steps: [], marks: [], issues };
   const marks: CompiledDiagramMark[] = [];
   const connectorAnchors = new Map(document.nodes.map((node) => {
     const region = node.evidence[0].region;
@@ -253,11 +253,4 @@ export function getDiagramTeachingStepState(compiled: CompiledDiagramTeaching, s
   void reducedMotion;
   return { step, visibleMarks, focusedNodeIds: step.focusNodeIds,
     hiddenNodeIds: step.kind === "active-recall" ? step.focusNodeIds : [] };
-}
-
-/** Backwards-compatible public name used by existing curriculum integrations. */
-export function compileTextbookDiagram(
-  lessonId: string, lessonBlockIds: string[], page: DiagramSourcePage, input: unknown, steps?: unknown,
-): CompiledDiagramTeaching {
-  return compileTextbookDiagramTeaching(lessonId, lessonBlockIds, page, input, steps);
 }

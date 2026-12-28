@@ -263,7 +263,7 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
                     (candidate.sourceStartPage === undefined || candidate.sourceEndPage === undefined)) {
                   issue(issues, "approved-without-source", nodePath, "اعتماد الدرس يتطلب توثيق نطاق صفحات المصدر.", "warning");
                 }
-                if (isText(candidate.id)) structureById.set(candidate.id, candidate);
+                if (validId && isText(candidate.id)) structureById.set(candidate.id, candidate);
               });
               for (const [nodeIndex, candidate] of structureEntries.entries()) {
                 if (!isRecord(candidate) || candidate.parentId === undefined) continue;

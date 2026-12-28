@@ -271,7 +271,7 @@ export function createAssessmentNavigationCheckpoint(input: {
       typeof input.snapshotDigest !== "string" || !/^[a-f0-9]{64}$/.test(input.snapshotDigest) ||
       !Number.isSafeInteger(input.runtimeRevision) || input.runtimeRevision < 0 ||
       typeof input.updatedAt !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(input.updatedAt) ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(input.updatedAt) ||
       new Date(input.updatedAt).toISOString() !== input.updatedAt) {
     throw new Error("بيانات استعادة التنقل غير صالحة.");
   }
@@ -322,7 +322,7 @@ export function restoreAssessmentNavigationCheckpoint(input: {
       !Number.isSafeInteger(checkpoint.runtimeRevision) || (checkpoint.runtimeRevision as number) < 0 ||
       (checkpoint.runtimeRevision as number) > input.runtimeRevision ||
       typeof checkpoint.updatedAt !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(checkpoint.updatedAt)) return null;
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(checkpoint.updatedAt)) return null;
   try {
     if (new Date(checkpoint.updatedAt).toISOString() !== checkpoint.updatedAt) return null;
     validateQuestions(input.questions);

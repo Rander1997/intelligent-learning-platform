@@ -8,7 +8,7 @@ export type AdaptiveRemediationPlan={schemaVersion:"adaptive-remediation-plan/1.
 const textOk=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0;
 const approved=(v:string)=>v==="approved"||v==="published";
 const kinds:RemediationAssetKind[]=["explanation","worked-example","diagram","vocabulary","exercise"];
-const actionFor=(k:RemediationAssetKind):RemediationStep["action"]=>({explanation:"revisit-explanation","worked-example":"revisit-worked-example",diagram:"revisit-diagram",vocabulary:"revisit-vocabulary",exercise:"practice-approved-exercise"} as const)[k];
+const actionFor=(k:RemediationAssetKind):RemediationStep["action"]=>({explanation:"revisit-explanation","worked-example":"revisit-worked-example",diagram:"revisit-diagram",vocabulary:"revisit-vocabulary",exercise:"practice-approved-exercise"})[k];
 const sameScope=(x:{contentScope:string;subjectId:string;curriculumId:string;textbookEditionId:string},g:ApprovedSkillDependencyGraph)=>x.contentScope===g.contentScope&&x.subjectId===g.subjectId&&x.curriculumId===g.curriculumId&&x.textbookEditionId===g.textbookEditionId;
 const empty=(i:RemediationPlanInput,msg:string):AdaptiveRemediationPlan=>({schemaVersion:"adaptive-remediation-plan/1.0",learnerId:i?.learnerId??"",graphId:i?.graph?.graphId??"",contentScope:i?.graph?.contentScope==="learner-upload"?"learner-upload":"official-curriculum",status:"blocked",steps:[],summary:{skillsInPath:0,sourceAssetsSelected:0,independentChecksSelected:0,teacherReviewsRequired:0,skillsMissingRemediationAssets:0,skillsMissingIndependentChecks:0},issues:[msg]});
 /** Selects reviewed assets only; never generates explanations, examples, diagrams, exercises or questions. */

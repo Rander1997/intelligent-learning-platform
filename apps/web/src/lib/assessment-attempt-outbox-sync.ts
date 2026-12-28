@@ -165,11 +165,7 @@ async function mutateWithLease(
   mutation: () => Promise<unknown>,
 ): Promise<AssessmentOutboxFlushResult | null> {
   try {
-    const changed = await mutation();
-    if (changed === false) {
-      const lostLease = await leaseLostResult(outbox, accountScope, attemptId, commandId, leaseOwner, acknowledged);
-      if (lostLease) return lostLease;
-    }
+    await mutation();
     return null;
   } catch (error) {
     const lostLease = await leaseLostResult(outbox, accountScope, attemptId, commandId, leaseOwner, acknowledged);

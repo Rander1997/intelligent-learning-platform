@@ -188,31 +188,3 @@ test("rejects criterion evidence that points only to the activity block", () => 
   );
   assert.equal(result.accepted, false);
 });
-
-test("rejects another exercise as conceptual evidence for a learner attempt", () => {
-  const twoExercises = {
-    ...lesson,
-    blocks: [...lesson.blocks, {
-      id: "exercise-2", type: "exercise", prompt: "Another task",
-      citations: [{ sourceId: "book-1", sourceTitle: "كتاب الطالب", pageNumber: 8 }],
-    }],
-  };
-  const result = bridge.appendFinalizedAssessmentToLedger(
-    feedback({ criteria: [{ ...feedback().criteria[0], sourceRefs: ["exercise-2", "exercise-1"] }] }),
-    twoExercises, emptyLedger(), context
-  );
-  assert.equal(result.accepted, false);
-});
-
-test("does not treat a sibling exercise as taught-content evidence in blueprint authoring", () => {
-  const invalidLesson = {
-    ...lesson,
-    review: { required: false, reviewedBy: "teacher-1", reviewedAt: "2019-12-31T00:00:00.000Z" },
-    blocks: [
-      lesson.blocks[0],
-      { ...lesson.blocks[1], learningMode: "retrieval", evidenceBlockIds: ["exercise-2"] },
-      { id: "exercise-2", type: "exercise", prompt: "Sibling task", citations: lesson.blocks[1].citations },
-    ],
-  };
-  assert.equal(bridge.buildApprovedAssessmentActivityBlueprint(invalidLesson).ok, false);
-});

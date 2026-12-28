@@ -214,7 +214,7 @@ export function buildLearnerSkillIntelligence(input: {
     else if (incorrectAttempts > 0) status = "practice-needed";
     else if (distinctQuestionIds >= 2) status = "demonstrated";
     else if (attempts.length > 0) status = "emerging";
-    const masteryEvidenceStatus: SkillEvidenceSummary["masteryEvidenceStatus"] = !attempts.length ? "no-attempts"
+    const masteryEvidenceStatus = !attempts.length ? "no-attempts"
       : unresolvedReviews > 0 ? "pending-teacher-review"
       : distinctQuestionIds < 2 ? "insufficient-question-diversity"
       : attempts.some((attempt) => !attempt.learningMode) ? "missing-learning-mode" : "available";
@@ -234,7 +234,7 @@ export function buildLearnerSkillIntelligence(input: {
           })),
         }, { now: input.now })
       : null;
-    const nextAction: SkillEvidenceSummary["nextAction"] = status === "not-started" ? "start-source-lesson"
+    const nextAction = status === "not-started" ? "start-source-lesson"
       : status === "needs-teacher-review" ? "teacher-review"
       : status === "practice-needed" ? "revisit-source-lesson"
       : status === "emerging" ? "independent-check" : "continue-to-next-skill";

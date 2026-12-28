@@ -9,7 +9,11 @@
 .headerActions button:disabled,.pageFooter button:disabled { opacity: .35; cursor: not-allowed; }
 .headerActions .addPage { width: auto; display: flex; gap: 5px; padding: 0 11px; border-color: #5ef2e055; color: #7de8dc; font: inherit; font-size: .72em; }
 .addPage svg { width: 17px; height: 17px; }
-.textSettings,.penSettings,.paperSettings { display: flex; align-items: center; gap: 5px; }
+.toolDock { position: sticky; top: max(4px,env(safe-area-inset-top)); z-index: 10; width: min(100%,1120px); min-height: 58px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 auto 12px; padding: 7px; border: 1px solid #ffffff20; border-radius: 19px; background: #111a32ef; box-shadow: 0 12px 35px #0005; backdrop-filter: blur(20px); }
+.toolGroup,.textSettings,.penSettings,.paperSettings { display: flex; align-items: center; gap: 5px; }
+.toolButton,.toolActive { min-width: 54px; height: 43px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 1px solid transparent; border-radius: 13px; background: transparent; color: #b8c7e4; font: inherit; font-size: .72em; }
+.toolButton svg,.toolActive svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.toolActive { border-color: #5ef2e066; background: linear-gradient(120deg,#5ef2e022,#8b7bff22); color: #81eee3; }
 .textSettings,.penSettings { padding-inline: 8px; border-inline-start: 1px solid #ffffff1b; }
 .textSettings button { min-width: 32px; height: 32px; border: 1px solid #ffffff20; border-radius: 9px; background: #ffffff0b; color: #e5edff; }
 .textSettings button[aria-pressed="true"] { border-color: #5ef2e0; background: #5ef2e01e; }
@@ -59,10 +63,14 @@
   .backLink,.headerActions button { width: 37px; height: 37px; }
   .headerActions { gap: 4px; }
   .headerActions .addPage { padding-inline: 8px; }
+  .toolDock { top: max(2px,env(safe-area-inset-top)); gap: 4px; padding: 6px; border-radius: 15px; }
+  .toolButton,.toolActive { min-width: 46px; height: 40px; padding-inline: 7px; }
   .paperSettings { margin-inline-start: 0; }
   .paper { width: min(100%,calc((100svh - 220px) * .7778)); min-width: min(100%,280px); }
 }
 @media (max-width: 390px) {
+  .toolButton span,.toolActive span { display: none; }
+  .toolButton,.toolActive { min-width: 39px; width: 39px; }
   .textSettings { padding-inline: 4px; }
   .textSettings input { width: 55px; }
   .paperSettings label { display: none; }
@@ -89,7 +97,7 @@
 @media print {
   @page { size: A4 portrait; margin: 10mm; }
   .editorShell { min-height: 0; padding: 0; color: #111; background: #fff !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .header,.pageFooter { display: none !important; }
+  .header,.toolDock,.pageFooter { display: none !important; }
   .canvasStage { display: block; overflow: visible; padding: 0; }
   .paper { width: 100%; min-width: 0; max-width: none; aspect-ratio: 210 / 297; margin: 0 auto; overflow: hidden; border-radius: 0; box-shadow: none; transform: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .moveGrip,.resizeHandle,.deleteText,.shapeHandle { display: none !important; }
@@ -144,100 +152,24 @@
 .groupResizeHandle:focus-visible { outline: 2px solid #5ef2e0; outline-offset: 3px; }
 @media print { .groupSelection,.groupResizeHandle,.groupRotateHandle { display: none !important; } }
 
-.canvasStage { gap: 14px; align-content: start; }
-.sheetSlot { width: 100%; display: grid; justify-items: center; }
-.realIcon, .realIcon * { overflow: visible; }
-.realIcon { fill: initial !important; stroke: none !important; }
-@media print { .sheetSlot + button, .canvasStage > button { display: none; } }
-
-
-/* Full-screen notebook writing surface */
-.editorShell[data-writing-screen="notebook"] {
-  --ink: #17243b; --mute: #7b8799;
-  position: fixed; inset: 0; z-index: 20; width: 100%; height: 100dvh; min-height: 0;
-  overflow: hidden; padding: 0; color: var(--ink); background: #fff;
+/* Permanent editor toolbar: fixed navigation/history frame + independently scrollable tool frame. */
+.fixedTools { height: 48px; display: flex; flex: none; align-items: center; gap: 5px; padding: 4px; border: 1px solid #5ef2e066; border-radius: 14px; }
+.fixedToolButton { width: 38px; height: 38px; display: grid; flex: none; place-items: center; padding: 8px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: #dbe7ff; }
+.fixedToolButton svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fixedToolButton:disabled { opacity: .32; cursor: not-allowed; }
+.toolScroller { min-width: 0; min-height: 48px; display: flex; flex: 1 1 180px; align-items: center; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
+.toolScroller::-webkit-scrollbar { display: none; }
+.toolScroller .toolGroup { width: max-content; min-width: 100%; flex-wrap: nowrap; }
+.toolButton,.toolActive,.toolPicked { width: 42px; min-width: 42px; height: 42px; display: grid; flex: none; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #b8c7e4; }
+.toolButton svg,.toolActive svg,.toolPicked svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.toolActive { border-color: #5ef2e066; background: linear-gradient(120deg,#5ef2e022,#8b7bff22); color: #81eee3; }
+.toolPicked { outline: 2px dashed #5ef2e0; outline-offset: -3px; background: #5ef2e022; color: #81eee3; }
+.reorderButton { width: 42px; min-width: 42px; height: 42px; display: grid; flex: none; place-items: center; padding: 9px; border: 1px solid #ffffff20; border-radius: 12px; background: #ffffff09; color: #b8c7e4; }
+.reorderButton svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fixedToolButton:focus-visible,.toolButton:focus-visible,.toolActive:focus-visible,.toolPicked:focus-visible,.reorderButton:focus-visible { outline: 2px solid #5ef2e0; outline-offset: 2px; }
+@media (max-width: 720px) {
+  .fixedTools { height: 44px; gap: 3px; padding: 3px; }
+  .fixedToolButton { width: 35px; height: 35px; padding: 7px; }
+  .toolScroller { min-height: 44px; flex-basis: 120px; }
+  .toolButton,.toolActive,.toolPicked,.reorderButton { width: 38px; min-width: 38px; height: 38px; }
 }
-.editorShell[data-writing-screen="notebook"] > .header,
-.editorShell[data-writing-screen="notebook"] > .pageFooter { display: none !important; }
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar {
-  position: fixed !important; top: max(8px, env(safe-area-inset-top)) !important; left: 50% !important;
-  z-index: 80 !important; width: calc(100% - 18px) !important; max-width: 1100px !important;
-  transform: translateX(-50%); padding: 0; gap: 4px !important; pointer-events: none;
-}
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type { pointer-events: auto; gap: 5px !important; }
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div {
-  height: 42px !important; padding: 1px 4px !important; border-radius: 24px !important;
-  background: rgba(105,112,124,.62) !important; backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-}
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:first-child { width: 42px; justify-content: center; }
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:last-child { max-width: 194px; overflow: hidden; }
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:nth-child(2) {
-  background: rgba(105,112,124,.62) !important; border-radius: 24px !important;
-}
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type button {
-  width: 32px !important; min-width: 32px !important; height: 36px !important; padding: 5px !important;
-}
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type button svg { width: 19px; height: 19px; }
-.editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:nth-of-type(2) { pointer-events: auto; }
-.editorShell[data-writing-screen="notebook"] .canvasStage {
-  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; display: block;
-  overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scroll-snap-type: y proximity;
-  padding: 0 0 max(10px, env(safe-area-inset-bottom)); margin: 0; background: #fff; gap: 0;
-  -webkit-overflow-scrolling: touch;
-}
-.editorShell[data-writing-screen="notebook"] .sheetSlot {
-  width: 100%; min-height: 100dvh; display: flex; align-items: flex-start; justify-content: center;
-  padding: 0; margin: 0; scroll-snap-align: start; background: #fff;
-}
-.editorShell[data-writing-screen="notebook"] .sheetSlot + .sheetSlot { border-top: 1px solid #dce3ec; }
-.editorShell[data-writing-screen="notebook"] .paper {
-  width: 100%; min-width: 100%; max-width: none; min-height: 100dvh; height: auto; aspect-ratio: auto;
-  border: 0; border-radius: 0; box-shadow: none; overflow: hidden; touch-action: pan-y;
-  background-color: #fff; background-image: repeating-linear-gradient(to bottom, transparent 0 31px, #dce5ef 31px 32px) !important;
-}
-.editorShell[data-writing-screen="notebook"] .paper_dotted,
-.editorShell[data-writing-screen="notebook"] .paper_grid,
-.editorShell[data-writing-screen="notebook"] .paper_night,
-.editorShell[data-writing-screen="notebook"] .paper_plain { background-color: #fff !important; background-image: repeating-linear-gradient(to bottom, transparent 0 31px, #dce5ef 31px 32px) !important; }
-.editorShell[data-writing-screen="notebook"] .pageHint { display: none !important; }
-.editorShell[data-writing-screen="notebook"] .pageNavigator {
-  position: fixed; z-index: 90; right: max(10px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
-  width: 42px; min-height: 126px; display: flex; flex-direction: column; align-items: center; justify-content: space-around;
-  border-radius: 24px; color: #fff; background: rgba(24,29,39,.82); backdrop-filter: blur(14px);
-  box-shadow: 0 4px 18px #17243b2b; padding: 5px 2px;
-}
-.editorShell[data-writing-screen="notebook"] .pageNavigator button {
-  width: 32px; height: 32px; border: 0; border-radius: 50%; color: #fff; background: transparent; font-size: 20px; line-height: 1;
-}
-.editorShell[data-writing-screen="notebook"] .pageNavigator button:disabled { opacity: .28; }
-.editorShell[data-writing-screen="notebook"] .pageNavigator span { display: grid; gap: 1px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
-.editorShell[data-writing-screen="notebook"] .pageNavigator small { color: #c5ccd8; font-size: 9px; }
-@media (orientation: landscape) {
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar { max-width: 1000px !important; }
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:last-child { max-width: 220px; }
-}
-@media (max-width: 760px) {
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar { width: calc(100% - 12px) !important; }
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type { gap: 3px !important; }
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div { height: 39px !important; }
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type > div:last-child { max-width: 146px; }
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar > div:first-of-type button { width: 29px !important; min-width: 29px !important; height: 34px !important; }
-  .editorShell[data-writing-screen="notebook"] .paper { min-height: 100dvh; }
-}
-@media print {
-  .editorShell[data-writing-screen="notebook"] { position: static; height: auto; overflow: visible; }
-  .editorShell[data-writing-screen="notebook"] .rander-editor-toolbar,
-  .editorShell[data-writing-screen="notebook"] .pageNavigator { display: none !important; }
-  .editorShell[data-writing-screen="notebook"] .canvasStage { position: static; overflow: visible; }
-  .editorShell[data-writing-screen="notebook"] .paper { min-height: 100vh; }
-}
-
-:global(html[data-writing-drawer="1"]) .editorShell[data-writing-screen="notebook"] .canvasStage,
-:global(html[data-writing-drawer="2"]) .editorShell[data-writing-screen="notebook"] .canvasStage { transform: translateX(min(34vw,390px)); filter: brightness(.62); transition: transform .22s ease, filter .22s ease; }
-.editorShell[data-writing-screen="notebook"] .canvasStage { transition: transform .22s ease, filter .22s ease; }
-
-.editorShell[data-writing-screen="notebook"] .paper,
-.editorShell[data-writing-screen="notebook"] .paper[data-tool="pen"],
-.editorShell[data-writing-screen="notebook"] .paper[data-tool="eraser"],
-.editorShell[data-writing-screen="notebook"] .paper[data-tool="lasso"] { touch-action: pan-y !important; }

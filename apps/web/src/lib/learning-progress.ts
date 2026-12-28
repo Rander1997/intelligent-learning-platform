@@ -94,7 +94,7 @@ export function buildLearningProgressOverview(
       attempt.assessment.verdict === "needs-review");
     const distinctIndependentQuestions = new Set(related.filter((attempt) =>
       isIndependentAttempt(attempt) && attempt.assessment.verdict === "correct").map((attempt) => JSON.stringify([attempt.lessonId, attempt.exerciseId]))).size;
-    const longTermMasteryStatus: SkillProgressCard["longTermMasteryStatus"] = pendingLongTermReview ? "pending-review"
+    const longTermMasteryStatus = pendingLongTermReview ? "pending-review"
       : distinctIndependentQuestions < 2 ? "insufficient-question-diversity"
       : related.some((attempt) => !attempt.learningMode) ? "missing-learning-mode"
       : related.some((attempt) => !attempt.sourceBlockIds?.length) ? "missing-source-evidence"

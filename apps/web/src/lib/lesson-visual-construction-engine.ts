@@ -171,7 +171,7 @@ export function inspectGeometryConstruction(
       if (requiredPointRefs.includes(ref) && dependency.type !== "point") {
         issues.push({ code: "invalid-point-dependency", message: "هذا الإنشاء يتطلب نقطة هندسية في موضع المرجع المحدد.", elementId: raw.id as string });
       }
-      if ((raw.type === "parallel" || raw.type === "perpendicular") && ref === String(raw.toLineId) &&
+      if ((raw.type === "parallel" || raw.type === "perpendicular") &&
           dependency.type !== "line" && dependency.type !== "segment" && dependency.type !== "ray") {
         issues.push({ code: "invalid-line-dependency", message: "الإنشاء المتوازي أو العمودي يتطلب خطاً أو قطعة مستقيمة أو شعاعاً.", elementId: raw.id });
       }
@@ -192,7 +192,8 @@ export function inspectGeometryConstruction(
       if ([v, a, b].every((entry) => entry?.type === "point")) {
         const p = v!.at as GeometryPoint, p1 = a!.at as GeometryPoint, p2 = b!.at as GeometryPoint;
         if (distance(p, p1) < 1e-8 || distance(p, p2) < 1e-8 ||
-            Math.abs((p1.x-p.x)*(p2.y-p.y) - (p1.y-p.y)*(p2.x-p.x)) < 1e-8) {
+            Math.abs((p1.x-p.x)*(p2.y-p.y) - (p1.y-p.y)*(p2.x-p.x)) < 1e-8 &&
+            (p1.x-p.x)*(p2.x-p.x) + (p1.y-p.y)*(p2.y-p.y) > 0) {
           issues.push({ code: "degenerate-angle", message: "الزاوية تحتاج إلى ضلعين غير منعدمين وغير متطابقين في الاتجاه.", elementId: raw.id });
         }
       }
@@ -248,7 +249,7 @@ export function compileGeometryConstruction(
     } else if (item.type === "label" || item.type === "measurement") {
       primitives.push({ id: item.id, kind: item.type, targetId: item.targetId,
         text: item.type === "label" ? item.text : item.value + (item.unit ? " " + item.unit : ""),
-        offset: item.type === "label" ? item.offset ?? { x: 0.02, y: -0.03 } : { x: 0.02, y: -0.03 }, ...style, ...meta });
+        offset: item.offset ?? { x: 0.02, y: -0.03 }, ...style, ...meta });
     }
   }
   return { lessonId, stepCount: document.stepCount as number, primitives, issues: [] };

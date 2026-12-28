@@ -296,7 +296,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
     if (!lesson.confirmed) blockers.push("lesson-boundary-unconfirmed");
     if (input?.rightsStatus === "restricted") blockers.push("rights-restricted");
     if (lesson.parentId && !validEntries.some((entry) => entry.id === lesson.parentId &&
-        (entry.kind === "unit" || entry.kind === "chapter" || entry.kind === "part" || entry.kind === "topic"))) blockers.push("parent-unit-missing");
+        (entry.kind === "unit" || entry.kind === "chapter"))) blockers.push("parent-unit-missing");
     if (!rightsApproved) warnings.push("rights-not-approved");
     if (pagesForLesson.length !== lesson.endPage - lesson.startPage + 1) blockers.push("page-range-incomplete");
     const uniqueBlockers = [...new Set(blockers)];

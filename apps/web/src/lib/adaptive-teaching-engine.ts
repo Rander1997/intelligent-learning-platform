@@ -75,8 +75,7 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   if (input.attempts.some((a) => !a || !isText(a.id) || !isText(a.itemId) || !validDate(a.occurredAt) ||
       !["correct", "partially-correct", "incorrect", "needs-review"].includes(a.result) ||
       !["none", "hint", "guided"].includes(a.assistance) || !Array.isArray(a.sourceBlockIds) ||
-      a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !allowed.has(id)) ||
-      !itemToExerciseBlock.has(a.itemId) ||
+      a.sourceBlockIds.length === 0 || a.sourceBlockIds.some((id) => !allowed.has(id)) ||\n      !itemToExerciseBlock.has(a.itemId) || !a.sourceBlockIds.includes(itemToExerciseBlock.get(a.itemId)!) ||
       (a.diagnosedError !== undefined && !["concept", "procedure", "vocabulary", "representation", "calculation", "reading", "unknown"].includes(a.diagnosedError)) ||
       (a.learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(a.learningMode)) ||
       (a.responseTimeMs !== undefined && (!Number.isFinite(a.responseTimeMs) || a.responseTimeMs < 0)) ||

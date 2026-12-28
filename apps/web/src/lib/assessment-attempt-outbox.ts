@@ -140,7 +140,8 @@ export class AssessmentAttemptOutbox {
     if (this.opening) return this.opening;
     if (!this.factory) return Promise.reject(new AssessmentOutboxError(
       "التخزين المحلي غير متاح في هذا المتصفح.", "unavailable"));
-    const opening = new Promise<IDBDatabase>((resolve, reject) => {
+    let opening: Promise<IDBDatabase>;
+    opening = new Promise<IDBDatabase>((resolve, reject) => {
       let settled = false;
       const request = this.factory.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
@@ -261,21 +262,20 @@ export class AssessmentAttemptOutbox {
     return state.entries[0];
   }
 
-  async markRetry(accountScope: string, attemptId: string, commandId: string, reason: string, leaseOwner?: string): Promise<boolean> {
+  async markRetry(accountScope: string, attemptId: string, commandId: string, reason: string, leaseOwner?: string): Promise<void> {
     const db = await this.open();
     const tx = db.transaction(STORE, "readwrite");
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
     const entry = await requestResult(store.index(KEY_INDEX).get([accountScope, attemptId, commandId])) as StoredEntry | undefined;
-    if (!entry) { await done; return false; }
-    if (entry.status !== "pending" || (leaseOwner && entry.leaseOwner !== leaseOwner)) { await done; return false; }
+    if (!entry) { await done; return; }
+    if (entry.status !== "pending" || (leaseOwner && entry.leaseOwner !== leaseOwner)) { await done; return; }
     entry.leaseOwner = null;
     entry.leaseExpiresAt = null;
     entry.retryCount += 1;
     entry.lastError = reason.slice(0, 500);
     store.put(entry);
     await done;
-    return true;
   }
 
   /** A server revision conflict blocks this command and every later command for the attempt. */
