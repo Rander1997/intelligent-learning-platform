@@ -11,7 +11,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, updateLocalPdfFolder, savePdfPageAnnotations, savePdfPageInk, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
+import { deleteLocalPdf, deletePdfInkForDocument, exportLocalPdfArchive, importLocalPdfArchive, listLocalPdfs, listPdfPageSnapshots, readLocalPdf, readPdfPageAnnotations, readPdfPageInk, restorePdfPageSnapshot, saveLocalPdf, updateLocalPdfFolder, savePdfPageAnnotations, savePdfPageInk, touchLocalPdfActivity, updateLocalPdfNotebookLink, readPdfOcrPage, savePdfOcrPage, listPdfOcrPages } from "../../lib/local-pdf-store";
 import type { PdfInkStroke, PdfPageAnnotation, PdfPageSnapshot, PdfOcrWordBox } from "../../lib/local-pdf-store";
 import type { LocalPdfDocument } from "../../lib/local-pdf-store";
 import "./reader.css";
@@ -179,6 +179,7 @@ export default function PdfReaderPage() {
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const loaded = await pdfjs.getDocument({ data: new Uint8Array(stored.data), isEvalSupported: false }).promise;
       setPdf(loaded); setActiveId(id); setPageCount(loaded.numPages); setPageNumber(1); setInkTool("off"); setStatus("");
+      void touchLocalPdfActivity(id).then(refreshDocuments).catch(() => undefined);
     } catch (error) { setStatus(error instanceof Error ? error.message : "Could not open the book."); }
     finally { setBusy(false); }
   }, []);
@@ -631,7 +632,7 @@ export default function PdfReaderPage() {
     if (!inkKey || currentInk || inkLoadedKey !== inkKey) return;
     const timeout = window.setTimeout(() => {
       void (async () => {
-        try { await savePdfPageInk(inkKey, ink); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
+        try { await savePdfPageInk(inkKey, ink); await touchLocalPdfActivity(activeId); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
         catch { setStatus("Could not save page ink or create a safe version."); }
       })();
     }, 300);
@@ -643,7 +644,7 @@ export default function PdfReaderPage() {
     if (!inkKey || inkLoadedKey !== inkKey) return;
     const timeout = window.setTimeout(() => {
       void (async () => {
-        try { await savePdfPageAnnotations(inkKey, pageAnnotations); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
+        try { await savePdfPageAnnotations(inkKey, pageAnnotations); await touchLocalPdfActivity(activeId); setPageSnapshots(await listPdfPageSnapshots(inkKey)); }
         catch { setStatus("Could not save page items or create a safe version."); }
       })();
     }, 300);
