@@ -109,10 +109,17 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
         if (!identity) continue;
         const drawings = maps.drawings[key] ?? [];
         const annotations = maps.annotations[key] ?? [];
-        if (!drawings.length && !annotations.length) store.delete(key);
-        else {
-          store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
-          saved += 1;
+        const previous = existing.find((record) => record.key === key);
+        if (!drawings.length && !annotations.length) {
+          if (previous) store.delete(key);
+        } else {
+          const unchanged = previous &&
+            JSON.stringify(previous.drawings ?? []) === JSON.stringify(drawings) &&
+            JSON.stringify(previous.annotations ?? []) === JSON.stringify(annotations);
+          if (!unchanged) {
+            store.put({ key, ...identity, drawings, annotations, updatedAt: Date.now() } satisfies StoredPageRecord);
+            saved += 1;
+          }
         }
       }
     };
