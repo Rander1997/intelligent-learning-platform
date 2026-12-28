@@ -68,7 +68,8 @@ const EMPTY_STROKES: Stroke[] = [];
 const EMPTY_ANNOTATIONS: LocalAnnotation[] = [];
 
 export default function HomePage() {
-  const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);\n  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);\n  const [pageStoreReady, setPageStoreReady] = useState(false);\n  const [storagePersistenceDenied, setStoragePersistenceDenied] = useState(false);
+  const [notebooks, setNotebooks] = useState<Notebook[]>(initialNotes);\n  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [pageStoreReady, setPageStoreReady] = useState(false);\n  const [storagePersistenceDenied, setStoragePersistenceDenied] = useState(false);
   const [folders, setFolders] = useState<LocalFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
