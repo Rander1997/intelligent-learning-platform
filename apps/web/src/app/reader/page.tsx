@@ -550,8 +550,7 @@ export default function PdfReaderPage() {
       if (requestId !== ocrRequestRef.current) return;
       const extracted = content.items.map((item) => {
         if (!("str" in item)) return "";
-        return item.str + ("hasEOL" in item && item.hasEOL ? "
-" : " ");
+        return item.str + ("hasEOL" in item && item.hasEOL ? "\n" : " ");
       }).join("");
       if (requestId === ocrRequestRef.current) setPageStudyAnalysis(analyzePdfPageText(pageNumber, extracted));
     } catch {
