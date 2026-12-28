@@ -42,9 +42,11 @@ export default function NotebookLibraryPage() {
 
   useEffect(() => {
     try {
-      setWorkspace(loadLocalLearnerWorkspace([]));
+      const loadedWorkspace = loadLocalLearnerWorkspace([]);
+      setWorkspace(loadedWorkspace);
       const params = new URLSearchParams(window.location.search);
-      setFolderId(params.get("folder"));
+      const requestedFolder = params.get("folder");
+      setFolderId(requestedFolder && loadedWorkspace.folders.some((folder) => folder.id === requestedFolder) ? requestedFolder : null);
     } catch {
       setWorkspace(null);
     }
