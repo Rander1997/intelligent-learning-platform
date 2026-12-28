@@ -5,63 +5,15 @@ import { useEffect, useState } from "react";
 import styles from "./WritingSwipeMenu.module.css";
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
 import { loadDocument } from "@/lib/notes/editor/storage";
-import { listLocalPdfs, readLocalPdf } from "@/lib/local-pdf-store";
+import { listLocalPdfs } from "@/lib/local-pdf-store";
 
 type Props = { title: string };
-
-function createNotebookThumbnail(document: NonNullable<Awaited<ReturnType<typeof loadDocument>>>): string {
-  const canvas = window.document.createElement("canvas");
-  canvas.width = 160;
-  canvas.height = 210;
-  const context = canvas.getContext("2d");
-  if (!context) return "";
-  const page = document.pages[0];
-  const isNight = page?.background === "night";
-  context.fillStyle = isNight ? "#172235" : "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  if (page?.background === "lined") {
-    context.strokeStyle = isNight ? "#52647e" : "#dce5f1";
-    context.lineWidth = 0.7;
-    for (let y = 24; y < 210; y += 12) { context.beginPath(); context.moveTo(0, y); context.lineTo(160, y); context.stroke(); }
-  } else if (page?.background === "grid" || page?.background === "dotted") {
-    context.fillStyle = isNight ? "#65758d" : "#d7e0ed";
-    for (let y = 12; y < 210; y += 12) for (let x = 8; x < 160; x += 12) {
-      if (page.background === "grid") { context.fillRect(x, y, 0.6, 0.6); }
-      else { context.beginPath(); context.arc(x, y, 0.65, 0, Math.PI * 2); context.fill(); }
-    }
-  }
-  for (const element of page?.elements ?? []) {
-    if (element.type === "text") {
-      context.fillStyle = element.color;
-      context.font = `${Math.max(5, Math.min(13, element.fontSize * 0.35))}px Arial`;
-      context.textAlign = element.align === "left" ? "left" : element.align === "center" ? "center" : "right";
-      const lines = element.text.split("\\n").slice(0, 5);
-      lines.forEach((line, index) => context.fillText(line.slice(0, 45), element.x * 160, element.y * 210 + index * 9, Math.max(12, element.width * 160)));
-    } else {
-      const points = element.type === "ink" ? element.points : element.sourceStroke.points;
-      if (points.length < 2) continue;
-      context.strokeStyle = element.type === "ink" ? element.color : element.sourceStroke.color;
-      context.lineWidth = Math.max(0.7, (element.type === "ink" ? element.width : element.sourceStroke.width) * 0.35);
-      context.lineCap = "round";
-      context.lineJoin = "round";
-      context.beginPath();
-      context.moveTo((points[0].x / 1000) * 160, (points[0].y / 1000) * 210);
-      for (const point of points.slice(1)) context.lineTo((point.x / 1000) * 160, (point.y / 1000) * 210);
-      context.stroke();
-    }
-  }
-  const preview = canvas.toDataURL("image/webp", 0.78);
-  canvas.width = 0;
-  canvas.height = 0;
-  return preview;
-}
 
 export default function WritingSwipeMenu({ title }: Props) {
   const [level, setLevel] = useState<0 | 1 | 2>(0);
   const [tab, setTab] = useState("All Notes");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Array<{ id: string; title: string; kind: "notebook" | "pdf" | "workspace"; updatedAt: string; color: string; folder?: string | null; favorite?: boolean }>>([]);
-  const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
   const [folders, setFolders] = useState<Array<{ id: string; title: string; color: string }>>([]);
 
   useEffect(() => {
@@ -124,47 +76,7 @@ export default function WritingSwipeMenu({ title }: Props) {
             favorite: false,
           };
         });
-        const orderedItems = [...workspaceItems, ...notebookItems, ...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));
-        setItems(orderedItems);
-        const recentNotebooks = [...notebookItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)).slice(0, 6);
-        const notebookPreviews: Record<string, string> = {};
-        for (const item of recentNotebooks) {
-          const entry = stored.find((candidate) => candidate.subject.id === item.id);
-          if (entry?.document) notebookPreviews[item.id] = createNotebookThumbnail(entry.document);
-        }
-        if (Object.keys(notebookPreviews).length) setThumbnails((current) => ({ ...current, ...notebookPreviews }));
-        const recentPdfs = [...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)).slice(0, 6);
-        void (async () => {
-          if (!recentPdfs.length) return;
-          try {
-            const pdfjs = await import("pdfjs-dist");
-            pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-            const rendered: Record<string, string> = {};
-            for (const item of recentPdfs) {
-              if (cancelled) return;
-              const storedPdf = await readLocalPdf(item.id);
-              if (!storedPdf) continue;
-              const document = await pdfjs.getDocument({ data: new Uint8Array(storedPdf.data), isEvalSupported: false }).promise;
-              try {
-                const page = await document.getPage(1);
-                const base = page.getViewport({ scale: 1 });
-                const viewport = page.getViewport({ scale: Math.min(0.28, 150 / base.width) });
-                const canvas = window.document.createElement("canvas");
-                canvas.width = Math.ceil(viewport.width);
-                canvas.height = Math.ceil(viewport.height);
-                const context = canvas.getContext("2d");
-                if (!context) continue;
-                await page.render({ canvasContext: context, viewport }).promise;
-                rendered[item.id] = canvas.toDataURL("image/webp", 0.78);
-                canvas.width = 0;
-                canvas.height = 0;
-              } finally {
-                await document.destroy();
-              }
-            }
-            if (!cancelled) setThumbnails((current) => ({ ...current, ...rendered }));
-          } catch { /* Keep the lightweight document fallback when a preview cannot be rendered. */ }
-        })();
+        setItems([...workspaceItems, ...notebookItems, ...pdfItems].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)));
       } catch { if (!cancelled) setItems([]); }
     };
     void load();
@@ -220,7 +132,7 @@ export default function WritingSwipeMenu({ title }: Props) {
             <div className={styles.tabs}>{["All Notes", "Recents", "Favorites", "Unfiled"].map((item) => <button type="button" key={item} className={tab === item ? styles.activeTab : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
             <div className={styles.noteList}>
               {items.filter((item) => item.title.toLowerCase().includes(query.toLowerCase()) && (tab !== "Unfiled" || !item.folder) && (tab !== "Favorites" || item.favorite)).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).map((item) => <Link href={item.kind === "pdf" ? "/reader?document=" + encodeURIComponent(item.id) : item.kind === "workspace" ? "/notebooks?notebook=" + encodeURIComponent(item.id) : "/notes/" + item.id} key={item.id} className={styles.noteItem}>
-                <span className={styles.thumb} style={{ borderTop: `3px solid ${item.color}` }}>{thumbnails[item.id] ? <img src={thumbnails[item.id]} alt="" /> : item.kind === "pdf" ? "PDF" : "Aa"}</span>
+                <span className={styles.thumb} style={{ borderTop: `3px solid ${item.color}` }}>{item.kind === "pdf" ? "PDF" : "Aa"}</span>
                 <span className={styles.noteCopy}><strong>{item.title}</strong><small>{new Date(item.updatedAt).toLocaleDateString("en-US")}</small><i style={{ backgroundColor: `${item.color}30`, color: item.color }}>{item.folder || (item.kind === "pdf" ? "PDF" : "Notebook")}</i></span>
               </Link>)}
               {items.length === 0 && <p className={styles.folderHint}>No saved notes were found on this device.</p>}
