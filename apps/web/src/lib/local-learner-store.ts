@@ -22,7 +22,7 @@ export type LocalNotebook = {
   date: string;
   createdAt?: string;
   lastActivityAt?: string;
-  template?: "blank" | "ruled" | "english" | "grid" | "lesson";
+  template?: string;
   pageCount?: number;
   pageTitles?: Record<string, string>;
   folderId?: string | null;
@@ -141,11 +141,11 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
       typeof item.meta === "string" && typeof item.date === "string" &&
       (item.createdAt === undefined || (typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt)))) &&
       (item.lastActivityAt === undefined || (typeof item.lastActivityAt === "string" && Number.isFinite(Date.parse(item.lastActivityAt)))) &&
-      (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 500)) &&
-      (item.template === undefined || ["blank", "ruled", "english", "grid", "lesson"].includes(String(item.template))) &&
+      (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 100_000)) &&
+      (item.template === undefined || (typeof item.template === "string" && item.template.length > 0 && item.template.length <= 80)) &&
       (item.pageTitles === undefined || (isRecord(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
       (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
-      (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= (item.pageCount ?? 500)))) &&
+      (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= (item.pageCount ?? 100_000)))) &&
       (item.curriculumLink === undefined || (isRecord(item.curriculumLink) &&
         ["curriculum", "stage", "grade", "subject", "textbook", "unit", "lesson", "sourcePages"].every((key) => typeof item.curriculumLink[key] === "string") &&
         (item.curriculumLink.pdfDocumentId === undefined || typeof item.curriculumLink.pdfDocumentId === "string") &&
@@ -215,7 +215,7 @@ function sanitizeProgress(value: unknown): Record<string, NotebookProgress> {
   for (const [key, item] of Object.entries(value)) {
     if (!isRecord(item) || !Number.isInteger(item.lastPage) || Number(item.lastPage) < 1 ||
         !Array.isArray(item.visitedPages) ||
-        !item.visitedPages.every((page) => Number.isInteger(page) && Number(page) >= 1 && Number(page) <= 500) ||
+        !item.visitedPages.every((page) => Number.isInteger(page) && Number(page) >= 1 && Number(page) <= 100_000) ||
         typeof item.lastOpenedAt !== "string") continue;
     next[key] = {
       lastPage: Number(item.lastPage),
