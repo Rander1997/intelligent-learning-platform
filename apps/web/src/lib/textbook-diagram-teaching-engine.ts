@@ -47,8 +47,45 @@ const issue = (code: string, message: string, itemId?: string): DiagramIssue => 
 const validRegion = (v: unknown): v is DiagramRegion =>
   isRecord(v) && finite(v.x) && finite(v.y) && finite(v.width) && finite(v.height) &&
   v.x >= 0 && v.y >= 0 && v.width > 0 && v.height > 0 && v.x + v.width <= 1.000001 && v.y + v.height <= 1.000001;
-const validPolygon = (v: unknown): v is DiagramPoint[] =>
-  Array.isArray(v) && v.length >= 3 && v.length <= 80 && v.every((p) => isRecord(p) && inUnit(p.x) && inUnit(p.y));
+const polygonCross = (a: DiagramPoint, b: DiagramPoint, c: DiagramPoint): number =>
+  (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+const polygonOnSegment = (a: DiagramPoint, b: DiagramPoint, p: DiagramPoint): boolean =>
+  Math.abs(polygonCross(a, b, p)) < 1e-9 &&
+  p.x >= Math.min(a.x, b.x) - 1e-9 && p.x <= Math.max(a.x, b.x) + 1e-9 &&
+  p.y >= Math.min(a.y, b.y) - 1e-9 && p.y <= Math.max(a.y, b.y) + 1e-9;
+const polygonSegmentsIntersect = (a: DiagramPoint, b: DiagramPoint, c: DiagramPoint, d: DiagramPoint): boolean => {
+  const abC = polygonCross(a, b, c), abD = polygonCross(a, b, d);
+  const cdA = polygonCross(c, d, a), cdB = polygonCross(c, d, b);
+  if (((abC > 1e-9 && abD < -1e-9) || (abC < -1e-9 && abD > 1e-9)) &&
+      ((cdA > 1e-9 && cdB < -1e-9) || (cdA < -1e-9 && cdB > 1e-9))) return true;
+  return (Math.abs(abC) < 1e-9 && polygonOnSegment(a, b, c)) ||
+    (Math.abs(abD) < 1e-9 && polygonOnSegment(a, b, d)) ||
+    (Math.abs(cdA) < 1e-9 && polygonOnSegment(c, d, a)) ||
+    (Math.abs(cdB) < 1e-9 && polygonOnSegment(c, d, b));
+};
+/** Canonical geometry guard shared by direct diagram compilation and OCR extraction. */
+export function isSimpleDiagramPolygon(v: unknown): v is DiagramPoint[] {
+  if (!Array.isArray(v) || v.length < 3 || v.length > 80 ||
+      !v.every((p) => isRecord(p) && inUnit(p.x) && inUnit(p.y))) return false;
+  const points = v as DiagramPoint[];
+  if (new Set(points.map((p) => `${p.x},${p.y}`)).size !== points.length) return false;
+  let twiceArea = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    const current = points[index], next = points[(index + 1) % points.length];
+    twiceArea += current.x * next.y - next.x * current.y;
+    if (Math.hypot(next.x - current.x, next.y - current.y) < 1e-6) return false;
+  }
+  if (Math.abs(twiceArea) < 1e-6) return false;
+  for (let first = 0; first < points.length; first += 1) {
+    const a = points[first], b = points[(first + 1) % points.length];
+    for (let second = first + 1; second < points.length; second += 1) {
+      if (second === (first + 1) % points.length || (second + 1) % points.length === first) continue;
+      if (polygonSegmentsIntersect(a, b, points[second], points[(second + 1) % points.length])) return false;
+    }
+  }
+  return true;
+}
+const validPolygon = isSimpleDiagramPolygon;
 const validEvidence = (v: unknown): v is DiagramEvidence[] =>
   Array.isArray(v) && v.length > 0 && v.length <= 12 && v.every((e) =>
     isRecord(e) && isText(e.sourceId) && Number.isSafeInteger(e.pageNumber) && (e.pageNumber as number) > 0 &&
@@ -136,11 +173,19 @@ export function createDiagramTeachingPlan(document: TextbookDiagramDocument, exp
     id: "focus-" + node.id, kind: "part-focus", focusNodeIds: [node.id],
     focusRelationIds: [], explanationBlockIds: node.explanationBlockIds.filter((id) => ids.includes(id)),
   });
-  for (const relation of document.relations) steps.push({
-    id: "relation-" + relation.id, kind: "relationship",
-    focusNodeIds: [relation.fromNodeId, relation.toNodeId],
-    focusRelationIds: [relation.id], explanationBlockIds: relation.explanationBlockIds.filter((id) => ids.includes(id)),
-  });
+  // Batch relation walkthroughs so the compiled plan stays within MAX_STEPS
+  // even for the largest accepted textbook diagrams.
+  const relationBatchSize = 10;
+  for (let offset = 0; offset < document.relations.length; offset += relationBatchSize) {
+    const batch = document.relations.slice(offset, offset + relationBatchSize);
+    steps.push({
+      id: "relations-" + (Math.floor(offset / relationBatchSize) + 1),
+      kind: "relationship",
+      focusNodeIds: [...new Set(batch.flatMap((relation) => [relation.fromNodeId, relation.toNodeId]))],
+      focusRelationIds: batch.map((relation) => relation.id),
+      explanationBlockIds: [...new Set(batch.flatMap((relation) => relation.explanationBlockIds))].filter((id) => ids.includes(id)),
+    });
+  }
   const rebuiltNodeIds = new Set<string>();
   for (let index = 0; index < document.nodes.length; index += 1) {
     rebuiltNodeIds.add(document.nodes[index].id);
