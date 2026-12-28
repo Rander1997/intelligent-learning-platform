@@ -30,7 +30,7 @@ const TOOL_META: Record<string, { label: string; color: string; alpha: number }>
 export const PENS = ["fountain", "ball", "gel", "fine", "calli", "neon", "brush", "pencil"];
 export const EDITOR_TOOL_ORDER = ["fountain", "ball", "gel", "fine", "calli", "neon", "brush", "pencil", "marker", "eraser", "text", "tape", "mic", "laser", "ruler", "hand", "lasso", "shape", "note", "image"];
 const FACTOR: Record<string, number> = { fountain: 1.2, ball: .9, gel: 1.5, fine: .5, pencil: .8, calli: 1.15, neon: 1.7, brush: 1.4 };
-const DEFAULT_CFG: Cfg = { c: "#1746d1", w: 1, a: 1, erase: "part", shape: "line" };
+const DEFAULT_CFG: Cfg = { c: "#1746d1", w: 1, a: 1, erase: "part", shape: "rect" };
 const PALETTE = ["#111111", "#1b2a6b", "#1746d1", "#d62d4a", "#087a58", "#7b3fc4", "#d96a00", "#ffd400"];
 
 function art(id: string, color: string) {
