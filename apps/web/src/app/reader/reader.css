@@ -646,3 +646,71 @@ html[data-writing-drawer="2"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer{
 @media(orientation:landscape) and (max-height:560px){
   .pdf-reader:has(.pdf-annotated-page) .pdf-page-navigator{min-height:88px}
 }
+
+
+/* Continuous PDF reading surface. The active page retains its editable annotation layers. */
+.pdf-page-stage{
+  display:block;
+  width:100%;
+  max-height:min(76vh,980px);
+  min-height:480px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+  scroll-padding-block:18px;
+  touch-action:pan-y pinch-zoom;
+}
+.pdf-page-stack{
+  display:flex;
+  width:100%;
+  flex-direction:column;
+  align-items:center;
+  gap:20px;
+  padding:2px 0 24px;
+}
+.pdf-page-stack>.pdf-annotated-page,
+.pdf-page-stack>.pdf-static-page{
+  flex:0 0 auto;
+  width:100%;
+  max-width:1000px;
+  scroll-margin-block:18px;
+}
+.pdf-page-stack>.pdf-annotated-page{
+  display:block;
+  overflow:visible;
+}
+.pdf-page-stack>.pdf-annotated-page>canvas:first-child{
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+}
+.pdf-static-page{
+  position:relative;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  overflow:hidden;
+  background:#fff;
+  border-radius:3px;
+  box-shadow:0 10px 28px rgba(25,39,65,.12);
+}
+.pdf-static-page>canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:100%;
+  object-fit:contain;
+  background:#fff;
+}
+.pdf-static-page>canvas[data-render-error="true"]{
+  opacity:0;
+}
+@media(max-width:760px){
+  .pdf-page-stage{max-height:calc(100dvh - 132px);min-height:300px;padding:8px}
+  .pdf-page-stack{gap:12px;padding-bottom:18px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  .pdf-page-stage{max-height:calc(100dvh - 96px);min-height:220px}
+}
