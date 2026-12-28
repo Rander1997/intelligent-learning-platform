@@ -1,11 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
 import { NOTEBOOK_TEMPLATE_GROUPS, type NotebookTemplateId } from "@/lib/notebook-templates";
 import styles from "./notebook-template-library.module.css";
 
 type Props = { onSelect: (template: NotebookTemplateId) => void; onClose: () => void };
 
 export default function NotebookTemplateLibrary({ onSelect, onClose }: Props) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
     <div className={styles.backdrop} role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
@@ -44,7 +53,7 @@ export default function NotebookTemplateLibrary({ onSelect, onClose }: Props) {
                       <strong>{template.name}</strong>
                       <small>{template.description}</small>
                     </span>
-                    <span className={styles.arrow} aria-hidden="true">↗</span>
+                    <span className={styles.arrow} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
                   </button>
                 ))}
               </div>
