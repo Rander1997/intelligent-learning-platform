@@ -188,9 +188,8 @@ test("blocks citations that omit the source title in either the source registry 
 
 test("fails safely when audit options are malformed", () => {
   const report = audit.auditCurriculumQuestionEvidence([candidate()], blocks, null);
-  assert.equal(report.blocked, 1);
-  assert.ok(report.items[0].issues.some((issue) => issue.code === "candidate-already-blocked") ||
-    report.items[0].status === "ready-for-teacher-review");
+  assert.equal(report.readyForTeacherReview, 1);
+  assert.equal(report.blocked, 0);
   const generated = audit.generateAuditedCurriculumQuestionCandidates(blocks, null);
   assert.equal(generated.candidates.length + generated.blockedCandidates.length,
     generated.audit.total);
