@@ -1,0 +1,92 @@
+import test, { beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { indexedDB } from "fake-indexeddb";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+globalThis.indexedDB = indexedDB;
+const pageStore = await loadTypeScriptModule(new URL("../src/lib/notebook-page-store.ts", import.meta.url));
+const templates = await loadTypeScriptModule(new URL("../src/lib/notebook-templates.ts", import.meta.url));
+
+function deletePageDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("rander.notebook.page-content.v1");
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("Page database is blocked"));
+  });
+}
+
+beforeEach(async () => {
+  await deletePageDatabase();
+});
+
+test("exposes all 17 templates in the four requested groups", () => {
+  assert.equal(templates.NOTEBOOK_TEMPLATES.length, 17);
+  assert.deepEqual(templates.NOTEBOOK_TEMPLATE_GROUPS.map((group) => [group.id, group.templates.length]), [
+    ["Basic", 4], ["Study", 5], ["Planning", 4], ["Creative", 3],
+  ]);
+  assert.equal(new Set(templates.NOTEBOOK_TEMPLATES.map((item) => item.id)).size, 17);
+});
+
+test("resolves legacy template identifiers without changing saved notebook data", () => {
+  assert.equal(templates.getNotebookTemplate("ruled").id, "lined");
+  assert.equal(templates.getNotebookTemplate("english").id, "english-four-line");
+  assert.equal(templates.getNotebookTemplate("lesson").id, "cornell");
+  assert.equal(templates.getNotebookTemplate("unknown"), null);
+});
+
+test("migrates only non-empty legacy page content into IndexedDB", async () => {
+  const migrated = await pageStore.migrateLegacyNotebookPageMaps({
+    drawings: {
+      "notebook-a:page:1": [{ id: "stroke-1" }],
+      "notebook-a:page:2": [],
+      malformed: [{ id: "ignored" }],
+    },
+    annotations: {
+      "notebook-a:page:3": [{ id: "text-1" }],
+    },
+  });
+  assert.equal(migrated, 2);
+  const loaded = await pageStore.loadNotebookPageMaps();
+  assert.deepEqual(loaded.drawings, { "notebook-a:page:1": [{ id: "stroke-1" }] });
+  assert.deepEqual(loaded.annotations, { "notebook-a:page:3": [{ id: "text-1" }] });
+});
+
+test("does not overwrite an existing IndexedDB page during a repeated legacy migration", async () => {
+  await pageStore.migrateLegacyNotebookPageMaps({
+    drawings: { "notebook-a:page:1": [{ id: "newer-ink" }] },
+    annotations: {},
+  });
+  const migrated = await pageStore.migrateLegacyNotebookPageMaps({
+    drawings: { "notebook-a:page:1": [{ id: "older-legacy-ink" }] },
+    annotations: {},
+  });
+  assert.equal(migrated, 0);
+  const loaded = await pageStore.loadNotebookPageMaps();
+  assert.deepEqual(loaded.drawings["notebook-a:page:1"], [{ id: "newer-ink" }]);
+});
+
+test("stores non-empty pages and deletes a page record when it becomes empty", async () => {
+  await pageStore.saveNotebookPageMaps({
+    drawings: { "notebook-b:page:1": [{ id: "stroke-1" }] },
+    annotations: { "notebook-b:page:2": [{ id: "shape-1" }] },
+  });
+  let loaded = await pageStore.loadNotebookPageMaps();
+  assert.deepEqual(Object.keys(loaded.drawings), ["notebook-b:page:1"]);
+  assert.deepEqual(Object.keys(loaded.annotations), ["notebook-b:page:2"]);
+
+  await pageStore.saveNotebookPageMaps({
+    drawings: { "notebook-b:page:1": [] },
+    annotations: { "notebook-b:page:2": [] },
+  });
+  loaded = await pageStore.loadNotebookPageMaps();
+  assert.deepEqual(loaded, { drawings: {}, annotations: {} });
+});
+
+test("never creates storage records for untouched empty pages", async () => {
+  await pageStore.saveNotebookPageMaps({
+    drawings: { "notebook-c:page:1": [], "notebook-c:page:100": [] },
+    annotations: {},
+  });
+  assert.deepEqual(await pageStore.loadNotebookPageMaps(), { drawings: {}, annotations: {} });
+});
