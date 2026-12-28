@@ -28,14 +28,13 @@ const TOOL_META: Record<string, { label: string; color: string; alpha: number }>
   mic: { label: "تسجيل صوتي", color: "#38e8ff", alpha: 1 },
 };
 export const PENS = ["fountain", "ball", "gel", "fine", "calli", "neon", "brush", "pencil"];
-export const EDITOR_TOOL_ORDER = [...PENS.slice(0, 4), "calli", "neon", "brush", "pencil", "marker", "eraser", "text", "tape", "mic", "laser", "ruler", "hand", "lasso", "shape", "note", "image"];
+export const EDITOR_TOOL_ORDER = ["fountain", "ball", "gel", "fine", "calli", "neon", "brush", "pencil", "marker", "eraser", "text", "tape", "mic", "laser", "ruler", "hand", "lasso", "shape", "note", "image"];
 const FACTOR: Record<string, number> = { fountain: 1.2, ball: .9, gel: 1.5, fine: .5, pencil: .8, calli: 1.15, neon: 1.7, brush: 1.4 };
 const DEFAULT_CFG: Cfg = { c: "#1746d1", w: 1, a: 1, erase: "part", shape: "line" };
 const PALETTE = ["#111111", "#1b2a6b", "#1746d1", "#d62d4a", "#087a58", "#7b3fc4", "#d96a00", "#ffd400"];
 
 function art(id: string, color: string) {
   const metal = "url(#rander-ink-metal)", navy = "url(#rander-ink-navy)";
-  if (id === "browse") return <path d="M5 2 20 14l-7 1-3 7z" fill={metal} stroke={color} />;
   if (id === "lasso") return <><ellipse cx="11" cy="9" rx="9" ry="6.5" fill="#38e8ff22" stroke={color} strokeWidth="2" strokeDasharray="3 2" /><path d="m13 11 9 5-4 1 3 5-2 1-3-5-3 3z" fill={metal} /></>;
   if (id === "text") return <path d="M4 3h16v5h-2l-1-2h-3v13l2 1v2H8v-2l2-1V6H7L6 8H4z" fill={metal} />;
   if (id === "shape") return <><rect x="2" y="3" width="12" height="12" rx="2" fill={navy} /><circle cx="16" cy="9" r="6" fill={color} /><path d="M12 11 19 22H5z" fill={metal} /></>;
