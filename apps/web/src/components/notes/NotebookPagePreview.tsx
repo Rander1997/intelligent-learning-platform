@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import type { LocalAnnotation } from "@/lib/local-learner-store";
 import { normalizeNotebookFontSize, normalizeNotebookLineHeight } from "@/lib/notebook-typography";
 import { defaultShapeControlPoints, editableShapePath, measureThreePointAngle } from "@/lib/shape-recognition";
@@ -93,14 +94,13 @@ export default function NotebookPagePreview({
         }
         if (item.type === "image") {
           return (
-            <img
+            <div
               key={item.id}
               className="annotation-object image-annotation rander-static-page-annotation"
-              src={item.dataUrl}
-              alt={item.alt}
-              draggable={false}
               style={{ left: item.x + "%", top: item.y + "%", width: item.width + "%", height: item.height + "%" }}
-            />
+            >
+              <Image src={item.dataUrl} alt={item.alt} width={1200} height={900} unoptimized draggable={false} />
+            </div>
           );
         }
         return (
