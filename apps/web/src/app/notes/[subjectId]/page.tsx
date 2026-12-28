@@ -1,5 +1,5 @@
 import { NOTEBOOK_SUBJECTS } from "@/lib/notes/subjects";
-import NotebookSubjectEditor from "./NotebookSubjectEditor";
+import Notebook2030 from "./Notebook2030";
 
 export const dynamicParams = false;
 
@@ -8,5 +8,5 @@ export function generateStaticParams() {
 }
 
 export default function NotebookSubjectPage() {
-  return <NotebookSubjectEditor />;
+  return <Notebook2030 />;
 }
