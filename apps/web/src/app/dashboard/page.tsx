@@ -39,8 +39,8 @@ export default function DashboardPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const notebooks = workspace?.notebooks ?? [];
-  const folders = workspace?.folders ?? [];
+  const notebooks = useMemo(() => workspace?.notebooks ?? [], [workspace?.notebooks]);
+  const folders = useMemo(() => workspace?.folders ?? [], [workspace?.folders]);
   const shown = useMemo(() => notebooks.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase())), [notebooks, query, activeFolderId]);
   const shownPdfs = useMemo(() => pdfs.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && item.name.toLowerCase().includes(query.trim().toLowerCase())), [pdfs, query, activeFolderId]);
   const last = notebooks.find((item) => item.id === workspace?.activeNotebookId) ?? notebooks[0];
