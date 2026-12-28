@@ -19,6 +19,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
   const viewportRef = useRef<HTMLDivElement>(null);
   const pageMeasureRef = useRef<HTMLDivElement>(null);
   const lastScrollPage = useRef<number | null>(null);
+  const lastScrollStep = useRef<number | null>(null);
   const [pageHeight, setPageHeight] = useState(DEFAULT_PAGE_HEIGHT);
   const pageWindow = getVirtualizedNotebookPageWindow(pageCount, currentPage, 2);
   const safePageCount = pageWindow.pageCount;
@@ -41,9 +42,13 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport || lastScrollPage.current === safeCurrentPage) return;
-    viewport.scrollTo({ top: getNotebookPageScrollOffset(safeCurrentPage, pageHeight, PAGE_GAP), behavior: "auto" });
-    lastScrollPage.current = safeCurrentPage;
+    if (!viewport) return;
+    const pageStepChanged = lastScrollStep.current !== null && lastScrollStep.current !== pageStep;
+    if (lastScrollPage.current !== safeCurrentPage || pageStepChanged) {
+      viewport.scrollTo({ top: getNotebookPageScrollOffset(safeCurrentPage, pageHeight, PAGE_GAP), behavior: "auto" });
+      lastScrollPage.current = safeCurrentPage;
+    }
+    lastScrollStep.current = pageStep;
   }, [safeCurrentPage, pageStep]);
 
   if (!enabled) return <>{children}</>;
