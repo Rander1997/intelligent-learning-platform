@@ -1182,7 +1182,7 @@ export default function PdfReaderPage() {
           </form>
           <div className="pdf-ocr-index-tools"><span>{ocrIndexCount} pages indexed with saved OCR text</span><button type="button" disabled={!activeId || searching || !searchQuery.trim()} onClick={() => void searchSavedOcr()}>Search saved OCR</button></div>
           {searchResults.length > 0 && <div className="pdf-search-results" aria-live="polite">
-            {searchResults.map((result) => <button key={result.page} type="button" onClick={() => setPageNumber(result.page)} className={pageNumber === result.page ? "active" : ""}><strong>Page {result.page}</strong><span>{result.snippet}</span></button>)}
+            {searchResults.map((result) => <button key={result.page} type="button" onClick={() => navigateToPdfPage(result.page)} className={pageNumber === result.page ? "active" : ""}><strong>Page {result.page}</strong><span>{result.snippet}</span></button>)}
           </div>}
         </div>
         <section className="pdf-study-analysis" aria-label="Inspect page content">
@@ -1205,7 +1205,7 @@ export default function PdfReaderPage() {
             </section>}
             {pageStudyAnalysis.quality === "usable" ? <p className="pdf-study-quality">Extracted text is suitable for previewing study points, but it should be visually reviewed.</p> : <p className="pdf-study-quality warning">{pageStudyAnalysis.quality === "scanned-or-empty" ? "No extractable text was found. This page may need OCR; no replacement text was invented." : "Extraction quality is limited. Review the original page before relying on any point."}</p>}
             {pageStudyAnalysis.warnings.length > 0 && <ul className="pdf-study-warnings">{pageStudyAnalysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
-            {pageStudyAnalysis.keyPoints.length > 0 && <><h4>Highlights from the original text</h4><ol>{pageStudyAnalysis.keyPoints.map((point) => <li key={point.startOffset}><button type="button" onClick={() => setPageNumber(point.pageNumber)}>{point.text}</button><small>Source: page {point.pageNumber} · Position in extracted text {point.startOffset}–{point.endOffset}</small></li>)}</ol><h4>Text self-review</h4><ul>{pageStudyAnalysis.reviewPrompts.map((prompt) => <li key={prompt.startOffset}>{prompt.text}</li>)}</ul></>}
+            {pageStudyAnalysis.keyPoints.length > 0 && <><h4>Highlights from the original text</h4><ol>{pageStudyAnalysis.keyPoints.map((point) => <li key={point.startOffset}><button type="button" onClick={() => navigateToPdfPage(point.pageNumber)}>{point.text}</button><small>Source: page {point.pageNumber} · Position in extracted text {point.startOffset}–{point.endOffset}</small></li>)}</ol><h4>Text self-review</h4><ul>{pageStudyAnalysis.reviewPrompts.map((prompt) => <li key={prompt.startOffset}>{prompt.text}</li>)}</ul></>}
             <p className="pdf-study-disclaimer">OCR results are estimates, not a guarantee of accuracy. Visually review names, numbers, equations, and diagrams. This is a local extraction preview, not an AI-generated explanation or an assessment with approved answers.</p>
           </div>}
         </section>
@@ -1293,9 +1293,9 @@ export default function PdfReaderPage() {
             </div>}
             </div><canvas ref={inkCanvasRef} className={inkTool === "off" ? "pdf-ink-layer" : "pdf-ink-layer enabled"} onPointerDown={startInk} onPointerMove={moveInk} onPointerUp={finishInk} onPointerCancel={finishInk} aria-label="Handwriting and highlighting layer" /></div> : <PdfPagePreview key={renderedPage} pdf={pdf} pageNumber={renderedPage} zoom={zoom} />; })}</div> : <div className="pdf-placeholder">Book pages will appear here after import.</div>}</div>
         <div className="pdf-page-navigator" dir="ltr" aria-label="PDF page navigation">
-          <button type="button" onClick={() => setPageNumber((value) => Math.max(1, value - 1))} disabled={!pdf || pageNumber <= 1} aria-label="Previous page"><Icon name="arrow-up" size={16} /></button>
+          <button type="button" onClick={() => navigateToPdfPage(pageNumber - 1)} disabled={!pdf || pageNumber <= 1} aria-label="Previous page"><Icon name="arrow-up" size={16} /></button>
           <span><strong>{pageNumber}</strong><i />{pageCount}</span>
-          <button type="button" onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))} disabled={!pdf || pageNumber >= pageCount} aria-label="Next page"><Icon name="chevron-down" size={16} /></button>
+          <button type="button" onClick={() => navigateToPdfPage(pageNumber + 1)} disabled={!pdf || pageNumber >= pageCount} aria-label="Next page"><Icon name="chevron-down" size={16} /></button>
         </div>
         {status && <p className="pdf-status">{status}</p>}
       </section>
