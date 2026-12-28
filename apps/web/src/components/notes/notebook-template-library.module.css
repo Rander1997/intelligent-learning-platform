@@ -1,0 +1,48 @@
+.backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(7,12,25,.66);backdrop-filter:blur(12px)}
+.dialog{width:min(1120px,100%);max-height:min(92svh,920px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #ffffff24;border-radius:26px;background:#111a2b;color:#edf3ff;box-shadow:0 32px 100px #0008}
+.header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:26px 28px 20px;border-bottom:1px solid #ffffff13}
+.eyebrow{color:#82b6ff;font-size:10px;font-weight:800;letter-spacing:.18em}
+.header h2{margin:7px 0 5px;font-size:clamp(20px,3vw,28px);font-weight:700;letter-spacing:-.03em}
+.header p{margin:0;color:#9eacc5;font-size:12px;line-height:1.7}
+.close{width:38px;height:38px;display:grid;place-items:center;flex:none;border:1px solid #ffffff20;border-radius:50%;background:#ffffff09;color:#dce8ff;cursor:pointer}
+.close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.groups{overflow:auto;padding:20px 28px 24px;overscroll-behavior:contain}
+.group+.group{margin-top:28px;padding-top:23px;border-top:1px solid #ffffff13}
+.groupHeading{display:flex;align-items:baseline;gap:12px;margin-bottom:13px}
+.groupHeading h3{margin:0;color:#f4f7ff;font-size:15px}
+.groupHeading p{margin:0;color:#8e9db7;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{position:relative;min-width:0;display:grid;grid-template-columns:72px minmax(0,1fr) 14px;align-items:center;gap:12px;padding:10px;border:1px solid #ffffff15;border-radius:15px;background:linear-gradient(145deg,#1b2940,#151e31);color:inherit;text-align:left;cursor:pointer;transition:border-color .16s,transform .16s,background .16s}
+.card:hover{transform:translateY(-2px);border-color:#6da5ff80;background:linear-gradient(145deg,#223654,#19253b)}
+.card:focus-visible,.close:focus-visible{outline:2px solid #8db9ff;outline-offset:3px}
+.previewFrame{width:72px;height:92px;display:grid;place-items:center;padding:6px;border:1px solid #ffffff17;border-radius:9px;background:#0d1422}
+.preview{position:relative;width:100%;height:100%;overflow:hidden;border-radius:3px;background-color:#fff;background-image:repeating-linear-gradient(to bottom,transparent 0 12px,#d9e2f2 12px 13px)}
+.cardCopy{min-width:0;display:grid;gap:5px}
+.cardCopy strong{overflow:hidden;color:#f1f5ff;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.cardCopy small{display:-webkit-box;overflow:hidden;color:#9eacc4;font-size:10px;line-height:1.55;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.arrow{color:#82b6ff;font-size:17px}
+.lined{background-image:repeating-linear-gradient(to bottom,transparent 0 12px,#cbd8ec 12px 13px)}
+.grid,.math{background-image:linear-gradient(#d8e1f0 1px,transparent 1px),linear-gradient(90deg,#d8e1f0 1px,transparent 1px);background-size:12px 12px}
+.dotted{background-image:radial-gradient(#aebdd4 .8px,transparent .9px);background-size:9px 9px}
+.blank{background:#fff}
+.arabic{background-image:linear-gradient(to left,transparent 0 16%,#e9a5a5 16.5%,transparent 17%),repeating-linear-gradient(to bottom,transparent 0 12px,#cbd8ec 12px 13px)}
+.english-four-line{background-image:repeating-linear-gradient(to bottom,transparent 0 8px,#91a9cc 8px 9px,transparent 9px 16px,#d58b8b 16px 17px,transparent 17px 24px,#91a9cc 24px 25px,transparent 25px 32px,#91a9cc 32px 33px)}
+.graph-paper{background-image:linear-gradient(#d9e5f4 1px,transparent 1px),linear-gradient(90deg,#d9e5f4 1px,transparent 1px),linear-gradient(#aebfd9 1px,transparent 1px),linear-gradient(90deg,#aebfd9 1px,transparent 1px);background-size:10px 10px,10px 10px,50px 50px,50px 50px}
+.science{background-image:linear-gradient(to right,transparent 0 20%,#b5d5e2 20.5%,transparent 21%),repeating-linear-gradient(to bottom,transparent 0 12px,#d3e0ef 12px 13px)}
+.cornell{background-image:linear-gradient(to right,transparent 0 29%,#9ab0d1 29.5%,transparent 30%),linear-gradient(to bottom,transparent 0 75%,#9ab0d1 75.5%,transparent 76%),repeating-linear-gradient(to bottom,transparent 0 12px,#d7e0ed 12px 13px)}
+.cornellCue{position:absolute;top:0;bottom:25%;left:0;width:29%;border-right:1px solid #9ab0d1}
+.cornellSummary{position:absolute;right:0;bottom:0;left:0;height:24%;border-top:1px solid #9ab0d1}
+.weekly-planner{background:repeating-linear-gradient(to bottom,transparent 0 18px,#e1e7f0 18px 19px)}
+.weekColumns{position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(14.285% - 1px),#bdcbe0 calc(14.285% - 1px) 14.285%)}
+.class-timetable{background:#fff}
+.timetableGrid{position:absolute;inset:0;background:linear-gradient(to right,transparent 0 20%,#aabbd4 20.5%,transparent 21%),repeating-linear-gradient(to right,transparent 0 calc(20% - 1px),#c5d1e3 calc(20% - 1px) 20%),repeating-linear-gradient(to bottom,transparent 0 17px,#c5d1e3 17px 18px)}
+.to-do-list{background-image:repeating-linear-gradient(to bottom,transparent 0 13px,#d5dfed 13px 14px)}
+.todoChecks{position:absolute;top:9px;bottom:8px;left:7px;width:8px;background:repeating-linear-gradient(to bottom,transparent 0 11px,#9aacc6 11px 12px);border-right:1px solid #e2e7ef}
+.sketchbook{background:#fff}
+.sketchFrame{position:absolute;inset:7px;border:1px solid #d8e0ec;border-radius:2px}
+.music-staff{background-image:repeating-linear-gradient(to bottom,transparent 0 7px,#7e8da5 7px 8px,transparent 8px 15px,#7e8da5 15px 16px,transparent 16px 23px,#7e8da5 23px 24px,transparent 24px 31px,#7e8da5 31px 32px,transparent 32px 39px,#7e8da5 39px 40px,transparent 40px 57px)}
+.arabic-calligraphy{background-image:linear-gradient(to bottom,transparent 0 27%,#a8b8d0 27.5%,transparent 28%,transparent 65%,#a8b8d0 65.5%,transparent 66%),repeating-linear-gradient(to bottom,transparent 0 18px,#e3e8f1 18px 19px)}
+.footer{display:flex;justify-content:space-between;padding:13px 28px;border-top:1px solid #ffffff13;color:#8797b2;font-size:10px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dialog{max-height:94svh}}
+@media(max-width:520px){.backdrop{padding:8px}.dialog{border-radius:19px}.header{padding:18px 16px 15px}.groups{padding:16px}.groupHeading{display:block}.groupHeading p{margin-top:4px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{grid-template-columns:58px minmax(0,1fr);gap:8px;padding:7px}.previewFrame{width:58px;height:76px}.cardCopy strong{font-size:11px}.cardCopy small{font-size:9px}.arrow{display:none}.footer{padding:11px 16px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
