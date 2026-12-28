@@ -777,3 +777,8 @@ button, input, select, textarea {
  .document-header{padding-inline:14px}
  .canvas-wrap{padding-inline:8px}
 }
+
+.tool-ribbon .undo-button{position:sticky;z-index:2;box-shadow:0 0 12px #0b1020}
+.tool-ribbon .undo-button:nth-last-child(2){margin-inline-start:auto}
+.tool-ribbon .undo-button:last-child{inset-inline-end:0}
+.top-header{position:sticky;top:0;z-index:9}
