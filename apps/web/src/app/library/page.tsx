@@ -56,10 +56,17 @@ export default function NotebookLibraryPage() {
   const folders = workspace?.folders ?? [];
   const notebooks = workspace?.notebooks ?? [];
   const visibleNotebooks = useMemo(() => notebooks.filter((note) => {
+    const prefix = `${note.id}:page:`;
+    const hasDrawings = Object.entries(workspace?.drawings ?? {}).some(([key, strokes]) => key.startsWith(prefix) && strokes.length > 0);
+    const hasAnnotations = Object.entries(workspace?.annotations ?? {}).some(([key, items]) => key.startsWith(prefix) && items.length > 0);
+    const hasBeenUsed = Boolean(workspace?.progress?.[note.id]?.lastOpenedAt);
+    const hasRealContent = hasDrawings || hasAnnotations || hasBeenUsed ||
+      (note.pageCount ?? 1) > 1 || Object.keys(note.pageTitles ?? {}).length > 0;
+    if (!hasRealContent) return false;
     const inFolder = folderId ? note.folderId === folderId : filter === "favorites" ? Boolean(note.isFavorite) : filter === "unfiled" ? !note.folderId : true;
     const text = `${note.title} ${note.subject} ${note.meta}`.toLowerCase();
     return inFolder && text.includes(query.trim().toLowerCase());
-  }).sort((a, b) => stamp(b.lastActivityAt ?? b.createdAt ?? b.date) - stamp(a.lastActivityAt ?? a.createdAt ?? a.date)), [notebooks, folderId, filter, query]);
+  }).sort((a, b) => stamp(workspace?.progress?.[b.id]?.lastOpenedAt ?? b.lastActivityAt ?? b.createdAt ?? b.date) - stamp(workspace?.progress?.[a.id]?.lastOpenedAt ?? a.lastActivityAt ?? a.createdAt ?? a.date)), [notebooks, workspace, folderId, filter, query]);
 
   const visiblePdfs = useMemo(() => pdfs.filter((pdf) => {
     const inFolder = folderId ? pdf.folderId === folderId : filter === "unfiled" ? !pdf.folderId : filter === "favorites" ? false : true;
