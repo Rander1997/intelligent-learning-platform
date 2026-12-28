@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";\nimport { getNotebookPageScrollOffset, getVirtualizedNotebookPageWindow } from "@/lib/notebook-page-virtualization";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { getNotebookPageScrollOffset, getVirtualizedNotebookPageWindow } from "@/lib/notebook-page-virtualization";
 
 type Props = {
   pageCount: number;
