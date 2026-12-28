@@ -168,7 +168,7 @@ export function buildPdfOcrReviewWorkbenchModel(
   const projection = projectPdfOcrReviewSession(rawSession);
   const originalById = new Map(rawSession.original.regions.map((region) => [region.id, region]));
   const reviewedById = new Map(projection.reviewedRegions.map((region) => [region.regionId, region.disposition]));
-  const regions = projection.evidence.regions.map((region, index) => {
+  const regions: PdfOcrWorkbenchRegion[] = projection.evidence.regions.map((region, index) => {
     const original = originalById.get(region.id);
     const disposition = reviewedById.get(region.id);
     return {
@@ -184,7 +184,7 @@ export function buildPdfOcrReviewWorkbenchModel(
       sourceImageRef: region.sourceImageRef,
       parentRegionId: region.parentRegionId,
       sourceOrder: index,
-      status: disposition ?? ("pending" satisfies PdfOcrWorkbenchRegionStatus),
+      status: disposition ?? "pending",
       priority: priorityFor(region),
     };
   }).sort((a, b) =>
