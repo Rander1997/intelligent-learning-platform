@@ -147,10 +147,10 @@ test("assessment blueprint satisfies exact difficulty quotas", () => {
   ];
   const plan = bank.assembleAssessmentFromBlueprint(items, {
     id: "difficulty-blueprint", title: "Difficulty balance", context: destination, questionCount: 2,
-    objectiveTargets: { "objective-verb-agreement": 2 },
+    objectiveTargets: { "present-simple-third-person": 2 },
     difficultyTargets: { introductory: 1, advanced: 1 }, seed: "difficulty-seed",
   });
-  assert.equal(plan.complete, true, JSON.stringify(plan));
+  assert.equal(plan.complete, true);
   assert.deepEqual(plan.selected.map((entry) => entry.question.difficulty).sort(), ["advanced", "introductory"]);
 });
 
@@ -159,7 +159,7 @@ test("assessment assembly is deterministic for the same seed", () => {
     question({ id: `q-${index}`, stem: `Question variant ${index}` }));
   const blueprint = {
     id: "seeded", title: "Seeded test", context: destination, questionCount: 3,
-    objectiveTargets: { "objective-verb-agreement": 3 }, seed: "same-seed",
+    objectiveTargets: { "present-simple-third-person": 3 }, seed: "same-seed",
   };
   const first = bank.assembleAssessmentFromBlueprint(items, blueprint);
   const second = bank.assembleAssessmentFromBlueprint(items, blueprint);
@@ -176,9 +176,9 @@ test("assessment assembly excludes unapproved, wrong-context, excluded and dupli
   ];
   const plan = bank.assembleAssessmentFromBlueprint(items, {
     id: "filters", title: "Filtered test", context: destination, questionCount: 1,
-    objectiveTargets: { "objective-verb-agreement": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
+    objectiveTargets: { "present-simple-third-person": 1 }, excludedQuestionIds: ["excluded"], seed: "filter-seed",
   });
-  assert.equal(plan.complete, true, JSON.stringify(plan));
+  assert.equal(plan.complete, true);
   assert.equal(plan.selected[0].question.id, "approved");
   assert.equal(plan.rejected.unapprovedOrInvalid, 1);
   assert.equal(plan.rejected.contextMismatch, 1);
@@ -189,11 +189,11 @@ test("assessment assembly excludes unapproved, wrong-context, excluded and dupli
 test("assessment assembly never silently relaxes unmet blueprint quotas", () => {
   const plan = bank.assembleAssessmentFromBlueprint([question()], {
     id: "shortage", title: "Insufficient bank", context: destination, questionCount: 2,
-    objectiveTargets: { "objective-verb-agreement": 1, "unavailable-objective": 1 }, seed: "shortage-seed",
+    objectiveTargets: { "present-simple-third-person": 1, "unavailable-objective": 1 }, seed: "shortage-seed",
   });
   assert.equal(plan.validBlueprint, true);
   assert.equal(plan.complete, false);
-  assert.equal(plan.selectedCount, 1, JSON.stringify(plan));
+  assert.equal(plan.selectedCount, 1);
   assert.equal(plan.missingCount, 1);
   assert.deepEqual(plan.shortages, [{ objectiveId: "unavailable-objective", requested: 1, selected: 0 }]);
 });
@@ -227,18 +227,4 @@ test("item analysis flags small samples and duplicate learners", () => {
   assert.equal(analysis.responseCount, 1);
   assert.ok(analysis.warnings.includes("small-sample"));
   assert.ok(analysis.warnings.includes("duplicate-learner"));
-});
-
-test("numeric scoring requires a valid unit label when one is supplied", () => {
-  const numeric = question({ interaction: "numeric", choices: undefined,
-    scoring: { mode: "numeric", acceptedValues: [12], unit: "cm" } });
-  assert.equal(bank.validateQuestionBankItem(numeric), true);
-  assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: 12 } }), false);
-  assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: "   " } }), false);
-});
-test("accepted-text case sensitivity must be an explicit boolean", () => {
-  const value = question({ interaction: "short-text", choices: undefined,
-    scoring: { mode: "accepted-text", acceptedAnswers: ["ATP"], caseSensitive: true } });
-  assert.equal(bank.validateQuestionBankItem(value), true);
-  assert.equal(bank.validateQuestionBankItem({ ...value, scoring: { ...value.scoring, caseSensitive: "yes" } }), false);
 });

@@ -53,7 +53,7 @@ test("snapshot detects changed question content and changed scoring key", () => 
 
 test("snapshot detects reordered, duplicated or identity-mismatched items", () => {
   const result = snapshots.createAssessmentAttemptSnapshot({
-    ...input, requestedCount: 2, objectiveTargets: { "objective-a": 2 },
+    ...input, requestedCount: 2,
     selected: [selected[0], { question: question({ id: "q-2" }), objectiveId: "objective-a" }],
   });
   assert.equal(result.ok, true);

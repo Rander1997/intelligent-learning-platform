@@ -1,114 +1,54 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { listLocalPdfs, type LocalPdfDocument } from "../../lib/local-pdf-store";
 import { Icon } from "../../components/icon";
-import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
+import LearningProgressPanel from "../../components/LearningProgressPanel";
 import "./dashboard.css";
 
-const nav = [
-  { href: "/dashboard", label: "الرئيسية", icon: "home" as const },
-  { href: "/library", label: "دفاتري", icon: "book" as const },
-  { href: "/gallery", label: "المعرض", icon: "image" as const },
-  { href: "/curriculum", label: "المناهج", icon: "graduation-cap" as const },
+const subjectGroups = [
+  { title: "اللغات", description: "العربية والإنجليزية وسائر اللغات", detail: "قراءة · قواعد · مفردات · كتابة", icon: "book" as const },
+  { title: "الرياضيات", description: "من المفاهيم الأساسية إلى المسائل المتقدمة", detail: "فهم · تدريب · حلول متدرجة", icon: "shapes" as const },
+  { title: "العلوم الطبيعية", description: "الفيزياء والكيمياء والأحياء والعلوم", detail: "تجارب · نماذج · تفسيرات", icon: "sparkles" as const },
+  { title: "العلوم الإنسانية", description: "التاريخ والجغرافيا والاجتماعيات", detail: "خرائط · أحداث · مصادر", icon: "library" as const },
+  { title: "التقنية والحاسوب", description: "الحاسوب والبرمجة والتقنيات", detail: "مفاهيم · تطبيقات · مهارات", icon: "file" as const },
+  { title: "الفنون والمهارات", description: "الفنون والاقتصاد والمهارات الأخرى", detail: "استكشاف · ممارسة · إنتاج", icon: "image" as const },
 ];
-const dateLabel = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
-const covers = [
-  { id: "arabic", name: "عربي", color: "#a94e2c", glyph: "ض", template: "ruled" },
-  { id: "english", name: "English", color: "#315fc0", glyph: "Aa", template: "english" },
-  { id: "math", name: "رياضيات", color: "#6950b7", glyph: "π", template: "grid" },
-  { id: "physics", name: "فيزياء", color: "#147d88", glyph: "∿", template: "grid" },
-  { id: "chemistry", name: "كيمياء", color: "#25865e", glyph: "◇", template: "grid" },
-  { id: "biology", name: "أحياء", color: "#658b35", glyph: "⌁", template: "ruled" },
-  { id: "ruled", name: "مسطّر", color: "#59667e", glyph: "≡", template: "ruled" },
-  { id: "grid", name: "مربعات", color: "#92712c", glyph: "▦", template: "grid" },
-  { id: "blank", name: "فارغ", color: "#9a496c", glyph: "✎", template: "blank" },
-] as const;
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [workspace, setWorkspace] = useState<LocalLearnerWorkspace | null>(null);
-  const [query, setQuery] = useState("");
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [folderOpen, setFolderOpen] = useState(true);
-  const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);
-  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
-  useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } void listLocalPdfs().then(setPdfs).catch(() => setPdfs([])); const params = new URLSearchParams(window.location.search); setActiveFolderId(params.get("folder")); }, []);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPickerOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  const notebooks = useMemo(() => workspace?.notebooks ?? [], [workspace?.notebooks]);
-  const folders = useMemo(() => workspace?.folders ?? [], [workspace?.folders]);
-  const shown = useMemo(() => notebooks.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && `${item.title} ${item.subject} ${item.meta}`.toLowerCase().includes(query.trim().toLowerCase())), [notebooks, query, activeFolderId]);
-  const shownPdfs = useMemo(() => pdfs.filter((item) => (activeFolderId ? item.folderId === activeFolderId : true) && item.name.toLowerCase().includes(query.trim().toLowerCase())), [pdfs, query, activeFolderId]);
-  const last = notebooks.find((item) => item.id === workspace?.activeNotebookId) ?? notebooks[0];
-  const recentItems = useMemo(() => {
-    const notebookItems = shown.map((note) => ({
-      id: note.id,
-      title: note.title,
-      detail: `${note.subject} · ${note.meta}`,
-      href: `/notebooks?notebook=${encodeURIComponent(note.id)}`,
-      stamp: note.lastActivityAt ?? note.createdAt ?? note.date,
-      type: "notebook" as const,
-    }));
-    const pdfItems = shownPdfs.map((pdf) => ({
-      id: pdf.id,
-      title: pdf.name,
-      detail: `PDF · ${pdf.pageCount} pages`,
-      href: `/reader?document=${encodeURIComponent(pdf.id)}`,
-      stamp: pdf.lastActivityAt ?? pdf.updatedAt,
-      type: "pdf" as const,
-    }));
-    const activityTime = (stamp: string) => {
-      const parsed = Date.parse(stamp);
-      return Number.isFinite(parsed) ? parsed : 0;
-    };
-    return [...notebookItems, ...pdfItems]
-      .sort((a, b) => activityTime(b.stamp) - activityTime(a.stamp))
-      .slice(0, 12);
-  }, [shown, shownPdfs]);
-  function createFolder() {
-    if (!workspace) return;
-    const title = window.prompt("اسم المجلد");
-    if (!title?.trim()) return;
-    const folder = { id: `folder-${crypto.randomUUID()}`, title: title.trim(), color: ["#78a9f5", "#45a994", "#a17be7", "#d59b4a"][folders.length % 4], createdAt: new Date().toISOString(), parentId: null };
-    const next = { ...workspace, folders: [...folders, folder] };
-    try { saveLocalLearnerWorkspace(next); setWorkspace({ ...next, updatedAt: new Date().toISOString() }); }
-    catch (error) { window.alert(error instanceof Error ? error.message : "تعذر حفظ المجلد على هذا الجهاز."); }
-  }
-  function createNotebook(item: typeof covers[number]) {
-    setPickerOpen(false);
-    router.push(`/notebooks?new=${item.template}&title=${encodeURIComponent(item.name === "فارغ" ? "دفتر جديد" : `دفتر ${item.name}`)}&subject=${encodeURIComponent(item.name)}${activeFolderId ? `&folderId=${encodeURIComponent(activeFolderId)}` : ""}`);
-  }
   return (
-    <main className="rander-home" dir="rtl">
-      <aside className="rander-side">
-        <div className="rander-side-top"><Link href="/dashboard" className="rander-brand"><span className="rander-brand-mark"><Icon name="brand" size={25}/></span><span><strong>راندَر</strong><small>مساحة التعلّم</small></span></Link><button className="rander-icon-button" aria-label="الإعدادات"><Icon name="more" size={19}/></button></div>
-        <label className="rander-search"><Icon name="search" size={17}/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="بحث في المكتبة" aria-label="بحث في المكتبة"/></label>
-        <nav className="rander-nav" aria-label="القائمة الرئيسية">{nav.map((item)=><Link key={item.href} href={item.href} className={item.href==="/dashboard"?"active":""}><Icon name={item.icon} size={19}/><span>{item.label}</span></Link>)}</nav>
-        <div className="rander-folder-heading"><button onClick={()=>setFolderOpen(v=>!v)} aria-expanded={folderOpen}><Icon name="chevron-down" size={14}/> المجلدات</button><button className="rander-add-folder" onClick={createFolder} aria-label="إضافة مجلد"><Icon name="plus" size={19}/></button></div>
-        {folderOpen && <div className="rander-folders">{folders.map((folder)=><Link className="rander-folder" key={folder.id} href={`/dashboard?folder=${encodeURIComponent(folder.id)}`} onClick={()=>setActiveFolderId(folder.id)}><i style={{background:folder.color}}/><span>{folder.title}</span></Link>)}{folders.length===0&&<p>لا توجد مجلدات بعد. اضغط + لإضافة أول مجلد.</p>}</div>}
-        <div className="rander-profile"><span>R</span><div><strong>مساحة العمل</strong><small>الحفظ على هذا الجهاز</small></div></div>
-      </aside>
-      <section className="rander-main">
-        <header className="rander-topbar"><span>المكتبة <b>/</b> الرئيسية</span><div><time>{dateLabel.format(new Date())}</time><span className="rander-avatar">R</span></div></header>
-        <div className="rander-content">
-          <div className="rander-actions"><button onClick={()=>router.push("/reader")}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>router.push("/reader")}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>router.push("/reader")}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>router.push("/curriculum")}><Icon name="book-open" size={20}/> إضافة المنهج</button></div>
-          <div className="rander-welcome"><span>{activeFolderId ? folders.find((f)=>f.id===activeFolderId)?.title ?? "المجلد" : "مساحة التعلّم الخاصة بك"}</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
-          <section className="rander-resume"><div className="rander-section-title"><h2>أكمل من حيث توقفت</h2>{last&&<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>فتح الدفاتر <Icon name="arrow-up-right" size={15}/></Link>}</div>
-            {last?<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="rander-last-card"><span className="rander-last-cover"><Icon name="book-open" size={27}/></span><span className="rander-last-copy"><small>آخر ما فتحته</small><strong>{last.subject} · {last.title}</strong><span>{last.meta}</span></span><span className="rander-last-page">الصفحة {workspace?.currentPage ?? 1}</span><Icon name="arrow-left" size={19}/></Link>:<div className="rander-empty"><strong>مساحة دراستك جاهزة</strong><p>أنشئ دفتراً جديداً لتبدأ.</p><button onClick={()=>setPickerOpen(true)}>إنشاء أول دفتر</button></div>}
-          </section>
-          <section className="rander-recent"><div className="rander-section-title"><h2>آخر ما فتحته</h2><Link href="/library">عرض الكل <Icon name="arrow-left" size={15}/></Link></div>
-            {recentItems.length > 0 ? <div className="rander-recent-list">{recentItems.map((item, index) => <Link key={`${item.type}-${item.id}`} href={item.href}><span className={`rander-recent-icon tone-${index % 4}`}><Icon name={item.type === "pdf" ? "file" : "file-text"} size={18} /></span><span><strong>{item.title}</strong><small>{item.detail}</small></span><Icon name="chevron-left" size={16} /></Link>)}</div> : <p className="rander-no-results">ستظهر دفاترك وملفات PDF هنا بعد فتحها أو إضافتها.</p>}
-          </section>
-          <form className="rander-ask" onSubmit={(e)=>{e.preventDefault();router.push("/curriculum");}}><input placeholder="اسألني: ماذا أراجع اليوم؟" aria-label="اسألني"/><button aria-label="إرسال"><Icon name="arrow-up" size={18}/></button></form>
-        </div>
-      </section>
-      {pickerOpen&&<div className="rander-picker-backdrop" onMouseDown={(e)=>{if(e.target===e.currentTarget)setPickerOpen(false);}}><section className="rander-picker" role="dialog" aria-modal="true" aria-labelledby="rander-picker-title"><header><div><small>أنشئ مساحة جديدة</small><h2 id="rander-picker-title">دفتر جديد</h2></div><button onClick={()=>setPickerOpen(false)} aria-label="إغلاق"><Icon name="x" size={20}/></button></header><div className="rander-cover-grid">{covers.map((item)=><button key={item.id} onClick={()=>createNotebook(item)}><svg viewBox="0 0 100 132" aria-hidden="true"><rect x="1" y="1" width="98" height="130" rx="10" fill={item.color}/><rect x="1" y="1" width="12" height="130" rx="5" fill="#000" opacity=".2"/><circle cx="55" cy="52" r="29" fill="#fff" opacity=".12"/><ellipse cx="55" cy="52" rx="39" ry="14" fill="none" stroke="#fff" opacity=".5" transform="rotate(-18 55 52)"/><text x="55" y="65" textAnchor="middle" fontSize={item.glyph.length>1?23:34} fill="#fff" fontWeight="600">{item.glyph}</text><rect x="25" y="99" width="61" height="7" rx="3" fill="#fff" opacity=".85"/><rect x="38" y="112" width="35" height="5" rx="2" fill="#fff" opacity=".55"/></svg><strong>{item.name}</strong></button>)}</div><button className="rander-pdf-button" onClick={()=>{setPickerOpen(false);router.push(activeFolderId?`/reader?folderId=${encodeURIComponent(activeFolderId)}`:"/reader");}}><Icon name="upload" size={20}/> رفع ملف PDF من جهازك</button></section></div>}
-      </main>
+    <main className="dashboard-page" dir="rtl">
+      <header className="dashboard-header">
+        <Link href="/dashboard" className="dashboard-brand" aria-label="راندَر، الرئيسية">
+          <span className="dashboard-brand-mark"><Icon name="brand" size={25} strokeWidth={2.4} /></span>
+          <span><strong>راندَر</strong><small>منصة التعلّم الذكي</small></span>
+        </Link>
+        <nav className="dashboard-nav" aria-label="التنقل الرئيسي">
+          <Link className="current" href="/dashboard"><Icon name="home" size={16} /> الرئيسية</Link>
+          <Link href="/curriculum"><Icon name="library" size={16} /> المناهج</Link>
+          <Link href="/reader"><Icon name="book" size={16} /> الكتب</Link>
+          <Link href="/"><Icon name="pen" size={16} /> مساحة الدراسة</Link>
+        </nav>
+        <span className="dashboard-local-state"><span /> يعمل على هذا الجهاز</span>
+      </header>
+      <div className="dashboard-content">
+        <section className="dashboard-welcome">
+          <div><span className="dashboard-eyebrow">مساحتك التعليمية</span><h1>تعلّم بوضوح. تقدّم بثقة.</h1><p>مكان واحد لمناهجك، وكتبك، ودروسك، وملاحظاتك — مهما كانت المادة التي تدرسها.</p></div>
+          <div className="dashboard-welcome-mark" aria-hidden="true"><span className="welcome-orbit orbit-one" /><span className="welcome-orbit orbit-two" /><span className="welcome-core"><Icon name="brand" size={48} strokeWidth={1.8} /></span></div>
+        </section>
+        <section className="dashboard-continue" aria-labelledby="continue-title">
+          <div className="continue-copy"><span className="dashboard-section-kicker">ابدأ من هنا</span><h2 id="continue-title">مساحة الدراسة</h2><p>افتح دفترك، اكتب ملاحظاتك، ارسم أفكارك، واربط عملك بالكتاب الذي تدرسه.</p><div className="continue-actions"><Link className="dashboard-primary-action" href="/">افتح مساحة الدراسة <Icon name="arrow-left" size={16} /></Link><Link className="dashboard-secondary-action" href="/curriculum">استكشف المناهج</Link></div></div>
+          <div className="continue-preview" aria-hidden="true"><div className="preview-sheet"><div className="preview-sheet-top"><span /><span /><span /></div><div className="preview-title-line" /><div className="preview-line wide" /><div className="preview-line medium" /><div className="preview-equation"><span /><b /><span /></div><div className="preview-line short" /></div><div className="preview-note"><Icon name="pen" size={17} /><span>دفترك، بطريقتك</span></div></div>
+        </section>
+        <section className="dashboard-quick" aria-label="الوصول السريع">
+          <Link href="/curriculum" className="quick-link"><span className="quick-icon"><Icon name="library" size={21} /></span><span><strong>مكتبة المناهج</strong><small>اختر الدولة والصف والمادة والدرس</small></span><Icon name="chevron-left" size={17} /></Link>
+          <Link href="/reader" className="quick-link"><span className="quick-icon"><Icon name="book" size={21} /></span><span><strong>الكتب وملفات PDF</strong><small>استورد كتبك واقرأها ودوّن عليها</small></span><Icon name="chevron-left" size={17} /></Link>
+          <Link href="/" className="quick-link"><span className="quick-icon"><Icon name="pen" size={21} /></span><span><strong>دفاتري وملاحظاتي</strong><small>تابع الكتابة والرسم من مكان واحد</small></span><Icon name="chevron-left" size={17} /></Link>
+        </section>
+        <LearningProgressPanel />
+        <section className="dashboard-subjects">
+          <div className="dashboard-section-heading"><div><span className="dashboard-section-kicker">تعلّم بلا حدود</span><h2>جميع المواد في مساحة واحدة</h2></div><Link href="/curriculum">تصفّح مكتبة المناهج <Icon name="arrow-left" size={15} /></Link></div>
+          <div className="subject-grid">{subjectGroups.map((subject) => <Link href="/curriculum" className="subject-card" key={subject.title}><span className="subject-icon"><Icon name={subject.icon} size={21} /></span><strong>{subject.title}</strong><span className="subject-description">{subject.description}</span><small>{subject.detail}</small><span className="subject-arrow"><Icon name="arrow-left" size={15} /></span></Link>)}</div>
+        </section>
+        <footer className="dashboard-footer"><span>مصممة لتخدم كل مادة، وكل منهج، وكل طريقة تعلّم.</span><span>المحتوى والملفات المحلية محفوظة على هذا الجهاز حالياً.</span></footer>
+      </div>
+    </main>
   );
 }

@@ -17,13 +17,10 @@ export function appendStrokeSamples(
     if (previous && distance(previous, point) < minDistance) continue;
     result.push({ x: point.x, y: point.y, ...(typeof point.pressure === "number" && Number.isFinite(point.pressure) ? { pressure: clamp(point.pressure, 0, 1) } : {}) });
   }
-  const limit = Number.isFinite(maxPoints) ? Math.max(0, Math.floor(maxPoints)) : 12_000;
-  if (limit === 0) return [];
-  if (result.length <= limit) return result;
-  if (limit === 1) return [result[0]];
+  if (result.length <= maxPoints) return result;
   // Retain both endpoints and uniformly preserve the gesture's overall shape.
-  const stride = (result.length - 1) / (limit - 1);
-  return Array.from({ length: limit }, (_, index) => result[Math.round(index * stride)]);
+  const stride = (result.length - 1) / (maxPoints - 1);
+  return Array.from({ length: maxPoints }, (_, index) => result[Math.round(index * stride)]);
 }
 
 /**
