@@ -19,6 +19,7 @@ export type TextElement = {
   italic: boolean;
   underline: boolean;
   background: string | null;
+  rotationDeg?: number;
 };
 
 export type InkStroke = {
@@ -44,6 +45,7 @@ export type ShapeElement = {
   strokeWidth: number;
   confidence: number;
   sourceStroke: InkStroke;
+  rotationDeg?: number;
 };
 
 export type NotePage = {

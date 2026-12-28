@@ -29,7 +29,7 @@ export function clonePage(page: NotePage, makeId: () => string = createId): Note
       ...element,
       id,
       controlPoints: element.controlPoints.map((point) => ({ ...point })),
-      sourceStroke: { ...element.sourceStroke, id, points: element.sourceStroke.points.map((point) => ({ ...point })) },
+      sourceStroke: { ...element.sourceStroke, id: makeId(), points: element.sourceStroke.points.map((point) => ({ ...point })) },
     };
   });
   return { id: makeId(), background: page.background, elements };
@@ -62,6 +62,11 @@ function openDatabase(): Promise<IDBDatabase> {
 }
 
 const BACKGROUNDS = new Set<PageBackground>(["plain", "dotted", "lined", "grid", "night"]);
+
+function normalizeRotation(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return ((value % 360) + 360) % 360;
+}
 
 export function normalizeDocument(value: unknown, subjectId: string): NoteDocument | null {
   if (!value || typeof value !== "object") return null;
@@ -99,6 +104,7 @@ export function normalizeDocument(value: unknown, subjectId: string): NoteDocume
           italic: item.italic === true,
           underline: item.underline === true,
           background: typeof item.background === "string" && /^#[0-9a-f]{6}$/i.test(item.background) ? item.background : null,
+          rotationDeg: normalizeRotation(item.rotationDeg),
         }];
       }
       if (item.type === "ink" && Array.isArray(item.points) && pointBudget > 0) {
@@ -162,6 +168,7 @@ export function normalizeDocument(value: unknown, subjectId: string): NoteDocume
           strokeWidth: Math.max(1, Math.min(8, num("strokeWidth", 3))),
           confidence: Math.max(0, Math.min(1, num("confidence", 0))),
           sourceStroke,
+          rotationDeg: normalizeRotation(item.rotationDeg),
         };
         return [shape];
       }
