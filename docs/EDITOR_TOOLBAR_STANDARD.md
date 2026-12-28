@@ -11,8 +11,9 @@ The owner-provided reference file `rander-notebooks(2).html` is the visual and i
 - The toolbar has three horizontal regions:
   1. A fixed Back control.
   2. One horizontally scrollable, non-wrapping tool strip.
-  3. A fixed action region for Undo, Redo, Share, More, Paper, and New Page.
+  3. A fixed action region for Undo, Redo, Share, More, and Paper.
 - Tool buttons never wrap onto a second row. On narrow screens, the center region scrolls horizontally; the fixed regions remain visible.
+- New Page and the next-tools arrow are placed at the end of the horizontally scrollable strip, matching the reference.
 - Tool options appear in the same toolbar system directly below the main strip. They must not become a separate floating or unrelated toolbar.
 - Use the same sizing, spacing, pill surfaces, icon language, active state, and responsive behavior on every editing surface.
 
