@@ -791,3 +791,5 @@ button, input, select, textarea {
 .workspace .tool-ribbon { flex-wrap: wrap !important; justify-content: center !important; height: auto !important; overflow: visible !important; margin: 10px 10px 12px !important; padding: 8px !important; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; }
 .workspace .tool-ribbon > div[dir="rtl"] { flex: 0 0 100%; }
 .workspace .tool-ribbon .active-tool-label { display: none !important; }
+
+@media print{.rander-editor-toolbar{display:none!important}}
