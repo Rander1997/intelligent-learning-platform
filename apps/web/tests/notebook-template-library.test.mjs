@@ -26,6 +26,7 @@ function deletePageDatabase() {
 
 beforeEach(async () => {
   await deletePageDatabase();
+  globalThis.window = { localStorage: new MemoryStorage() };
 });
 
 test("exposes all 17 templates in the four requested groups", () => {
