@@ -523,3 +523,50 @@
 .pdf-learning-session-controls label{font-size:10px;color:#64738a}
 .pdf-learning-session-controls select{min-width:0;width:100%;border:1px solid #dfe6f0;border-radius:8px;background:#fff;padding:8px 9px;color:#42516a;font:inherit;font-size:10px}
 @media(max-width:760px){.pdf-learning-session-controls{grid-template-columns:1fr}}
+
+
+/* Immersive PDF writing mode: retain the source PDF and annotation layers, remove reader chrome. */
+.pdf-reader:has(.pdf-annotated-page){position:fixed;inset:0;width:100vw;height:100dvh;min-height:0;margin:0;padding:0;overflow:hidden;background:#fff;color:#17243b}
+.pdf-reader:has(.pdf-annotated-page)>.pdf-reader-header,
+.pdf-reader:has(.pdf-annotated-page)>.pdf-reader-intro,
+.pdf-reader:has(.pdf-annotated-page)>.pdf-library-panel{display:none!important}
+.pdf-reader:has(.pdf-annotated-page)>.pdf-viewer{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:#fff;box-shadow:none;transition:transform .22s ease}
+.pdf-reader:has(.pdf-annotated-page) .pdf-viewer-toolbar,
+.pdf-reader:has(.pdf-annotated-page) .pdf-search-panel,
+.pdf-reader:has(.pdf-annotated-page) .pdf-study-analysis,
+.pdf-reader:has(.pdf-annotated-page) .pdf-learning-review,
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-revisions{display:none!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar{position:fixed;z-index:115;top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 20px),980px);min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:3px 5px;border:1px solid #aab5c4a8;border-radius:999px;background:#dce2e9b8;box-shadow:0 4px 16px #26364a18;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.pdf-writing-back{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%;color:#34445a;text-decoration:none}
+.pdf-writing-back svg{stroke:currentColor}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar>div{min-width:0;max-width:min(62vw,620px);display:flex!important;align-items:center!important;justify-items:stretch!important;gap:0!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar [role="toolbar"]{display:flex!important;flex-wrap:nowrap!important;gap:1px!important;max-width:100%!important;padding:0!important;background:transparent!important;color:#33445a!important;border-radius:0!important;overflow-x:auto;scrollbar-width:none}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar [role="toolbar"]::-webkit-scrollbar{display:none}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar [role="toolbar"] button{width:34px!important;min-width:34px!important;height:34px!important;flex:0 0 34px!important;padding:6px!important;border:0!important;border-radius:50%!important;color:#40516a!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar [role="toolbar"] button[aria-pressed="true"]{background:#ffffffb8!important;box-shadow:inset 0 0 0 1px #9fb2ca!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar [role="toolbar"] button:last-child{display:none!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar [role="toolbar"] button svg{width:20px!important;height:20px!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar>button{width:34px;height:34px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:#34445a}
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar>button:nth-of-type(n+5),
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar .smart-pdf-shapes,
+.pdf-reader:has(.pdf-annotated-page) .pdf-shape-edit-controls,
+.pdf-reader:has(.pdf-annotated-page) .pdf-object-context-toolbar{display:none!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-stage{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:block;overflow:auto;padding:0;margin:0;background:#fff;overscroll-behavior:contain;scrollbar-width:none}
+.pdf-reader:has(.pdf-annotated-page) .pdf-page-stage::-webkit-scrollbar{display:none}
+.pdf-reader:has(.pdf-annotated-page) .pdf-annotated-page{position:relative;width:100vw;max-width:none;min-width:0;margin:0 auto;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;overflow:hidden}
+.pdf-reader:has(.pdf-annotated-page) .pdf-annotated-page>canvas:first-of-type{display:block;width:100%;height:auto;max-width:none}
+.pdf-reader:has(.pdf-annotated-page) .pdf-annotated-page>.pdf-ink-layer{touch-action:pan-y}
+.pdf-reader:has(.pdf-annotated-page) .pdf-annotated-page>.problem-lab,
+.pdf-reader:has(.pdf-annotated-page) .pdf-annotated-page>.pdf-object-context-toolbar{display:none!important}
+.pdf-reader:has(.pdf-annotated-page) .pdf-status{position:fixed;left:50%;bottom:8px;z-index:112;transform:translateX(-50%);max-width:80vw;margin:0;padding:4px 10px;border-radius:999px;background:#ffffffc9;color:#53627a;font-size:10px;pointer-events:none}
+.pdf-page-navigator{position:fixed;z-index:114;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:42px;min-height:122px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;gap:6px;padding:8px 4px;border:1px solid #ffffff25;border-radius:24px;background:#182235e8;color:#fff;box-shadow:0 6px 22px #0d182d30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pdf-page-navigator button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#fff}
+.pdf-page-navigator button:disabled{opacity:.28}
+.pdf-page-navigator span{display:grid;justify-items:center;gap:3px;font:600 11px/1.1 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums}
+.pdf-page-navigator span strong{font-size:13px}
+.pdf-page-navigator span i{width:15px;height:1px;background:#ffffff66}
+html[data-writing-drawer="1"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer,html[data-writing-drawer="2"] .pdf-reader:has(.pdf-annotated-page)>.pdf-viewer{transform:translateX(34vw)}
+@media(max-width:760px){.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar{width:calc(100% - 12px);gap:3px;top:max(6px,env(safe-area-inset-top));padding:2px 3px}.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar>div{max-width:calc(100vw - 155px)}.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar [role="toolbar"] button{width:30px!important;min-width:30px!important;height:32px!important;flex-basis:30px!important}.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar>button{width:29px;height:29px}.pdf-page-navigator{right:max(7px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:38px;min-height:112px}}
+@media(orientation:landscape) and (max-height:560px){.pdf-reader:has(.pdf-annotated-page) .pdf-ink-toolbar{top:max(4px,env(safe-area-inset-top));min-height:34px}.pdf-page-navigator{min-height:96px;bottom:6px}}
+
+.pdf-reader:has(.pdf-annotated-page) .pdf-ink-layer{touch-action:pan-y!important}
