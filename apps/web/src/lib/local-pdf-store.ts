@@ -414,6 +414,27 @@ export async function saveLocalPdf(document: StoredPdf): Promise<void> {
     };
   });
 }
+export async function touchLocalPdfActivity(id: string): Promise<void> {
+  const db = await openPdfDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const document = request.result as StoredPdf | undefined;
+      if (!document || !isValidPdfDocument(document)) {
+        transaction.abort();
+        return;
+      }
+      store.put({ ...document, lastActivityAt: new Date().toISOString() });
+    };
+    request.onerror = () => transaction.abort();
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث نشاط ملف PDF.")); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث نشاط ملف PDF.")); };
+  });
+}
+
 export async function updateLocalPdfFolder(id: string, folderId: string | null): Promise<void> {
   const db = await openPdfDatabase();
   return new Promise((resolve, reject) => {
