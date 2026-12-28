@@ -331,4 +331,8 @@ test("keeps the page thumbnail navigator bounded for very large notebooks", () =
   assert.equal(virtualization.getNotebookThumbnailPageNumbers(10000, 5000)[20], 5000);
   assert.deepEqual(virtualization.getNotebookThumbnailPageNumbers(10000, 9999).slice(0, 3), [9960, 9961, 9962]);
   assert.deepEqual(virtualization.getNotebookThumbnailPageNumbers(10000, 50, [9, 50, 9000, 9000], true), [9, 50, 9000]);
+  const manyBookmarks = Array.from({ length: 1000 }, (_, index) => index + 1);
+  const bookmarkWindow = virtualization.getNotebookThumbnailPageNumbers(10000, 900, manyBookmarks, true);
+  assert.equal(bookmarkWindow.length, 41);
+  assert.ok(bookmarkWindow.includes(900));
 });
