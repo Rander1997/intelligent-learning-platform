@@ -44,9 +44,15 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
     const viewport = viewportRef.current;
     if (!viewport) return;
     const pageStepChanged = lastScrollStep.current !== null && lastScrollStep.current !== pageStep;
-    if (lastScrollPage.current !== safeCurrentPage || pageStepChanged) {
-      viewport.scrollTo({ top: getNotebookPageScrollOffset(safeCurrentPage, pageHeight, PAGE_GAP), behavior: "auto" });
+    const targetOffset = getNotebookPageScrollOffset(safeCurrentPage, pageHeight, PAGE_GAP);
+    if (lastScrollPage.current === null || lastScrollPage.current !== safeCurrentPage) {
+      viewport.scrollTo({ top: targetOffset, behavior: "auto" });
       lastScrollPage.current = safeCurrentPage;
+    } else if (pageStepChanged && lastScrollStep.current !== null) {
+      const previousOffset = (safeCurrentPage - 1) * lastScrollStep.current;
+      const relativeOffset = viewport.scrollTop - previousOffset;
+      const preservedOffset = Math.max(0, Math.min(pageStep - 1, relativeOffset));
+      viewport.scrollTo({ top: targetOffset + preservedOffset, behavior: "auto" });
     }
     lastScrollStep.current = pageStep;
   }, [safeCurrentPage, pageStep]);
