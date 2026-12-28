@@ -22,7 +22,7 @@ export type LocalNotebook = {
   date: string;
   createdAt?: string;
   lastActivityAt?: string;
-  template?: "blank" | "ruled" | "english" | "grid" | "lesson";
+  template?: "blank" | "ruled" | "english" | "grid" | "lesson" | "lined" | "dotted" | "arabic" | "english-four-line" | "math" | "graph-paper" | "science" | "cornell" | "weekly-planner" | "class-timetable" | "to-do-list" | "sketchbook" | "music-staff" | "arabic-calligraphy";
   pageCount?: number;
   pageTitles?: Record<string, string>;
   folderId?: string | null;
@@ -142,7 +142,7 @@ function isNotebookList(value: unknown): value is LocalNotebook[] {
       (item.createdAt === undefined || (typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt)))) &&
       (item.lastActivityAt === undefined || (typeof item.lastActivityAt === "string" && Number.isFinite(Date.parse(item.lastActivityAt)))) &&
       (item.pageCount === undefined || (Number.isInteger(item.pageCount) && item.pageCount >= 1 && item.pageCount <= 500)) &&
-      (item.template === undefined || ["blank", "ruled", "english", "grid", "lesson"].includes(String(item.template))) &&
+      (item.template === undefined || ["blank", "ruled", "english", "grid", "lesson", "lined", "dotted", "arabic", "english-four-line", "math", "graph-paper", "science", "cornell", "weekly-planner", "class-timetable", "to-do-list", "sketchbook", "music-staff", "arabic-calligraphy"].includes(String(item.template))) &&
       (item.pageTitles === undefined || (isRecord(item.pageTitles) && Object.values(item.pageTitles).every((title) => typeof title === "string"))) &&
       (item.isFavorite === undefined || typeof item.isFavorite === "boolean") &&
       (item.bookmarkedPages === undefined || (Array.isArray(item.bookmarkedPages) && item.bookmarkedPages.every((page: number) => Number.isInteger(page) && page >= 1 && page <= (item.pageCount ?? 500)))) &&
@@ -405,6 +405,7 @@ export function restoreLocalWorkspaceBackup(): void {
  */
 export function saveLocalLearnerWorkspace(
   workspace: Omit<LocalLearnerWorkspace, "updatedAt" | "annotations" | "folders"> & { annotations?: LocalAnnotationMap; folders?: LocalFolder[] },
+  options: { preserveBackup?: boolean } = {},
 ): void {
   const snapshot: LocalLearnerWorkspace = {
     ...workspace,
@@ -420,7 +421,7 @@ export function saveLocalLearnerWorkspace(
 
   const serialized = JSON.stringify(snapshot);
   const previous = window.localStorage.getItem(WORKSPACE_KEY);
-  if (previous !== null) {
+  if (previous !== null && options.preserveBackup !== false) {
     try {
       window.localStorage.setItem(WORKSPACE_BACKUP_KEY, previous);
     } catch {
