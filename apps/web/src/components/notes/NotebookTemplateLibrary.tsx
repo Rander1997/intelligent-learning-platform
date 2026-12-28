@@ -61,7 +61,7 @@ export default function NotebookTemplateLibrary({ onSelect, onClose }: Props) {
           ))}
         </div>
         <footer className={styles.footer}>
-          <span>17 templates</span>
+          <span>16 templates</span>
           <span>Saved locally on this device</span>
         </footer>
       </section>
