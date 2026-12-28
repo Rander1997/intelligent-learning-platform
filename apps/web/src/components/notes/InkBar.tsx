@@ -66,7 +66,7 @@ export function InkBar({
   const [erase, setErase] = useState<Cfg["erase"]>("part");
   const toolStripRef = useRef<HTMLDivElement>(null);
   useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem("rander.editor-tools.v2") || "{}")); } catch {} }, []);
-  const cfg = (id: string): Cfg => ({ ...DEFAULT_CFG, c: TOOL_META[id]?.color ?? DEFAULT_CFG.c, a: TOOL_META[id]?.alpha ?? 1, ...(saved[id] ?? {}) });
+  const cfg = (id: string): Cfg => ({ ...DEFAULT_CFG, ...(saved[id] ?? {}), c: saved[id]?.c ?? TOOL_META[id]?.color ?? DEFAULT_CFG.c, a: saved[id]?.a ?? TOOL_META[id]?.alpha ?? DEFAULT_CFG.a });
   const current = PENS.includes(active) ? active : active === "pen" ? pen : active === "cursor" || active === "select" ? "lasso" : active;
   const send = (id: string, v: Cfg) => {
     const n = Number.parseInt(v.c.slice(1), 16);
