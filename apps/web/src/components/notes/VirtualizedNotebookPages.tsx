@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getNotebookPageScrollOffset, getVirtualizedNotebookPageWindow } from "@/lib/notebook-page-virtualization";
 
 type Props = {
@@ -28,7 +28,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
   const pageStep = pageHeight + PAGE_GAP;
   const windowStart = pageWindow.start;
   const windowEnd = pageWindow.end;
-  const renderedPages = useMemo(() => pageWindow.pageNumbers, [windowStart, windowEnd]);
+  const renderedPages = pageWindow.pageNumbers;
 
   useEffect(() => {
     const element = pageMeasureRef.current?.firstElementChild as HTMLElement | null;
@@ -57,7 +57,7 @@ export default function VirtualizedNotebookPages({ pageCount, currentPage, onPag
       viewport.scrollTo({ top: targetOffset + preservedOffset, behavior: "auto" });
     }
     lastScrollStep.current = pageStep;
-  }, [safeCurrentPage, pageStep, enabled]);
+  }, [safeCurrentPage, pageHeight, pageStep, enabled]);
 
   if (!enabled) return <>{children}</>;
 
