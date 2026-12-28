@@ -5,8 +5,8 @@ import NotebookTemplateLibrary from "@/components/notes/NotebookTemplateLibrary"
 import NotebookPagePreview from "@/components/notes/NotebookPagePreview";
 import VirtualizedNotebookPages from "@/components/notes/VirtualizedNotebookPages";
 import { getNotebookTemplate, type NotebookTemplateId } from "../lib/notebook-templates";
-import { normalizeNotebookPageCount } from "../lib/notebook-page-virtualization";
-import { estimateNotebookPageStorage, loadNotebookPageMaps, migrateLegacyNotebookPageMaps, requestNotebookStoragePersistence, saveNotebookPageMaps } from "../lib/notebook-page-store";
+import { getNotebookThumbnailPageNumbers, normalizeNotebookPageCount } from "../lib/notebook-page-virtualization";
+import { estimateNotebookPageStorage, loadNotebookPageMaps, MAX_NOTEBOOK_PAGES, migrateLegacyNotebookPageMaps, requestNotebookStoragePersistence, saveNotebookPageMaps } from "../lib/notebook-page-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
@@ -1082,7 +1082,7 @@ export default function HomePage() {
   );
   const activeNotebook = notebooks.find((note) => note.id === selected) ?? notebooks[0];
   const pageCount = linkedPdf ? (pdfPageCount || 1) : Math.max(1, activeNotebook?.pageCount ?? 1);
-  const visiblePageNumbers = useMemo(() => Array.from({ length: pageCount }, (_, index) => index + 1).filter((pageNumber) => !showBookmarkedOnly || (activeNotebook?.bookmarkedPages ?? []).includes(pageNumber)), [pageCount, showBookmarkedOnly, activeNotebook?.bookmarkedPages]);
+  const visiblePageNumbers = useMemo(() => getNotebookThumbnailPageNumbers(pageCount, page, activeNotebook?.bookmarkedPages ?? [], showBookmarkedOnly), [pageCount, page, showBookmarkedOnly, activeNotebook?.bookmarkedPages]);
   useEffect(() => { setSelectedPageNumbers([]); setPageSelectMode(false); setShowBookmarkedOnly(false); }, [selected]);
   const createFolder = () => {
     const title = window.prompt("New folder name:");
@@ -1174,7 +1174,7 @@ export default function HomePage() {
 
   const addNotebookPage = () => {
     if (linkedPdf || !activeNotebook) return;
-    if (pageCount >= 10000) { window.alert("This notebook has reached the current local limit of 10000 pages."); return; }
+    if (pageCount >= MAX_NOTEBOOK_PAGES) { window.alert(`This notebook has reached the current local limit of ${MAX_NOTEBOOK_PAGES} pages.`); return; }
     const nextPage = pageCount + 1;
     setNotebooks((items) => items.map((item) => item.id === selected ? { ...item, pageCount: nextPage, pageTitles: { ...item.pageTitles, [String(nextPage)]: "New page" } } : item));
     setPage(nextPage);
@@ -1185,7 +1185,7 @@ export default function HomePage() {
 
   const duplicateCurrentPage = () => {
     if (linkedPdf || !activeNotebook) return;
-    if (pageCount >= 10000) { window.alert("This notebook has reached the current local limit of 10000 pages."); return; }
+    if (pageCount >= MAX_NOTEBOOK_PAGES) { window.alert(`This notebook has reached the current local limit of ${MAX_NOTEBOOK_PAGES} pages.`); return; }
     const nextPage = pageCount + 1;
     setDrawings((items) => duplicateNotebookPage(items, selected, page, nextPage));
     setAnnotations((items) => duplicateNotebookPage(items, selected, page, nextPage));
@@ -1453,7 +1453,7 @@ export default function HomePage() {
               </>}
               <button onClick={() => { setShowPageNavigator((value) => !value); setPageSelectMode(false); setSelectedPageNumbers([]); }} aria-expanded={showPageNavigator} title="Show all pages" aria-label="Show all pages"><Icon name="layers" size={15} /></button>{!linkedPdf && <button className={pageSelectMode ? "page-select-toggle active" : "page-select-toggle"} onClick={() => { setPageSelectMode((value) => !value); setSelectedPageNumbers([]); setShowPageNavigator(true); }} aria-pressed={pageSelectMode} title="Select multiple pages"><Icon name="check" size={15} /></button>}{pageSelectMode && <button onClick={deleteSelectedPages} disabled={selectedPageNumbers.length === 0 || selectedPageNumbers.length >= pageCount} title="Delete selected pages"><Icon name="trash" size={15} /> {selectedPageNumbers.length}</button>}
             </div>
-            {showPageNavigator && <><div className="page-thumbnail-tools">{!linkedPdf && <button className={showBookmarkedOnly ? "active" : ""} onClick={() => setShowBookmarkedOnly((value) => !value)} aria-pressed={showBookmarkedOnly}><Icon name="bookmark" size={13} /> {showBookmarkedOnly ? "Show all pages" : "Bookmarks"}</button>}<span>{visiblePageNumbers.length} Page</span></div><div className="page-thumbnail-strip">
+            {showPageNavigator && <><div className="page-thumbnail-tools">{!linkedPdf && <button className={showBookmarkedOnly ? "active" : ""} onClick={() => setShowBookmarkedOnly((value) => !value)} aria-pressed={showBookmarkedOnly}><Icon name="bookmark" size={13} /> {showBookmarkedOnly ? "Show all pages" : "Bookmarks"}</button>}<span>{showBookmarkedOnly ? `${visiblePageNumbers.length} Bookmarks` : `Pages ${visiblePageNumbers[0] ?? 0}–${visiblePageNumbers[visiblePageNumbers.length - 1] ?? 0} / ${pageCount}`}</span></div><div className="page-thumbnail-strip">
               {visiblePageNumbers.map((pageNumber) => {
                 const key = `${selected}:page:${pageNumber}`;
                 const drawingCount = drawings[key]?.length ?? 0;
