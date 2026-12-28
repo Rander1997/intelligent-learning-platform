@@ -1,4 +1,5 @@
 import type { PdfOcrWordBox } from "./pdf-ocr-layout";
+import { minimumKnownOcrConfidence } from "./pdf-ocr-quality";
 
 export type PdfOcrTableCellCandidate = {
   rowIndex: number;
@@ -24,8 +25,13 @@ export type PdfOcrTableCandidate = {
   width: number;
   height: number;
   reviewRequired: true;
+  /** Null when any cell contains missing or invalid OCR confidence. */
+  confidence: number | null;
+  confidenceUnknownCellCount: number;
   warnings: string[];
 };
+
+const MAX_TABLE_WORDS = 4000;
 
 type Entry = { word: PdfOcrWordBox; index: number };
 type Row = { centerY: number; entries: Entry[] };
@@ -56,6 +62,7 @@ export function detectPdfOcrTableCandidates(
   words: readonly PdfOcrWordBox[],
 ): PdfOcrTableCandidate[] {
   if (!Array.isArray(words) || words.length < 4) return [];
+  if (words.length > MAX_TABLE_WORDS) throw new RangeError("OCR table input exceeds the supported word limit.");
   const entries: Entry[] = words.map((word, index) => ({ word, index })).filter(({ word }) =>
     word && typeof word.text === "string" && word.text.trim() &&
     [word.x, word.y, word.width, word.height].every(Number.isFinite) &&
@@ -104,15 +111,11 @@ export function detectPdfOcrTableCandidates(
       const direction = rtlCount > items.length / 2 ? "rtl" : "ltr";
       const ordered = [...items].sort((a, b) =>
         direction === "rtl" ? b.word.x - a.word.x : a.word.x - b.word.x);
-      const confidences = items.map(({ word }) => word.confidence)
-        .filter((value): value is number => value !== null && Number.isFinite(value));
+      const confidence = minimumKnownOcrConfidence(items.map(({ word }) => word.confidence));
       return {
         entries: ordered, x, y, width: r - x, height: b - y, centerX: (x + r) / 2,
         text: ordered.map(({ word }) => word.text).join(" "),
-        direction,
-        confidence: confidences.length
-          ? confidences.reduce((sum, value) => sum + value, 0) / confidences.length
-          : null,
+        direction, confidence,
       };
     });
   });
@@ -192,10 +195,13 @@ export function detectPdfOcrTableCandidates(
     "Geometry-only table candidate; verify against the original page image.",
     "Header roles, merged cells, empty cells, wrapped cells and cross-page continuation are not inferred.",
   ];
-  const knownConfidences = cells.map((cell) => cell.confidence)
-    .filter((value): value is number => value !== null);
-  if (knownConfidences.length && knownConfidences.some((value) => value < 0.65)) {
-    warnings.push("Some OCR cells have low recognition confidence; compare their text with the page image.");
+  const confidenceUnknownCellCount = cells.filter((cell) => cell.confidence === null).length;
+  const confidence = minimumKnownOcrConfidence(cells.map((cell) => cell.confidence));
+  if (confidenceUnknownCellCount) {
+    warnings.push("OCR confidence is unknown for one or more cells; verify every affected cell against the page image.");
+  }
+  if (confidence !== null && confidence < 0.65) {
+    warnings.push("The weakest OCR cell has low recognition confidence; compare the table with the page image.");
   }
   if (usedRows.size !== rows.length) {
     warnings.push("Some visual rows were excluded because they did not contain enough recurring cell groups.");
@@ -216,6 +222,7 @@ export function detectPdfOcrTableCandidates(
     cells,
     x: left, y: top, width: right - left, height: bottom - top,
     reviewRequired: true,
+    confidence, confidenceUnknownCellCount,
     warnings,
   }];
 }
