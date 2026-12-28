@@ -1484,7 +1484,7 @@ export default function HomePage() {
                   subject={activeNotebook.subject}
                   strokes={drawings[key] ?? EMPTY_STROKES}
                   annotations={annotations[key] ?? EMPTY_ANNOTATIONS}
-                  strokeSmoothing={strokeSmoothing}
+                  strokeSmoothing={0.25}
                 />
               );
             }}
