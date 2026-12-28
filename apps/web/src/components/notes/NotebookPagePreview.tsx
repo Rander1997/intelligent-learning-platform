@@ -11,6 +11,7 @@ type Stroke = { points: Point[]; color: string; width: number; erase?: boolean }
 
 type Props = {
   pageNumber: number;
+  pageCount: number;
   pageHeight: number;
   templateClassName: string;
   subject: string;
@@ -20,7 +21,7 @@ type Props = {
 };
 
 export default function NotebookPagePreview({
-  pageNumber, pageHeight, templateClassName, subject, strokes, annotations, strokeSmoothing,
+  pageNumber, pageCount, pageHeight, templateClassName, subject, strokes, annotations, strokeSmoothing,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -72,7 +73,7 @@ export default function NotebookPagePreview({
     >
       <div className="paper-topline">
         <span>Rander · {subject}</span>
-        <span>{String(pageNumber).padStart(2, "0")}</span>
+        <span>{String(pageNumber).padStart(2, "0")} / {String(pageCount).padStart(2, "0")}</span>
       </div>
       <canvas ref={canvasRef} className="rander-static-page-ink" />
       {annotations.map((item) => {
