@@ -8,6 +8,13 @@ export type LearningReviewSessionOptions = {
   minutesPerSubject?: Record<string, number>;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isNonEmptyText = (value: unknown): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+const isValidDateText = (value: unknown): value is string =>
+  isNonEmptyText(value) && Number.isFinite(Date.parse(value));
+
 export type LearningReviewSessionPlan = {
   scheduled: SkillProgressCard[];
   dueSkills: number;
@@ -32,11 +39,20 @@ export function buildLearningReviewSession(
   skills: SkillProgressCard[],
   options: LearningReviewSessionOptions = {},
 ): LearningReviewSessionPlan {
+  if (!Array.isArray(skills)) {
+    throw new Error("قائمة المهارات المطلوب مراجعتها غير صالحة.");
+  }
+  if (!isRecord(options)) {
+    throw new Error("إعدادات جلسة المراجعة غير صالحة.");
+  }
   const now = options.now ?? new Date();
   const timeBudgetMinutes = options.timeBudgetMinutes ?? 15;
   const maxSkills = options.maxSkills ?? 8;
   const defaultMinutes = options.defaultMinutesPerSkill ?? 4;
   const minutesPerSubject = options.minutesPerSubject ?? {};
+  if (!isRecord(minutesPerSubject)) {
+    throw new Error("توزيع أزمنة مراجعة المواد غير صالح.");
+  }
 
   if (!Number.isFinite(now.getTime()) ||
       !Number.isFinite(timeBudgetMinutes) || timeBudgetMinutes < 1 || timeBudgetMinutes > 240 ||
@@ -51,13 +67,12 @@ export function buildLearningReviewSession(
   }
 
   const valid = skills.filter((card) =>
-    card && typeof card.key === "string" && card.key.trim() &&
-    typeof card.skillId === "string" && card.skillId.trim() &&
-    typeof card.subjectId === "string" && card.subjectId.trim() &&
-    Number.isFinite(Date.parse(card.nextReviewAt)) &&
-    card.progress && Number.isInteger(card.progress.pendingReview) && card.progress.pendingReview >= 0 &&
+    isRecord(card) && isNonEmptyText(card.key) &&
+    isNonEmptyText(card.skillId) && isNonEmptyText(card.subjectId) &&
+    isValidDateText(card.nextReviewAt) &&
+    isRecord(card.progress) && Number.isInteger(card.progress.pendingReview) && card.progress.pendingReview >= 0 &&
     ["not-started", "practicing", "provisional", "mastered", "needs-review"]
-      .includes(card.progress.status),
+      .includes(String(card.progress.status)),
   );
   const keyCounts = new Map<string, number>();
   for (const card of valid) keyCounts.set(card.key, (keyCounts.get(card.key) ?? 0) + 1);
