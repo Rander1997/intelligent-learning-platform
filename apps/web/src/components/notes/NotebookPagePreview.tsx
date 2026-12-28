@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import type { LocalAnnotation } from "@/lib/local-learner-store";
 import { normalizeNotebookFontSize, normalizeNotebookLineHeight } from "@/lib/notebook-typography";
-import { defaultShapeControlPoints, editableShapePath, measureThreePointAngle } from "@/lib/shape-recognition";
+import { defaultShapeControlPoints, editableShapePath } from "@/lib/shape-recognition";
+import { measureThreePointAngle } from "@/lib/geometry-measurements";
 import { drawPressureSmoothStroke, drawSmoothStroke } from "@/lib/smooth-stroke";
 
 type Point = { x: number; y: number; pressure?: number };
