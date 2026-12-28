@@ -73,12 +73,12 @@ export function InkBar({
     if (previousActive.current === active) return;
     const matches = Boolean(selectedTool && (
       (PENS.includes(selectedTool) && active === "pen") ||
-      ((selectedTool === "marker" || selectedTool === "tape") && (active === "highlighter" || active === "pen")) ||
+      ((selectedTool === "marker" || selectedTool === "tape") && ["highlighter", "pen", "marker"].includes(active)) ||
       (selectedTool === "lasso" && ["cursor", "select", "lasso", "off"].includes(active)) ||
       (selectedTool === "shape" && ["shape", "pen", "rectangle", "ellipse"].includes(active)) ||
       ((selectedTool === "text" || selectedTool === "note") && active === "text") ||
-      (["image", "mic", "laser", "hand"].includes(selectedTool) && ["cursor", "select", "off"].includes(active)) ||
-      (selectedTool === "ruler" && ["shape", "pen", "cursor"].includes(active))
+      (["image", "mic", "laser", "hand"].includes(selectedTool) && ["cursor", "select", "off", "lasso"].includes(active)) ||
+      (selectedTool === "ruler" && ["shape", "pen", "cursor", "lasso"].includes(active))
     ));
     if (!matches) setSelectedTool(null);
     previousActive.current = active;
