@@ -61,8 +61,12 @@ export default function DashboardPage() {
       stamp: pdf.lastActivityAt ?? pdf.updatedAt,
       type: "pdf" as const,
     }));
+    const activityTime = (stamp: string) => {
+      const parsed = Date.parse(stamp);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
     return [...notebookItems, ...pdfItems]
-      .sort((a, b) => Date.parse(b.stamp) - Date.parse(a.stamp))
+      .sort((a, b) => activityTime(b.stamp) - activityTime(a.stamp))
       .slice(0, 12);
   }, [shown, shownPdfs]);
   function createFolder() {
