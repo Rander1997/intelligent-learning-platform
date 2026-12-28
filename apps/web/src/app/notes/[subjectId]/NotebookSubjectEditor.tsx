@@ -679,10 +679,8 @@ export default function NotebookEditorPage() {
   };
 
   return (
-    <main className={styles.editorShell}>
-      <header className={styles.header}>
-        <div className={styles.titleBlock}><strong>{subject.name}</strong><span role="status" aria-live="polite">{saveStateLabel(saveState)}</span></div>
-      </header>
+    <main className={styles.editorShell} data-writing-screen="notebook">
+
 
       <InkBar
         tools={EDITOR_TOOL_ORDER}
@@ -694,9 +692,12 @@ export default function NotebookEditorPage() {
         canRedo={history.canRedo}
         onAddPage={addPage}
         onShare={() => { const data = { title: subject.name, url: window.location.href }; if (navigator.share) void navigator.share(data).catch(() => undefined); else if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(data.url); }}
-        onMore={() => window.print()}
-        onPaper={() => changeBackground(activePage.background === "dotted" ? "lined" : activePage.background === "lined" ? "grid" : activePage.background === "grid" ? "plain" : activePage.background === "plain" ? "night" : "dotted")}
-        disabledTools={["shape", "ruler"]}\n        onPick={(id, p) => {
+        moreLabel="معلومات"
+        paperLabel="الانتقال إلى صفحة"
+        onMore={() => window.alert(`${subject.name} - ${saveStateLabel(saveState)}`)}
+        onPaper={() => { const requested = Number(window.prompt("Page number", String(visiblePageNumber))); if (Number.isInteger(requested) && requested >= 1 && requested <= document.pages.length) scrollToPage(requested); }}
+        disabledTools={["shape", "ruler"]}
+        onPick={(id, p) => {
           const nextTool: Tool = ["image", "mic", "laser", "hand"].includes(id) ? "select" : PENS.includes(id) || ["marker", "tape", "ruler", "shape"].includes(id) ? "pen" : id === "note" ? "text" : id as Tool;
           setTool(nextTool);
           if (PENS.includes(id) || id === "marker" || id === "tape") { setInkColor(p.color); setInkWidth(3 * p.scale); }
