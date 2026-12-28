@@ -43,7 +43,8 @@ IndexedDB is durable across ordinary app closes and reloads, but browser storage
 - non-empty page persistence and deletion of empty page records;
 - all 16 templates retaining drawings and annotations on pages 1 and 100 after a fresh IndexedDB read;
 - differential page autosaves that avoid rewriting unchanged pages;
-- bounded virtual page windows and scroll offsets.
+- bounded virtual page windows and scroll offsets;
+- Apple Pencil (`pen`) input acceptance while touch input remains available for finger scrolling.
 
 ## Required browser verification still outstanding
 
