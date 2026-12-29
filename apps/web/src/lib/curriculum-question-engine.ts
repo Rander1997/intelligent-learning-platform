@@ -161,10 +161,10 @@ export function generateCurriculumQuestionCandidates(
     results.push(item);
   };
 
-  for (const block of blocks) {
+  for (const block of blocks.slice(0, 2_000)) {
     if (results.length >= maximumCandidates) break;
     if (!block || typeof block !== "object") continue;
-    const citations = Array.isArray(block.citations) ? block.citations : [];
+    const citations = Array.isArray(block.citations) ? block.citations.slice(0, 100) : [];
     const sourceCitations = citations.length ? citations : [{ sourceId: "", sourceTitle: "" } as LearningCitation];
     for (const citation of sourceCitations) {
       if (results.length >= maximumCandidates) break;
@@ -205,7 +205,7 @@ export function generateCurriculumQuestionCandidates(
           if (!Array.isArray(block.columns) || block.columns.length < 2) break;
           const headers = block.columns.map(clean);
           if (headers.some((header) => !header)) break;
-          const rows = (block.rows ?? []).slice(0, 100);
+          const rows = (Array.isArray(block.rows) ? block.rows : []).slice(0, 100);
           const duplicateHeaders = new Set(headers).size !== headers.length;
           const rowLabels = rows.filter((row) => Array.isArray(row)).map((row) => clean(row[0])).filter(Boolean);
           const duplicateRowLabels = new Set(rowLabels).size !== rowLabels.length;
@@ -226,7 +226,9 @@ export function generateCurriculumQuestionCandidates(
           break;
         }
         case "timeline": {
-          const events = (block.events ?? []).map((event) => clean(event.title)).filter(Boolean);
+          const events = (Array.isArray(block.events) ? block.events : []).slice(0, 200)
+            .filter((event) => event && typeof event === "object")
+            .map((event) => clean(event.title)).filter(Boolean);
           if (events.length < 2) break;
           add(candidate(block, citation, "ordering", "رتّب الأحداث التالية وفق تسلسلها في الكتاب.",
             events, events.join("\n"), "timeline-order", baseIssues, "1",
@@ -237,7 +239,7 @@ export function generateCurriculumQuestionCandidates(
           const prompt = clean(block.prompt);
           if (!prompt) break;
           const answer = clean(block.answerKey);
-          const choices = (block.choices ?? []).map(clean).filter(Boolean);
+          const choices = (Array.isArray(block.choices) ? block.choices : []).slice(0, 100).map(clean).filter(Boolean);
           const duplicateChoices = new Set(choices).size !== choices.length;
           const answerMissingFromChoices = Boolean(answer) && !choices.some((choice) => choice === answer);
           const choiceIssues = block.responseType === "choice" && (choices.length < 2 || duplicateChoices || answerMissingFromChoices)
@@ -252,7 +254,7 @@ export function generateCurriculumQuestionCandidates(
           break;
         }
         case "source-analysis": {
-          const prompt = clean(block.questions?.[0]);
+          const prompt = clean(Array.isArray(block.questions) ? block.questions[0] : undefined);
           const sourceText = clean(block.sourceText);
           if (!prompt || !sourceText) break;
           add(candidate(block, citation, "teacher-authored", prompt, undefined,
@@ -277,7 +279,8 @@ export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQual
   const item = value as Partial<CurriculumQuestionCandidate>;
   const issues: QuestionQualityIssue[] = [];
   if (!clean(item.sourceBlockId) || !clean(item.prompt) || !clean(item.evidenceExcerpt)) issues.push("missing-answer-evidence");
-  const citations = Array.isArray(item.citations) && item.citations.length ? item.citations : [item.citation];
+  const citations = Array.isArray(item.citations) && item.citations.length ? item.citations.slice(0, 100) : [item.citation];
+  if (Array.isArray(item.citations) && item.citations.length > 100) issues.push("oversized-content");
   if (!citations.length) {
     issues.push("missing-source");
   } else {
@@ -287,7 +290,8 @@ export function inspectCurriculumQuestionCandidate(value: unknown): QuestionQual
   }
   if (!item.answerKey || (Array.isArray(item.answerKey) && !item.answerKey.length)) issues.push("missing-answer-evidence");
   if (item.kind === "choice") {
-    const choices = Array.isArray(item.choices) ? item.choices.map(clean).filter(Boolean) : [];
+    const choices = Array.isArray(item.choices) ? item.choices.slice(0, 100).map(clean).filter(Boolean) : [];
+    if (Array.isArray(item.choices) && item.choices.length > 100) issues.push("oversized-content");
     const answer = clean(item.answerKey);
     if (choices.length < 2 || new Set(choices).size !== choices.length ||
         !answer || !choices.includes(answer)) {
