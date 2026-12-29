@@ -2027,3 +2027,5 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - The scaffolded recovery loop now starts with a clarification stage for confirmed as well as tentative diagnoses. A learner restatement and at least one matching lesson source reference are required before the system can offer hints or retry steps; missing, unresolved, or untraceable clarification escalates to teacher review.
 - Updated recovery tests for the new clarification-first event contract. Tests are committed but have not been executed locally.
+
+- Integrated the existing authoritative `curriculum-ocr-review-gate` into worked-solution assessment. The caller must supply the actual OCR review sessions; the gate verifies confirmation, exact revision, page reference, region identity, and exclusions. Merely attaching `ocrReview` metadata is no longer sufficient. Confidence below 0.85 is separately blocked.
