@@ -77,7 +77,7 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown)
   const refs = lessonRefs(lesson);
   const ids = value.paths.map(path => path.pathId);
   if (new Set(ids).size !== ids.length) issues.push({ code: "duplicate-path", message: "توجد مسارات حل بمعرّفات مكررة." });
-  if (value.mode === "worked-solution" && value.finalAnswer.outcome !== "not-assessed" && value.finalAnswer.sourceRefs.length === 0)
+  if (value.finalAnswer.outcome !== "not-assessed" && value.finalAnswer.sourceRefs.length === 0)
     issues.push({ code: "missing-final-answer-evidence", message: "يجب ربط تقييم النتيجة النهائية بمصدر من الدرس." });
   const checkRefs = (items: string[], pathId?: string, stepId?: string) => {
     for (const reference of items) if (!refs.has(reference)) issues.push({
@@ -105,7 +105,7 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown)
         });
       }
       if ((step.outcome === "valid" && step.credit !== 1) ||
-          ((step.outcome === "invalid" || step.outcome === "not-assessed") && step.credit !== 0))
+          ((step.outcome === "invalid" || step.outcome === "not-assessed") && step.credit !== 0) ||\n          (step.outcome === "uncertain" && step.credit === 1))
         issues.push({ code: "credit-out-of-range", pathId: path.pathId, stepId: step.stepId, message: "قيمة الدرجة لا تتوافق مع حالة الخطوة." });
     }
     const actual = path.steps.some(step => step.outcome === "invalid") ? "invalid" :
