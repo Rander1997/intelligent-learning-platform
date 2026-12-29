@@ -1935,3 +1935,10 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression coverage for negative, infinite, NaN and above-policy tolerances while retaining the existing valid tolerance behavior.
 - This is a second defensive boundary: lesson validation still checks authored content, while runtime grading now protects itself when invoked directly with malformed data.
 - Tests have been added but have not been executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
+
+## Assessment numeric tolerance boundary hardening — 29 December 2026
+
+- Hardened `question-bank.ts`: numeric scoring metadata now rejects non-finite, negative and above-policy tolerances (> 1,000,000), preventing malformed authored question records from reaching deterministic assessment grading.
+- Extended `question-bank.test.mjs` with negative, Infinity, NaN, over-limit and exact-limit regression cases.
+- This complements the earlier exported exercise-runtime guard; both authoring validation and runtime boundaries now enforce the same upper limit.
+- Changes committed directly to `main`. Tests were authored but not executed in this environment; typecheck/build and browser integration were not run. No GitHub Actions workflow or deployment was triggered.
