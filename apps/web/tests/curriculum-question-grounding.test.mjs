@@ -54,3 +54,20 @@ test("rejects missing and ambiguous source blocks", () => {
   assert.ok(missing.issues.some((issue) => issue.code === "missing-source-block"));
   assert.ok(ambiguous.issues.some((issue) => issue.code === "ambiguous-source-block"));
 });
+
+
+test("rejects an altered textbook exercise prompt", () => {
+  const block = { id: "exercise-1", type: "exercise", prompt: "Choose the correct answer", choices: ["usually", "always"], answerKey: "usually", responseType: "choice", citations: [citation] };
+  const [candidate] = engine.generateCurriculumQuestionCandidates([block]);
+  const report = grounding.auditCurriculumQuestionGrounding({ ...candidate, prompt: "Choose a different answer" }, [block]);
+  assert.equal(report.grounded, false);
+  assert.ok(report.issues.some((issue) => issue.code === "prompt-not-in-source"));
+});
+
+test("rejects an invented answer choice after question generation", () => {
+  const block = { id: "exercise-1", type: "exercise", prompt: "Choose the correct answer", choices: ["usually", "always"], answerKey: "usually", responseType: "choice", citations: [citation] };
+  const [candidate] = engine.generateCurriculumQuestionCandidates([block]);
+  const report = grounding.auditCurriculumQuestionGrounding({ ...candidate, choices: ["usually", "never"] }, [block]);
+  assert.equal(report.grounded, false);
+  assert.ok(report.issues.some((issue) => issue.code === "choice-not-in-source"));
+});
