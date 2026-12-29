@@ -39,3 +39,18 @@ test("uses a stable attempt ID tie-break when item attempts share a timestamp",(
  assert.equal(p1.selected.find(x=>x.itemId==="q1")?.priority,"recovery");
  assert.deepEqual(p1.selected,p2.selected);
 });
+
+
+test("does not repeat an incorrect item immediately before the recovery cooldown expires",()=>{
+ const p=engine.createAdaptivePracticeSequence({...base,now:"2026-12-27T12:05:00Z",attempts:[attempt("a1","q1",{occurredAt:"2026-12-27T12:00:00Z",outcome:"incorrect"})]});
+ assert.ok(!p.selected.some(x=>x.itemId==="q1"));
+});
+test("makes an incorrect item eligible after the short recovery cooldown",()=>{
+ const p=engine.createAdaptivePracticeSequence({...base,now:"2026-12-27T12:11:00Z",attempts:[attempt("a1","q1",{occurredAt:"2026-12-27T12:00:00Z",outcome:"incorrect"})]});
+ assert.equal(p.selected.find(x=>x.itemId==="q1")?.priority,"recovery");
+ assert.equal(p.selected.find(x=>x.itemId==="q1")?.dueAt,"2026-12-27T12:10:00.000Z");
+});
+test("uses a longer recovery cooldown after hint-assisted success",()=>{
+ const p=engine.createAdaptivePracticeSequence({...base,now:"2026-12-27T12:20:00Z",attempts:[attempt("a1","q1",{occurredAt:"2026-12-27T12:00:00Z",assistance:"hint"})]});
+ assert.ok(!p.selected.some(x=>x.itemId==="q1"));
+});
