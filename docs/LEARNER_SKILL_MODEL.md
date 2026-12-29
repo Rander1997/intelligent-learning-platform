@@ -33,7 +33,7 @@ Misconception codes are aggregated only when they appear in an explicit approved
 
 ## Curriculum fidelity and safety
 
-The model does not generate content, questions, explanations or examples. Recommendation outputs carry source block IDs so callers can select only approved lesson material and curriculum exercises. Unknown, duplicate, future-dated, malformed or source-less attempts are excluded and reported. No external question should be used to fill a practice gap.
+The model does not generate content, questions, explanations or examples. Recommendation outputs carry source block IDs so callers can select only approved lesson material and curriculum exercises. Unknown, duplicate, future-dated, malformed or source-less attempts are excluded and reported. An invalid injected validation clock fails closed: no attempts are assessed, an invalid-input issue is returned, and the engine does not silently substitute the machine clock. Callers may inject an ISO timestamp or epoch milliseconds for deterministic replay and tests. No external question should be used to fill a practice gap.
 
 ## Integration required
 
