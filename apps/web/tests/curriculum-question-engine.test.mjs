@@ -233,3 +233,23 @@ test("fails safely on malformed top-level blocks and options", () => {
   }], { maximumCandidates: Number.NaN, maximumTextLength: Number.NaN, minimumOcrConfidence: Number.NaN });
   assert.equal(item.reviewState, "review-required");
 });
+
+
+test("does not throw on malformed nested formula and timeline entries", () => {
+  const items = engine.generateCurriculumQuestionCandidates([
+    { id: "formula-malformed", type: "formula", expression: "F = ma",
+      variables: [null, "bad"], conditions: "not-an-array", citations: [citation] },
+    { id: "timeline-malformed", type: "timeline", events: [null, "bad", { title: "حدث صالح" }],
+      citations: [citation] },
+  ]);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].generationRule, "formula-recall");
+});
+
+test("caps oversized block and citation collections without throwing", () => {
+  const block = { id: "vocab-limit", type: "vocabulary", term: "term", meaning: "meaning",
+    citations: new Array(101).fill(citation) };
+  const items = engine.generateCurriculumQuestionCandidates(new Array(2001).fill(block), { maximumCandidates: 500 });
+  assert.ok(items.length <= 500);
+  assert.ok(items.length > 0);
+});
