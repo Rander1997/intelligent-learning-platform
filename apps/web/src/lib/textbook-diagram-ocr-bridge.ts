@@ -39,10 +39,14 @@ export function prepareDiagramOcrPage(input: DiagramOcrPreparationInput): Prepar
   const structure = analyzePdfOcrPageStructure(input.words);
   const lines: DiagramOcrLineEvidence[] = structure.lines.map((line: PdfOcrLine, index: number) => {
     const confidenceValues = line.wordIndexes
-      .map((wordIndex) => input.words[wordIndex]?.confidence)
-      .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1);
-    const confidence = confidenceValues.length
-      ? confidenceValues.reduce((sum, value) => sum + value, 0) / confidenceValues.length
+      .map((wordIndex) => input.words[wordIndex]?.confidence);
+    // Missing or malformed confidence on even one word makes this line
+    // unknown; averaging only the known words would overstate OCR reliability.
+    const allWordConfidencesKnown = confidenceValues.length > 0 &&
+      confidenceValues.every((value) => typeof value === "number" &&
+        Number.isFinite(value) && value >= 0 && value <= 1);
+    const confidence = allWordConfidencesKnown
+      ? (confidenceValues as number[]).reduce((sum, value) => sum + value, 0) / confidenceValues.length
       : null;
     return {
       index, text: line.text,
@@ -50,9 +54,8 @@ export function prepareDiagramOcrPage(input: DiagramOcrPreparationInput): Prepar
       direction: line.direction, confidence, reviewSuggested: confidence === null || confidence < 0.85,
     };
   });
-  const confidenceValues = lines.map((line) => line.confidence).filter((value): value is number => value !== null);
-  const confidence = confidenceValues.length
-    ? confidenceValues.reduce((sum, value) => sum + value, 0) / confidenceValues.length
+  const confidence = lines.length > 0 && lines.every((line) => line.confidence !== null)
+    ? Math.min(...lines.map((line) => line.confidence as number))
     : null;
   const warnings: string[] = [];
   if (!lines.length) warnings.push("لم يُستخرج أي سطر OCR؛ يجب تحليل صورة الصفحة بصرياً أو مراجعة جودة المسح.");
