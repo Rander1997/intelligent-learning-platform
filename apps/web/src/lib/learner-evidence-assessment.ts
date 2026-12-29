@@ -1,12 +1,14 @@
 import { appendLearnerEvidenceEvent, type LearnerEvidenceLedger } from "./learner-evidence-ledger";
 import { assessLearnerSkill, type LearnerSkillAssessment } from "./learner-skill-model";
 import { summarizeLearnerProgress, type LearnerProgressSummary } from "./learner-progress-summary";
+import { recommendLearnerNextAction, rankLearnerRecommendations, type LearnerRecommendation } from "./learner-skill-model";
 
 export type LearnerEvidenceAssessmentResult = {
   accepted: boolean;
   learnerId: string | null;
   assessments: LearnerSkillAssessment[];
   progress: LearnerProgressSummary | null;
+  recommendations: LearnerRecommendation[];
   issues: Array<{ code: "invalid-ledger" | "invalid-curriculum" | "unknown-event-skill" | "invalid-clock"; skillId?: string; message: string }>;
 };
 
@@ -21,7 +23,7 @@ export function assessLearnerEvidenceLedger(
   options: { now?: string | number; approvedMisconceptionCodes?: string[] } = {},
 ): LearnerEvidenceAssessmentResult {
   const fail = (code: LearnerEvidenceAssessmentResult["issues"][number]["code"], message: string): LearnerEvidenceAssessmentResult => ({
-    accepted: false, learnerId: null, assessments: [], progress: null, issues: [{ code, message }],
+    accepted: false, learnerId: null, assessments: [], progress: null, recommendations: [], issues: [{ code, message }],
   });
   if (!rawLedger || typeof rawLedger !== "object" ||
       (rawLedger as LearnerEvidenceLedger).schemaVersion !== "rander-evidence-ledger/1.0" ||
@@ -68,6 +70,13 @@ export function assessLearnerEvidenceLedger(
     now: rawNow,
     ...(options.approvedMisconceptionCodes ? { approvedMisconceptionCodes: options.approvedMisconceptionCodes } : {}),
   }));
+  const recommendations = rankLearnerRecommendations(assessments.map((assessment) =>
+    recommendLearnerNextAction(
+      assessment,
+      normalized.events.filter((event) => event.skillId === assessment.skillId).flatMap((event) => event.sourceBlockIds),
+      { now: rawNow },
+    ),
+  ));
   const progress = summarizeLearnerProgress(curriculumIds, assessments, { now: rawNow });
-  return { accepted: true, learnerId: source.learnerId, assessments, progress, issues };
+  return { accepted: true, learnerId: source.learnerId, assessments, progress, recommendations, issues };
 }
