@@ -2042,3 +2042,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - OCR-backed question evidence is passed through the existing authoritative curriculum OCR review gate using the caller-supplied real review-session ledger. Missing, stale, mismatched, excluded, or unconfirmed OCR evidence blocks the grade; low or missing OCR confidence is independently blocked.
 - Added `apps/web/tests/source-grounded-assessment-service.test.mjs` for valid source-linked grading, foreign source rejection, unapproved lesson rejection, missing OCR ledger, successful exact teacher-confirmed OCR provenance, tampered immutable snapshots, and a same-page/different-lesson identity mismatch.
 - This creates a reusable orchestration API, but repository search has not identified a production student-submission UI/server call site using it. Trusted server persistence, identity/authorization, and delivery integration remain required. Tests and typecheck have not been executed locally; no GitHub Actions or deployment was triggered.
+
+
+## Lesson-verified adaptive practice orchestration — 29 December 2026
+
+- Added `apps/web/src/lib/source-grounded-adaptive-practice-service.ts` as a source-lineage gate around the deterministic adaptive practice selector.
+- Every approved candidate scheduled for the selected lesson must point to an actual block in that lesson and every citation key must resolve to that block's source ID or exact page reference. A fabricated citation string, foreign block, wrong lesson ID, malformed item, or unapproved lesson blocks plan delivery.
+- The existing selector remains responsible for recovery cooldowns, spaced retrieval, workload caps, skill balancing, source-block diversification and deterministic plan verification. The new service does not generate questions.
+- Added `apps/web/tests/source-grounded-adaptive-practice-service.test.mjs` with 8 regression cases, including positive selection, foreign citation/block rejection, lesson mismatch, draft lesson, draft candidate exclusion, malformed candidate and malformed service input.
+- This is a reusable domain boundary, not yet a production endpoint integration. The trusted server must call it with the actual selected approved lesson and server-owned question bank. Tests and typecheck have not been run locally; no GitHub Actions or deployment was triggered.
