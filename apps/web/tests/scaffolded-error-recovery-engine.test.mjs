@@ -74,7 +74,7 @@ test("unlinked tentative evidence cannot proceed from clarification into treatme
   assert.equal(result.ok, true);
   assert.equal(result.plan.stage, "clarify");
   const advanced = recovery.advanceScaffoldedRecovery(result.plan,
-    { type: "clarification-provided", resolved: true });
+    { type: "clarification-provided", resolved: true, learnerRestatement: "Plants make food through the process in the passage.", sourceRefs: [activeLesson.blocks[0].id] });
   assert.equal(advanced.ok, true);
   assert.equal(advanced.plan.stage, "teacher-review");
 });
@@ -105,7 +105,8 @@ test("independent correct retry closes the loop for a spaced check, not mastery"
 
 test("incorrect independent retry is tracked and escalates after the hint budget", () => {
   const activeLesson = lesson();
-  let plan = recovery.createScaffoldedRecoveryPlan(diagnosis(activeLesson.blocks[0].id), activeLesson).plan;
+  let plan = recovery.createScaffoldedRecoveryPlan(diagnosis(activeLesson.blocks[0].id, { intervention: { kind: "clarifying-question", learningTarget: "Identify the process.", instruction: "Re-read the cited passage and explain it.", successSignal: "Explain independently.", maxHintLevel: 1, requireIndependentRetry: true } }), activeLesson).plan;
+  plan = recovery.advanceScaffoldedRecovery(plan, { type: "clarification-provided", resolved: true, learnerRestatement: "I confused the process.", sourceRefs: [activeLesson.blocks[0].id] }).plan;
   plan = recovery.advanceScaffoldedRecovery(plan, { type: "retry-result", correct: false, independent: true }).plan;
   assert.equal(plan.independentIncorrectCount, 1);
   plan = recovery.advanceScaffoldedRecovery(plan, { type: "request-hint" }).plan;
