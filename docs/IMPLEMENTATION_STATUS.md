@@ -2020,3 +2020,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 - Worked-solution assessment now blocks OCR-backed evidence with missing/<85% confidence or without a structured teacher-review trace (session, revision, source page, and region IDs). Confidence alone is not proof of transcription correctness.
 - Added regression coverage for low-confidence OCR, unreviewed OCR, and teacher-reviewed high-confidence OCR.
+
+- The scaffolded recovery loop now starts with a clarification stage for confirmed as well as tentative diagnoses. A learner restatement and at least one matching lesson source reference are required before the system can offer hints or retry steps; missing, unresolved, or untraceable clarification escalates to teacher review.
+- Updated recovery tests for the new clarification-first event contract. Tests are committed but have not been executed locally.
