@@ -264,6 +264,87 @@ export function canTransitionQuestionLifecycle(
 }
 
 
+
+export type AnswerDisputeCategory =
+  | "valid-alternative" | "grading-error" | "wrong-answer-key"
+  | "ambiguous-question" | "unclear-feedback";
+export type AnswerDisputeStatus = "submitted" | "triaged" | "accepted" | "rejected" | "needs-editorial-review";
+export type AnswerDisputeReport = {
+  id: string;
+  learnerId: string;
+  questionId: string;
+  questionVersion: number;
+  category: AnswerDisputeCategory;
+  submittedAnswer: string;
+  explanation?: string;
+  evidenceRefs: string[];
+  createdAt: string;
+  status: AnswerDisputeStatus;
+};
+export type AnswerDisputeCluster = {
+  questionId: string;
+  questionVersion: number;
+  category: AnswerDisputeCategory;
+  normalizedAnswer: string;
+  reportIds: string[];
+  distinctLearnerCount: number;
+};
+
+/** Reports are bound to the exact approved question version the learner saw. */
+export function validateAnswerDisputeReport(value: unknown, item: QuestionBankItem): value is AnswerDisputeReport {
+  if (!isRecord(value) || !isText(value.id) || !isText(value.learnerId) ||
+      value.questionId !== item.id || value.questionVersion !== item.version ||
+      item.lifecycle !== "approved" ||
+      !["valid-alternative", "grading-error", "wrong-answer-key", "ambiguous-question", "unclear-feedback"].includes(String(value.category)) ||
+      !isText(value.submittedAnswer) || value.submittedAnswer.length > 4000 ||
+      (value.explanation !== undefined && (!isText(value.explanation) || value.explanation.length > 2000)) ||
+      !Array.isArray(value.evidenceRefs) || value.evidenceRefs.length > 20 ||
+      !value.evidenceRefs.every(isText) || !isText(value.createdAt) ||
+      !Number.isFinite(Date.parse(value.createdAt)) ||
+      !["submitted", "triaged", "accepted", "rejected", "needs-editorial-review"].includes(String(value.status))) return false;
+  return true;
+}
+
+/**
+ * Clusters equivalent reports for editorial triage. Counts distinct learners,
+ * not raw submissions; clusters are signals only and never alter answer keys.
+ */
+export function clusterAnswerDisputeReports(
+  reports: unknown[],
+  item: QuestionBankItem,
+): AnswerDisputeCluster[] {
+  const clusters = new Map<string, AnswerDisputeCluster & { learners: Set<string> }>();
+  for (const candidate of reports) {
+    if (!validateAnswerDisputeReport(candidate, item)) continue;
+    const normalizedAnswer = normalizeQuestionText(candidate.submittedAnswer);
+    const key = JSON.stringify([candidate.questionId, candidate.questionVersion, candidate.category, normalizedAnswer]);
+    let cluster = clusters.get(key);
+    if (!cluster) {
+      cluster = {
+        questionId: candidate.questionId, questionVersion: candidate.questionVersion,
+        category: candidate.category, normalizedAnswer, reportIds: [],
+        distinctLearnerCount: 0, learners: new Set<string>(),
+      };
+      clusters.set(key, cluster);
+    }
+    if (!cluster.reportIds.includes(candidate.id)) cluster.reportIds.push(candidate.id);
+    cluster.learners.add(candidate.learnerId);
+    cluster.distinctLearnerCount = cluster.learners.size;
+  }
+  return [...clusters.values()]
+    .map(({ learners: _learners, ...cluster }) => cluster)
+    .sort((a, b) => b.distinctLearnerCount - a.distinctLearnerCount || a.questionId.localeCompare(b.questionId));
+}
+
+/** Editorial decisions cannot directly mutate an approved scoring key. */
+export function canResolveAnswerDispute(
+  report: AnswerDisputeReport,
+  decision: "accepted" | "rejected" | "needs-editorial-review",
+): boolean {
+  if (report.status !== "submitted" && report.status !== "triaged" && report.status !== "needs-editorial-review") return false;
+  return ["accepted", "rejected", "needs-editorial-review"].includes(decision);
+}
+
 export type AssessmentBlueprint = {
   id: string;
   title: string;
