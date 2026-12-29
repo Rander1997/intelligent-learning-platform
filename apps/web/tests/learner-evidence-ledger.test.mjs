@@ -49,3 +49,12 @@ test("rejects stored events with invalid timestamps or enum values even when IDs
   assert.equal(r.issue.code,"invalid-ledger");
  }
 });
+
+test("assessment item identity is part of an event replay and cannot be changed",()=>{
+ const original=event({assessmentItemId:"question-1"});
+ const first=ledgerModule.appendLearnerEvidenceEvent(empty,original,{now:"2026-12-27T10:00:00.000Z"});
+ assert.equal(first.accepted,true);
+ const replay=ledgerModule.appendLearnerEvidenceEvent(first.ledger,{...original,assessmentItemId:"question-2"},{now:"2026-12-27T10:00:00.000Z"});
+ assert.equal(replay.accepted,false);
+ assert.equal(replay.issue.code,"event-identity-conflict");
+});
