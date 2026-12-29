@@ -1898,3 +1898,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 
 - Extended the shared ASCII-digit presentation policy into the lesson presentation player: scene text, formulas, tables, chart labels/values, geometry labels, narration captions, source page labels, timeline labels, playback timestamps, progress percentages, and scene navigation are normalized at render time. Stored lesson/source records are not rewritten.
+
+
+## Adaptive practice plan integrity hardening — 29 December 2026
+
+- The adaptive practice sequence safety check now recomputes the complete deterministic plan from its original input and compares the complete result, rather than checking only that selected item IDs still point to approved lesson items.
+- This detects post-planning changes to priority, due timestamps, recovery reasons, selection order, excluded-item counts, issues, and spacing-policy metadata.
+- Added regression tests for tampered priority, due dates/recovery reasons, reordered selections, and altered queue metadata.
+- The planner continues to select only approved questions from the exact lesson, applies recovery cooldowns, prioritizes overdue retrieval before new items, and caps each sequence. Its intervals remain transparent heuristics, not a calibrated forgetting model.
+- Tests were added but have not been executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
