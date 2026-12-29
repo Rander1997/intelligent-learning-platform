@@ -1,11 +1,6 @@
 name: Export complete source ZIP
 
 on:
-  push:
-    branches:
-      - feat/notes-step1-upload
-    paths:
-      - ".github/workflows/export-source-zip.yml"
   workflow_dispatch:
 
 permissions:
