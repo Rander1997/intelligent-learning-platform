@@ -1,7 +1,7 @@
 import type { UniversalLesson, LearningBlock, LearningCitation } from "./learning-content";
 import { createLessonStoryboardPlan, isLessonStoryboardReady, type LessonStoryboardPlan, type TeachingScenePlan } from "./lesson-storyboard-engine";
 import { createAdaptiveTeachingPlan, isAdaptiveTeachingPlanSafe, type AdaptiveAttempt, type AdaptiveTeachingPlan } from "./adaptive-teaching-engine";
-import { createAdaptivePracticeSequence, isAdaptivePracticeSequenceSafe, type ApprovedPracticeItem, type PracticeAttempt, type PracticeSequence } from "./adaptive-practice-sequence-engine";
+import type { ApprovedPracticeItem, PracticeAttempt, PracticeSequence } from "./adaptive-practice-sequence-engine";\nimport { createSourceGroundedAdaptivePracticeSequence } from "./source-grounded-adaptive-practice-service";
 
 /**
  * Pure orchestration boundary for one learner + one approved lesson.
@@ -168,9 +168,12 @@ export function createAdaptiveLearningRuntime(input: AdaptiveRuntimeInput): Adap
       now: input.now, items: input.assessmentItems, attempts: practiceAttempts,
       ...(input.maxPracticeItems !== undefined ? { maxItems: input.maxPracticeItems } : {}),
     };
-    practiceSequence = createAdaptivePracticeSequence(practiceInput);
-    if (!isAdaptivePracticeSequenceSafe(practiceSequence, practiceInput) ||
-        (practiceSequence.issues.length > 0 && adaptivePlan.action !== "mastered")) {
+    const practiceResult = createSourceGroundedAdaptivePracticeSequence(practiceInput, lesson);
+    if (practiceResult.status !== "ready") {
+      return blocked(input, practiceResult.sourceIssues[0]?.message ?? "تعذر التحقق من مصادر عناصر التدريب.");
+    }
+    practiceSequence = practiceResult.sequence;
+    if (practiceSequence.issues.length > 0 && adaptivePlan.action !== "mastered") {
       return blocked(input, practiceSequence.issues[0] ?? "تعذر التحقق من قائمة التدريب المختارة.");
     }
   }
