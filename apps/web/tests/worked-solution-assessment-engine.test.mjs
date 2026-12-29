@@ -157,3 +157,15 @@ test("teacher-reviewed high-confidence OCR evidence remains eligible for assessm
   value.paths[0].steps.forEach(step => { step.sourceRefs = ["ocr-source:page:18"]; });
   assert.equal(engine.decideWorkedSolutionAssessment(value, l).verdict, "correct");
 });
+
+test("an uncertain step prevents an otherwise incorrect path from being auto-finalized", () => {
+  const value = assessment();
+  value.paths[0].steps[0] = { ...value.paths[0].steps[0], outcome: "invalid", credit: 0 };
+  value.paths[0].steps[1] = { ...value.paths[0].steps[1], outcome: "uncertain", credit: 0 };
+  value.paths[0].status = "uncertain";
+  value.finalAnswer.outcome = "incorrect";
+  const result = engine.decideWorkedSolutionAssessment(value, lesson());
+  assert.equal(result.verdict, "needs-review");
+  assert.equal(result.requiresHumanReview, true);
+  assert.deepEqual(result.uncertainPathIds, ["standard"]);
+});
