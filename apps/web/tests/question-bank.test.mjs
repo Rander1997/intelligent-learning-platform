@@ -289,3 +289,27 @@ test("answer dispute decisions require an open report and do not auto-approve sc
   assert.equal(bank.canResolveAnswerDispute(open, "accepted"), true);
   assert.equal(bank.canResolveAnswerDispute(closed, "rejected"), false);
 });
+
+test("item analysis reports a bounded Wilson interval for difficulty", () => {
+  const balanced = Array.from({ length: 40 }, (_, index) => ({
+    learnerId: `wilson-${index}`, isCorrect: index < 20, totalScore: index,
+  }));
+  const analysis = bank.analyzeQuestionResponses(balanced);
+  assert.ok(analysis.difficultyConfidenceInterval);
+  assert.ok(analysis.difficultyConfidenceInterval.lower > 0);
+  assert.ok(analysis.difficultyConfidenceInterval.upper < 1);
+  assert.ok(analysis.difficultyConfidenceInterval.lower < 0.5);
+  assert.ok(analysis.difficultyConfidenceInterval.upper > 0.5);
+  assert.equal(bank.analyzeQuestionResponses([]).difficultyConfidenceInterval, null);
+});
+
+test("item analysis flags weak discrimination only with a usable sample", () => {
+  const weak = Array.from({ length: 40 }, (_, index) => ({
+    learnerId: `weak-${index}`, isCorrect: index % 2 === 0, totalScore: index % 2,
+  }));
+  const analysis = bank.analyzeQuestionResponses(weak);
+  assert.ok(analysis.warnings.includes("weak-discrimination"));
+  const small = bank.analyzeQuestionResponses(weak.slice(0, 10));
+  assert.ok(!small.warnings.includes("weak-discrimination"));
+  assert.ok(small.warnings.includes("small-sample"));
+});
