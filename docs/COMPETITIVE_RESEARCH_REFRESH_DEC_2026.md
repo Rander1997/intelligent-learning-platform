@@ -514,3 +514,38 @@ Stanford's 2026 randomized trials found that adding in-person engagement support
 - Added regression tests for valid lesson-bound selection, foreign block/citation rejection, lesson mismatch, unapproved lesson, draft candidates, malformed item metadata, and malformed service input.
 - The existing adaptive selector still owns cooldowns, retrieval intervals, workload caps, skill balancing and deterministic ordering. The new service adds a source-lineage gate; it does not replace the selector or generate questions.
 - The new service is now invoked by `adaptive-learning-runtime.ts` whenever it creates a practice sequence, so source-block and citation verification is part of the pure learner-step orchestration. A trusted student practice endpoint must still call the runtime with authenticated learner identity, the actual approved lesson and server-owned candidate bank; this is not a deployed server integration.
+
+
+## Independent research refresh — 29 December 2026
+
+### Large-scale learner review signals
+
+A 2026 study analysed 331,469 Google Play reviews for Gauth, Photomath, Question.AI and Brainly, using a stratified weighted sample of 58,281 English reviews. It found learning/understanding and step-by-step explanations were positively discussed, while price/subscription and answer accuracy attracted mainly negative sentiment. The analysis also reported that positive mentions of learning combined with explanations were associated with high ratings. These findings describe the study's sampled reviews and should not be treated as universal market shares.
+
+A separate review of 791 recent low-rated App Store reviews across seven homework/study apps identified wrong answers, paywalls/limits, scanning problems, bugs, and weak explanations as recurring complaints. Its sample is smaller and selected specifically for low ratings; it is useful for failure-mode discovery, not population-level prevalence.
+
+### Tutor accuracy and human oversight
+
+Cambridge University Press & Assessment reported on 1 December 2026 that an AI mathematics tutor's own mathematical responses were accurate 93% of the time, while its assessment of students' answers and reasoning was accurate 88% of the time in a study involving 24 AS-level students and 48 sessions. Some cases involved inaccurate praise of incorrect reasoning. Students valued speed, accessibility and a low-pressure environment, while human tutors were seen as clearer, more interactive and better at understanding student intent.
+
+Stanford's National Student Support Accelerator argues that current AI tutoring should augment educator capacity rather than be treated as a replacement for human-led tutoring. A 2026 systematic review in *Studies in Educational Evaluation* found stronger evidence for alignment and teacher augmentation than for high-stakes assessment validity.
+
+### Rander engineering decisions
+
+1. Keep response generation and learner-answer evaluation as separate quality metrics and separate validation pipelines.
+2. For worked solutions, score the final answer and reasoning independently. A correct final value must not conceal invalid transformations.
+3. Do not let a model's confidence or its self-declared "valid" label act as proof. Subject-specific deterministic checks and teacher-labelled benchmarks remain necessary.
+4. Treat scan matching as a critical trust boundary: show the recognized prompt/source region and ask for correction when identity or OCR confidence is uncertain.
+5. Keep step-by-step explanations, but make them concise by default and progressively reveal deeper detail.
+6. Preserve teacher escalation for ambiguous reasoning, low-confidence OCR, unfamiliar notation, dialect variation and non-text responses.
+7. Do not place core practice, resume, or learner-owned work behind arbitrary paywalls or intrusive promotions.
+8. Measure later independent performance and successful correction, not session length or raw message count.
+
+### Sources
+
+- Review analysis of 58,281 sampled Google Play reviews (2026): https://rsisinternational.org/journals/ijriss/view/learning-or-answer-getting-in-ai-homework-help-applications-revealed-through-aspect-based-sentiment-analysis-association-rules-and-k-modes-segmentation-of-user-reviews
+- 791 low-rated homework-app reviews (2026; selected sample): https://learn.askpoppy.ai/research/homework-app-reviews-2026/
+- Cambridge AI mathematics tutor study (1 December 2026): https://www.cambridge.org/news-and-insights/AI-mathematics-tutors-weaker-than-human-counterparts
+- Stanford National Student Support Accelerator (20 August 2026): https://nssa.stanford.edu/briefs/ai-tutoring-not-monolith
+- Systematic review, *Studies in Educational Evaluation* (September 2026): https://www.sciencedirect.com/science/article/pii/S0191491X26000994
+- OECD Digital Education Outlook 2026: https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/generative-ai-for-human-skill-development-and-assessment-implications-for-existing-practices-and-new-horizons_7812941f.html
