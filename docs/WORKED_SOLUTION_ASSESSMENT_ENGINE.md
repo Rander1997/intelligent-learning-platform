@@ -41,3 +41,6 @@ Worked-solution assessment now inspects the extraction provenance behind every c
 ## Related recovery-loop behavior
 
 The companion scaffolded recovery engine now requires a learner restatement tied to one of the diagnosis's lesson source references before hints or retries can proceed. Confirmed and tentative diagnoses both begin with clarification; an unresolved or untraceable restatement escalates to teacher review. This follows evidence that clarification-oriented feedback after incorrect multimodal math attempts was associated with more successful retries than question-only or directive prompts in a large 13,000-pupil study. Association is not proof of causality and the finding is limited to the studied age group/task.
+
+
+The OCR safeguard reuses the existing `inspectCurriculumOcrReviewEvidence` gate rather than treating citation metadata as proof. Callers must pass the actual OCR review sessions used by the curriculum pipeline. The gate checks confirmed review status, exact revision, page identity, region existence, and excluded regions. Missing session data therefore fails closed. Confidence below 0.85 is independently blocked.
