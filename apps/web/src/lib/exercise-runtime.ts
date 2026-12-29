@@ -41,6 +41,10 @@ export function normalizeExerciseText(value: string): string {
     .replace(/[٠-٩۰-۹]/g, (digit) => DIGIT_TRANSLATION[digit] ?? digit)
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    // Normalize typographic variants without deleting meaningful punctuation.
+    .replace(/[‘’‛]/g, "'")
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[‐‑‒–—−]/g, "-")
     .trim()
     .replace(/\s+/g, " ")
     .toLocaleLowerCase();
@@ -48,7 +52,9 @@ export function normalizeExerciseText(value: string): string {
 
 /** Parses only an unambiguous numeric response; never guesses thousands/decimal separators. */
 export function parseExerciseNumber(value: string): number | null {
-  const normalized = normalizeExerciseText(value).replace(/٫/g, ".").replace(/,/g, ".");
+  const normalized = normalizeExerciseText(value).replace(/٫/g, ".");
+  // A comma may be decimal or thousands punctuation; refusing it avoids guessing.
+  if (normalized.includes(",")) return null;
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) return null;
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : null;
