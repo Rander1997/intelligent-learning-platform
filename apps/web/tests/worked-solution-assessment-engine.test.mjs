@@ -120,3 +120,40 @@ test("a rejected path with valid earlier work can receive provisional partial cr
   assert.equal(result.provisionalCredit, 1);
   assert.equal(result.requiresHumanReview, true);
 });
+
+test("OCR evidence below the confidence threshold cannot support automatic grading", () => {
+  const l = lesson(), block = l.blocks[0];
+  block.citations = [{ sourceId: "ocr-source", sourceTitle: "Scanned page", pageNumber: 18,
+    extractionMethod: "ocr", ocrConfidence: 0.72,
+    ocrReview: { sessionId: "review-1", revision: 1, sourcePageRef: "ocr-source:page:18", regionIds: ["region-1"] } }];
+  const value = assessment();
+  value.finalAnswer.sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].steps.forEach(step => { step.sourceRefs = ["ocr-source:page:18"]; });
+  assert.ok(engine.inspectWorkedSolutionAssessment(value, l).some(issue => issue.code === "low-confidence-source-evidence"));
+  assert.equal(engine.decideWorkedSolutionAssessment(value, l).verdict, "needs-review");
+});
+
+test("OCR evidence without a teacher review trace cannot support automatic grading", () => {
+  const l = lesson(), block = l.blocks[0];
+  block.citations = [{ sourceId: "ocr-source", sourceTitle: "Scanned page", pageNumber: 18,
+    extractionMethod: "ocr", ocrConfidence: 0.99 }];
+  const value = assessment();
+  value.finalAnswer.sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].steps.forEach(step => { step.sourceRefs = ["ocr-source:page:18"]; });
+  assert.ok(engine.inspectWorkedSolutionAssessment(value, l).some(issue => issue.code === "unreviewed-ocr-source-evidence"));
+  assert.equal(engine.decideWorkedSolutionAssessment(value, l).verdict, "needs-review");
+});
+
+test("teacher-reviewed high-confidence OCR evidence remains eligible for assessment", () => {
+  const l = lesson(), block = l.blocks[0];
+  block.citations = [{ sourceId: "ocr-source", sourceTitle: "Scanned page", pageNumber: 18,
+    extractionMethod: "ocr", ocrConfidence: 0.96,
+    ocrReview: { sessionId: "review-1", revision: 2, sourcePageRef: "ocr-source:page:18", regionIds: ["region-1"] } }];
+  const value = assessment();
+  value.finalAnswer.sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].steps.forEach(step => { step.sourceRefs = ["ocr-source:page:18"]; });
+  assert.equal(engine.decideWorkedSolutionAssessment(value, l).verdict, "correct");
+});
