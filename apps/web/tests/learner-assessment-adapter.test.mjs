@@ -40,3 +40,14 @@ test("does not accept future-dated assessment attempts",()=>{
  const r=adapter.createLearnerEvidenceFromAssessment(feedback(),lesson,{...context,occurredAt:"2999-01-01T00:00:00.000Z"});
  assert.equal(r.accepted,false); assert.equal(r.issues[0].code,"invalid-context");
 });
+test("uses an injected clock for deterministic boundary validation",()=>{
+ const now="2026-12-29T12:00:00.000Z";
+ const atBoundary=adapter.createLearnerEvidenceFromAssessment(feedback(),lesson,{...context,occurredAt:now,now});
+ assert.equal(atBoundary.accepted,true);
+ const afterBoundary=adapter.createLearnerEvidenceFromAssessment(feedback(),lesson,{...context,occurredAt:"2026-12-29T12:00:00.001Z",now});
+ assert.equal(afterBoundary.accepted,false);
+ assert.equal(afterBoundary.issues[0].code,"invalid-context");
+ const invalidClock=adapter.createLearnerEvidenceFromAssessment(feedback(),lesson,{...context,now:"not-a-date"});
+ assert.equal(invalidClock.accepted,false);
+ assert.equal(invalidClock.issues[0].code,"invalid-context");
+});
