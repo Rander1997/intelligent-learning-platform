@@ -348,3 +348,7 @@ Recent 2026 review analyses of study and homework apps repeatedly identify incor
 For Rander's visual lesson pipeline, a diagram that looks plausible but has invalid geometry is another form of a wrong answer. A bow-tie/self-intersecting polygon, repeated vertices, collapsed edges or zero-area shape can produce confusing highlights and connectors even when all coordinates fall within the page. The pipeline now shares one strict simple-polygon validator between direct compilation and provider extraction. Invalid shapes are held for review before semantic verification and cannot become ready-to-teach assets.
 
 This preserves a product principle supported by the research: when the system is uncertain, it should explain the limitation and request review rather than silently presenting a confident-looking but unreliable result.
+
+### OCR trust and bounded analysis
+
+Photo-scanning complaints are especially damaging because a confident-looking solution to a misread question undermines trust. Rander's diagram OCR bridge now treats missing confidence on any word as unknown for that line and uses the weakest line as page confidence. It no longer averages away a weak label line or silently excludes missing scores. The extraction boundary also rejects excessive lesson-block counts, OCR word counts and page dimensions before invoking external vision or semantic providers.
