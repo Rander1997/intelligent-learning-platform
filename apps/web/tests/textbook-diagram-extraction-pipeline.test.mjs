@@ -90,6 +90,23 @@ test("blocks shapes outside the detected diagram region", async () => {
   assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
 });
 
+test("rejects self-intersecting vision polygons before semantic verification", async () => {
+  let verifierCalled = false;
+  const invalid = structuredClone(proposal);
+  invalid.nodes[0].shape = [
+    { x: 0.1, y: 0.12 }, { x: 0.3, y: 0.3 },
+    { x: 0.1, y: 0.3 }, { x: 0.3, y: 0.12 },
+  ];
+  const semantic = {
+    verifierId: "must-not-run",
+    async verify() { verifierCalled = true; return {}; },
+  };
+  const result = await pipeline.extractOfficialTextbookDiagram(input, provider(invalid), resolver(), semantic);
+  assert.equal(result.status, "needs-review");
+  assert.equal(verifierCalled, false);
+  assert.ok(result.issues.some((item) => item.code === "invalid-vision-node"));
+});
+
 test("blocks relationships that refer to nodes not present in the detected figure", async () => {
   const invalid = structuredClone(proposal);
   invalid.relations[0].toNodeId = "unknown";
