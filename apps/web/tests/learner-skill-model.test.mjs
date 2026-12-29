@@ -47,10 +47,19 @@ test("unapproved misconception codes are ignored and reported", () => {
   assert.deepEqual(r.misconceptionSignals,[]);
   assert.ok(r.issues.some(issue=>issue.code==="unapproved-misconception-code"));
 });
-test("self-confidence mismatch is a warning and does not change correctness score", () => {
+test("a single confidence mismatch does not trigger a learner warning", () => {
   const high=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",selfConfidence:.95})]),{now});
-  const low=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",selfConfidence:.1})]),{now});
-  assert.ok(high.warnings.some(x=>x.includes("اختلاف بين ثقة الطالب"))); assert.equal(high.masteryEstimate,low.masteryEstimate);
+  assert.ok(!high.warnings.some(x=>x.includes("اختلاف الثقة")));
+});
+test("repeated independent confidence mismatches invite reflection without changing correctness", () => {
+  const high=engine.assessLearnerSkill(evidence([attempt("a1",4,{outcome:"incorrect",selfConfidence:.95}),attempt("a2",2,{outcome:"incorrect",selfConfidence:.9})]),{now});
+  const low=engine.assessLearnerSkill(evidence([attempt("a1",4,{outcome:"incorrect",selfConfidence:.1}),attempt("a2",2,{outcome:"incorrect",selfConfidence:.1})]),{now});
+  assert.ok(high.warnings.some(x=>x.includes("تكرر اختلاف الثقة")));
+  assert.equal(high.masteryEstimate,low.masteryEstimate);
+});
+test("assisted confidence mismatches do not trigger calibration warnings", () => {
+  const r=engine.assessLearnerSkill(evidence([attempt("a1",4,{outcome:"incorrect",assistance:"hint",selfConfidence:.95}),attempt("a2",2,{outcome:"incorrect",assistance:"solution",selfConfidence:.9})]),{now});
+  assert.ok(!r.warnings.some(x=>x.includes("تكرر اختلاف الثقة")));
 });
 test("recommendation order is deterministic", () => {
   const r=engine.assessLearnerSkill(evidence([attempt("a1",1)]),{now});
