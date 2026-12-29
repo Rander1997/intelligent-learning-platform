@@ -2090,3 +2090,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression tests for prioritization, workload limits, exclusions, source provenance, invalid data, and tamper detection.
 - Product research synthesis: retain spaced review, personalized practice and step-by-step visual guidance; avoid forced game mechanics, excessive interruptions, paywall pressure and fragile data/sync behavior. See source notes in the research section and current vendor/community references.
 - This is a reusable domain engine, not yet connected to a live student UI or trusted server scheduler. Tests, typecheck, lint and build have not been executed locally; no GitHub Actions or deployment was triggered.
+
+
+## Progressive curriculum hint ladder — 29 December 2026
+
+- Added `curriculum-hint-ladder-engine.ts`: discloses one progressively stronger, pre-approved hint per request, bound to one assessment item, skill, lesson, content scope, source block and citation keys.
+- Requires sequential levels (1–3), rejects forged progress counters, duplicate or missing levels, unapproved hints, cross-item/source/scope references, and malformed citation mappings.
+- The contract contains no answer-key or answer-text field; this engine selects existing authored hints and does not generate instructional or assessment content.
+- Added regression tests for sequential disclosure, source binding, approval, duplicate/missing levels, forged progress and tamper detection.
+- Added `docs/CURRICULUM_HINT_LADDER_ENGINE.md` with the server-side trust boundary: authenticate learner and persist revealed level in trusted storage.
+- Not yet wired to the student UI or a trusted persistence endpoint. Tests, typecheck, lint and build have not been executed locally. No GitHub Actions or deployment was triggered.
