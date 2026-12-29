@@ -263,3 +263,42 @@ Rander response:
 Official references:
 - https://support.google.com/edu/classroom/answer/9335428?hl=en
 - https://support.google.com/edu/classroom/answer/16643267?hl=en
+
+
+## Evidence and user-feedback refresh — 29 December 2026
+
+### Classroom learning evidence: use the strategy only when its cognitive mechanism is present
+
+A 2026 meta-analysis of 53 classroom studies (7,303 learners) found positive average effects for retrieval practice, distributed practice and interleaved practice, while also identifying meaningful moderators such as knowledge type, practice/test format, retention interval and feedback timing. A 2025 nationwide quasi-experiment involving 799 nursing students reported better examination outcomes among users of teacher-made spaced-retrieval flashcards, while noting that only a subset of the intervention group used them.
+
+Rander response:
+- Keep retrieval, spacing and interleaving available, but choose them according to the skill and assessment format rather than applying one fixed sequence to every subject.
+- Preserve teacher-approved content and exact source lineage when assembling flashcards or review items.
+- Evaluate later independent performance, not merely completion, immediate assisted correctness or engagement.
+- Calibrate timing from real learner data before describing any interval as an optimized forgetting model.
+
+References:
+- https://link.springer.com/article/10.1007/s10648-026-10225-5
+- https://onlinelibrary.wiley.com/doi/10.1002/acp.70086
+
+### What current complaints tell us to avoid
+
+A public analysis of 791 low-rated reviews across seven homework/study apps reported wrong answers as its largest coded complaint theme (30%), followed by paywalls/limits (16%) and scanning problems (12%). The same analysis noted that 41% of reviews did not fit its coded themes; these figures describe that sample, not all users or the whole market. Recent study-tool review summaries also praise adaptive repetition and easy study setup, while reporting complaints about price, inaccurate/incomplete materials, limited question formats, restrictive editing and organization friction.
+
+Rander response:
+- Treat source correctness, answer verification and recoverable uncertainty as release blockers, not optional quality polish.
+- Do not hide essential study actions behind unpredictable AI-only gates or aggressive daily limits.
+- Support varied assessment formats and accessible editing/organization workflows as the product surface matures.
+- Measure OCR mismatch, wrong-source selection, answer correction, crashes and lost-work incidents as separate reliability signals.
+
+References:
+- https://learn.askpoppy.ai/research/homework-app-reviews-2026/
+- https://www.g2.com/categories/study-tools
+
+### Engineering change derived from this review
+
+The learner dashboard previously used a shallow threshold—two distinct correct questions—to display `demonstrated`, even when the stronger learner model lacked learning-mode evidence or had identified a recent independent failure. This could make the summary look more confident than the underlying evidence.
+
+The dashboard now uses the learner model's repeated independent-performance threshold before showing `demonstrated`, keeps legacy evidence without learning-mode metadata at `emerging`, and preserves a practice-needed state when a recent independent failure remains relevant. This aligns the visible summary with the actual evidence model rather than adding another mastery algorithm.
+
+The cited review and research findings are directional product evidence. Rander must validate these decisions with Iraqi teachers and learners, representative national textbooks, and the devices/connectivity they actually use.
