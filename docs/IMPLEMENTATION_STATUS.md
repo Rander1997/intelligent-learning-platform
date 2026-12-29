@@ -1942,3 +1942,9 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Extended `question-bank.test.mjs` with negative, Infinity, NaN, over-limit and exact-limit regression cases.
 - This complements the earlier exported exercise-runtime guard; both authoring validation and runtime boundaries now enforce the same upper limit.
 - Changes committed directly to `main`. Tests were authored but not executed in this environment; typecheck/build and browser integration were not run. No GitHub Actions workflow or deployment was triggered.
+
+## Scientific unit symbol grading — 29 December 2026
+
+- Fixed a correctness defect in `assessment-response-grader.ts`: unit labels were compared using a general text normalizer that lowercases text, potentially treating case-distinct SI symbols as equivalent (for example, `Pa` and `pA`).
+- Added a dedicated unit normalizer that preserves case while applying Unicode compatibility and whitespace/directional-control normalization.
+- Added a regression test for exact and case-mismatched symbols. Tests remain authored but unexecuted; no typecheck/build, Actions run or deployment was performed.
