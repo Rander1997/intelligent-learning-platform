@@ -90,7 +90,7 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown)
     if (!path.sourceRefs.length) issues.push({ code: "missing-path-source", pathId: path.pathId, message: "يجب ربط مسار الحل بمرجع من الدرس." });
     checkRefs(path.sourceRefs, path.pathId);
     const stepIds = path.steps.map(step => step.stepId);
-    const indexById = new Map(path.steps.map(step => [step.stepId, step.index]));
+    const indexById = new Map(path.steps.map(step => [step.stepId, step.index] as const));
     if (new Set(stepIds).size !== stepIds.length) issues.push({ code: "duplicate-step", pathId: path.pathId, message: "يحتوي مسار الحل على معرّفات خطوات مكررة." });
     const ordered = [...path.steps].sort((a, b) => a.index - b.index);
     if (ordered.some((step, index) => step.index !== index)) issues.push({ code: "invalid-step-order", pathId: path.pathId, message: "يجب أن تكون فهارس الخطوات متتابعة من الصفر دون فجوات أو تكرار." });
