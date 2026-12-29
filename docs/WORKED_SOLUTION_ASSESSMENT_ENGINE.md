@@ -36,3 +36,8 @@ References:
 ## OCR evidence gate
 
 Worked-solution assessment now inspects the extraction provenance behind every cited lesson reference. OCR-backed evidence is blocked from automatic assessment when confidence is missing or below 0.85, or when the citation lacks a teacher-review trace containing a session, revision, page reference, and reviewed region IDs. High-confidence OCR is not treated as verified by confidence alone. This is a conservative gate; uncertain handwriting must be escalated rather than guessed.
+
+
+## Related recovery-loop behavior
+
+The companion scaffolded recovery engine now requires a learner restatement tied to one of the diagnosis's lesson source references before hints or retries can proceed. Confirmed and tentative diagnoses both begin with clarification; an unresolved or untraceable restatement escalates to teacher review. This follows evidence that clarification-oriented feedback after incorrect multimodal math attempts was associated with more successful retries than question-only or directive prompts in a large 13,000-pupil study. Association is not proof of causality and the finding is limited to the studied age group/task.
