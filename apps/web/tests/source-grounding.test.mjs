@@ -83,3 +83,32 @@ test("normalizes Arabic diacritics and whitespace for verbatim evidence matching
   });
   assert.deepEqual(grounding.inspectSourceGrounding([arabicUnit], scope, arabicPages), []);
 });
+
+
+test("fails closed on oversized inputs, pages, units and evidence lists", () => {
+  assert.ok(grounding.inspectSourceGrounding(new Array(5001).fill(unit()), scope, pages)
+    .some((issue) => issue.code === "oversized-input"));
+  assert.ok(grounding.inspectSourceGrounding([unit({ text: "x".repeat(50001) })], scope, pages)
+    .some((issue) => issue.code === "invalid-scope"));
+  assert.ok(grounding.inspectSourceGrounding([unit({ evidence: new Array(21).fill(unit().evidence[0]) })], scope, pages)
+    .some((issue) => issue.code === "oversized-input"));
+  const hugePage = [{ ...pages[0], text: "x".repeat(250001) }];
+  assert.ok(grounding.inspectSourceGrounding([unit()], scope, hugePage)
+    .some((issue) => issue.code === "unknown-page"));
+});
+
+test("rejects unknown content kinds and duplicate source page identities", () => {
+  assert.ok(grounding.inspectSourceGrounding([unit({ kind: "made-up-kind" })], scope, pages)
+    .some((issue) => issue.code === "invalid-content-kind"));
+  const duplicatePages = [pages[0], { ...pages[0], text: "conflicting source page" }];
+  assert.ok(grounding.inspectSourceGrounding([unit()], scope, duplicatePages)
+    .some((issue) => issue.code === "duplicate-source-page"));
+  assert.equal(grounding.passesSourceGrounding([unit()], scope, duplicatePages), false);
+});
+
+test("handles malformed runtime inputs without throwing", () => {
+  assert.ok(grounding.inspectSourceGrounding(null, scope, pages)
+    .some((issue) => issue.code === "oversized-input"));
+  assert.ok(grounding.inspectSourceGrounding([unit()], scope, [null])
+    .some((issue) => issue.code === "unknown-page"));
+});
