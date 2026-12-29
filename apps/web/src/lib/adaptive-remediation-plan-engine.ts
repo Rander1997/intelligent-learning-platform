@@ -17,8 +17,19 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
  if(!validateSkillDependencyGraph(input.graph).valid)return empty(input,"خريطة المهارات غير صالحة؛ أُوقفت الخطة العلاجية.");
  const max=input.maxAssetsPerSkill??4;if(!Number.isInteger(max)||max<1||max>12)return empty(input,"حد المواد العلاجية لكل مهارة يجب أن يكون بين 1 و12.");
  const nodes=new Map(input.graph.nodes.map(n=>[n.skillId,n]));
+ if(input.graph.nodes.length>5000||input.graph.edges.length>20000||input.analysis.recommendations.length>5000||input.assets.length>20000||input.independentChecks.length>20000)return empty(input,"تجاوزت مدخلات الخطة العلاجية الحدود الآمنة للمعالجة.");
  const targetIds=input.analysis.recommendations.map(r=>r?.targetSkillId);
- if(new Set(targetIds).size!==targetIds.length||input.analysis.recommendations.some(r=>!r||!nodes.has(r.targetSkillId)||!Array.isArray(r.recommendedPath)))return empty(input,"توصيات التحليل تحتوي مهارات مكررة أو غير موجودة في الخريطة.");
+ const validReasons=["prerequisite-not-demonstrated","target-skill-needs-practice","target-skill-emerging","teacher-review-required","baseline-assessment-needed"];
+ const validActions=["study-source-lesson","practice-source-exercises","teacher-review","take-independent-check"];
+ const validRoles=["required-prerequisite","supporting-prerequisite","target"];
+ if(new Set(targetIds).size!==targetIds.length||input.analysis.recommendations.some(r=>{
+  if(!r||!textOk(r.targetSkillId)||!nodes.has(r.targetSkillId)||!validReasons.includes(r.reason)||!Array.isArray(r.recommendedPath)||r.recommendedPath.length===0)return true;
+  const pathIds=r.recommendedPath.map(e=>e?.skillId);
+  if(new Set(pathIds).size!==pathIds.length||!pathIds.includes(r.targetSkillId))return true;
+  return r.recommendedPath.some(e=>!e||!textOk(e.skillId)||!nodes.has(e.skillId)||e.title!==nodes.get(e.skillId)!.title||
+   !validRoles.includes(e.role)||!validActions.includes(e.nextAction)||
+   (e.skillId===r.targetSkillId?e.role!=="target":e.role==="target"));
+ }))return empty(input,"توصيات التحليل تحتوي مسارات غير متطابقة مع خريطة المهارات أو بيانات غير صالحة.");
  const assetIds=input.assets.map(a=>a?.id),checkIds=input.independentChecks.map(c=>c?.itemId);
  if(input.assets.some(a=>!a||!textOk(a.id)||!textOk(a.skillId)||!textOk(a.lessonId)||!textOk(a.sourceBlockId)||!textOk(a.title)||!kinds.includes(a.kind)||!Number.isInteger(a.sequence)||!Array.isArray(a.citationKeys)||!a.citationKeys.length||a.citationKeys.some(k=>!textOk(k))||!sameScope(a,input.graph)||!approved(a.approvalStatus))||new Set(assetIds).size!==assetIds.length)return empty(input,"سجل المواد العلاجية يتضمن مادة غير معتمدة أو بلا مصدر أو بيانات مكررة.");
  if(input.independentChecks.some(c=>!c||!textOk(c.itemId)||!textOk(c.skillId)||!textOk(c.lessonId)||!textOk(c.sourceBlockId)||!Array.isArray(c.citationKeys)||!c.citationKeys.length||c.citationKeys.some(k=>!textOk(k))||!sameScope(c,input.graph)||!approved(c.approvalStatus))||new Set(checkIds).size!==checkIds.length)return empty(input,"سجل أسئلة التحقق يتضمن سؤالاً غير معتمد أو بلا مصدر أو معرّفاً مكرراً.");
