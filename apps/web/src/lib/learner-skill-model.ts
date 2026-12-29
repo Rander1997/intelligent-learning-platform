@@ -188,12 +188,15 @@ export function recommendLearnerNextAction(
     .filter((signal) => isText(signal.code) && Number.isInteger(signal.occurrences) && signal.occurrences >= 2)
     .sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code))[0];
   let action: LearnerRecommendation["action"], priority: number, reason: string;
-  let misconceptionCode: string | undefined;\n  let recommendationSourceBlockIds = [...new Set(sourceBlockIds.filter(isText))];
+  let misconceptionCode: string | undefined;
+  let recommendationSourceBlockIds = [...new Set(sourceBlockIds.filter(isText))];
   if (repeatedMisconception && assessment.level !== "not-started") {
     action = "targeted-misconception-review";
     priority = 95;
     reason = "تكرر نمط خطأ موثق؛ راجع الجزء المحدد من مصدر المنهج ثم أعد التحقق بسؤال معتمد مستقل.";
-    misconceptionCode = repeatedMisconception.code;\n    const evidencedSources = repeatedMisconception.sourceBlockIds.filter(isText);\n    if (evidencedSources.length) recommendationSourceBlockIds = evidencedSources;
+    misconceptionCode = repeatedMisconception.code;
+    const evidencedSources = repeatedMisconception.sourceBlockIds.filter(isText);
+    if (evidencedSources.length) recommendationSourceBlockIds = evidencedSources;
   } else switch (assessment.level) {
     case "not-started": action = "start-learning"; priority = 50; reason = "ابدأ بدراسة المحتوى المعتمد لهذه المهارة."; break;
     case "emerging":
