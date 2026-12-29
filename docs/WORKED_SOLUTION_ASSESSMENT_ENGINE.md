@@ -31,3 +31,8 @@ References:
 - https://arxiv.org/abs/2605.16207
 - https://arxiv.org/abs/2611.20061
 - https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
+
+
+## OCR evidence gate
+
+Worked-solution assessment now inspects the extraction provenance behind every cited lesson reference. OCR-backed evidence is blocked from automatic assessment when confidence is missing or below 0.85, or when the citation lacks a teacher-review trace containing a session, revision, page reference, and reviewed region IDs. High-confidence OCR is not treated as verified by confidence alone. This is a conservative gate; uncertain handwriting must be escalated rather than guessed.
