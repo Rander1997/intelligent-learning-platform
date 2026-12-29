@@ -153,6 +153,24 @@ test("part-focus preserves the full figure context but emphasizes only the selec
   assert.equal(state?.visibleMarks.some((mark) => mark.kind === "connector"), true);
 });
 
+test("rejects repeated vertices, collapsed edges, zero-area and self-intersecting polygons", () => {
+  const invalidShapes = [
+    [{ x: 0.2, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.4, y: 0.2 }, { x: 0.2, y: 0.4 }],
+    [{ x: 0.2, y: 0.2 }, { x: 0.2, y: 0.2 }, { x: 0.4, y: 0.4 }],
+    [{ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.3 }, { x: 0.5, y: 0.5 }],
+    [{ x: 0.1, y: 0.1 }, { x: 0.4, y: 0.4 }, { x: 0.1, y: 0.4 }, { x: 0.4, y: 0.1 }],
+  ];
+  for (const shape of invalidShapes) {
+    const candidate = diagram({ nodes: diagram().nodes.map((node, index) =>
+      index === 0 ? { ...node, shape } : node) });
+    assert.ok(engine.inspectTextbookDiagram("lesson-1", ["block-1"], page, candidate)
+      .some((item) => item.code === "invalid-diagram-node"));
+  }
+  assert.equal(engine.isSimpleDiagramPolygon([
+    { x: 0.1, y: 0.1 }, { x: 0.4, y: 0.1 }, { x: 0.4, y: 0.4 }, { x: 0.1, y: 0.4 },
+  ]), true);
+});
+
 test("compiled diagram preserves source page aspect ratio", () => {
   const compiled = engine.compileTextbookDiagram("lesson-1", ["block-1"], page, diagram());
   assert.ok(Math.abs(compiled.pageAspectRatio - (1000 / 1400)) < 1e-10);
