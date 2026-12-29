@@ -2033,3 +2033,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Fixed the worked-solution citation index so block IDs, source IDs, and exact page references resolve to their original citation records; this restores the helper used by the OCR confidence and provenance checks.
 - Threaded the real OCR review-session ledger through decideWorkedSolutionAssessment. Missing review-session input now fails closed for OCR-backed evidence; teacher-reviewed OCR remains eligible only when the exact session is supplied.
 - Added regression coverage for missing-ledger rejection and successful ledger propagation. The caller contract remains a prototype boundary; no production call sites currently integrate this assessment engine.
+
+
+## Source-grounded assessment orchestration — 29 December 2026
+
+- Added `apps/web/src/lib/source-grounded-assessment-service.ts` as an orchestration boundary around immutable submitted-attempt grading.
+- The service checks that every graded question has source references resolving to the exact selected lesson, and refuses to expose any score if a question points to another book/lesson, has no source, or the lesson is not approved/published.
+- OCR-backed question evidence is passed through the existing authoritative curriculum OCR review gate using the caller-supplied real review-session ledger. Missing, stale, mismatched, excluded, or unconfirmed OCR evidence blocks the grade; low or missing OCR confidence is independently blocked.
+- Added `apps/web/tests/source-grounded-assessment-service.test.mjs` for valid source-linked grading, foreign source rejection, unapproved lesson rejection, missing OCR ledger, and tampered immutable snapshots.
+- This creates a reusable orchestration API, but repository search has not identified a production student-submission UI/server call site using it. Trusted server persistence, identity/authorization, and delivery integration remain required. Tests and typecheck have not been executed locally; no GitHub Actions or deployment was triggered.
