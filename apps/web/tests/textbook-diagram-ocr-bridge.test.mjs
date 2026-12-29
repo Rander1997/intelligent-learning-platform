@@ -47,6 +47,28 @@ test("marks weak OCR lines for review and emits a page warning", () => {
   assert.ok(result.warnings.some((warning) => warning.includes("منخفضة")));
 });
 
+test("treats a line as unknown when any word confidence is missing", () => {
+  const incomplete = words.map((word, index) => index === 1 ? { ...word, confidence: null } : word);
+  const result = bridge.prepareDiagramOcrPage({
+    sourceId: "book-1", pageNumber: 4, pageWidth: 800, pageHeight: 1100, words: incomplete,
+  });
+  assert.equal(result.lines[0].confidence, null);
+  assert.equal(result.lines[0].reviewSuggested, true);
+  assert.equal(result.confidence, null);
+});
+
+test("uses the weakest known line as page confidence instead of averaging strong and weak lines", () => {
+  const twoLines = [
+    ...words,
+    ...words.map((word) => ({ ...word, y: 0.25, confidence: 0.7 })),
+  ];
+  const result = bridge.prepareDiagramOcrPage({
+    sourceId: "book-1", pageNumber: 4, pageWidth: 800, pageHeight: 1100, words: twoLines,
+  });
+  assert.equal(result.lines.length, 2);
+  assert.ok(Math.abs(result.confidence - 0.7) < 1e-10);
+});
+
 test("rejects malformed page metadata and invalid evidence regions", () => {
   assert.throws(() => bridge.prepareDiagramOcrPage({
     sourceId: "", pageNumber: 0, pageWidth: 0, pageHeight: 0, words,
