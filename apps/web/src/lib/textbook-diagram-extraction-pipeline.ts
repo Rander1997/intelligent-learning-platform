@@ -1,5 +1,6 @@
 import {
   compileTextbookDiagramTeaching,
+  isSimpleDiagramPolygon,
   type DiagramKind,
   type DiagramPoint,
   type DiagramRegion,
@@ -141,9 +142,7 @@ const validRegion = (value: unknown): value is DiagramRegion =>
   isRecord(value) && inUnit(value.x) && inUnit(value.y) && finite(value.width) &&
   finite(value.height) && value.width > 0 && value.height > 0 &&
   value.x + value.width <= 1.000001 && value.y + value.height <= 1.000001;
-const validShape = (value: unknown): value is DiagramPoint[] =>
-  Array.isArray(value) && value.length >= 3 && value.length <= 80 &&
-  value.every((point) => isRecord(point) && inUnit(point.x) && inUnit(point.y));
+const validShape = (value: unknown): value is DiagramPoint[] => isSimpleDiagramPolygon(value);
 const insideRegion = (shape: DiagramPoint[], region: DiagramRegion): boolean =>
   shape.every((point) => point.x >= region.x - 0.002 && point.y >= region.y - 0.002 &&
     point.x <= region.x + region.width + 0.002 && point.y <= region.y + region.height + 0.002);
