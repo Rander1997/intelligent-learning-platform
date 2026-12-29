@@ -302,3 +302,25 @@ The learner dashboard previously used a shallow threshold—two distinct correct
 The dashboard now uses the learner model's repeated independent-performance threshold before showing `demonstrated`, keeps legacy evidence without learning-mode metadata at `emerging`, and preserves a practice-needed state when a recent independent failure remains relevant. This aligns the visible summary with the actual evidence model rather than adding another mastery algorithm.
 
 The cited review and research findings are directional product evidence. Rander must validate these decisions with Iraqi teachers and learners, representative national textbooks, and the devices/connectivity they actually use.
+
+
+## AI feedback and grading reliability — 29 December 2026
+
+A 2026 systematic review of 46 empirical studies on AI-supported formative assessment found potential for rapid diagnostic feedback, scaffolding reflection and personalization, but heterogeneous effects across disciplines and learners. It also reports factual errors in generated feedback and concludes that AI and teacher feedback are complementary, particularly for complex or higher-order judgments. A separate 2026 mathematics-assessment review found the strongest evidence around technical feasibility and task-specific scoring, with less consistent evidence that these systems improve learning or instructional decisions.
+
+Rander response:
+- Keep deterministic scoring for exact choice, explicitly accepted text and carefully bounded numeric answers.
+- Keep essays, drawings, oral responses, ambiguous numeric formats and unsupported answer types provisional for human review instead of inventing confidence.
+- Validate critical grading parameters again at the exported runtime boundary, even if authoring/import validation should already have checked them.
+- Distinguish motivational progress signals from actual learning: a 2026 retrieval-practice experiment found points/progress displays improved reported enjoyment and competence but did not improve learning behavior or delayed recall.
+- Avoid treating a model confidence number as a calibrated probability; require evidence consistency, source lineage and escalation for uncertain judgments.
+
+References:
+- https://www.mdpi.com/2673-2688/7/12/535
+- https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2026.2025713/full
+- https://www.sciencedirect.com/science/article/abs/pii/S0747563225003097
+- https://www.nature.com/articles/s41539-026-00400-2
+
+### New engineering response
+
+The deterministic exercise runtime already validated numeric tolerances during lesson ingestion, but its exported grading function trusted the input object at call time. A direct caller could pass a negative, non-finite or above-policy tolerance. The runtime now independently rejects those values and routes the attempt to review. This closes a boundary gap without changing the authored lesson schema or loosening scoring rules.
