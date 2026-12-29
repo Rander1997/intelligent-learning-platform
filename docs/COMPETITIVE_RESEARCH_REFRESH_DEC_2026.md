@@ -197,3 +197,38 @@ Every failure should become a versioned regression case. Human approval remains 
 ## Evidence quality note
 
 Official product documentation is strongest for describing a feature's existence and stated constraints. Vendor claims about efficacy are not independent validation. Third-party implementation reviews and public community discussions are useful for generating failure hypotheses, not for estimating prevalence. Rander should validate all major design decisions with Iraqi teachers and learners using representative textbooks, devices and network conditions.
+
+
+## Fresh product-documentation review — 29 December 2026
+
+A targeted review of current official product documentation reinforces three practical design patterns:
+
+### Khan Academy: visible next action and low-pressure readiness
+
+- The 2026 learner dashboard combines mastery progress with a Learning Queue sorted by due date; overdue work remains visible in daily/weekly missions. Learners can switch between a visual path and a list.
+- The Readiness Check is framed as diagnostic rather than graded mastery evidence; it can be paused and resumed, and its purpose is to select useful prerequisite practice.
+- Rander response: expose one clear next action plus a complete queue view; separate diagnostic checks from mastery evidence; never turn a missed day into a punitive streak or an unbounded catch-up list.
+
+Official references:
+- https://support.khanacademy.org/hc/en-us/articles/46935588089997-How-do-I-use-the-student-dashboard-in-Khan-Academy
+- https://support.khanacademy.org/hc/en-us/articles/38555649696397-How-is-a-student-s-learning-queue-organized-on-Khan-Academy-reimagined
+- https://support.khanacademy.org/hc/en-us/articles/47686822980365-What-is-the-Readiness-Check
+
+### Google Classroom: feedback attached to the actual work
+
+- Current grading documentation supports work-status queues, comments anchored to student work, reusable comment banks, rubric feedback, and audio/video/screencast feedback.
+- Rander response: feedback should identify the exact criterion and observed evidence, state what is correct or missing, and provide one actionable next step. Reusable teacher comments may speed review, but they must not replace learner-specific evidence or source traceability.
+
+Official references:
+- https://support.google.com/edu/classroom/answer/16643267?hl=en
+- https://support.google.com/edu/classroom/answer/9335967?hl=en
+
+### Product decisions carried into engineering
+
+1. The practice planner's integrity check now recomputes its full deterministic output before accepting it, including priority, due date, recovery reason, order and workload metadata.
+2. Keep the review queue bounded per session; recovery and overdue work take precedence, while the student can still see that additional items remain for later.
+3. Keep readiness/diagnostic evidence distinct from independent mastery evidence.
+4. Treat teacher feedback as criterion-linked evidence and a next action, not a generic correctness label.
+5. Preserve a calm recovery experience after absence: no shame language, no streak loss messaging, and no automatic expansion into an impossible backlog.
+
+These are product-design translations of documented features, not claims that vendor outcomes have been independently proven for Iraqi school curricula.
