@@ -73,3 +73,25 @@ test("rejects question items with missing source references", () => {
   assert.equal(result.ok, false);
   assert.equal(result.code, "invalid-runtime");
 });
+
+test("accepts OCR-backed grading only with the exact confirmed review session", async () => {
+  const ocrReview = await loadTypeScriptModule(new URL("../src/lib/pdf-ocr-review.ts", import.meta.url));
+  const value = lesson("ocr");
+  const evidence = { provider: "test-provider", pageNumber: 12, sourcePageRef: "ocr-source:page:12",
+    regions: [{ id: "region-1", kind: "text", text: "Cells are the basic unit of life." }], relationships: [] };
+  let session = ocrReview.createPdfOcrReviewSession(evidence, "review-1", "2026-12-26T08:00:00.000Z");
+  session = ocrReview.appendPdfOcrReviewDecision(session, {
+    eventId: "verify-region", actorId: "teacher-1", occurredAt: "2026-12-26T08:10:00.000Z",
+    reason: "Compared the recognized text with the original page.", decision: "accepted",
+    change: { type: "review-region", regionId: "region-1", disposition: "verified" },
+  });
+  session = ocrReview.appendPdfOcrReviewDecision(session, {
+    eventId: "confirm-page", actorId: "teacher-1", occurredAt: "2026-12-26T08:20:00.000Z",
+    reason: "Confirmed the complete page review.", decision: "accepted", change: { type: "confirm-review" },
+  });
+  const projection = ocrReview.projectPdfOcrReviewSession(session);
+  value.blocks[0].citations[0].ocrReview = { sessionId: "review-1", revision: projection.revision,
+    sourcePageRef: "ocr-source:page:12", regionIds: ["region-1"] };
+  const result = service.assessSubmittedAttemptAgainstLesson(submitted(), value, [session]);
+  assert.equal(result.status, "graded");
+});
