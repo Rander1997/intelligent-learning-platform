@@ -7,7 +7,9 @@ export type QuestionGroundingIssueCode =
   | "empty-source-content"
   | "evidence-not-in-source"
   | "answer-not-in-source"
-  | "citation-not-in-source";
+  | "citation-not-in-source"
+  | "prompt-not-in-source"
+  | "choice-not-in-source";
 
 export type QuestionGroundingIssue = {
   code: QuestionGroundingIssueCode;
@@ -115,6 +117,25 @@ export function auditCurriculumQuestionGrounding(
     const normalizedAnswer = normalizeEvidenceText(answer);
     return Boolean(normalizedAnswer && normalizedSource.includes(normalizedAnswer));
   }));
+  const requiresVerbatimPrompt = candidate.generationRule === "existing-textbook-exercise" ||
+    candidate.generationRule === "source-analysis-question";
+  const promptMatched = !requiresVerbatimPrompt || Boolean(
+    normalizeEvidenceText(candidate.prompt ?? "") &&
+    normalizedSource.includes(normalizeEvidenceText(candidate.prompt ?? "")),
+  );
+  const choices = Array.isArray(candidate.choices) ? candidate.choices : [];
+  const choicesMatched = choices.every((choice) => {
+    const normalizedChoice = normalizeEvidenceText(choice);
+    return Boolean(normalizedChoice && normalizedSource.includes(normalizedChoice));
+  });
+
+  if (block && requiresVerbatimPrompt && !promptMatched) {
+    issues.push({ code: "prompt-not-in-source", message: "نص السؤال الأصلي غير موجود في كتلة المصدر؛ لا يجوز تعديل صياغة تمرين الكتاب دون مراجعة." });
+  }
+  if (block && choices.length && !choicesMatched) {
+    issues.push({ code: "choice-not-in-source", message: "أحد خيارات الإجابة غير موجود في كتلة المصدر الأصلية." });
+  }
+
   const blockCitationKeys = new Set((block?.citations ?? []).map(citationKey));
   const candidateCitations = Array.isArray(candidate.citations) && candidate.citations.length
     ? candidate.citations
