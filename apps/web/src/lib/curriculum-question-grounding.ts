@@ -98,9 +98,17 @@ export function auditCurriculumQuestionGrounding(
   const text = block ? sourceText(block) : "";
   const normalizedSource = normalizeEvidenceText(text);
   const normalizedEvidence = normalizeEvidenceText(candidate.evidenceExcerpt ?? "");
-  const sourceTokens = new Set(normalizedSource.split(" ").filter(Boolean));
+  const sourceTokens = normalizedSource.split(" ").filter(Boolean);
   const evidenceTokens = normalizedEvidence.split(" ").filter(Boolean);
-  const evidenceMatched = Boolean(evidenceTokens.length && evidenceTokens.every((token) => sourceTokens.has(token)));
+  // Require source tokens in the same order. A bag-of-words check could accept
+  // fabricated excerpts that merely recombine unrelated words from the block.
+  let sourceCursor = 0;
+  const evidenceMatched = Boolean(evidenceTokens.length && evidenceTokens.every((token) => {
+    const matchIndex = sourceTokens.indexOf(token, sourceCursor);
+    if (matchIndex < 0) return false;
+    sourceCursor = matchIndex + 1;
+    return true;
+  }));
   const answerValues = (Array.isArray(candidate.answerKey) ? candidate.answerKey : [candidate.answerKey])
     .filter((value): value is string => typeof value === "string" && Boolean(value.trim()));
   const answerMatched = Boolean(answerValues.length && answerValues.every((answer) => {
