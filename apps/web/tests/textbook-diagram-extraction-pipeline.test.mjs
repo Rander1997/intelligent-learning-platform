@@ -95,7 +95,7 @@ test("rejects self-intersecting vision polygons before semantic verification", a
   const invalid = structuredClone(proposal);
   invalid.nodes[0].shape = [
     { x: 0.1, y: 0.12 }, { x: 0.3, y: 0.3 },
-    { x: 0.1, y: 0.3 }, { x: 0.3, y: 0.12 },
+    { x: 0.1, y: 0.3 }, { x: 0.5, y: 0.12 },
   ];
   const semantic = {
     verifierId: "must-not-run",
