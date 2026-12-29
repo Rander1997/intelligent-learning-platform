@@ -4,6 +4,25 @@ import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const engine = await loadTypeScriptModule(new URL("../src/lib/worked-solution-assessment-engine.ts", import.meta.url));
 const factory = await loadTypeScriptModule(new URL("../src/lib/lesson-factory.ts", import.meta.url));
+const ocrReview = await loadTypeScriptModule(new URL("../src/lib/pdf-ocr-review.ts", import.meta.url));
+
+function reviewedOcrSession() {
+  const evidence = { provider: "test-provider", pageNumber: 18, sourcePageRef: "ocr-source:page:18",
+    regions: [{ id: "region-1", kind: "text", text: "Equivalent transformations preserve equality." }], relationships: [] };
+  let session = ocrReview.createPdfOcrReviewSession(evidence, "review-1", "2026-12-29T09:00:00.000Z");
+  session = ocrReview.appendPdfOcrReviewDecision(session, {
+    eventId: "review-region-1", actorId: "teacher-1", occurredAt: "2026-12-29T09:10:00.000Z",
+    reason: "Compared OCR text with the source page image.", decision: "accepted",
+    change: { type: "review-region", regionId: "region-1", disposition: "verified" },
+  });
+  session = ocrReview.appendPdfOcrReviewDecision(session, {
+    eventId: "confirm-review", actorId: "teacher-1", occurredAt: "2026-12-29T09:20:00.000Z",
+    reason: "Confirmed the complete page review.", decision: "accepted",
+    change: { type: "confirm-review" },
+  });
+  return session;
+}
+
 function lesson() {
   const source = { schemaVersion: "textbook-extraction/1.0", reviewStatus: "reviewed",
     source: { title: "Math Student Book", subject: "Mathematics", grade: "Grade 8", bookRole: "student", edition: "2026" },
@@ -70,7 +89,7 @@ test("answer-only mode does not require a reasoning path", () => {
   const l = lesson(), ref = l.blocks[0].id;
   const value = { schemaVersion: "worked-solution-assessment/1.0", attemptId: "attempt-1", mode: "answer-only",
     finalAnswer: { outcome: "correct", observed: "x = 4", rationale: "Exact accepted result.", sourceRefs: [ref] }, paths: [] };
-  assert.equal(engine.decideWorkedSolutionAssessment(value, l).verdict, "correct");
+  assert.equal(engine.decideWorkedSolutionAssessment(value, l, [reviewedOcrSession()]).verdict, "correct");
 });
 test("detects a conflict between a valid path and an incorrect final answer", () => {
   const value = assessment(); value.finalAnswer.outcome = "incorrect";
