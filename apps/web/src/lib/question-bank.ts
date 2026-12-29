@@ -706,3 +706,114 @@ export function inspectChoiceQuestionDesign(value: unknown): ChoiceQuestionDesig
   }
   return warnings;
 }
+
+
+export type ChoiceResponseObservation = {
+  learnerId: string;
+  questionId: string;
+  questionVersion: number;
+  selectedChoiceId: string;
+  totalScore: number;
+};
+export type ChoiceDistractorWarningCode =
+  | "small-sample"
+  | "duplicate-learner"
+  | "unused-distractor"
+  | "distractor-attracts-high-performers";
+export type ChoiceDistractorAnalysis = {
+  questionId: string;
+  questionVersion: number;
+  responseCount: number;
+  excludedResponseCount: number;
+  duplicateLearnerCount: number;
+  choices: Array<{
+    choiceId: string;
+    isCorrect: boolean;
+    selectionCount: number;
+    selectionRate: number | null;
+    lowerGroupSelections: number;
+    upperGroupSelections: number;
+    lowerGroupRate: number | null;
+    upperGroupRate: number | null;
+  }>;
+  warnings: Array<{
+    code: ChoiceDistractorWarningCode;
+    choiceId?: string;
+    message: string;
+  }>;
+};
+
+/**
+ * Analyzes option selection for one exact approved question version.
+ * It deduplicates learners, ignores malformed/cross-version/unknown-option
+ * observations, and emits review signals only; it never changes scoring.
+ */
+export function analyzeChoiceDistractors(
+  item: unknown,
+  observations: unknown[],
+): ChoiceDistractorAnalysis {
+  const validItem = validateQuestionBankItem(item) && item.lifecycle === "approved" &&
+    item.interaction === "choice" && item.choices !== undefined;
+  const question = validItem ? item : null;
+  const choices = question?.choices ?? [];
+  const choiceIds = new Set(choices.map((choice) => choice.id));
+  const seen = new Set<string>();
+  const rows: ChoiceResponseObservation[] = [];
+  let duplicateLearnerCount = 0;
+  let excludedResponseCount = 0;
+
+  for (const candidate of observations) {
+    if (!isRecord(candidate) || !question ||
+        candidate.questionId !== question.id || candidate.questionVersion !== question.version ||
+        !isText(candidate.learnerId) || !isText(candidate.selectedChoiceId) ||
+        !choiceIds.has(candidate.selectedChoiceId) ||
+        typeof candidate.totalScore !== "number" || !Number.isFinite(candidate.totalScore)) {
+      excludedResponseCount += 1;
+      continue;
+    }
+    if (seen.has(candidate.learnerId)) {
+      duplicateLearnerCount += 1;
+      continue;
+    }
+    seen.add(candidate.learnerId);
+    rows.push(candidate as unknown as ChoiceResponseObservation);
+  }
+
+  const ordered = [...rows].sort((a, b) =>
+    a.totalScore - b.totalScore || a.learnerId.localeCompare(b.learnerId));
+  const groupSize = Math.floor(rows.length * 0.27);
+  const lower = ordered.slice(0, groupSize);
+  const upper = groupSize ? ordered.slice(rows.length - groupSize) : [];
+  const correctChoiceId = question?.scoring.mode === "exact-choice"
+    ? question.scoring.correctChoiceId : "";
+  const warnings: ChoiceDistractorAnalysis["warnings"] = [];
+  if (rows.length < 30) warnings.push({ code: "small-sample", message: "العينة صغيرة؛ اعرض الأرقام كمؤشرات أولية لا كحكم إحصائي." });
+  if (duplicateLearnerCount) warnings.push({ code: "duplicate-learner", message: "استُبعدت محاولات مكررة للمتعلم نفسه حتى لا يتضخم وزنها." });
+
+  const analyzedChoices = choices.map((choice) => {
+    const selectionCount = rows.filter((row) => row.selectedChoiceId === choice.id).length;
+    const lowerGroupSelections = lower.filter((row) => row.selectedChoiceId === choice.id).length;
+    const upperGroupSelections = upper.filter((row) => row.selectedChoiceId === choice.id).length;
+    const lowerGroupRate = lower.length ? lowerGroupSelections / lower.length : null;
+    const upperGroupRate = upper.length ? upperGroupSelections / upper.length : null;
+    if (choice.id !== correctChoiceId && rows.length >= 30 && selectionCount === 0) {
+      warnings.push({ code: "unused-distractor", choiceId: choice.id, message: "لم يختر أي متعلم هذا المشتت في العينة؛ قد يكون واضح الاستبعاد أو غير جذاب." });
+    }
+    if (choice.id !== correctChoiceId && rows.length >= 30 &&
+        upperGroupSelections >= 3 && lowerGroupRate !== null && upperGroupRate !== null &&
+        upperGroupRate - lowerGroupRate >= 0.15) {
+      warnings.push({ code: "distractor-attracts-high-performers", choiceId: choice.id, message: "جذب هذا المشتت أصحاب الدرجات الأعلى أكثر من المجموعة الأدنى؛ راجع احتمال الالتباس أو وجود إجابة بديلة قابلة للدفاع." });
+    }
+    return {
+      choiceId: choice.id, isCorrect: choice.id === correctChoiceId,
+      selectionCount, selectionRate: rows.length ? selectionCount / rows.length : null,
+      lowerGroupSelections, upperGroupSelections, lowerGroupRate, upperGroupRate,
+    };
+  });
+
+  return {
+    questionId: question?.id ?? "", questionVersion: question?.version ?? 0,
+    responseCount: rows.length, excludedResponseCount, duplicateLearnerCount,
+    choices: analyzedChoices, warnings,
+  };
+}
