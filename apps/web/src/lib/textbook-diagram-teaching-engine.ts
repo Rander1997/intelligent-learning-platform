@@ -47,8 +47,59 @@ const issue = (code: string, message: string, itemId?: string): DiagramIssue => 
 const validRegion = (v: unknown): v is DiagramRegion =>
   isRecord(v) && finite(v.x) && finite(v.y) && finite(v.width) && finite(v.height) &&
   v.x >= 0 && v.y >= 0 && v.width > 0 && v.height > 0 && v.x + v.width <= 1.000001 && v.y + v.height <= 1.000001;
-const validPolygon = (v: unknown): v is DiagramPoint[] =>
-  Array.isArray(v) && v.length >= 3 && v.length <= 80 && v.every((p) => isRecord(p) && inUnit(p.x) && inUnit(p.y));
+/**
+ * Accept only simple, non-degenerate polygons. This is shared by direct
+ * diagram compilation and upstream extraction so malformed geometry cannot
+ * bypass validation by entering through a different boundary.
+ */
+export function isSimpleDiagramPolygon(value: unknown): value is DiagramPoint[] {
+  if (!Array.isArray(value) || value.length < 3 || value.length > 80 ||
+      !value.every((point) => isRecord(point) && inUnit(point.x) && inUnit(point.y))) return false;
+  const points = value as DiagramPoint[];
+  const epsilon = 1e-10;
+  const same = (a: DiagramPoint, b: DiagramPoint) =>
+    Math.abs(a.x - b.x) <= epsilon && Math.abs(a.y - b.y) <= epsilon;
+  const cross = (a: DiagramPoint, b: DiagramPoint, c: DiagramPoint) =>
+    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const onSegment = (a: DiagramPoint, b: DiagramPoint, p: DiagramPoint) =>
+    Math.abs(cross(a, b, p)) <= epsilon &&
+    p.x >= Math.min(a.x, b.x) - epsilon && p.x <= Math.max(a.x, b.x) + epsilon &&
+    p.y >= Math.min(a.y, b.y) - epsilon && p.y <= Math.max(a.y, b.y) + epsilon;
+  const intersects = (a: DiagramPoint, b: DiagramPoint, c: DiagramPoint, d: DiagramPoint) => {
+    const abC = cross(a, b, c), abD = cross(a, b, d);
+    const cdA = cross(c, d, a), cdB = cross(c, d, b);
+    if (((abC > epsilon && abD < -epsilon) || (abC < -epsilon && abD > epsilon)) &&
+        ((cdA > epsilon && cdB < -epsilon) || (cdA < -epsilon && cdB > epsilon))) return true;
+    return (Math.abs(abC) <= epsilon && onSegment(a, b, c)) ||
+      (Math.abs(abD) <= epsilon && onSegment(a, b, d)) ||
+      (Math.abs(cdA) <= epsilon && onSegment(c, d, a)) ||
+      (Math.abs(cdB) <= epsilon && onSegment(c, d, b));
+  };
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    if (same(a, b)) return false;
+    for (let j = i + 1; j < points.length; j += 1) {
+      if (same(a, points[j])) return false;
+    }
+  }
+  let twiceArea = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    twiceArea += a.x * b.y - b.x * a.y;
+  }
+  if (Math.abs(twiceArea) <= epsilon) return false;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    for (let j = i + 1; j < points.length; j += 1) {
+      const adjacent = j === i || j === (i + 1) % points.length || (j + 1) % points.length === i;
+      if (adjacent) continue;
+      const c = points[j], d = points[(j + 1) % points.length];
+      if (intersects(a, b, c, d)) return false;
+    }
+  }
+  return true;
+}
+const validPolygon = (v: unknown): v is DiagramPoint[] => isSimpleDiagramPolygon(v);
 const validEvidence = (v: unknown): v is DiagramEvidence[] =>
   Array.isArray(v) && v.length > 0 && v.length <= 12 && v.every((e) =>
     isRecord(e) && isText(e.sourceId) && Number.isSafeInteger(e.pageNumber) && (e.pageNumber as number) > 0 &&
