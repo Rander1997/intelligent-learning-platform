@@ -21,9 +21,9 @@ function lesson(extractionMethod = "native") {
   value.review = { required: true, reviewedBy: "teacher-1", reviewedAt: "2026-12-26T09:00:00.000Z" };
   return value;
 }
-function question(sourceRef = "student:Science Student Book:page:12") {
+function question(sourceRef = "student:Science Student Book:page:12", lessonId = "lesson-student-page-12") {
   return { schemaVersion: "rander-question/1.0", id: "q1", version: 1, lifecycle: "approved",
-    ...context, lessonId: "lesson-student-page-12", interaction: "choice", stem: "Choose the correct answer.",
+    ...context, lessonId, interaction: "choice", stem: "Choose the correct answer.",
     choices: [{ id: "a", text: "A" }, { id: "b", text: "B" }],
     scoring: { mode: "exact-choice", correctChoiceId: "b" }, skillIds: ["skill-1"],
     learningObjectiveIds: ["objective-1"], difficulty: "developing", cognitiveDemand: "apply",
