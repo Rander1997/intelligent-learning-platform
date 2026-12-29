@@ -27,11 +27,13 @@ export type AdaptiveTeachingInput = {
   lessonId: string; lessonStatus: "draft" | "needs-review" | "approved" | "published";
   officialCurriculum: boolean; sourceBlocks: AdaptiveSourceBlock[]; attempts: AdaptiveAttempt[];
   minimumIndependentSuccesses?: number;
+  minimumIndependentStudyDays?: number;
 };
 export type AdaptiveTeachingPlan = {
   schemaVersion: "adaptive-teaching-plan/1.0"; lessonId: string; action: AdaptiveAction;
   reasonCode: string; explanation: string; sourceBlockIds: string[]; evidenceAttemptIds: string[];
-  independentSuccessCount: number; assistedSuccessCount: number; masteryEstablished: boolean;
+  independentSuccessCount: number; independentSuccessStudyDays: number;
+  assistedSuccessCount: number; masteryEstablished: boolean;
   requiresTeacherReview: boolean; issues: string[];
 };
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
@@ -41,7 +43,7 @@ function invalidPlan(lessonId: string, issue: string): AdaptiveTeachingPlan {
   return { schemaVersion: "adaptive-teaching-plan/1.0", lessonId, action: "teacher-review",
     reasonCode: "invalid-or-untrusted-input", explanation: "تعذر اتخاذ قرار تعليمي آمن؛ أُحيلت الحالة إلى مراجعة المعلم.",
     sourceBlockIds: [], evidenceAttemptIds: [], independentSuccessCount: 0, assistedSuccessCount: 0,
-    masteryEstablished: false, requiresTeacherReview: true, issues: [issue] };
+    independentSuccessStudyDays: 0, masteryEstablished: false, requiresTeacherReview: true, issues: [issue] };
 }
 /** A supported answer is not independent mastery; mastery needs repeated unaided success. */
 export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): AdaptiveTeachingPlan {
@@ -86,13 +88,18 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   const minimum = input.minimumIndependentSuccesses ?? 2;
   if (!Number.isInteger(minimum) || minimum < 2 || minimum > 5)
     return invalidPlan(input.lessonId, "حد الإتقان المستقل يجب أن يكون بين محاولتين وخمس.");
+  const minimumStudyDays = input.minimumIndependentStudyDays ?? 2;
+  if (!Number.isInteger(minimumStudyDays) || minimumStudyDays < 2 || minimumStudyDays > 5)
+    return invalidPlan(input.lessonId, "الحد الأدنى لأيام إثبات الإتقان يجب أن يكون بين يومين وخمسة أيام.");
   const attempts = [...input.attempts].sort((a,b) => Date.parse(a.occurredAt)-Date.parse(b.occurredAt) || a.id.localeCompare(b.id));
   // The latest result for each item is authoritative; later failure or supported recall
   // supersedes an older unaided success for current mastery evidence.
   const latestByItem = new Map<string, AdaptiveAttempt>();
   for (const attempt of attempts) latestByItem.set(attempt.itemId, attempt);
   const currentItemEvidence = [...latestByItem.values()];
-  const independentSuccessCount = currentItemEvidence.filter((a) => a.assistance === "none" && a.result === "correct").length;
+  const independentSuccesses = currentItemEvidence.filter((a) => a.assistance === "none" && a.result === "correct");
+  const independentSuccessCount = independentSuccesses.length;
+  const independentSuccessStudyDays = new Set(independentSuccesses.map((a) => new Date(a.occurredAt).toISOString().slice(0, 10))).size;
   const assisted = currentItemEvidence.filter((a) => a.assistance !== "none" && a.result === "correct");
   const latest = attempts[attempts.length-1];
   const unresolvedReviewAttempts = currentItemEvidence
@@ -112,9 +119,9 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
     action="independent-check"; reasonCode="no-attempt-evidence";
     explanation="لا توجد محاولة مسجلة؛ ابدأ بفحص مستقل من تدريب معتمد في الدرس.";
     sourceBlockIds=input.sourceBlocks.filter((b)=>b.kind==="exercise").map((b)=>b.id).slice(0,1);
-  } else if (independentSuccessCount >= minimum && latest.assistance==="none" && latest.result==="correct") {
+  } else if (independentSuccessCount >= minimum && independentSuccessStudyDays >= minimumStudyDays && latest.assistance==="none" && latest.result==="correct") {
     action="mastered"; reasonCode="repeated-independent-success";
-    explanation="تحقق الحد الأدنى من الإجابات الصحيحة المستقلة المتكررة؛ يمكن تسجيل إتقان هذا النطاق.";
+    explanation="تحققت إجابات مستقلة صحيحة على أسئلة مختلفة وفي أيام دراسة منفصلة؛ يمكن تسجيل إتقان هذا النطاق.";
     sourceBlockIds=allBlocks;
   } else if (latest.result==="correct" && latest.assistance!=="none") {
     action="independent-recheck"; reasonCode="assisted-success-not-mastery";
@@ -142,7 +149,7 @@ export function createAdaptiveTeachingPlan(input: AdaptiveTeachingInput): Adapti
   sourceBlockIds=unique(sourceBlockIds).filter((id)=>byId.has(id));
   return { schemaVersion:"adaptive-teaching-plan/1.0", lessonId:input.lessonId, action, reasonCode,
     explanation, sourceBlockIds, evidenceAttemptIds:attempts.map((a)=>a.id),
-    independentSuccessCount, assistedSuccessCount:assisted.length,
+    independentSuccessCount, independentSuccessStudyDays, assistedSuccessCount:assisted.length,
     masteryEstablished:action==="mastered", requiresTeacherReview,
     issues:sourceBlockIds.length?[]:["لا يوجد محتوى مصدر صالح للإجراء المقترح؛ يلزم تجهيز محتوى معتمد."] };
 }
@@ -154,6 +161,6 @@ export function isAdaptiveTeachingPlanSafe(plan: AdaptiveTeachingPlan, allowedSo
   if (plan.sourceBlockIds.some((id)=>!allowed.has(id))) return false;
   if (plan.masteryEstablished !== (plan.action==="mastered")) return false;
   if (plan.requiresTeacherReview && plan.action!=="teacher-review") return false;
-  if (plan.action==="mastered" && plan.independentSuccessCount<2) return false;
+  if (plan.action==="mastered" && (plan.independentSuccessCount<2 || plan.independentSuccessStudyDays<2)) return false;
   return true;
 }
