@@ -1926,3 +1926,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Updated regression coverage for insufficient evidence, valid repeated independent evidence, and a corrected answer that must not conceal a recent failure.
 - This is a consistency correction between the dashboard summary and the underlying mastery model; it does not change the mastery algorithm or create new assessment content.
 - Tests have been added but have not been executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
+
+
+## Deterministic exercise grading boundary hardening — 29 December 2026
+
+- Hardened the exported numeric exercise grader so it independently validates `numericTolerance` before using it, rather than assuming every caller passed through lesson validation.
+- Negative, non-finite, and over-limit tolerances now produce `needs-review` with `invalid-numeric-tolerance`; they can no longer silently force every answer wrong or make an unbounded range appear correct.
+- Added regression coverage for negative, infinite, NaN and above-policy tolerances while retaining the existing valid tolerance behavior.
+- This is a second defensive boundary: lesson validation still checks authored content, while runtime grading now protects itself when invoked directly with malformed data.
+- Tests have been added but have not been executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
