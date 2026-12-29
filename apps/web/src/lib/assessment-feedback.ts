@@ -38,6 +38,7 @@ export type AssessmentFeedbackIssue = {
     | "missing-criteria"
     | "duplicate-criterion"
     | "missing-observed-evidence"
+    | "missing-source-reference"
     | "verdict-evidence-conflict"
     | "unassessed-criterion"
     | "low-confidence-review"
@@ -91,6 +92,10 @@ export function inspectAssessmentFeedback(value: unknown): AssessmentFeedbackIss
   }
 
   const unassessed = value.criteria.some((criterion) => criterion.outcome === "not-assessed");
+  const missingSourceReference = value.criteria.some((criterion) => !criterion.sourceRefs?.length);
+  if (missingSourceReference) {
+    issues.push({ code: "missing-source-reference", message: "لا يجوز اعتماد تقييم منهجي دون ربط كل معيار بفقرة أو صفحة من المصدر المعتمد." });
+  }
   const missingObserved = value.criteria.some((criterion) =>
     criterion.outcome !== "not-assessed" && !isText(criterion.observedEvidence),
   );
