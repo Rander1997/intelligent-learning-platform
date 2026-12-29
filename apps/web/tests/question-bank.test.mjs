@@ -313,3 +313,33 @@ test("item analysis flags weak discrimination only with a usable sample", () => 
   assert.ok(!small.warnings.includes("weak-discrimination"));
   assert.ok(small.warnings.includes("small-sample"));
 });
+
+
+test("bank coverage reports gaps only against explicit curriculum objectives and detects scoped duplicates", () => {
+  const first = question({ id: "coverage-a", stem: "Same sourced question", learningObjectiveIds: ["objective-a"] });
+  const duplicate = question({ id: "coverage-b", stem: "Same sourced question", learningObjectiveIds: ["objective-a"] });
+  const wrongLesson = question({ id: "other-lesson", lessonId: "lesson-2", learningObjectiveIds: ["objective-b"] });
+  const draft = question({ id: "draft-coverage", lifecycle: "draft", learningObjectiveIds: ["objective-b"] });
+  const report = bank.analyzeQuestionBankCoverage(
+    [first, duplicate, wrongLesson, draft, { id: "invalid" }],
+    ["objective-a", "objective-b", "objective-b", ""],
+    { ...destination, lessonId: "unit-1-lesson-1" },
+  );
+  assert.equal(report.approvedQuestionCount, 2);
+  assert.equal(report.excludedQuestionCount, 3);
+  assert.deepEqual(report.coveredObjectiveIds, ["objective-a"]);
+  assert.deepEqual(report.uncoveredObjectiveIds, ["objective-b"]);
+  assert.deepEqual(report.duplicateGroups.map((group) => group.questionIds), [["coverage-a", "coverage-b"]]);
+});
+
+test("bank coverage never merges questions across textbook editions or lesson scope", () => {
+  const report = bank.analyzeQuestionBankCoverage(
+    [question({ textbookEditionId: "edition-b" }), question({ lessonId: "another-lesson" })],
+    ["objective-verb-agreement"],
+    { ...destination, lessonId: "unit-1-lesson-1" },
+  );
+  assert.equal(report.approvedQuestionCount, 0);
+  assert.equal(report.excludedQuestionCount, 2);
+  assert.deepEqual(report.uncoveredObjectiveIds, ["objective-verb-agreement"]);
+  assert.deepEqual(report.duplicateGroups, []);
+});
