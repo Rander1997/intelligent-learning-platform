@@ -33,8 +33,8 @@ export type LearnerSkillAssessment = {
   reasons: string[]; warnings: string[]; issues: LearnerSkillEvidenceIssue[];
 };
 export type LearnerRecommendation = {
-  action: "start-learning" | "reteach" | "guided-practice" | "retrieval-review" | "transfer-check" | "maintain";
-  skillId: string; priority: number; reason: string; sourceBlockIds: string[]; dueAt: string | null;
+  action: "start-learning" | "reteach" | "targeted-misconception-review" | "guided-practice" | "retrieval-review" | "transfer-check" | "maintain";
+  skillId: string; priority: number; reason: string; sourceBlockIds: string[]; dueAt: string | null; misconceptionCode?: string;
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === "object" && !Array.isArray(v));
@@ -161,8 +161,17 @@ export function recommendLearnerNextAction(
 ): LearnerRecommendation {
   const rawNow = options.now === undefined ? Date.now() : typeof options.now === "number" ? options.now : Date.parse(options.now);
   const due = assessment.nextReviewAt !== null && Number.isFinite(rawNow) && Date.parse(assessment.nextReviewAt) <= rawNow;
+  const repeatedMisconception = assessment.misconceptionSignals
+    .filter((signal) => isText(signal.code) && Number.isInteger(signal.occurrences) && signal.occurrences >= 2)
+    .sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code))[0];
   let action: LearnerRecommendation["action"], priority: number, reason: string;
-  switch (assessment.level) {
+  let misconceptionCode: string | undefined;
+  if (repeatedMisconception && assessment.level !== "not-started") {
+    action = "targeted-misconception-review";
+    priority = 95;
+    reason = "تكرر نمط خطأ موثق؛ راجع الجزء المحدد من مصدر المنهج ثم أعد التحقق بسؤال معتمد مستقل.";
+    misconceptionCode = repeatedMisconception.code;
+  } else switch (assessment.level) {
     case "not-started": action = "start-learning"; priority = 50; reason = "ابدأ بدراسة المحتوى المعتمد لهذه المهارة."; break;
     case "emerging":
     case "needs-review": action = "reteach"; priority = 100; reason = "أعد شرح الجزء المرتبط بالمهارة، ثم تحقق من الفهم بسؤال موثق من المنهج."; break;
@@ -171,7 +180,8 @@ export function recommendLearnerNextAction(
     case "mastered": action = due ? "retrieval-review" : "maintain"; priority = due ? 60 : 20; reason = due ? "حافظ على التعلم باسترجاع قصير متباعد." : "الإتقان مدعوم بأدلة متعددة؛ واصل المسار دون تدريبات مكررة غير ضرورية."; break;
   }
   return { action, skillId: assessment.skillId, priority, reason,
-    sourceBlockIds: [...new Set(sourceBlockIds.filter(isText))], dueAt: assessment.nextReviewAt };
+    sourceBlockIds: [...new Set(sourceBlockIds.filter(isText))], dueAt: assessment.nextReviewAt,
+    ...(misconceptionCode ? { misconceptionCode } : {}) };
 }
 export function rankLearnerRecommendations(items: LearnerRecommendation[]): LearnerRecommendation[] {
   return [...items].sort((a, b) => b.priority - a.priority ||
