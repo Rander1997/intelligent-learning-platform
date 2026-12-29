@@ -168,7 +168,10 @@ export function generateCurriculumQuestionCandidates(
     const sourceCitations = citations.length ? citations : [{ sourceId: "", sourceTitle: "" } as LearningCitation];
     for (const citation of sourceCitations) {
       if (results.length >= maximumCandidates) break;
-      const baseIssues = sourceIssues(citation, minimumOcrConfidence);
+      const baseIssues = [
+        ...sourceIssues(citation, minimumOcrConfidence),
+        ...(Array.isArray(block.citations) && block.citations.length > 100 ? ["oversized-content" as const] : []),
+      ];
 
       switch (block.type) {
         case "vocabulary": {
