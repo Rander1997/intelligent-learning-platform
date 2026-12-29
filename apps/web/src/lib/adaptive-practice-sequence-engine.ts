@@ -111,12 +111,15 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   selected,excludedItemCount,issues:selected.length?[]:["لا توجد أسئلة معتمدة ومناسبة لهذا الدرس في الوقت الحالي."],
   spacingPolicy:"Unaided-correct intervals: 1, 3, 7, 14, then 30 days. This is an initial transparent heuristic, not a calibrated forgetting model."};
 }
+/**
+ * Recompute the complete deterministic plan instead of checking only item identity.
+ * This also protects priority, due dates, cooldown reasons, exclusions and workload
+ * metadata from being altered after planning.
+ */
 export function isAdaptivePracticeSequenceSafe(sequence:PracticeSequence,input:PracticeSequenceInput):boolean{
- if(!sequence||sequence.schemaVersion!=="adaptive-practice-sequence/1.0"||sequence.learnerId!==input.learnerId||
-  sequence.lessonId!==input.lessonId||!Array.isArray(sequence.selected))return false;
- const allowed=new Map(input.items.filter(i=>i.approved&&i.lessonId===input.lessonId).map(i=>[i.id,i]));
- const ids=sequence.selected.map(x=>x.itemId);
- if(new Set(ids).size!==ids.length)return false;
- return sequence.selected.every(x=>{const item=allowed.get(x.itemId);return Boolean(item&&item.skillId===x.skillId&&
-  item.sourceBlockId===x.sourceBlockId&&JSON.stringify(item.citationKeys)===JSON.stringify(x.citationKeys));});
+ if(!sequence||sequence.schemaVersion!=="adaptive-practice-sequence/1.0"||
+  sequence.learnerId!==input?.learnerId||sequence.lessonId!==input?.lessonId||
+  !Array.isArray(sequence.selected)||!Array.isArray(sequence.issues))return false;
+ const expected=createAdaptivePracticeSequence(input);
+ return JSON.stringify(sequence)===JSON.stringify(expected);
 }
