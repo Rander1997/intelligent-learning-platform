@@ -1916,3 +1916,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression tests for tampered actions, roles, labels, citations, plan status, counters, issue list, step order, and teacher-review instructions.
 - The planner still selects only approved/published remediation assets and independent checks that match the selected graph, textbook edition, lesson and source-block lineage. It does not generate new curriculum content.
 - Tests have been added but not executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
+
+
+## Learner skill dashboard mastery consistency — 29 December 2026
+
+- Corrected a misleading status boundary in `learner-skill-intelligence.ts`: two distinct correct answers no longer automatically produce the learner-facing `demonstrated` status.
+- The dashboard now derives demonstration from the stricter learner-skill model's explicit learning-mode evidence and repeated independent-performance threshold (`proficient` or `mastered`). Legacy attempts without learning-mode metadata remain `emerging`, rather than being presented as established mastery.
+- A recent independent failure surfaced by the learner model now routes the skill back to practice even if a later retry on the same item was correct; an unresolved teacher review still has highest precedence.
+- Updated regression coverage for insufficient evidence, valid repeated independent evidence, and a corrected answer that must not conceal a recent failure.
+- This is a consistency correction between the dashboard summary and the underlying mastery model; it does not change the mastery algorithm or create new assessment content.
+- Tests have been added but have not been executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
