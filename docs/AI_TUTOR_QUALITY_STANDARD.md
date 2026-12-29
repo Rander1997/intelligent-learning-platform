@@ -146,3 +146,27 @@ Acceptance criteria:
 5. Question/image matching must expose the selected crop and extracted text whenever confidence is insufficient for silent matching.
 6. Loading, saving and sync states are visible; a slow or failed request must not erase the student's work.
 7. Evaluate engagement through successful task completion, retry quality, delayed unaided performance and learner/teacher feedback—not time-in-app or streak length alone.
+
+
+## 12. Grade only against the selected approved lesson
+
+The assessment response grader now has a source-grounded orchestration boundary. A submitted attempt may expose a score only when every question's source references resolve to the exact selected lesson and that lesson is approved or published. A foreign-book reference, missing source, or unapproved lesson blocks score disclosure and routes the result to review.
+
+OCR-backed sources additionally require the actual teacher-confirmed OCR review ledger, exact current revision, page identity, and supporting regions through the curriculum OCR review gate. A confidence number or citation metadata alone is not a review record. This protects provenance; it does not prove that the answer key or semantic judgement is correct.
+
+## 13. Product trust: accuracy, friction, and learning transfer
+
+A 2026 sample of 791 recent low-rated homework-app reviews found wrong answers (30%), paywalls/limits (16%), and photo-scan problems (12%) among the most common complaints. The sample is limited to seven apps and selected storefronts, so it is a signal for failure-mode design, not a population estimate. https://learn.askpoppy.ai/research/homework-app-reviews-2026/
+
+A separate 2026 analysis of 58,281 sampled reviews from four homework-help apps found that users positively associated learning-oriented explanations with higher ratings, while price/subscription, scanning, and answer accuracy were strong negative factors. https://rsisinternational.org/journals/ijriss/view/learning-or-answer-getting-in-ai-homework-help-applications-revealed-through-aspect-based-sentiment-analysis-association-rules-and-k-modes-segmentation-of-user-reviews
+
+The OECD Digital Education Outlook 2026 describes a risk where unrestricted AI assistance can improve practice performance while weakening later independent performance; Socratic scaffolding can mitigate this crutch effect in the cited study. The OECD also warns that false premises and language/dialect gaps can derail tutoring. https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/01/oecd-digital-education-outlook-2026_940e0dd8/062a7394-en.pdf
+
+The APA's September 2026 report stresses that engagement and immediate performance are not equivalent to durable learning; transfer and unaided application matter. https://www.apa.org/news/press/releases/2026/09/education-technology-engagement
+
+Product requirements:
+- Never silently substitute a visually similar question when scan matching is uncertain; show the crop and extracted text and ask for confirmation.
+- Keep explanations, retries, and core practice in the normal study flow; do not use surprise paywalls, ads, or upgrade prompts as interruptions.
+- Let students retry after mistakes; use targeted hints and independent follow-up checks rather than punitive attempt quotas.
+- Measure delayed, unaided transfer and error recovery, not just completion, clicks, streaks, or time-on-app.
+- Make the next useful learning action obvious and short; keep teacher support and escalation accessible.
