@@ -81,3 +81,17 @@ test("ignores unapproved candidates for source verification while the selector e
   assert.equal(result.status, "ready");
   assert.ok(!result.sequence.selected.some(item => item.itemId === "draft-question"));
 });
+
+test("fails closed for malformed practice candidates instead of throwing", () => {
+  const lesson = makeLesson();
+  const input = inputFor(lesson);
+  input.items[0].citationKeys = null;
+  const result = service.createSourceGroundedAdaptivePracticeSequence(input, lesson);
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.sourceIssues.some(issue => issue.code === "invalid-input"));
+});
+test("fails closed when the practice input itself is malformed", () => {
+  const result = service.createSourceGroundedAdaptivePracticeSequence(null, makeLesson());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.sourceIssues.some(issue => issue.code === "invalid-input"));
+});
