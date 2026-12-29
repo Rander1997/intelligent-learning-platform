@@ -132,9 +132,14 @@ export function decideWorkedSolutionAssessment(value: unknown, lesson: unknown):
   const accepted = assessment.paths.filter(path => path.status === "valid");
   const rejected = assessment.paths.filter(path => path.status === "invalid");
   const uncertain = assessment.paths.filter(path => path.status === "uncertain" || path.status === "not-assessed");
-  const allSteps = assessment.paths.flatMap(path => path.steps);
-  const possible = allSteps.length;
-  const credit = allSteps.reduce((sum, step) => sum + step.credit, 0);
+  const scoreCandidates = accepted.length > 0 ? accepted : uncertain.length > 0 ? uncertain : rejected;
+  const scoredPath = scoreCandidates.reduce((best, path) => {
+    const score = path.steps.reduce((sum, step) => sum + step.credit, 0) / path.steps.length;
+    const bestScore = best.steps.reduce((sum, step) => sum + step.credit, 0) / best.steps.length;
+    return score > bestScore ? path : best;
+  });
+  const possible = scoredPath.steps.length;
+  const credit = scoredPath.steps.reduce((sum, step) => sum + step.credit, 0);
   const final = assessment.finalAnswer.outcome;
   const ids = {
     acceptedPathIds: accepted.map(path => path.pathId),
@@ -148,9 +153,10 @@ export function decideWorkedSolutionAssessment(value: unknown, lesson: unknown):
   };
   const verdict: SolutionAssessmentVerdict =
     accepted.length > 0 && final === "correct" ? "correct" :
-    accepted.length > 0 && final === "uncertain" ? "needs-review" :
+    accepted.length > 0 && (final === "uncertain" || final === "not-assessed") ? "needs-review" :
     accepted.length > 0 ? "partially-correct" :
     uncertain.length > 0 ? "needs-review" :
+    rejected.length > 0 && final === "incorrect" && credit > 0 ? "partially-correct" :
     rejected.length > 0 && final === "incorrect" ? "incorrect" : "needs-review";
   return { verdict, provisionalCredit: credit, provisionalCreditPossible: possible, ...ids,
     requiresHumanReview: verdict === "needs-review" || verdict === "partially-correct" || uncertain.length > 0, issues: [] };
