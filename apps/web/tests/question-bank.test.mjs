@@ -249,6 +249,18 @@ test("numeric scoring requires a valid unit label when one is supplied", () => {
   assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: 12 } }), false);
   assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, unit: "   " } }), false);
 });
+test("numeric question fingerprints preserve case-sensitive SI unit symbols", () => {
+  const pascal = question({ interaction: "numeric", choices: undefined,
+    scoring: { mode: "numeric", acceptedValues: [1], unit: "Pa" } });
+  const picoampere = question({ interaction: "numeric", choices: undefined,
+    scoring: { mode: "numeric", acceptedValues: [1], unit: "pA" } });
+  assert.notEqual(bank.questionFingerprint(pascal), bank.questionFingerprint(picoampere));
+
+  const equivalentSpacing = question({ interaction: "numeric", choices: undefined,
+    scoring: { mode: "numeric", acceptedValues: [1], unit: "  Pa  " } });
+  assert.equal(bank.questionFingerprint(pascal), bank.questionFingerprint(equivalentSpacing));
+});
+
 test("accepted-text case sensitivity must be an explicit boolean", () => {
   const value = question({ interaction: "short-text", choices: undefined,
     scoring: { mode: "accepted-text", acceptedAnswers: ["ATP"], caseSensitive: true } });
