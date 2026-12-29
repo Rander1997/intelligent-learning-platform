@@ -44,3 +44,9 @@ The companion scaffolded recovery engine now requires a learner restatement tied
 
 
 The OCR safeguard reuses the existing `inspectCurriculumOcrReviewEvidence` gate rather than treating citation metadata as proof. Callers must pass the actual OCR review sessions used by the curriculum pipeline. The gate checks confirmed review status, exact revision, page identity, region existence, and excluded regions. Missing session data therefore fails closed. Confidence below 0.85 is independently blocked.
+
+## OCR review ledger is an explicit decision input
+
+The decideWorkedSolutionAssessment(value, lesson, rawOcrReviewSessions) API accepts the actual OCR review-session ledger and forwards it to the shared curriculum OCR review gate. A citation's ocrReview metadata is only a pointer; it is not proof that the teacher actually confirmed the exact revision and regions. Callers that omit the ledger fail closed for OCR-backed evidence. Typed/native evidence continues through the ordinary source-reference path. The helper lessonReferenceCitations indexes each block ID, source ID, and exact page reference to the citation records used by the confidence and OCR checks.
+
+The assessment engine is still a validation/decision boundary, not a subject-matter theorem prover. Its caller must obtain the review ledger from the trusted curriculum workflow and must not synthesize review sessions from citation metadata.
