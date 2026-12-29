@@ -663,3 +663,46 @@ export function analyzeQuestionBankCoverage(
     duplicateGroups,
   };
 }
+
+
+export type ChoiceQuestionDesignWarningCode =
+  | "option-count-outside-guidance"
+  | "option-length-outlier"
+  | "all-or-none-option"
+  | "negative-stem"
+  | "absolute-option-wording";
+export type ChoiceQuestionDesignWarning = {
+  code: ChoiceQuestionDesignWarningCode;
+  message: string;
+};
+
+/**
+ * Advisory review for multiple-choice construction. These checks identify
+ * common writing risks; they do not establish factual correctness, distractor
+ * plausibility, bias, or source grounding and must never auto-reject an item.
+ */
+export function inspectChoiceQuestionDesign(value: unknown): ChoiceQuestionDesignWarning[] {
+  if (!validateQuestionBankItem(value) || value.interaction !== "choice" || !value.choices) return [];
+  const warnings: ChoiceQuestionDesignWarning[] = [];
+  const options = value.choices.map((choice) => choice.text.trim());
+  if (options.length < 3 || options.length > 5) {
+    warnings.push({ code: "option-count-outside-guidance", message: "عدد البدائل خارج النطاق الإرشادي المعتاد؛ راجع الحاجة إلى كل بديل وجودته." });
+  }
+  if (options.length >= 3) {
+    const lengths = options.map((option) => [...option].length).sort((a, b) => a - b);
+    const median = lengths[Math.floor(lengths.length / 2)];
+    if (median > 0 && lengths[lengths.length - 1] > median * 2.5) {
+      warnings.push({ code: "option-length-outlier", message: "يوجد تفاوت كبير في أطوال البدائل؛ تحقق من عدم كشف الإجابة بطولها." });
+    }
+  }
+  if (options.some((option) => /\\b(all of the above|none of the above)\\b|جميع ما سبق|كل ما سبق|لا شيء مما سبق/i.test(option))) {
+    warnings.push({ code: "all-or-none-option", message: "تجنب بدائل «جميع ما سبق» أو «لا شيء مما سبق» لأنها قد تضعف جودة الاستدلال." });
+  }
+  if (/\\b(not|except|least|false)\\b|\\bwhich is incorrect\\b|ما عدا|ليس صحيحاً|غير صحيح|الأقل احتمالاً/i.test(value.stem)) {
+    warnings.push({ code: "negative-stem", message: "صياغة السؤال تتضمن نفياً أو استثناءً؛ اجعل المطلوب واضحاً وابرز أداة النفي للطالب." });
+  }
+  if (options.some((option) => /\\b(always|never|all|none)\\b|دائماً|أبداً|كلها|جميعها/i.test(option))) {
+    warnings.push({ code: "absolute-option-wording", message: "راجع الألفاظ المطلقة في البدائل؛ قد تجعل البديل سهلاً للاستبعاد أو غير دقيق." });
+  }
+  return warnings;
+}
