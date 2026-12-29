@@ -340,3 +340,11 @@ Engineering change in this refresh: numeric question tolerance is now bounded co
 ### Numeric grading precision: preserve scientific unit case
 
 A further correctness review found that numeric grading reused a case-insensitive text normalizer for unit labels. This is unsafe for scientific notation because unit symbol case can change meaning (for example, pascal `Pa` versus picoampere `pA`). Rander now compares unit labels with a dedicated case-preserving Unicode/whitespace normalizer and does not perform implicit conversions. A regression test covers both exact and case-mismatched symbols.
+
+## Diagram correctness and learner trust — 29 December 2026
+
+Recent 2026 review analyses of study and homework apps repeatedly identify incorrect answers and misread photo questions as high-friction failures. One analysis of 791 low-star reviews across seven apps coded wrong answers in 30% and photo-scanning issues in 12%; a separate multi-country analysis of 11,195 learning-app reviews also identified AI/wrong-answer complaints as a recurring theme. These datasets are review samples, not representative surveys, and their percentages should not be generalized to all users.
+
+For Rander's visual lesson pipeline, a diagram that looks plausible but has invalid geometry is another form of a wrong answer. A bow-tie/self-intersecting polygon, repeated vertices, collapsed edges or zero-area shape can produce confusing highlights and connectors even when all coordinates fall within the page. The pipeline now shares one strict simple-polygon validator between direct compilation and provider extraction. Invalid shapes are held for review before semantic verification and cannot become ready-to-teach assets.
+
+This preserves a product principle supported by the research: when the system is uncertain, it should explain the limitation and request review rather than silently presenting a confident-looking but unreliable result.
