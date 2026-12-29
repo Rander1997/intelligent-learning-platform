@@ -428,3 +428,12 @@ Engineering response:
 - Eight regression tests cover source provenance, clarification, hint escalation, independent evidence, and invalid runtime state.
 
 Evidence caveats: the 400-person study involved adults and one task family; OECD evidence combines multiple contexts and should guide design rather than be treated as validation of Rander. The recovery module still requires orchestration integration and evaluation with Iraqi school learners and teachers.
+
+
+## Worked-solution evaluation research — December 29, 2026
+
+- The 2026 feedback-agent benchmark (10,836 logic solution/feedback pairs) reports both over-rejection of valid but suboptimal reasoning and over-validation of incorrect reasoning. Product implication: evaluate candidate reasoning paths independently, represent uncertainty explicitly, and do not let a familiar canonical solution become the only accepted path. https://arxiv.org/abs/2605.16207
+- A preregistered experiment with 400 adults found scaffolded Socratic error correction resolved 64% of errors during dialogue and improved a practice-aligned post-test by 0.24 SD against generic or personalized explanations in the studied constraint-equation task. This is promising but not proof of equivalent outcomes for school-age learners or other subjects. https://arxiv.org/abs/2611.20061
+- Khan Academy's May 2026 product research describes continuous testing against response latency and next-item correctness, reinforcing that tutoring quality should be measured by the learner's next unaided attempt, not satisfaction or answer correctness alone. https://blog.khanacademy.org/how-khan-academy-is-building-a-better-ai-tutor-our-most-recent-learnings/
+- A 2026 systematic review of AI-supported formative assessment reports hallucinations, fabricated citations, dependency concerns, and the continued importance of human feedback for complex or sensitive issues. Rander therefore keeps source traceability and teacher review as hard gates rather than treating fluent feedback as verified. https://www.mdpi.com/2673-2688/7/12/535
+- Product design risks to avoid: over-reliance on hints, poorly calibrated adaptivity, platform complexity, and weak teacher readiness. Prefer short actionable turns, visible uncertainty, simple controls, and evidence of independent follow-up performance. https://www.frontiersin.org/journals/computer-science/articles/10.3389/fcomp.2026.1813431/full
