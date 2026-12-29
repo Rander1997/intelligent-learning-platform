@@ -19,8 +19,8 @@ test("assisted responses are discounted and cannot prove mastery alone", () => {
   assert.notEqual(r.level, "mastered"); assert.equal(r.independentAttemptCount, 0); assert.equal(r.assistedAttemptCount, 8);
 });
 test("mastery requires independent spaced retrieval and transfer evidence", () => {
-  const r = engine.assessLearnerSkill(evidence([attempt("a1",40),attempt("a2",30),attempt("a3",21),attempt("a4",14),attempt("a5",1,{mode:"transfer"})]), {now});
-  assert.equal(r.level, "mastered"); assert.equal(r.delayedRetrievalCount, 4); assert.equal(r.transferAttemptCount, 1);
+  const r = engine.assessLearnerSkill(evidence([attempt("a1",40),attempt("a2",30),attempt("a3",21),attempt("a4",14),attempt("a5",1,{mode:"transfer",sourceBlockIds:["lesson-block-2"]})]), {now});
+  assert.equal(r.level, "mastered"); assert.equal(r.delayedRetrievalCount, 4); assert.equal(r.transferAttemptCount, 1); assert.equal(r.diverseTransferCount, 1);
 });
 test("same-source transfer does not independently prove transfer mastery", () => {
   const r = engine.assessLearnerSkill(evidence([
