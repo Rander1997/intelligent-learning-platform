@@ -26,6 +26,11 @@ test("projects validated ledger events into skill assessments and course progres
  assert.equal(r.progress.masteredSkills,1);
  assert.equal(r.progress.courseMasteryPercent,50);
  assert.equal(r.assessments[1].level,"not-started");
+ assert.equal(r.recommendations.length,2);
+ assert.equal(r.recommendations[0].skillId,"fractions");
+ assert.equal(r.recommendations[0].action,"maintain");
+ assert.deepEqual(r.recommendations[0].sourceBlockIds,["block-a","block-b"]);
+ assert.equal(r.recommendations[1].action,"start-learning");
 });
 test("rejects a corrupt or duplicate-event ledger before deriving any assessment",()=>{
  const duplicate=event("same","2026-11-01T10:00:00.000Z");
