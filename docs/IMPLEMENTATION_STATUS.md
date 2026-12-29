@@ -2062,3 +2062,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added a current research refresh covering learner review themes, tutor-versus-human evaluation differences, teacher augmentation, scan accuracy, paywall friction and evidence limitations in `docs/COMPETITIVE_RESEARCH_REFRESH_DEC_2026.md`.
 - Planning estimate: approximately 8–12 weeks for a tightly scoped, supervised pilot, and approximately 3–5 months for a broader public MVP, assuming a focused full-time engineering stream and timely product decisions. These are estimates, not a delivery commitment.
 - No tests, typecheck, lint, production build, browser QA, GitHub Actions workflow, or deployment were run for this documentation review. Do not report verification as passed.
+
+
+## Evidence-to-lesson guidance runtime — 29 December 2026
+
+- Added `learner-guidance-runtime.ts` to connect the learner evidence assessment and recommendation projection to the existing adaptive lesson runtime.
+- The bridge checks the evidence learner ID against the lesson runtime learner, requires exactly one assessment and recommendation for the requested skill, and rejects stale source-block IDs or blocks without citations in the current lesson.
+- It runs the existing approved-lesson runtime and selects only already-authored storyboard scenes that intersect the recommendation's exact source-block set. It does not generate lesson content, diagrams, exercises, questions, or answers.
+- Added regression tests for a valid source-matched recommendation, cross-learner mismatch, stale source IDs, missing/duplicate skill recommendations, unapproved lessons, and tampered scene selection.
+- This is a pure reusable integration module, not yet a production student/server call site. Authentication, authorization, trusted data loading and persistence remain required. Tests, typecheck, lint and build have not been executed locally; no GitHub Actions or deployment was triggered.
