@@ -95,3 +95,13 @@ test("fails closed when the practice input itself is malformed", () => {
   assert.equal(result.status, "needs-review");
   assert.ok(result.sourceIssues.some(issue => issue.code === "invalid-input"));
 });
+
+test("preserves a valid empty queue so the caller can keep a mastered learner mastered", () => {
+  const lesson = makeLesson();
+  const input = inputFor(lesson);
+  input.items = input.items.map(item => ({ ...item, approved: false }));
+  const result = service.createSourceGroundedAdaptivePracticeSequence(input, lesson);
+  assert.equal(result.status, "ready");
+  assert.equal(result.sequence.selected.length, 0);
+  assert.ok(result.sequence.issues.length > 0);
+});
