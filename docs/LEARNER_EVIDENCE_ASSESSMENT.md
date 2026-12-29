@@ -25,3 +25,10 @@ The evidence-assessment bridge connects the immutable learner evidence ledger to
 ## Persistence and authorization boundary
 
 This is a pure in-memory projection, not a persistence or authorization layer. A production adapter must authenticate the learner, enforce a unique `(learnerId, eventId)` constraint transactionally, derive trusted timestamps, verify that source blocks belong to the authorized lesson and curriculum version, and implement retention/export/deletion policy. Never use a browser-supplied learner ID as authorization.
+
+## Input limits and fail-closed behavior
+
+- The assessment bridge accepts at most 10,000 ledger events and 5,000 curriculum skill IDs per projection.
+- Curriculum skill IDs must be unique, non-empty, and no longer than 200 characters.
+- An explicitly supplied misconception-code allowlist must be an array of unique, non-empty strings no longer than 200 characters.
+- Oversized or malformed inputs are rejected before any skill assessment or recommendation is returned. The bridge does not silently truncate evidence.
