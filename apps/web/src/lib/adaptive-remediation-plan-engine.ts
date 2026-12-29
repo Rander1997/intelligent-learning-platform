@@ -25,13 +25,20 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
  for(const a of input.assets){const n=nodes.get(a.skillId);if(!n||!n.lessonIds.includes(a.lessonId)||!n.sourceBlockIds.includes(a.sourceBlockId))return empty(input,"مادة علاجية لا تنتمي إلى درس ومصدر المهارة المعتمدين.");}
  for(const c of input.independentChecks){const n=nodes.get(c.skillId);if(!n||!n.lessonIds.includes(c.lessonId)||!n.sourceBlockIds.includes(c.sourceBlockId))return empty(input,"سؤال تحقق لا ينتمي إلى درس ومصدر المهارة المعتمدين.");}
  const steps:RemediationStep[]=[],issues:string[]=[];let sourceAssetsSelected=0,independentChecksSelected=0,teacherReviewsRequired=0,skillsMissingRemediationAssets=0,skillsMissingIndependentChecks=0,skillsInPath=0;
+ const assetPreference=(nextAction:string,kind:RemediationAssetKind):number=>{
+  const order:RemediationAssetKind[]=nextAction==="practice-source-exercises"
+   ? ["exercise","worked-example","explanation","diagram","vocabulary"]
+   : ["explanation","diagram","worked-example","vocabulary","exercise"];
+  return order.indexOf(kind);
+ };
  for(const rec of input.analysis.recommendations)for(const entry of rec.recommendedPath){
   const node=nodes.get(entry.skillId)!;skillsInPath++;
   if(entry.nextAction==="teacher-review"||rec.reason==="teacher-review-required"){steps.push({id:"teacher-review:"+entry.skillId,skillId:entry.skillId,skillTitle:entry.title,role:entry.role,stepType:"teacher-review",action:"request-teacher-review",title:"مراجعة المعلم",citationKeys:[]});teacherReviewsRequired++;continue;}
   const checks=input.independentChecks.filter(c=>c.skillId===entry.skillId&&approved(c.approvalStatus)).sort((a,b)=>a.itemId.localeCompare(b.itemId));
   const baseline=entry.nextAction==="take-independent-check"&&rec.reason==="baseline-assessment-needed";
   if(!baseline){
-   const eligible=input.assets.filter(a=>a.skillId===entry.skillId&&approved(a.approvalStatus)).sort((a,b)=>a.sequence-b.sequence||a.id.localeCompare(b.id)).slice(0,max);
+   const eligible=input.assets.filter(a=>a.skillId===entry.skillId&&approved(a.approvalStatus))
+    .sort((a,b)=>assetPreference(entry.nextAction,a.kind)-assetPreference(entry.nextAction,b.kind)||a.sequence-b.sequence||a.id.localeCompare(b.id)).slice(0,max);
    if(!eligible.length){skillsMissingRemediationAssets++;issues.push("لا توجد مادة علاجية معتمدة للمهارة: "+entry.skillId+".");}
    for(const a of eligible){steps.push({id:"asset:"+a.id,skillId:entry.skillId,skillTitle:entry.title,role:entry.role,stepType:"source-content",action:actionFor(a.kind),assetId:a.id,lessonId:a.lessonId,sourceBlockId:a.sourceBlockId,title:a.title,citationKeys:[...a.citationKeys]});sourceAssetsSelected++;}
   }
