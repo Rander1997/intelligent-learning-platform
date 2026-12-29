@@ -10,10 +10,10 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the exact development branch
+      - name: Check out the current application release source
         uses: actions/checkout@v4
         with:
-          ref: feat/notes-step1-upload
+          ref: main
           fetch-depth: 1
       - name: Create complete source archive
         run: |
