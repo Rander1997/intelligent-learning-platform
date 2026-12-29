@@ -378,3 +378,50 @@ test("choice design audit flags unusual option counts and absolute wording as ad
   assert.ok(warnings.some((warning) => warning.code === "absolute-option-wording"));
   assert.equal(bank.validateQuestionBankItem(value), true);
 });
+
+
+test("choice distractor analysis binds to the approved version, deduplicates learners and reports option distributions", () => {
+  const item = question({ lifecycle: "approved" });
+  const observations = Array.from({ length: 40 }, (_, index) => ({
+    learnerId: `distractor-${index}`, questionId: item.id, questionVersion: item.version,
+    selectedChoiceId: index < 20 ? "a" : "b", totalScore: index,
+  }));
+  observations.push({ ...observations[0], selectedChoiceId: "c" });
+  observations.push({ ...observations[1], questionVersion: 2 });
+  const report = bank.analyzeChoiceDistractors(item, observations);
+  assert.equal(report.responseCount, 40);
+  assert.equal(report.duplicateLearnerCount, 1);
+  assert.equal(report.excludedResponseCount, 1);
+  assert.equal(report.choices.find((choice) => choice.choiceId === "a").selectionCount, 20);
+  assert.equal(report.choices.find((choice) => choice.choiceId === "b").selectionCount, 20);
+  assert.ok(report.warnings.some((warning) => warning.code === "unused-distractor" && warning.choiceId === "c"));
+});
+
+test("choice distractor analysis flags a distractor disproportionately selected by higher scorers", () => {
+  const item = question({ lifecycle: "approved" });
+  const observations = Array.from({ length: 40 }, (_, index) => ({
+    learnerId: `upper-distractor-${index}`, questionId: item.id, questionVersion: item.version,
+    selectedChoiceId: index >= 30 ? "a" : index < 20 ? "b" : "c", totalScore: index,
+  }));
+  const report = bank.analyzeChoiceDistractors(item, observations);
+  assert.ok(report.warnings.some((warning) =>
+    warning.code === "distractor-attracts-high-performers" && warning.choiceId === "a"));
+});
+
+test("choice distractor analysis suppresses statistical warnings for small samples and non-approved or mismatched items", () => {
+  const item = question({ lifecycle: "approved" });
+  const small = bank.analyzeChoiceDistractors(item, [{
+    learnerId: "one", questionId: item.id, questionVersion: item.version,
+    selectedChoiceId: "a", totalScore: 1,
+  }]);
+  assert.ok(small.warnings.some((warning) => warning.code === "small-sample"));
+  assert.ok(!small.warnings.some((warning) => warning.code === "unused-distractor"));
+  const draft = bank.analyzeChoiceDistractors(question({ lifecycle: "draft" }), []);
+  assert.equal(draft.questionId, "");
+  const wrongVersion = bank.analyzeChoiceDistractors(item, [{
+    learnerId: "wrong-version", questionId: item.id, questionVersion: 99,
+    selectedChoiceId: "a", totalScore: 1,
+  }]);
+  assert.equal(wrongVersion.responseCount, 0);
+  assert.equal(wrongVersion.excludedResponseCount, 1);
+});
