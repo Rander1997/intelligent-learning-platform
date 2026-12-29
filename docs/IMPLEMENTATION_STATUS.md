@@ -1988,3 +1988,10 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Tentative diagnoses may still ask a clarifying question without a source reference, but this does not confirm a misconception or authorize targeted remedial practice.
 - Added regression tests for block/source/page references, cross-lesson references, missing references, malformed inputs and tentative clarification.
 - Tests are authored but have not been executed in this environment. Typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
+
+## Scientific unit identity in question-bank deduplication — 29 December 2026
+
+- Fixed a second unit-case defect in `question-bank.ts`: the numeric question fingerprint previously reused a lower-casing text normalizer for unit symbols, so distinct units such as `Pa` and `pA` could be grouped as duplicate content.
+- Added a dedicated Unicode/whitespace normalizer that preserves SI symbol case, matching the grading rule already enforced by `assessment-response-grader.ts`.
+- Added regression tests proving case-distinct symbols produce different fingerprints while harmless surrounding whitespace does not.
+- Tests are authored but have not been executed in this environment. Typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
