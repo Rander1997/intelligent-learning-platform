@@ -110,8 +110,8 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown)
         issues.push({ code: "credit-out-of-range", pathId: path.pathId, stepId: step.stepId, message: "قيمة الدرجة لا تتوافق مع حالة الخطوة." });
     }
     const actual = path.steps.every(step => step.outcome === "not-assessed") ? "not-assessed" :
-      path.steps.some(step => step.outcome === "invalid") ? "invalid" :
-      path.steps.some(step => step.outcome === "uncertain" || step.outcome === "not-assessed") ? "uncertain" : "valid";
+      path.steps.some(step => step.outcome === "uncertain" || step.outcome === "not-assessed") ? "uncertain" :
+      path.steps.some(step => step.outcome === "invalid") ? "invalid" : "valid";
     if (path.status !== actual) issues.push({ code: "path-status-conflict", pathId: path.pathId, message: "حالة مسار الحل لا تتطابق مع حالات خطواته الفردية." });
   }
   return issues;
