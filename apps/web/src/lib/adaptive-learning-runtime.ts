@@ -41,7 +41,7 @@ function blocked(input: AdaptiveRuntimeInput | null | undefined, issue: string):
   const adaptivePlan: AdaptiveTeachingPlan = {
     schemaVersion: "adaptive-teaching-plan/1.0", lessonId, action: "teacher-review",
     reasonCode: "runtime-input-rejected", explanation: "تعذر إعداد خطوة تعلم آمنة؛ تتطلب الحالة مراجعة المعلم.",
-    sourceBlockIds: [], evidenceAttemptIds: [], independentSuccessCount: 0, assistedSuccessCount: 0,
+    sourceBlockIds: [], evidenceAttemptIds: [], independentSuccessCount: 0, independentSuccessStudyDays: 0, assistedSuccessCount: 0,
     masteryEstablished: false, requiresTeacherReview: true, issues: [issue],
   };
   return {
