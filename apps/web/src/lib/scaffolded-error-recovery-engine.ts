@@ -129,8 +129,12 @@ export function advanceScaffoldedRecovery(
     if (current.stage !== "clarify" || typeof event.resolved !== "boolean") {
       return { ok: false, code: "invalid-event", issues: ["توضيح الإجابة غير متوقع في هذه المرحلة."] };
     }
-    next.stage = event.resolved ? "reflect" : "teacher-review";
-    if (!event.resolved) notices.push("لم تتضح إجابة الطالب؛ لا تستنتج المفهوم الخاطئ واطلب مراجعة المعلم.");
+    next.stage = event.resolved && current.sourceRefs.length > 0 ? "reflect" : "teacher-review";
+    if (!event.resolved) {
+      notices.push("لم تتضح إجابة الطالب؛ لا تستنتج المفهوم الخاطئ واطلب مراجعة المعلم.");
+    } else if (current.sourceRefs.length === 0) {
+      notices.push("توضحت الإجابة، لكن لا يوجد مرجع من الدرس يثبت التشخيص؛ اطلب ربط الدليل بالمصدر قبل العلاج.");
+    }
   } else {
     if (current.stage === "clarify" || typeof event.correct !== "boolean" || typeof event.independent !== "boolean") {
       return { ok: false, code: "invalid-event", issues: ["نتيجة المحاولة غير صالحة أو سابقة لمرحلة التوضيح."] };
