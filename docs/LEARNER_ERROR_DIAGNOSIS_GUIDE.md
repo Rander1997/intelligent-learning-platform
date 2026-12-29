@@ -91,3 +91,8 @@ A new companion contract, `apps/web/src/lib/learner-diagnosis-source-traceabilit
 Use `canAutoAssignInterventionAgainstLesson` at the lesson-aware orchestration boundary before routing a diagnosis into an intervention. The lower-level `canAutoAssignIntervention` remains a structural/evidence gate only; it cannot know which lesson is active. Tentative diagnoses may remain unlinked while they ask a clarifying question, but they cannot silently become confirmed misconceptions.
 
 The new tests cover valid block/source/page references, cross-lesson references, missing references, malformed inputs, and the tentative clarification path. This helper validates provenance, not the truth of the subject-specific interpretation; subject validators and teacher review remain necessary.
+
+
+## Clarification-first recovery
+
+A diagnosis is not immediately converted into a stream of hints. The student first restates their interpretation, and that restatement must point to an existing source reference from the selected lesson. Only then may the recovery flow move to reflection, hints, and retry. If the restatement is missing, unresolved, or untraceable, the flow requests teacher review. This avoids turning an uncertain diagnosis into confident but irrelevant tutoring.
