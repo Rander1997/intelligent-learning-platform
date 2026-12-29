@@ -2051,3 +2051,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - The existing selector remains responsible for recovery cooldowns, spaced retrieval, workload caps, skill balancing, source-block diversification and deterministic plan verification. The new service does not generate questions.
 - Added `apps/web/tests/source-grounded-adaptive-practice-service.test.mjs` with 9 regression cases, including positive selection, foreign citation/block rejection, lesson mismatch, draft lesson, draft candidate exclusion, malformed candidate/input, and preservation of valid empty queues for already-mastered learners.
 - This service is now called by `adaptive-learning-runtime.ts` whenever the runtime selects a practice sequence, so its lesson/block/citation gate participates in the existing pure learner-step orchestration. This is not yet a deployed trusted server endpoint: the caller must still supply authenticated learner identity, the selected approved lesson and the server-owned question bank. Tests and typecheck have not been run locally; no GitHub Actions or deployment was triggered.
+
+
+## Launch readiness review — 29 December 2026
+
+- Added `docs/LAUNCH_READINESS_AND_RELEASE_GATES.md` with explicit supervised-pilot and public-MVP gates, realistic planning ranges, and the distinction between reusable domain engines and a production-ready student application.
+- Repository review found no identified production student submission/server route that wires the source-grounded assessment flow end to end. The worked-solution assessment engine also has no identified production call site.
+- Trusted server persistence, authenticated learner/teacher roles, ownership authorization, secure answer-key isolation, cross-device recovery, durable OCR review audit, and production publication authority remain integration requirements.
+- The source-grounded adaptive practice service is connected to the pure adaptive learning runtime, but it still depends on trusted server-owned lesson/question inputs and authenticated learner context at its eventual production boundary.
+- Added a current research refresh covering learner review themes, tutor-versus-human evaluation differences, teacher augmentation, scan accuracy, paywall friction and evidence limitations in `docs/COMPETITIVE_RESEARCH_REFRESH_DEC_2026.md`.
+- Planning estimate: approximately 8–12 weeks for a tightly scoped, supervised pilot, and approximately 3–5 months for a broader public MVP, assuming a focused full-time engineering stream and timely product decisions. These are estimates, not a delivery commitment.
+- No tests, typecheck, lint, production build, browser QA, GitHub Actions workflow, or deployment were run for this documentation review. Do not report verification as passed.
