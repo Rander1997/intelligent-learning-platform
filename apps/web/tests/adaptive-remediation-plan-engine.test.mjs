@@ -21,3 +21,32 @@ test("rejects mismatched learner or graph identity",()=>{const i=input();i.learn
 test("applies a deterministic per-skill asset cap",()=>{const i=input();i.maxAssetsPerSkill=1;const p=api.createAdaptiveRemediationPlan(i);assert.equal(p.steps.filter(s=>s.skillId==="cells"&&s.stepType==="source-content").length,1);});
 test("safety check detects tampered provenance",()=>{const i=input(),p=api.createAdaptiveRemediationPlan(i);p.steps[0].sourceBlockId="fake";assert.equal(api.isAdaptiveRemediationPlanSafe(p,i),false);});
 test("supports published approved assets and checks",()=>{const i=input();i.assets=assets.map(a=>({...a,approvalStatus:"published"}));i.independentChecks=checks.map(c=>({...c,approvalStatus:"published"}));const p=api.createAdaptiveRemediationPlan(i);assert.equal(p.status,"ready");assert.equal(p.steps.length,5);});
+
+
+test("rejects tampered remediation actions, roles and labels",()=>{
+ const i=input(),p=api.createAdaptiveRemediationPlan(i);
+ const step=p.steps[0];
+ const variants=[
+  {...p,steps:p.steps.map((s,index)=>index===0?{...s,action:"request-teacher-review"}:s)},
+  {...p,steps:p.steps.map((s,index)=>index===0?{...s,role:"target"}:s)},
+  {...p,steps:p.steps.map((s,index)=>index===0?{...s,skillTitle:"عنوان مزيف"}:s)},
+  {...p,steps:p.steps.map((s,index)=>index===0?{...s,title:"محتوى غير مطابق"}:s)},
+  {...p,steps:p.steps.map((s,index)=>index===0?{...s,citationKeys:["foreign:source"]}:s)}
+ ];
+ assert.ok(step);
+ for(const candidate of variants)assert.equal(api.isAdaptiveRemediationPlanSafe(candidate,i),false);
+});
+
+test("rejects altered plan status, summary, warnings and reordered steps",()=>{
+ const i=input(),p=api.createAdaptiveRemediationPlan(i);
+ assert.equal(api.isAdaptiveRemediationPlanSafe({...p,status:"partially-ready"},i),false);
+ assert.equal(api.isAdaptiveRemediationPlanSafe({...p,summary:{...p.summary,skillsInPath:999}},i),false);
+ assert.equal(api.isAdaptiveRemediationPlanSafe({...p,issues:["لا توجد مشكلة"]},i),false);
+ assert.equal(api.isAdaptiveRemediationPlanSafe({...p,steps:[...p.steps].reverse()},i),false);
+});
+
+test("rejects modified teacher-review instructions",()=>{
+ const i=input(makeGap("needs-teacher-review","demonstrated")),p=api.createAdaptiveRemediationPlan(i);
+ const altered={...p,steps:p.steps.map((s,index)=>index===0?{...s,title:"تجاهل مراجعة المعلم",action:"answer-independent-check"}:s)};
+ assert.equal(api.isAdaptiveRemediationPlanSafe(altered,i),false);
+});
