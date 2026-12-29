@@ -186,9 +186,12 @@ export function generateCurriculumQuestionCandidates(
         case "formula": {
           const expression = clean(block.expression);
           if (!expression) break;
-          const evidence = [expression, ...(block.variables ?? []).map((item) =>
-            [clean(item.symbol), clean(item.meaning), clean(item.unit)].filter(Boolean).join(" — ")),
-          ...(block.conditions ?? []).map(clean)].filter(Boolean).join("\n");
+          const variables = Array.isArray(block.variables) ? block.variables.slice(0, 100) : [];
+          const conditions = Array.isArray(block.conditions) ? block.conditions.slice(0, 100) : [];
+          const evidence = [expression, ...variables
+            .filter((item) => item && typeof item === "object")
+            .map((item) => [clean(item.symbol), clean(item.meaning), clean(item.unit)].filter(Boolean).join(" — ")),
+          ...conditions.map(clean)].filter(Boolean).join("\n");
           add(candidate(block, citation, "short-answer", "اكتب الصيغة كما وردت في الكتاب.",
             expression, evidence, "formula-recall", baseIssues, "1",
             "تُصحح المطابقة مع الصيغة المصدرية؛ لا تُقبل صيغة بديلة دون اعتماد المعلم."));
