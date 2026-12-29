@@ -2005,3 +2005,15 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Runtime guards reject malformed/tampered plans and invalid events; closed plans cannot be advanced.
 - Added 8 regression tests for lesson provenance, tentative clarification, assisted-vs-independent success, hint ceilings, closure, and malformed/tampered inputs.
 - The engine is a reusable domain module; no learner-facing UI or orchestration call site has yet been connected. Tests are authored but not executed; typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
+
+
+## Worked-solution assessment engine — December 29, 2026
+
+- Added a subject-neutral worked-solution contract separating final-answer evaluation from reasoning-path evaluation.
+- Candidate methods are assessed independently: a valid alternative path is not rejected because it differs from the canonical step order, and a flawed alternative does not cancel a separately valid path.
+- Each step and path requires source references resolved against the exact lesson; step dependencies must point backward within the same path and indexes must be contiguous.
+- Ambiguous steps, unsupported references, inconsistent path status, and final-answer/reasoning conflicts require human review. Partial credit remains provisional.
+- Answer-only assessments do not require reasoning paths.
+- Validation-basis metadata distinguishes lesson-explicit, teacher-approved alternative, and subject-validator paths, but does not itself prove correctness.
+- Added regression coverage for alternate methods, mixed valid/invalid paths, partial credit, ambiguity, source mismatch, dependency/order validation, answer-only mode, and answer/reasoning conflicts.
+- This is a structural/source-lineage gate, not a symbolic solver or validated AI grader. Subject-specific deterministic adapters, OCR confidence integration, teacher-labelled accuracy evaluation, and local execution of tests/typecheck remain outstanding.
