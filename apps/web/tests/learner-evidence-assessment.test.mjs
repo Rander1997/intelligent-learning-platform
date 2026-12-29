@@ -52,3 +52,15 @@ test("invalid clock fails closed",()=>{
  assert.equal(r.progress,null);
  assert.equal(r.issues[0].code,"invalid-clock");
 });
+
+test("bounds untrusted ledger and curriculum input sizes",()=>{
+ const oversized=bridge.assessLearnerEvidenceLedger(ledger(new Array(10001).fill({})),["fractions"],{now});
+ assert.equal(oversized.accepted,false);
+ assert.equal(oversized.issues[0].code,"invalid-ledger");
+ const duplicateSkills=bridge.assessLearnerEvidenceLedger(ledger([]),["fractions","fractions"],{now});
+ assert.equal(duplicateSkills.accepted,false);
+ assert.equal(duplicateSkills.issues[0].code,"invalid-curriculum");
+ const badCodes=bridge.assessLearnerEvidenceLedger(ledger([]),["fractions"],{now,approvedMisconceptionCodes:"not-an-array"});
+ assert.equal(badCodes.accepted,false);
+ assert.equal(badCodes.issues[0].code,"invalid-curriculum");
+});
