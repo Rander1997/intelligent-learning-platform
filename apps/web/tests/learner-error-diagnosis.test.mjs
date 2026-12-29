@@ -48,6 +48,14 @@ test("does not auto-diagnose when evidence is missing", () => {
   assert.equal(diagnosis.canAutoAssignIntervention(value), false);
 });
 
+
+
+test("confirmed diagnoses require source-linked evidence", () => {
+  const value = caseOf({ evidence: [{ ...caseOf().evidence[0], sourceRef: undefined }] });
+  assert.ok(diagnosis.inspectLearnerErrorDiagnosis(value).some((issue) => issue.code === "missing-source-reference"));
+  assert.equal(diagnosis.canAutoAssignIntervention(value), false);
+});
+
 test("requires review for low-confidence diagnosis", () => {
   const value = caseOf({ status: "tentative", confidence: 0.62, reviewRequired: false });
   assert.ok(diagnosis.inspectLearnerErrorDiagnosis(value).some((issue) => issue.code === "confidence-review-required"));
@@ -82,6 +90,15 @@ test("withdraws hints only after an independently correct attempt", () => {
   assert.equal(diagnosis.getNextScaffoldLevel({ currentLevel: 2, attemptCorrect: true, independent: false }), 2);
   assert.equal(diagnosis.getNextScaffoldLevel({ currentLevel: 2, attemptCorrect: false, independent: false }), 3);
   assert.equal(diagnosis.getNextScaffoldLevel({ currentLevel: 0, attemptCorrect: false, independent: true }), 1);
+});
+
+
+
+test("malformed scaffold runtime inputs fail to maximum support", () => {
+  assert.equal(diagnosis.getNextScaffoldLevel({ currentLevel: 9, attemptCorrect: true, independent: true }), 3);
+  assert.equal(diagnosis.getNextScaffoldLevel({ currentLevel: Number.NaN, attemptCorrect: true, independent: true }), 3);
+  assert.equal(diagnosis.getNextScaffoldLevel({ currentLevel: 1, attemptCorrect: "yes", independent: true }), 3);
+  assert.equal(diagnosis.getNextScaffoldLevel(null), 3);
 });
 
 test("maps error categories to intervention patterns without claiming diagnosis", () => {
