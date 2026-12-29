@@ -27,7 +27,7 @@ export type LearnerSkillAssessment = {
   masteryEstimate: number;
   evidenceStrength: "none" | "low" | "moderate" | "strong";
   attemptCount: number; independentAttemptCount: number; delayedRetrievalCount: number;
-  transferAttemptCount: number; assistedAttemptCount: number;
+  transferAttemptCount: number; diverseTransferCount: number; assistedAttemptCount: number;
   lastAttemptAt: string | null; nextReviewAt: string | null;
   misconceptionSignals: Array<{ code: string; occurrences: number }>;
   reasons: string[]; warnings: string[]; issues: LearnerSkillEvidenceIssue[];
@@ -109,6 +109,11 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
     Math.max(...delayedTimes) - Math.min(...delayedTimes) >= 7 * DAY_MS;
   const delayed = spacedRetrievals ? delayedCandidates : [];
   const transfers = independent.filter(a => a.mode === "transfer");
+  // Transfer is stronger evidence when it is demonstrated against a different approved
+  // textbook block, not merely by repeating the same source context.
+  const priorIndependentBlocks = new Set(independent.filter(a => a.mode !== "transfer")
+    .flatMap(a => a.sourceBlockIds));
+  const diverseTransfers = transfers.filter(a => a.sourceBlockIds.some(id => !priorIndependentBlocks.has(id)));
   const assisted = attempts.filter(a => a.assistance !== "none");
   let alpha = 1, beta = 1;
   for (const a of attempts) { const w = evidenceWeight(a), score = outcomeValue(a.outcome); alpha += w * score; beta += w * (1 - score); }
@@ -121,7 +126,7 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   let level: LearnerSkillLevel;
   if (!attempts.length) { level = "not-started"; reasons.push("لا توجد محاولات موثقة لهذه المهارة بعد."); }
   else if (recentFailure && estimate < 0.78) { level = "needs-review"; reasons.push("توجد إجابة مستقلة غير صحيحة حديثة؛ يلزم مراجعة المفهوم قبل رفع مستوى الإتقان."); }
-  else if (estimate >= 0.87 && independent.length >= 5 && delayed.length >= 2 && transfers.length >= 1 && streak >= 2 && !recentFailure) {
+  else if (estimate >= 0.87 && independent.length >= 5 && delayed.length >= 2 && diverseTransfers.length >= 1 && streak >= 2 && !recentFailure) {
     level = "mastered"; reasons.push("تحقق أداء مستقل قوي، واسترجاع متباعد، وتطبيق في سياق نقل أو تعميم.");
   } else if (estimate >= 0.82 && independent.length >= 3 && streak >= 2) {
     level = "proficient"; reasons.push("توجد أدلة مستقلة متكررة على إتقان المهارة، لكن شروط الإتقان الراسخ لم تكتمل بعد.");
@@ -130,7 +135,7 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   } else { level = "emerging"; reasons.push("الأدلة الحالية محدودة أو تشير إلى حاجة لإعادة شرح المفهوم والتدرب عليه."); }
   if (assisted.length) warnings.push("تُحتسب المحاولات التي استخدمت تلميحاً أو حلاً بوزن أقل، ولا تكفي وحدها لإثبات الإتقان.");
   if (attempts.length && !delayed.length) warnings.push("لم تُسجل بعد محاولة استرجاع مستقلة متباعدة سبعة أيام على الأقل.");
-  if (attempts.length && !transfers.length) warnings.push("لم يُسجل تطبيق مستقل في سياق نقل أو تعميم للمهارة.");
+  if (attempts.length && !transfers.length) warnings.push("لم يُسجل تطبيق مستقل في سياق نقل أو تعميم للمهارة.");\n  else if (transfers.length && !diverseTransfers.length) warnings.push("تطبيق النقل المسجل يعيد استخدام كتل المصدر نفسها؛ يلزم تطبيق مستقل على جزء آخر معتمد من المنهج.");
   const confidenceMismatches = attempts.filter(a => a.assistance === "none" && a.selfConfidence !== undefined &&
     ((a.outcome === "incorrect" && a.selfConfidence >= 0.8) || (a.outcome === "correct" && a.selfConfidence <= 0.2)));
   if (confidenceMismatches.length >= 2) warnings.push("تكرر اختلاف الثقة المعلنة عن نتيجة محاولات مستقلة؛ اقترح مراجعة تقدير الثقة ذاتياً دون تغيير درجة الصحة أو تشخيص سبب الخطأ.");
