@@ -51,3 +51,30 @@ test("rejects attempts from another learner and future-dated attempts",()=>{
     assert.equal(p.selected.length,0); assert.ok(p.issues.length);
   }
 });
+
+test("flags a confident wrong answer for priority misconception review",()=>{
+  const p=engine.createCumulativeCurriculumReview({...base,attempts:[
+    attempt("a1","q1",{outcome:"incorrect",confidence:5,occurredAt:"2026-12-29T11:00:00Z"})
+  ]});
+  assert.equal(p.selected[0].reasonCode,"high-confidence-error");
+  assert.equal(p.selected[0].priority,"recovery");
+});
+test("brings correct but low-confidence recall back after one day",()=>{
+  const p=engine.createCumulativeCurriculumReview({...base,now:"2026-12-29T12:00:00Z",attempts:[
+    attempt("a1","q1",{confidence:1,occurredAt:"2026-12-28T11:00:00Z"})
+  ]});
+  assert.equal(p.selected.find(x=>x.itemId==="q1")?.reasonCode,"low-confidence-recall");
+});
+test("rejects confidence values outside the supported scale",()=>{
+  const p=engine.createCumulativeCurriculumReview({...base,attempts:[
+    attempt("a1","q1",{confidence:6})
+  ]});
+  assert.equal(p.selected.length,0);
+  assert.ok(p.issues.length);
+});
+test("safe-plan validation rejects tampered scheduling explanations",()=>{
+  const p=engine.createCumulativeCurriculumReview({...base,attempts:[
+    attempt("a1","q1",{outcome:"incorrect",occurredAt:"2026-12-29T11:00:00Z"})
+  ]});
+  assert.equal(engine.isCumulativeCurriculumReviewSafe({...p,selected:[{...p.selected[0],reasonCode:"invented"}]},base),false);
+});
