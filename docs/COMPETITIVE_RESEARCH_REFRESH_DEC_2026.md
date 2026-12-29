@@ -352,3 +352,19 @@ This preserves a product principle supported by the research: when the system is
 ### OCR trust and bounded analysis
 
 Photo-scanning complaints are especially damaging because a confident-looking solution to a misread question undermines trust. Rander's diagram OCR bridge now treats missing confidence on any word as unknown for that line and uses the weakest line as page confidence. It no longer averages away a weak label line or silently excludes missing scores. The extraction boundary also rejects excessive lesson-block counts, OCR word counts and page dimensions before invoking external vision or semantic providers.
+
+## Assessment source-lineage gap closure — 29 December 2026
+
+A further code-path audit found that lesson-level source traceability existed as a separate helper, but the standalone `canAutoFinalizeAssessmentFeedback` function could still accept a high-confidence criterion with no `sourceRefs` if a caller skipped the lesson-aware wrapper. That is unsafe for curriculum assessment: a polished feedback statement is not defensible unless the criterion is anchored to the approved lesson source.
+
+Rander response:
+- Require at least one source reference on every criterion before automatic finalization.
+- Continue resolving the reference against the exact lesson edition through `canFinalizeAssessmentAgainstLesson`; merely supplying an arbitrary string is not enough for lesson-aware finalization.
+- Keep missing or unresolvable references in human review rather than guessing which textbook passage the model intended.
+
+This engineering change is consistent with the 2026 systematic review of 46 empirical studies on AI-supported formative assessment, which notes factual errors and recurring teacher correction, and with the 2026 mathematics-assessment review's distinction between technical scoring feasibility and valid educational judgments. The review samples and studies are evidence for caution, not proof of a specific failure rate in Rander.
+
+References:
+- https://www.mdpi.com/2673-2688/7/12/535
+- https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2026.2025713/full
+- https://snackiq.app/research/learning-app-complaints-2026
