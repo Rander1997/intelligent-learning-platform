@@ -295,3 +295,8 @@ The learner guidance runtime bridges a validated learner-skill assessment to one
 ## Integrated learner remediation runtime
 
 Rander now has a deterministic orchestration boundary that turns selected learner skill gaps into a source-verified remediation plan. It validates learner identity and content scope, diagnoses only curriculum-owner-approved prerequisite relationships, and selects only approved assets and independent checks from the exact curriculum edition. Malformed recommendation paths, unknown skills, and oversized registries are rejected; missing approved material is reported as partial readiness rather than replaced with generated content. See [Learner Remediation Runtime](docs/LEARNER_REMEDIATION_RUNTIME.md).
+
+
+## Personalized daily review scheduler
+
+Rander includes an explainable daily review queue that prioritizes overdue and due skills, respects a configurable workload, reports deferred items, and preserves approved curriculum source references. It avoids forced streaks, artificial urgency, popups and generated practice filler. See [Learner Review Scheduler](docs/LEARNER_REVIEW_SCHEDULER.md).
