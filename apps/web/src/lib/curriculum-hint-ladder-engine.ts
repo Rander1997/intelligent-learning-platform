@@ -56,6 +56,8 @@ export function revealNextCurriculumHint(input:{
   new Set(hints.map(h=>h.level)).size!==hints.length)
   return rejected(learnerId,itemId,"توجد تلميحات غير معتمدة أو لا تطابق مصدر السؤال وإحالاته.");
  const ordered=[...hints].sort((a,b)=>a.level-b.level);
+ if(input.currentLevel>ordered.length)
+  return rejected(learnerId,itemId,"لا يمكن تجاوز تلميحات لم تُكشف بعد.");
  if(ordered.some((h,index)=>h.level!==index+1))
   return rejected(learnerId,itemId,"سلم التلميحات غير مكتمل؛ يجب اعتماد المستويات بالتتابع.");
  if(input.currentLevel>=ordered.length)
