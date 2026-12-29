@@ -13,7 +13,7 @@ const assessment=(id,daysAgo,outcome="correct")=>model.assessLearnerSkill({
 },{now});
 test("prioritizes overdue weak skills and keeps source provenance",()=>{
  const weak=assessment("weak",8,"incorrect"),fresh=assessment("fresh",0);
- const q=scheduler.createLearnerReviewQueue({learnerId:"student-1",assessments:[fresh,weak],now,maxItems:10});
+ const q=scheduler.createLearnerReviewQueue({learnerId:"student-1",assessments:[fresh,weak],now,maxItems:10,sourceBlockIdsBySkill:{"skill-weak":["block-weak"]}});
  assert.equal(q.status,"ready");
  assert.equal(q.items[0].skillId,"skill-weak");
  assert.equal(q.items[0].timing,"overdue");
