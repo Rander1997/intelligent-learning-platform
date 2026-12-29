@@ -368,3 +368,18 @@ References:
 - https://www.mdpi.com/2673-2688/7/12/535
 - https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2026.2025713/full
 - https://snackiq.app/research/learning-app-complaints-2026
+
+## Evidence-linked diagnosis and scaffold safety — 29 December 2026
+
+The OECD Digital Education Outlook 2026 notes that students may find AI feedback clear and specific while still trusting human feedback more, and highlights feedback literacy and metacognitive judgement as important conditions for useful AI support. A 2026 quasi-experimental study of ChatGPT feedback strategies in programming education found that hint-only feedback supported stronger transfer than full-solution guidance in its study context, while combined hints and solutions supported immediate performance. These results are context-specific rather than universal rules.
+
+Rander engineering response:
+- A confirmed misconception must be anchored to an explicit source reference for the selected lesson; unsupported certainty cannot trigger targeted remediation.
+- A tentative diagnosis may ask a clarifying question, but it cannot silently trigger a remedial practice path.
+- Scaffold reduction must be based on an independently correct attempt. Malformed runtime inputs fail to maximum support rather than accidentally reducing hints.
+- Keep a fresh independent retry and delayed transfer as the evidence of learning; immediate success after a hint is not mastery.
+
+References:
+- https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/generative-ai-for-human-skill-development-and-assessment-implications-for-existing-practices-and-new-horizons_7812941f.html
+- https://www.nature.com/articles/s41599-026-08030-0
+- https://www.mdpi.com/2673-2688/7/12/535
