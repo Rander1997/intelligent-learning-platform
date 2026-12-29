@@ -1907,3 +1907,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression tests for tampered priority, due dates/recovery reasons, reordered selections, and altered queue metadata.
 - The planner continues to select only approved questions from the exact lesson, applies recovery cooldowns, prioritizes overdue retrieval before new items, and caps each sequence. Its intervals remain transparent heuristics, not a calibrated forgetting model.
 - Tests were added but have not been executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
+
+
+## Adaptive remediation plan integrity hardening — 29 December 2026
+
+- Replaced the remediation-plan safety check's partial item/provenance inspection with deterministic full-plan recomputation from the original trusted input.
+- A plan is rejected if any output is altered after creation, including teaching action, skill role/title, asset/check title, citations, order, status, summary counters, warnings, or teacher-review instructions.
+- Added regression tests for tampered actions, roles, labels, citations, plan status, counters, issue list, step order, and teacher-review instructions.
+- The planner still selects only approved/published remediation assets and independent checks that match the selected graph, textbook edition, lesson and source-block lineage. It does not generate new curriculum content.
+- Tests have been added but not executed in this environment. Typecheck, lint and build remain unverified; GitHub Actions were not invoked.
