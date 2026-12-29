@@ -544,7 +544,9 @@ export type QuestionItemAnalysis = {
   difficultyIndex: number | null;
   discriminationIndex: number | null;
   pointBiserial: number | null;
-  warnings: Array<"small-sample" | "too-easy" | "too-hard" | "negative-discrimination" | "no-score-variance" | "duplicate-learner">;
+  /** 95% Wilson interval for the observed proportion correct. */
+  difficultyConfidenceInterval: { lower: number; upper: number } | null;
+  warnings: Array<"small-sample" | "too-easy" | "too-hard" | "negative-discrimination" | "weak-discrimination" | "no-score-variance" | "duplicate-learner">;
 };
 
 /**
@@ -567,6 +569,15 @@ export function analyzeQuestionResponses(observations: ItemResponseObservation[]
   if (n < 30) warnings.push("small-sample");
   const correctCount = rows.filter((row) => row.isCorrect).length;
   const difficultyIndex = n ? correctCount / n : null;
+  // Wilson score interval avoids misleading normal-approximation bounds near 0 or 1.
+  const difficultyConfidenceInterval = n ? (() => {
+    const z = 1.96;
+    const p = correctCount / n;
+    const denominator = 1 + (z * z) / n;
+    const center = (p + (z * z) / (2 * n)) / denominator;
+    const margin = (z * Math.sqrt((p * (1 - p) / n) + (z * z) / (4 * n * n))) / denominator;
+    return { lower: Math.max(0, center - margin), upper: Math.min(1, center + margin) };
+  })() : null;
   if (difficultyIndex !== null && difficultyIndex >= 0.9) warnings.push("too-easy");
   if (difficultyIndex !== null && difficultyIndex <= 0.2) warnings.push("too-hard");
   const ordered = [...rows].sort((a, b) => a.totalScore - b.totalScore || a.learnerId.localeCompare(b.learnerId));
@@ -577,6 +588,7 @@ export function analyzeQuestionResponses(observations: ItemResponseObservation[]
   const upper = groupSize ? meanCorrect(ordered.slice(n - groupSize)) : null;
   const discriminationIndex = lower === null || upper === null ? null : upper - lower;
   if (discriminationIndex !== null && discriminationIndex < 0) warnings.push("negative-discrimination");
+  else if (n >= 30 && discriminationIndex !== null && discriminationIndex < 0.1) warnings.push("weak-discrimination");
 
   const meanScore = n ? rows.reduce((sum, row) => sum + row.totalScore, 0) / n : 0;
   const meanBinary = n ? correctCount / n : 0;
@@ -587,5 +599,5 @@ export function analyzeQuestionResponses(observations: ItemResponseObservation[]
   const pointBiserial = varianceBinary > 0 && varianceScore > 0
     ? covariance / Math.sqrt(varianceBinary * varianceScore) : null;
   if (n > 0 && pointBiserial === null) warnings.push("no-score-variance");
-  return { responseCount: n, correctCount, difficultyIndex, discriminationIndex, pointBiserial, warnings };
+  return { responseCount: n, correctCount, difficultyIndex, difficultyConfidenceInterval, discriminationIndex, pointBiserial, warnings };
 }
