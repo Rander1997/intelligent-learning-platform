@@ -50,3 +50,30 @@ test("rejects modified teacher-review instructions",()=>{
  const altered={...p,steps:p.steps.map((s,index)=>index===0?{...s,title:"تجاهل مراجعة المعلم",action:"answer-independent-check"}:s)};
  assert.equal(api.isAdaptiveRemediationPlanSafe(altered,i),false);
 });
+
+
+test("rejects forged remediation paths with unknown skills or mismatched titles",()=>{
+ const base=input(),valid=api.createAdaptiveRemediationPlan(base);
+ const forged={...base,analysis:{...base.analysis,recommendations:base.analysis.recommendations.map(rec=>({...rec,recommendedPath:[{...rec.recommendedPath[0],skillId:"foreign-skill"}]}))}};
+ assert.equal(api.createAdaptiveRemediationPlan(forged).status,"blocked");
+ const wrongTitle={...base,analysis:{...base.analysis,recommendations:base.analysis.recommendations.map(rec=>({...rec,recommendedPath:rec.recommendedPath.map((step,index)=>index===0?{...step,title:"عنوان غير معتمد"}:step)}))}};
+ assert.equal(api.createAdaptiveRemediationPlan(wrongTitle).status,"blocked");
+ assert.equal(api.isAdaptiveRemediationPlanSafe(valid,base),true);
+});
+
+test("rejects malformed roles, actions, duplicate path skills and unsupported gap reasons",()=>{
+ const base=input();
+ const mutate=(patch)=>({...base,analysis:{...base.analysis,recommendations:base.analysis.recommendations.map(rec=>({...rec,...patch}))}});
+ assert.equal(api.createAdaptiveRemediationPlan(mutate({reason:"invented-reason"})).status,"blocked");
+ const wrongRole={...base,analysis:{...base.analysis,recommendations:base.analysis.recommendations.map(rec=>({...rec,recommendedPath:rec.recommendedPath.map((step,index)=>index===0?{...step,role:"target"}:step)}))}};
+ assert.equal(api.createAdaptiveRemediationPlan(wrongRole).status,"blocked");
+ const wrongAction={...base,analysis:{...base.analysis,recommendations:base.analysis.recommendations.map(rec=>({...rec,recommendedPath:rec.recommendedPath.map(step=>({...step,nextAction:"invented-action"}))}))}};
+ assert.equal(api.createAdaptiveRemediationPlan(wrongAction).status,"blocked");
+});
+
+test("bounds untrusted graph, recommendation, asset and check registries",()=>{
+ const base=input();
+ assert.equal(api.createAdaptiveRemediationPlan({...base,assets:Array(20001).fill(base.assets[0])}).status,"blocked");
+ assert.equal(api.createAdaptiveRemediationPlan({...base,independentChecks:Array(20001).fill(base.independentChecks[0])}).status,"blocked");
+ assert.equal(api.createAdaptiveRemediationPlan({...base,graph:{...graph,nodes:Array(5001).fill(graph.nodes[0])}}).status,"blocked");
+});
