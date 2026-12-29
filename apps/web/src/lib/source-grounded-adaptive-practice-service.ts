@@ -93,7 +93,7 @@ export function createSourceGroundedAdaptivePracticeSequence(
   const sourceIssues = inspectPracticeItemSources(input, lesson);
   if (sourceIssues.length) return { status: "needs-review", sourceIssues };
   const sequence = createAdaptivePracticeSequence(input);
-  if (sequence.issues.length || !isAdaptivePracticeSequenceSafe(sequence, input)) return {
+  if (!isAdaptivePracticeSequenceSafe(sequence, input)) return {
     status: "needs-review",
     sourceIssues: [{ code: "invalid-plan", message: "تعذر إنشاء خطة تدريب سليمة؛ لم تُعرض قائمة تدريب غير متحققة." }],
   };
