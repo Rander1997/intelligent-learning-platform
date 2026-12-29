@@ -232,3 +232,34 @@ Official references:
 5. Preserve a calm recovery experience after absence: no shame language, no streak loss messaging, and no automatic expansion into an impossible backlog.
 
 These are product-design translations of documented features, not claims that vendor outcomes have been independently proven for Iraqi school curricula.
+
+
+## Additional scheduler and feedback lessons — 29 December 2026
+
+### Anki: protect learners from review overload
+
+Anki's current documentation exposes daily new-item and review caps and explicitly warns that introducing too many new cards can create a much larger future review burden. Its FSRS documentation also explains that higher desired retention increases review workload sharply, so the retention/workload trade-off should be visible rather than hidden.
+
+Rander response:
+- Keep daily sessions bounded and show what remains deferred instead of silently dropping overdue work.
+- Never increase the learner's workload simply because they missed a day.
+- Show an understandable estimate of today's work and keep mastery separate from scheduling.
+- Do not label the current transparent interval heuristic as FSRS or as a calibrated forgetting model.
+
+Official references:
+- https://docs.ankiweb.net/manual/deck-options
+- https://faqs.ankiweb.net/frequently-asked-questions-about-fsrs.html
+
+### Classroom: actionable criterion-level feedback
+
+Google Classroom documents rubric-based grading and comments attached directly to student work, with reusable comment banks and multiple feedback modalities.
+
+Rander response:
+- Keep feedback tied to a specific criterion and observed learner evidence.
+- State what was met, what remains incomplete, and the next actionable step.
+- Reusable teacher feedback may improve speed, but never replace the evidence and source lineage for an individual learner.
+- Preserve a review route for ambiguous or unsupported answer formats rather than inventing a grade.
+
+Official references:
+- https://support.google.com/edu/classroom/answer/9335428?hl=en
+- https://support.google.com/edu/classroom/answer/16643267?hl=en
