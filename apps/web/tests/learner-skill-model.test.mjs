@@ -40,7 +40,7 @@ test("duplicate, future, mismatched and source-less attempts are excluded", () =
 });
 test("misconception labels are aggregated, not generated", () => {
   const r=engine.assessLearnerSkill(evidence([attempt("a1",5,{outcome:"incorrect",misconceptionCodes:["sign-error","sign-error"]}),attempt("a2",2,{outcome:"partially-correct",misconceptionCodes:["sign-error"]})]),{now,approvedMisconceptionCodes:["sign-error"]});
-  assert.deepEqual(r.misconceptionSignals,[{code:"sign-error",occurrences:3}]);
+  assert.deepEqual(r.misconceptionSignals,[{code:"sign-error",occurrences:2}]);
 });
 test("unapproved misconception codes are ignored and reported", () => {
   const r=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",misconceptionCodes:["unreviewed-label"]})]),{now,approvedMisconceptionCodes:[]});
@@ -78,4 +78,23 @@ test("unapproved or single misconception signals do not override normal next ste
   const recommendation = engine.recommendLearnerNextAction(assessment, ["lesson-block-1"], { now });
   assert.notEqual(recommendation.action, "targeted-misconception-review");
   assert.equal(recommendation.misconceptionCode, undefined);
+});
+
+
+test("misconception signals count once per incorrect attempt, not duplicate tags", () => {
+  const attempts = [
+    attempt("m1", 3, { outcome: "incorrect", misconceptionCodes: ["sign-error", "sign-error", "sign-error"] }),
+    attempt("m2", 2, { outcome: "partially-correct", misconceptionCodes: ["sign-error"] }),
+  ];
+  const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
+  assert.deepEqual(assessment.misconceptionSignals, [{ code: "sign-error", occurrences: 2 }]);
+});
+
+test("correct attempts cannot inflate a misconception signal", () => {
+  const attempts = [
+    attempt("m1", 3, { outcome: "incorrect", misconceptionCodes: ["sign-error"] }),
+    attempt("m2", 2, { outcome: "correct", misconceptionCodes: ["sign-error"] }),
+  ];
+  const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
+  assert.deepEqual(assessment.misconceptionSignals, [{ code: "sign-error", occurrences: 1 }]);
 });
