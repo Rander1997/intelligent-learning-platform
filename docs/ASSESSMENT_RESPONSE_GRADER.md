@@ -64,3 +64,9 @@ The competitor comparison is about documented learner-facing behaviour, not a cl
 The shared question-bank validator now rejects numeric tolerances that are negative, non-finite, or greater than 1,000,000. This mirrors the exported exercise runtime's defensive upper bound: a malformed or extreme tolerance must not silently turn a broad range of numeric responses into correct answers. Regression coverage includes negative, infinite, NaN, over-limit and exact-limit values.
 
 The bound is a defensive input limit, not a claim that every subject should use a tolerance near that value. Curriculum authors should configure the smallest tolerance justified by the textbook's expected precision and units.
+
+## Scientific unit symbol fidelity — 29 December 2026
+
+Numeric answer grading now preserves case when comparing unit symbols. The previous general text normalizer lowercased unit labels, which could collapse distinct SI symbols (for example, `Pa` and `pA`) into the same normalized string. Unit comparison now applies Unicode compatibility normalization, removes directional controls and normalizes whitespace without changing letter case. No unit conversion is inferred; mismatched symbols remain incorrect or require review according to the response format.
+
+A regression test confirms that an exact symbol is accepted and a case-different symbol is rejected.
