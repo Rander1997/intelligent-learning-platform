@@ -35,6 +35,17 @@ test("blocks an answer that was altered after question generation", () => {
   assert.ok(report.issues.some((issue) => issue.code === "answer-not-in-source"));
 });
 
+test("rejects evidence that recombines source words in a different order", () => {
+  const block = { id: "vocab-1", type: "vocabulary", term: "usually", meaning: "عادةً", citations: [citation] };
+  const [candidate] = engine.generateCurriculumQuestionCandidates([block]);
+  const report = grounding.auditCurriculumQuestionGrounding(
+    { ...candidate, evidenceExcerpt: "عادةً usually" }, [block],
+  );
+  assert.equal(report.grounded, false);
+  assert.equal(report.evidenceMatched, false);
+  assert.ok(report.issues.some((issue) => issue.code === "evidence-not-in-source"));
+});
+
 test("rejects missing and ambiguous source blocks", () => {
   const block = { id: "vocab-1", type: "vocabulary", term: "usually", meaning: "عادةً", citations: [citation] };
   const [candidate] = engine.generateCurriculumQuestionCandidates([block]);
