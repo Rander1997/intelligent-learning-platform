@@ -54,7 +54,14 @@ test("validates numeric items and rejects negative tolerance", () => {
   const numeric = question({ interaction: "numeric", choices: undefined,
     scoring: { mode: "numeric", acceptedValues: [12.5], tolerance: 0.01, unit: "cm" } });
   assert.equal(bank.validateQuestionBankItem(numeric), true);
-  assert.equal(bank.validateQuestionBankItem({ ...numeric, scoring: { ...numeric.scoring, tolerance: -1 } }), false);
+  for (const tolerance of [-1, Number.POSITIVE_INFINITY, Number.NaN, 1_000_001]) {
+    assert.equal(bank.validateQuestionBankItem({
+      ...numeric, scoring: { ...numeric.scoring, tolerance },
+    }), false);
+  }
+  assert.equal(bank.validateQuestionBankItem({
+    ...numeric, scoring: { ...numeric.scoring, tolerance: 1_000_000 },
+  }), true);
 });
 
 test("non-machine-scored response types require manual scoring", () => {
