@@ -58,3 +58,9 @@ The competitor comparison is about documented learner-facing behaviour, not a cl
 - Moodle's documented interactive-multiple-tries behaviour requires hints in the question definition and derives the number of tries from the number of hints plus one (with a minimum). Its manual-grading behaviour can hold the learner's result until all questions are graded. Rander separates retry/hint policy from grading and result disclosure, and can represent item-level pending review while withholding the assessment's final score.
 - Khan Academy's documented Mastery Challenge format uses a fixed six-question, three-skill structure and a 12-hour completion window in the documented Library experience. Rander does not impose that fixed format across all subjects: its blueprint and learner-scoped practice selector determine size and skill coverage from approved curriculum evidence.
 - These are product-design trade-offs, not claims that either platform is universally inferior. Rander's different choices still require learner testing and psychometric validation.
+
+## Numeric tolerance safety boundary — 29 December 2026
+
+The shared question-bank validator now rejects numeric tolerances that are negative, non-finite, or greater than 1,000,000. This mirrors the exported exercise runtime's defensive upper bound: a malformed or extreme tolerance must not silently turn a broad range of numeric responses into correct answers. Regression coverage includes negative, infinite, NaN, over-limit and exact-limit values.
+
+The bound is a defensive input limit, not a claim that every subject should use a tolerance near that value. Curriculum authors should configure the smallest tolerance justified by the textbook's expected precision and units.
