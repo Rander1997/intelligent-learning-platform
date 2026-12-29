@@ -132,6 +132,9 @@ export type DiagramExtractionResult = {
 const MAX_ASSET_ID = 200;
 const MAX_NODES = 160;
 const MAX_RELATIONS = 320;
+const MAX_LESSON_BLOCKS = 500;
+const MAX_OCR_WORDS = 20_000;
+const MAX_PAGE_DIMENSION = 100_000;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
 const isText = (value: unknown): value is string =>
@@ -257,7 +260,8 @@ export async function extractOfficialTextbookDiagram(
   verifier: DiagramSemanticVerifier,
 ): Promise<DiagramExtractionResult> {
   if (!input || !isText(input.lessonId) || !Array.isArray(input.lessonBlockIds) ||
-      !input.lessonBlockIds.length || input.lessonBlockIds.some((id) => !isText(id)) ||
+      !input.lessonBlockIds.length || input.lessonBlockIds.length > MAX_LESSON_BLOCKS ||
+      input.lessonBlockIds.some((id) => !isText(id)) ||
       new Set(input.lessonBlockIds).size !== input.lessonBlockIds.length ||
       !isText(input.sourceId) || !Number.isSafeInteger(input.pageNumber) || input.pageNumber < 1 ||
       !provider || !isText(provider.providerId) || typeof provider.analyzePage !== "function" ||
@@ -268,8 +272,10 @@ export async function extractOfficialTextbookDiagram(
   const resolved = await resolver.resolveOfficialPage(input);
   if (!resolved || resolved.authorized !== true || resolved.sourceKind !== "official-curriculum" ||
       resolved.sourceId !== input.sourceId || resolved.pageNumber !== input.pageNumber ||
-      !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || !finite(resolved.pageHeight) || resolved.pageHeight <= 0 ||
+      !finite(resolved.pageWidth) || resolved.pageWidth <= 0 || resolved.pageWidth > MAX_PAGE_DIMENSION ||
+      !finite(resolved.pageHeight) || resolved.pageHeight <= 0 || resolved.pageHeight > MAX_PAGE_DIMENSION ||
       !assetIdIsOpaque(resolved.pageImageAssetId) || !Array.isArray(resolved.ocrWords) ||
+      resolved.ocrWords.length > MAX_OCR_WORDS ||
       !Array.isArray(resolved.lessonBlocks) || resolved.lessonBlocks.length !== input.lessonBlockIds.length ||
       resolved.lessonBlocks.some((block, index) => !isRecord(block) || block.id !== input.lessonBlockIds[index] ||
         (block.title !== undefined && !isText(block.title)) || typeof block.body !== "string" || !block.body.trim() || block.body.length > 12000) ||
