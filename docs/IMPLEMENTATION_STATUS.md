@@ -1948,3 +1948,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Fixed a correctness defect in `assessment-response-grader.ts`: unit labels were compared using a general text normalizer that lowercases text, potentially treating case-distinct SI symbols as equivalent (for example, `Pa` and `pA`).
 - Added a dedicated unit normalizer that preserves case while applying Unicode compatibility and whitespace/directional-control normalization.
 - Added a regression test for exact and case-mismatched symbols. Tests remain authored but unexecuted; no typecheck/build, Actions run or deployment was performed.
+
+## Diagram polygon geometry safety — 29 December 2026
+
+- Added one canonical `isSimpleDiagramPolygon` validator in the textbook diagram teaching engine and reused it at both direct compilation and vision extraction boundaries.
+- It rejects repeated vertices, zero-length edges, adjacent collinear backtracking/overlap, zero-area polygons and non-adjacent segment intersections. Valid simple polygons remain accepted.
+- Added regression coverage for malformed shapes in direct diagram inspection and for a self-intersecting nonzero-area vision proposal; the pipeline test asserts that independent semantic verification is not called for invalid geometry.
+- This closes a gap where coordinate-bounded polygons could pass the earlier shape check despite being visually ambiguous or geometrically invalid.
+- Tests are authored but have not been executed here. No typecheck/build, GitHub Actions run or deployment was performed.
