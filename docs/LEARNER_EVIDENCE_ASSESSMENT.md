@@ -9,7 +9,8 @@ The evidence-assessment bridge connects the immutable learner evidence ledger to
 3. Group accepted events by curriculum-owned skill ID.
 4. Assess every curriculum skill, including skills with no attempts (which remain `not-started`).
 5. Produce a course progress summary using the complete curriculum skill list as the denominator.
-6. Report events for unknown curriculum skills without counting them toward course mastery.
+6. Derive ranked next-action recommendations from each skill assessment and its own evidence-linked source blocks.
+7. Report events for unknown curriculum skills without counting them toward course mastery.
 
 ## Safety properties
 
@@ -18,6 +19,7 @@ The evidence-assessment bridge connects the immutable learner evidence ledger to
 - Duplicate event IDs invalidate the ledger projection, even if a repeated event is otherwise an exact replay.
 - Invalid injected clocks fail closed.
 - Events outside the current curriculum skill list are excluded from mastery and reported.
+- Recommendations are derived from the skill model, ordered by priority, and retain source-block IDs from that skill's evidence. They do not generate new lesson content or assessment items.
 - Assessment results remain deterministic for a fixed ledger, curriculum list, options, and clock.
 
 ## Persistence and authorization boundary
