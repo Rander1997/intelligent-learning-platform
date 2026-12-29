@@ -383,3 +383,23 @@ References:
 - https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/generative-ai-for-human-skill-development-and-assessment-implications-for-existing-practices-and-new-horizons_7812941f.html
 - https://www.nature.com/articles/s41599-026-08030-0
 - https://www.mdpi.com/2673-2688/7/12/535
+
+## Feedback agency and source-grounded diagnosis — 29 December 2026
+
+A 2026 randomized study with 329 students compared directive, metacognitive and hybrid AI feedback. The hybrid condition prompted more revisions than either single-style condition, while confidence and final-work quality were similar across groups. A separate 2026 systematic review of 33 studies found that learners often choose to view computer-based feedback when given the option, although the review did not establish a reliable performance gain from choice alone. The OECD Digital Education Outlook 2026 warns that direct-answer dependence can reduce metacognitive engagement and recommends hybrid human/AI feedback rather than replacing teacher judgement.
+
+Product response:
+- Give learners a choice between a short direct explanation and a guided hint/reflection prompt when the task allows it; keep a clear teacher-defined default for younger learners or high-risk misconceptions.
+- Combine precise correction with one reflective prompt and one concrete next action instead of producing long generic feedback.
+- Keep feedback tied to the learner's actual response, criterion, and exact textbook source; never infer a misconception from a final answer alone when the task requires reasoning.
+- Measure whether learners revise, retry independently and transfer the skill later. Feedback clicks, satisfaction and immediate answer correctness are not mastery.
+- Preserve human review for ambiguous reasoning, OCR uncertainty, alternate valid methods and source conflicts.
+
+Engineering response in this refresh: added a lesson-aware learner-diagnosis provenance gate. Confirmed diagnosis evidence must resolve to a block, cited source, or exact page reference in the selected lesson before an intervention can be automatically assigned. This closes the gap between merely requiring a non-empty sourceRef and proving that the reference belongs to the lesson currently being taught. Tentative diagnoses may still ask a clarifying question without pretending to establish a misconception.
+
+Evidence limitations: the feedback trial is one course context; the learner-choice review found no consistent performance gain; OECD synthesis supports hybrid design but does not validate Rander's implementation. These findings guide product hypotheses and must be tested with Iraqi learners and teachers.
+
+References:
+- https://www.sciencedirect.com/science/article/pii/S2666920X26000147
+- https://research.uni-hannover.de/en/publications/if-learners-have-a-choice-a-systematic-literature-review-on-feedb/
+- https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/executive-summary_3693fd49.html
