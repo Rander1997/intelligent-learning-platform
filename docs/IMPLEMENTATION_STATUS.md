@@ -1956,3 +1956,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression coverage for malformed shapes in direct diagram inspection and for a self-intersecting nonzero-area vision proposal; the pipeline test asserts that independent semantic verification is not called for invalid geometry.
 - This closes a gap where coordinate-bounded polygons could pass the earlier shape check despite being visually ambiguous or geometrically invalid.
 - Tests are authored but have not been executed here. No typecheck/build, GitHub Actions run or deployment was performed.
+
+## Diagram OCR confidence and resource-boundary hardening — 29 December 2026
+
+- Corrected OCR confidence aggregation: a line is now unknown if any of its words has missing or invalid confidence; known word scores are averaged only when every word is valid.
+- Page confidence is now the weakest line, and remains unknown if any line is unknown. A strong paragraph can no longer hide a weak diagram-label line through page-wide averaging.
+- Added tests for missing per-word confidence and weakest-line page confidence.
+- Added extraction limits before expensive provider work: at most 500 selected lesson blocks, 20,000 OCR word boxes and 100,000 pixels per page dimension. Oversized input is rejected before vision or semantic providers are called.
+- Regression tests are authored but unexecuted in this environment. No typecheck/build, Actions run or deployment was performed.
