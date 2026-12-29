@@ -95,6 +95,18 @@ test("numeric tolerance is explicit and bounded by exercise configuration", () =
   }), "10.05");
   assert.equal(result.feedback.verdict, "correct");
 });
+
+test("malformed numeric tolerance cannot auto-grade a response", () => {
+  for (const numericTolerance of [-1, Number.POSITIVE_INFINITY, Number.NaN, 1_000_001]) {
+    const result = runtime.gradeLearningExercise(exercise({
+      responseType: "numeric", answerKey: "10", numericTolerance,
+    }), "10");
+    assert.equal(result.status, "needs-review");
+    assert.equal(result.feedback.verdict, "needs-review");
+    assert.equal(result.feedback.reviewRequired, true);
+    assert.equal(result.reason, "invalid-numeric-tolerance");
+  }
+});
 test("text auto-grading requires explicit accepted answers", () => {
   const safe = runtime.gradeLearningExercise(exercise({
     responseType: "text", answerKey: undefined, acceptedAnswers: ["photosynthesis", "عملية البناء الضوئي"],
