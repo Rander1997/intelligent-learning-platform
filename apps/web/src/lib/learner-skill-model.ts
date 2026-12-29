@@ -135,7 +135,8 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   } else { level = "emerging"; reasons.push("الأدلة الحالية محدودة أو تشير إلى حاجة لإعادة شرح المفهوم والتدرب عليه."); }
   if (assisted.length) warnings.push("تُحتسب المحاولات التي استخدمت تلميحاً أو حلاً بوزن أقل، ولا تكفي وحدها لإثبات الإتقان.");
   if (attempts.length && !delayed.length) warnings.push("لم تُسجل بعد محاولة استرجاع مستقلة متباعدة سبعة أيام على الأقل.");
-  if (attempts.length && !transfers.length) warnings.push("لم يُسجل تطبيق مستقل في سياق نقل أو تعميم للمهارة.");\n  else if (transfers.length && !diverseTransfers.length) warnings.push("تطبيق النقل المسجل يعيد استخدام كتل المصدر نفسها؛ يلزم تطبيق مستقل على جزء آخر معتمد من المنهج.");
+  if (attempts.length && !transfers.length) warnings.push("لم يُسجل تطبيق مستقل في سياق نقل أو تعميم للمهارة.");
+  else if (transfers.length && !diverseTransfers.length) warnings.push("تطبيق النقل المسجل يعيد استخدام كتل المصدر نفسها؛ يلزم تطبيق مستقل على جزء آخر معتمد من المنهج.");
   const confidenceMismatches = attempts.filter(a => a.assistance === "none" && a.selfConfidence !== undefined &&
     ((a.outcome === "incorrect" && a.selfConfidence >= 0.8) || (a.outcome === "correct" && a.selfConfidence <= 0.2)));
   if (confidenceMismatches.length >= 2) warnings.push("تكرر اختلاف الثقة المعلنة عن نتيجة محاولات مستقلة؛ اقترح مراجعة تقدير الثقة ذاتياً دون تغيير درجة الصحة أو تشخيص سبب الخطأ.");
@@ -163,7 +164,7 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
     schemaVersion: "rander-skill-assessment/1.0", learnerId: parsed.learnerId, skillId: parsed.skillId,
     level, masteryEstimate: Number(estimate.toFixed(4)), evidenceStrength,
     attemptCount: attempts.length, independentAttemptCount: independent.length, delayedRetrievalCount: delayed.length,
-    transferAttemptCount: transfers.length, assistedAttemptCount: assisted.length,
+    transferAttemptCount: transfers.length, diverseTransferCount: diverseTransfers.length, assistedAttemptCount: assisted.length,
     lastAttemptAt: last?.occurredAt ?? null, nextReviewAt, misconceptionSignals, reasons, warnings, issues: parsed.issues,
   };
 }
