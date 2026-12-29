@@ -76,3 +76,25 @@ test("retains the only available source block when no diverse alternative exists
  const p=engine.createAdaptivePracticeSequence({...base,items:only,maxItems:2});
  assert.deepEqual(p.selected.map(x=>x.sourceBlockId),["b1","b1"]);
 });
+
+
+test("rejects a tampered priority even when the selected item still belongs to the lesson",()=>{
+ const p=engine.createAdaptivePracticeSequence(base);
+ const tampered={...p,selected:p.selected.map((item,index)=>index===0?{...item,priority:"recovery"}:item)};
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(tampered,base),false);
+});
+
+test("rejects tampered due dates and recovery reasons",()=>{
+ const attempts=[attempt("a1","q1",{outcome:"incorrect",occurredAt:"2026-12-27T11:00:00Z"})];
+ const input={...base,attempts};
+ const p=engine.createAdaptivePracticeSequence(input);
+ const tampered={...p,selected:p.selected.map(item=>item.itemId==="q1"?{...item,dueAt:"2026-12-27T11:01:00.000Z",reasonCode:"spaced-retrieval-due"}:item)};
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(tampered,input),false);
+});
+
+test("rejects altered queue metadata and item order",()=>{
+ const p=engine.createAdaptivePracticeSequence(base);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe({...p,excludedItemCount:99},base),false);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe({...p,selected:[...p.selected].reverse()},base),false);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe({...p,spacingPolicy:"unbounded"},base),false);
+});
