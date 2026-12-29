@@ -1,7 +1,8 @@
 import type { UniversalLesson, LearningBlock, LearningCitation } from "./learning-content";
 import { createLessonStoryboardPlan, isLessonStoryboardReady, type LessonStoryboardPlan, type TeachingScenePlan } from "./lesson-storyboard-engine";
 import { createAdaptiveTeachingPlan, isAdaptiveTeachingPlanSafe, type AdaptiveAttempt, type AdaptiveTeachingPlan } from "./adaptive-teaching-engine";
-import type { ApprovedPracticeItem, PracticeAttempt, PracticeSequence } from "./adaptive-practice-sequence-engine";\nimport { createSourceGroundedAdaptivePracticeSequence } from "./source-grounded-adaptive-practice-service";
+import type { ApprovedPracticeItem, PracticeAttempt, PracticeSequence } from "./adaptive-practice-sequence-engine";
+import { createSourceGroundedAdaptivePracticeSequence } from "./source-grounded-adaptive-practice-service";
 
 /**
  * Pure orchestration boundary for one learner + one approved lesson.
