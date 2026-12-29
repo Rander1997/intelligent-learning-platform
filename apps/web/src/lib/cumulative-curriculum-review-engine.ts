@@ -12,6 +12,8 @@ export type CumulativeReviewAttempt = {
   id: string; learnerId: string; itemId: string; occurredAt: string;
   outcome: "correct" | "partially-correct" | "incorrect" | "needs-review";
   assistance: "none" | "hint" | "guided";
+  /** Optional learner self-rating captured before feedback; 1 = guess, 5 = very sure. */
+  confidence?: 1 | 2 | 3 | 4 | 5;
 };
 export type CumulativeReviewInput = {
   learnerId: string; subjectId: string; curriculumId: string; textbookEditionId: string;
@@ -23,7 +25,7 @@ export type CumulativeReviewSelection = {
   itemId: string; lessonId: string; skillId: string; sourceBlockId: string;
   citationKeys: string[]; dueAt: string;
   priority: "recovery" | "overdue-review";
-  reasonCode: "error-retrieval" | "assisted-independent-recall" | "spaced-cumulative-retrieval";
+  reasonCode: "error-retrieval" | "assisted-independent-recall" | "spaced-cumulative-retrieval" | "high-confidence-error" | "low-confidence-recall";
 };
 export type CumulativeReviewPlan = {
   schemaVersion: "cumulative-curriculum-review/1.0"; learnerId: string;
@@ -66,7 +68,8 @@ export function createCumulativeCurriculumReview(input: CumulativeReviewInput): 
       attempt.learnerId !== input.learnerId || !text(attempt.itemId) || !date(attempt.occurredAt) ||
       Date.parse(attempt.occurredAt) > Date.parse(input.now) ||
       !["correct", "partially-correct", "incorrect", "needs-review"].includes(attempt.outcome) ||
-      !["none", "hint", "guided"].includes(attempt.assistance)) || new Set(attemptIds).size !== attemptIds.length) {
+      !["none", "hint", "guided"].includes(attempt.assistance) ||
+      (attempt.confidence !== undefined && ![1, 2, 3, 4, 5].includes(attempt.confidence))) || new Set(attemptIds).size !== attemptIds.length) {
     return empty("سجل المحاولات غير صالح أو لا يخص هذا المتعلم.");
   }
   const approved = new Map(input.items.filter(item => item.approved && eligibleLessons.has(item.lessonId) &&
@@ -95,7 +98,8 @@ export function createCumulativeCurriculumReview(input: CumulativeReviewInput): 
       candidates.push({ itemId, lessonId: item.lessonId, skillId: item.skillId,
         sourceBlockId: item.sourceBlockId, citationKeys: item.citationKeys,
         dueAt: new Date(due).toISOString(), priority: "recovery",
-        reasonCode: latest.assistance === "none" ? "error-retrieval" : "assisted-independent-recall" });
+        reasonCode: latest.assistance !== "none" ? "assisted-independent-recall" :
+          latest.confidence !== undefined && latest.confidence >= 4 ? "high-confidence-error" : "error-retrieval" });
       continue;
     }
     let streak = 0;
@@ -103,10 +107,15 @@ export function createCumulativeCurriculumReview(input: CumulativeReviewInput): 
       if (attempts[i].outcome === "correct" && attempts[i].assistance === "none") streak++;
       else break;
     }
-    const due = Date.parse(latest.occurredAt) + intervals[Math.min(streak-1, intervals.length-1)] * day;
+    // Correct but uncertain recall is revisited sooner; confidence never overrides correctness.
+    const intervalDays = latest.confidence !== undefined && latest.confidence <= 2
+      ? 1 : intervals[Math.min(streak-1, intervals.length-1)];
+    const due = Date.parse(latest.occurredAt) + intervalDays * day;
     if (due <= now) candidates.push({ itemId, lessonId: item.lessonId, skillId: item.skillId,
       sourceBlockId: item.sourceBlockId, citationKeys: item.citationKeys,
-      dueAt: new Date(due).toISOString(), priority: "overdue-review", reasonCode: "spaced-cumulative-retrieval" });
+      dueAt: new Date(due).toISOString(), priority: "overdue-review",
+      reasonCode: latest.confidence !== undefined && latest.confidence <= 2
+        ? "low-confidence-recall" : "spaced-cumulative-retrieval" });
   }
   const rank = { recovery: 0, "overdue-review": 1 };
   candidates.sort((a,b) => rank[a.priority]-rank[b.priority] ||
@@ -142,10 +151,13 @@ export function isCumulativeCurriculumReviewSafe(plan: CumulativeReviewPlan, inp
     item.curriculumId === input.curriculumId && item.textbookEditionId === input.textbookEditionId)
     .map(item => [item.id,item]));
   const ids = plan.selected.map(item => item.itemId);
-  return new Set(ids).size === ids.length && plan.selected.every(selected => {
+  return new Set(ids).size === ids.length && plan.selected.every(selected =>
+    selected && date(selected.dueAt) && Date.parse(selected.dueAt) <= Date.parse(input.now) &&
+    ["recovery", "overdue-review"].includes(selected.priority) &&
+    ["error-retrieval", "assisted-independent-recall", "spaced-cumulative-retrieval", "high-confidence-error", "low-confidence-recall"].includes(selected.reasonCode) && (() => {
     const item = allowed.get(selected.itemId);
     return Boolean(item && item.lessonId === selected.lessonId && item.skillId === selected.skillId &&
       item.sourceBlockId === selected.sourceBlockId &&
       JSON.stringify(item.citationKeys) === JSON.stringify(selected.citationKeys));
-  });
+    })());
 }
