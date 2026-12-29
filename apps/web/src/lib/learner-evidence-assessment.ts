@@ -1,7 +1,10 @@
 import { appendLearnerEvidenceEvent, type LearnerEvidenceLedger } from "./learner-evidence-ledger";
-import { assessLearnerSkill, type LearnerSkillAssessment } from "./learner-skill-model";
+import { assessLearnerSkill, recommendLearnerNextAction, rankLearnerRecommendations, type LearnerSkillAssessment, type LearnerRecommendation } from "./learner-skill-model";
 import { summarizeLearnerProgress, type LearnerProgressSummary } from "./learner-progress-summary";
-import { recommendLearnerNextAction, rankLearnerRecommendations, type LearnerRecommendation } from "./learner-skill-model";
+
+const MAX_LEDGER_EVENTS = 10_000;
+const MAX_CURRICULUM_SKILLS = 5_000;
+const MAX_SKILL_ID_LENGTH = 200;
 
 export type LearnerEvidenceAssessmentResult = {
   accepted: boolean;
@@ -32,8 +35,9 @@ export function assessLearnerEvidenceLedger(
       !Array.isArray((rawLedger as LearnerEvidenceLedger).events)) {
     return fail("invalid-ledger", "سجل أدلة الطالب غير صالح؛ لم يتم اشتقاق تقييمات منه.");
   }
-  if (!Array.isArray(rawCurriculumSkillIds) ||
-      !rawCurriculumSkillIds.every((id) => typeof id === "string" && id.trim().length > 0)) {
+  if (!Array.isArray(rawCurriculumSkillIds) || rawCurriculumSkillIds.length > MAX_CURRICULUM_SKILLS ||
+      !rawCurriculumSkillIds.every((id) => typeof id === "string" && id.trim().length > 0 && id.length <= MAX_SKILL_ID_LENGTH) ||
+      new Set(rawCurriculumSkillIds).size !== rawCurriculumSkillIds.length) {
     return fail("invalid-curriculum", "قائمة مهارات المنهج غير صالحة؛ لم يتم اشتقاق ملخص تقدم.");
   }
   const rawNow = options.now === undefined ? Date.now() :
@@ -41,11 +45,20 @@ export function assessLearnerEvidenceLedger(
   if (!Number.isFinite(rawNow)) return fail("invalid-clock", "الوقت المرجعي غير صالح؛ لم يتم احتساب مستوى المهارات أو المراجعات.");
 
   const source = rawLedger as LearnerEvidenceLedger;
+  if (source.events.length > MAX_LEDGER_EVENTS) {
+    return fail("invalid-ledger", "تجاوز سجل الأدلة الحد الأقصى للأحداث؛ لم يتم اشتقاق تقييمات منه.");
+  }
+  if (options.approvedMisconceptionCodes !== undefined &&
+      (!Array.isArray(options.approvedMisconceptionCodes) ||
+       !options.approvedMisconceptionCodes.every((code) => typeof code === "string" && code.trim().length > 0 && code.length <= MAX_SKILL_ID_LENGTH) ||
+       new Set(options.approvedMisconceptionCodes).size !== options.approvedMisconceptionCodes.length)) {
+    return fail("invalid-curriculum", "قائمة رموز سوء الفهم المعتمدة غير صالحة؛ لم يتم اشتقاق توصيات.");
+  }
   const normalized: LearnerEvidenceLedger = {
     schemaVersion: "rander-evidence-ledger/1.0", learnerId: source.learnerId, events: [],
   };
   for (const event of source.events) {
-    const appended = appendLearnerEvidenceEvent(normalized, event, { now: rawNow, maxEvents: Math.max(1, source.events.length) });
+    const appended = appendLearnerEvidenceEvent(normalized, event, { now: rawNow, maxEvents: MAX_LEDGER_EVENTS });
     if (!appended.accepted || appended.duplicate) {
       return fail("invalid-ledger", "سجل الأدلة يحتوي حدثاً غير صالحاً أو معرّفاً مكرراً؛ لم يتم اشتقاق تقييمات منه.");
     }
