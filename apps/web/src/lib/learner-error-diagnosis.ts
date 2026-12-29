@@ -70,6 +70,7 @@ export type DiagnosisIssue = {
   code:
     | "invalid-shape"
     | "missing-evidence"
+    | "missing-source-reference"
     | "duplicate-evidence"
     | "unsupported-confirmation"
     | "unsupported-alternative"
@@ -135,6 +136,9 @@ export function inspectLearnerErrorDiagnosis(value: unknown): DiagnosisIssue[] {
   if (value.evidence.length === 0 && value.status !== "insufficient-evidence") {
     issues.push({ code: "missing-evidence", message: "لا يجوز تحديد سبب الخطأ دون دليل ظاهر من إجابة الطالب." });
   }
+  if (value.status === "confirmed" && value.evidence.some((item) => !item.sourceRef)) {
+    issues.push({ code: "missing-source-reference", message: "لا يمكن تأكيد تشخيص منهجي دون ربط كل دليل بموضع من الدرس المعتمد." });
+  }
   const available = new Set(evidenceIds);
   if (value.alternatives.some((hypothesis) =>
     hypothesis.evidenceIds.length === 0 || hypothesis.evidenceIds.some((id) => !available.has(id)),
@@ -178,6 +182,9 @@ export function getNextScaffoldLevel(input: {
   attemptCorrect: boolean;
   independent: boolean;
 }): 0 | 1 | 2 | 3 {
+  // Exported runtime boundary: TypeScript types do not protect direct JS callers.
+  if (!isRecord(input) || ![0, 1, 2, 3].includes(input.currentLevel as number) ||
+      typeof input.attemptCorrect !== "boolean" || typeof input.independent !== "boolean") return 3;
   if (input.attemptCorrect && input.independent) return Math.max(0, input.currentLevel - 1) as 0 | 1 | 2 | 3;
   if (input.attemptCorrect) return input.currentLevel;
   return Math.min(3, input.currentLevel + 1) as 0 | 1 | 2 | 3;
