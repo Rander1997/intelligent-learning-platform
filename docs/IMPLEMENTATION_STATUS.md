@@ -2080,3 +2080,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Hardened `adaptive-remediation-plan-engine.ts`: recommendation reasons, path roles/actions, skill membership, target role, exact skill titles, and bounded graph/recommendation/asset/check registries are now validated before path processing.
 - Added regression coverage for forged skill IDs, mismatched titles, malformed roles/actions/reasons, oversized registries, baseline assessment, identity mismatch, unknown targets, partial readiness, and output tampering.
 - This remains a pure domain orchestration boundary, not a production student/server workflow. Trusted authentication, authorization, persistence, teacher/owner registry management, and secure student delivery remain necessary. Tests, typecheck, lint and build have not been executed locally; no GitHub Actions or deployment was triggered.
+
+
+## Personalized daily review scheduler — 29 December 2026
+
+- Added `learner-review-scheduler.ts` to transform validated skill assessments into a bounded, explainable daily review queue.
+- Prioritizes overdue and due skills, reports deferred work, supports excluding skills completed in the current session, and keeps source block references from an authoritative approved-source map.
+- Rejects cross-learner, duplicate, malformed, oversized, and invalid-clock inputs; provides deterministic ordering and a plan integrity predicate.
+- Added regression tests for prioritization, workload limits, exclusions, source provenance, invalid data, and tamper detection.
+- Product research synthesis: retain spaced review, personalized practice and step-by-step visual guidance; avoid forced game mechanics, excessive interruptions, paywall pressure and fragile data/sync behavior. See source notes in the research section and current vendor/community references.
+- This is a reusable domain engine, not yet connected to a live student UI or trusted server scheduler. Tests, typecheck, lint and build have not been executed locally; no GitHub Actions or deployment was triggered.
