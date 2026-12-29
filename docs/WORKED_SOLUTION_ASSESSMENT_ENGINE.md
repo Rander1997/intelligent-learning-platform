@@ -1,0 +1,33 @@
+# Worked-solution assessment engine
+
+## Purpose
+
+A subject-neutral contract evaluates a student's reasoning path separately from the final answer. This is a validation and decision layer, not a symbolic solver or proof that a model's judgement is factually correct.
+
+## Safeguards
+
+- Candidate methods are assessed independently. A valid alternative is not rejected because it differs from a canonical worked example or has a different number/order of steps.
+- A flawed candidate path does not cancel a separate valid path.
+- Every assessed step and path must point to stable block IDs or citations from the exact lesson.
+- Dependencies must point backward within the same path; indexes must be contiguous.
+- Ambiguous, incomplete, conflicting, or untraceable work requires human review.
+- Partial credit is provisional. Uncertain step judgements cannot become an automatic final grade.
+- Answer-only tasks do not require a reasoning path.
+- Validation-basis metadata records lesson-explicit, teacher-approved alternative, or subject-validator. This declaration is provenance, not proof of correctness.
+
+## Subject adapters
+
+The shared contract does not hard-code mathematical rules. Future adapters can validate domain-specific semantics for mathematics, physics, chemistry, languages, and humanities. OCR uncertainty and handwritten-symbol ambiguity should be surfaced as uncertain, never guessed into valid or invalid.
+
+## Tests
+
+Coverage includes valid alternate methods, mixed valid/invalid alternatives, partial credit, ambiguity, foreign lesson references, dependency/order errors, answer-only mode, answer/reasoning conflicts, and missing step provenance.
+
+## Evidence and limitations
+
+Research on AI feedback finds both over-rejection of valid but suboptimal reasoning and over-validation of incorrect reasoning. A 2026 benchmark reports both failure modes. A preregistered 2026 experiment found scaffolded Socratic correction beneficial in one constraint-equation task with adult participants; school-age and cross-subject generalisation still require validation.
+
+References:
+- https://arxiv.org/abs/2605.16207
+- https://arxiv.org/abs/2611.20061
+- https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
