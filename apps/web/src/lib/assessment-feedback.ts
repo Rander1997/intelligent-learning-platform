@@ -66,15 +66,16 @@ export function validateAssessmentFeedback(value: unknown): value is AssessmentF
       value.confidence < 0 || value.confidence > 1 ||
       !isText(value.summary) || !isText(value.nextStep) ||
       typeof value.reviewRequired !== "boolean" ||
-      !Array.isArray(value.criteria) || value.criteria.length === 0) return false;
+      !Array.isArray(value.criteria) || value.criteria.length === 0 || value.criteria.length > 100 ||
+      value.attemptId.length > 200 || value.summary.length > 10_000 || value.nextStep.length > 10_000) return false;
 
   return value.criteria.every((criterion) =>
-    isRecord(criterion) && isText(criterion.criterionId) &&
-    isText(criterion.expectedEvidence) &&
-    (criterion.observedEvidence === undefined || typeof criterion.observedEvidence === "string") &&
+    isRecord(criterion) && isText(criterion.criterionId) && criterion.criterionId.length <= 200 &&
+    isText(criterion.expectedEvidence) && criterion.expectedEvidence.length <= 10_000 &&
+    (criterion.observedEvidence === undefined || (typeof criterion.observedEvidence === "string" && criterion.observedEvidence.length <= 10_000)) &&
     outcomes.includes(criterion.outcome as CriterionOutcome) &&
     (criterion.sourceRefs === undefined ||
-      (Array.isArray(criterion.sourceRefs) && criterion.sourceRefs.every(isText))) &&
+      (Array.isArray(criterion.sourceRefs) && criterion.sourceRefs.length <= 20 && criterion.sourceRefs.every((ref) => isText(ref) && ref.length <= 500))) &&
     (criterion.evidenceType === undefined || evidenceTypes.includes(criterion.evidenceType as EvidenceType)),
   );
 }
