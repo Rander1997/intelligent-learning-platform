@@ -209,11 +209,6 @@ export function buildLearnerSkillIntelligence(input: {
     const incorrectAttempts = currentAttempts.filter((attempt) => attempt.result === "incorrect" || attempt.result === "partially-correct").length;
     const assistedAttempts = currentAttempts.length - independent.length;
     const distinctQuestionIds = new Set(independent.filter((attempt) => attempt.result === "correct").map((attempt) => JSON.stringify([attempt.lessonId, attempt.itemId]))).size;
-    let status: SkillEvidenceStatus = "not-started";
-    if (unresolvedReviews > 0) status = "needs-teacher-review";
-    else if (incorrectAttempts > 0) status = "practice-needed";
-    else if (distinctQuestionIds >= 2) status = "demonstrated";
-    else if (attempts.length > 0) status = "emerging";
     const masteryEvidenceStatus: SkillEvidenceSummary["masteryEvidenceStatus"] = !attempts.length ? "no-attempts"
       : unresolvedReviews > 0 ? "pending-teacher-review"
       : distinctQuestionIds < 2 ? "insufficient-question-diversity"
@@ -234,6 +229,14 @@ export function buildLearnerSkillIntelligence(input: {
           })),
         }, { now: input.now })
       : null;
+    // The dashboard must not label two distinct correct answers as demonstrated
+    // when the stronger mastery model has not established repeated independent
+    // performance. Legacy attempts without learning-mode metadata remain emerging.
+    let status: SkillEvidenceStatus = "not-started";
+    if (unresolvedReviews > 0) status = "needs-teacher-review";
+    else if (incorrectAttempts > 0 || masteryAssessment?.level === "needs-review") status = "practice-needed";
+    else if (masteryAssessment && ["proficient", "mastered"].includes(masteryAssessment.level)) status = "demonstrated";
+    else if (attempts.length > 0) status = "emerging";
     const nextAction: SkillEvidenceSummary["nextAction"] = status === "not-started" ? "start-source-lesson"
       : status === "needs-teacher-review" ? "teacher-review"
       : status === "practice-needed" ? "revisit-source-lesson"
