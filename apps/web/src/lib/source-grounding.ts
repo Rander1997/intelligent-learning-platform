@@ -120,6 +120,7 @@ export function inspectSourceGrounding(
   units: unknown[],
   selectedScope: CurriculumScope,
   reviewedPages: SourcePage[],
+  options: { allowExternalAnalogies?: boolean } = {},
 ): SourceGroundingIssue[] {
   const issues: SourceGroundingIssue[] = [];
   if (!Array.isArray(units) || !Array.isArray(reviewedPages) ||
@@ -164,6 +165,10 @@ export function inspectSourceGrounding(
 
     const origin = raw.origin ?? "textbook";
     if (origin === "external-analogy") {
+      if (options.allowExternalAnalogies !== true) {
+        issues.push({ code: "external-analogy-not-enabled", unitId,
+          message: "التشبيه الخارجي غير مفعّل لهذا المسار؛ يجب السماح به صراحةً قبل استخدامه." });
+      }
       if (raw.kind !== "analogy") {
         issues.push({ code: "external-content-not-analogy", unitId, message: "المحتوى الخارجي مسموح فقط إذا صُنّف تشبيهاً توضيحياً." });
       }
@@ -226,6 +231,7 @@ export function passesSourceGrounding(
   units: unknown[],
   selectedScope: CurriculumScope,
   reviewedPages: SourcePage[],
+  options: { allowExternalAnalogies?: boolean } = {},
 ): boolean {
-  return inspectSourceGrounding(units, selectedScope, reviewedPages).length === 0;
+  return inspectSourceGrounding(units, selectedScope, reviewedPages, options).length === 0;
 }
