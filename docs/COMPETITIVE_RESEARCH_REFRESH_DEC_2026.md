@@ -324,3 +324,15 @@ References:
 ### New engineering response
 
 The deterministic exercise runtime already validated numeric tolerances during lesson ingestion, but its exported grading function trusted the input object at call time. A direct caller could pass a negative, non-finite or above-policy tolerance. The runtime now independently rejects those values and routes the attempt to review. This closes a boundary gap without changing the authored lesson schema or loosening scoring rules.
+
+## User complaint signals and assessment hardening — 29 December 2026
+
+A 2026 analysis of 11,195 App Store reviews across 31 learning apps reported that 47% of sampled 1- and 2-star reviews mentioned money/paywalls/billing, while 13% mentioned AI or wrong answers. A separate 791-review analysis of seven homework/study apps coded wrong answers in 30%, paywalls/limits in 16%, and photo scanning problems in 12%. These are limited, method-dependent review samples, not population-wide prevalence estimates.
+
+Product response for Rander:
+- Treat deterministic grading parameters as untrusted at every boundary, not only during authoring.
+- Keep essential learning and correction flows predictable; avoid surprise paywalls, punitive daily caps and hiding core explanations.
+- When scan/OCR confidence is weak, show the source crop and ask for confirmation rather than silently grading a misread question.
+- Keep disputed answers attached to the exact question version and route repeated independent reports to editorial review; never auto-change an official answer key from complaint volume alone.
+
+Engineering change in this refresh: numeric question tolerance is now bounded consistently in the question-bank validator and exported exercise runtime. Regression tests cover malformed and extreme values; they remain unexecuted pending a local test environment.
