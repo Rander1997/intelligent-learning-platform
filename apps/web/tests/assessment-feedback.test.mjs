@@ -177,7 +177,6 @@ test("detects the correct-answer trap when the final answer is right but reasoni
         outcome: "met",
         evidenceType: "final-answer",
       sourceRefs: ["lesson-block-1"],
-        sourceRefs: ["lesson-block-1"],
       },
       {
         criterionId: "reasoning-1",
@@ -186,7 +185,6 @@ test("detects the correct-answer trap when the final answer is right but reasoni
         outcome: "not-met",
         evidenceType: "reasoning-step",
       sourceRefs: ["lesson-block-1"],
-        sourceRefs: ["lesson-block-1"],
       },
     ],
   });
@@ -206,6 +204,7 @@ test("worked-solution assessment requires both reasoning and final-answer criter
       observedEvidence: "Correct final answer.",
       outcome: "met",
       evidenceType: "final-answer",
+      sourceRefs: ["lesson-block-1"],
     }],
   });
   assert.ok(assessment.inspectAssessmentFeedback(noReasoning).some((issue) => issue.code === "missing-reasoning-criteria"));
@@ -217,6 +216,7 @@ test("worked-solution assessment requires both reasoning and final-answer criter
       observedEvidence: "Valid reasoning.",
       outcome: "met",
       evidenceType: "reasoning-step",
+      sourceRefs: ["lesson-block-1"],
     }],
   });
   assert.ok(assessment.inspectAssessmentFeedback(noFinal).some((issue) => issue.code === "missing-final-answer-criteria"));
@@ -232,6 +232,7 @@ test("a worked solution with correct answer and valid reasoning may pass", () =>
         observedEvidence: "The final answer matches.",
         outcome: "met",
         evidenceType: "final-answer",
+        sourceRefs: ["lesson-block-1"],
       },
       {
         criterionId: "reasoning",
@@ -239,6 +240,7 @@ test("a worked solution with correct answer and valid reasoning may pass", () =>
         observedEvidence: "Each transformation is valid.",
         outcome: "met",
         evidenceType: "reasoning-step",
+        sourceRefs: ["lesson-block-1"],
       },
     ],
   });
