@@ -102,7 +102,8 @@ export function validateQuestionBankItem(value: unknown): value is QuestionBankI
         scoring.acceptedValues.length === 0 ||
         !scoring.acceptedValues.every((n) => typeof n === "number" && Number.isFinite(n)) ||
         (scoring.tolerance !== undefined &&
-          (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) || scoring.tolerance < 0)) ||
+          (typeof scoring.tolerance !== "number" || !Number.isFinite(scoring.tolerance) ||
+           scoring.tolerance < 0 || scoring.tolerance > 1_000_000)) ||
         (scoring.unit !== undefined && !isText(scoring.unit))) return false;
   } else if (value.interaction === "short-text") {
     if (scoring.mode !== "accepted-text" || !Array.isArray(scoring.acceptedAnswers) ||
