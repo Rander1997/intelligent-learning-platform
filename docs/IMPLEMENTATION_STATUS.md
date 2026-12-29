@@ -2017,3 +2017,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Validation-basis metadata distinguishes lesson-explicit, teacher-approved alternative, and subject-validator paths, but does not itself prove correctness.
 - Added regression coverage for alternate methods, mixed valid/invalid paths, partial credit, ambiguity, source mismatch, dependency/order validation, answer-only mode, and answer/reasoning conflicts.
 - This is a structural/source-lineage gate, not a symbolic solver or validated AI grader. Subject-specific deterministic adapters, OCR confidence integration, teacher-labelled accuracy evaluation, and local execution of tests/typecheck remain outstanding.
+
+- Worked-solution assessment now blocks OCR-backed evidence with missing/<85% confidence or without a structured teacher-review trace (session, revision, source page, and region IDs). Confidence alone is not proof of transcription correctness.
+- Added regression coverage for low-confidence OCR, unreviewed OCR, and teacher-reviewed high-confidence OCR.
