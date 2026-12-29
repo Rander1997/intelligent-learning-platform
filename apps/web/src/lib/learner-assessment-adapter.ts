@@ -5,6 +5,8 @@ import type { LearnerAssistance, LearnerEvidenceMode, LearnerOutcome, LearnerSki
 
 export type AssessmentEvidenceContext = {
   occurredAt: string;
+  /** Optional injected clock for deterministic validation and tests. */
+  now?: string | number;
   assistance: LearnerAssistance;
   mode: LearnerEvidenceMode;
   responseTimeMs?: number;
@@ -37,8 +39,9 @@ export function createLearnerEvidenceFromAssessment(
   if (!lesson || typeof lesson !== "object" || !Array.isArray((lesson as UniversalLesson).blocks)) {
     return fail("invalid-context", "بيانات الدرس غير صالحة لإنشاء أدلة تعلم.");
   }
-  if (!context || !context.criterionSkillMap || typeof context.criterionSkillMap !== "object" || Array.isArray(context.criterionSkillMap) || !Number.isFinite(Date.parse(context.occurredAt)) ||
-      Date.parse(context.occurredAt) > Date.now() ||
+  const rawNow = context?.now === undefined ? Date.now() : typeof context.now === "number" ? context.now : Date.parse(context.now);
+  if (!context || !Number.isFinite(rawNow) || !context.criterionSkillMap || typeof context.criterionSkillMap !== "object" || Array.isArray(context.criterionSkillMap) || !Number.isFinite(Date.parse(context.occurredAt)) ||
+      Date.parse(context.occurredAt) > rawNow ||
       !["none", "hint", "solution"].includes(context.assistance) ||
       !["retrieval", "practice", "transfer"].includes(context.mode) ||
       (context.responseTimeMs !== undefined && (!Number.isFinite(context.responseTimeMs) || context.responseTimeMs < 0)) ||
