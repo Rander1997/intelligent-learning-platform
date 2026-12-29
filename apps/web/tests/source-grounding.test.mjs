@@ -67,13 +67,19 @@ test("rejects a citation quote that does not occur in the source page", () => {
   assert.ok(grounding.inspectSourceGrounding([invalid], scope, pages).some((issue) => issue.code === "evidence-not-verbatim"));
 });
 
-test("allows external material only as an explicitly unassessed analogy", () => {
+test("rejects external analogies by default and requires explicit opt-in", () => {
   const analogy = unit({ kind: "analogy", origin: "external-analogy", evidence: [], assessed: false });
-  assert.deepEqual(grounding.inspectSourceGrounding([analogy], scope, pages), []);
+  assert.ok(grounding.inspectSourceGrounding([analogy], scope, pages)
+    .some((issue) => issue.code === "external-analogy-not-enabled"));
+  assert.equal(grounding.passesSourceGrounding([analogy], scope, pages), false);
+  assert.deepEqual(grounding.inspectSourceGrounding([analogy], scope, pages, { allowExternalAnalogies: true }), []);
+  assert.equal(grounding.passesSourceGrounding([analogy], scope, pages, { allowExternalAnalogies: true }), true);
   const assessed = { ...analogy, assessed: true };
-  assert.ok(grounding.inspectSourceGrounding([assessed], scope, pages).some((issue) => issue.code === "analogy-used-as-assessment"));
+  assert.ok(grounding.inspectSourceGrounding([assessed], scope, pages, { allowExternalAnalogies: true })
+    .some((issue) => issue.code === "analogy-used-as-assessment"));
   const externalQuestion = { ...analogy, kind: "question", assessed: false };
-  assert.ok(grounding.inspectSourceGrounding([externalQuestion], scope, pages).some((issue) => issue.code === "external-content-not-analogy"));
+  assert.ok(grounding.inspectSourceGrounding([externalQuestion], scope, pages, { allowExternalAnalogies: true })
+    .some((issue) => issue.code === "external-content-not-analogy"));
 });
 
 test("normalizes Arabic diacritics and whitespace for verbatim evidence matching", () => {
