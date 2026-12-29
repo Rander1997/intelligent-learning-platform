@@ -108,3 +108,14 @@ test("all-not-assessed paths remain explicitly not-assessed", () => {
   assert.equal(result.verdict, "needs-review");
   assert.equal(result.requiresHumanReview, true);
 });
+
+test("a rejected path with valid earlier work can receive provisional partial credit", () => {
+  const value = assessment();
+  value.paths[0].steps[1] = { ...value.paths[0].steps[1], outcome: "invalid", credit: 0 };
+  value.paths[0].status = "invalid";
+  value.finalAnswer.outcome = "incorrect";
+  const result = engine.decideWorkedSolutionAssessment(value, lesson());
+  assert.equal(result.verdict, "partially-correct");
+  assert.equal(result.provisionalCredit, 1);
+  assert.equal(result.requiresHumanReview, false);
+});
