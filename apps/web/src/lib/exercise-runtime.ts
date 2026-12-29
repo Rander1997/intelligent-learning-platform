@@ -150,6 +150,13 @@ export function gradeLearningExercise(
       return { status: "needs-review", feedback, normalizedResponse, reason: "ambiguous-numeric-value" };
     }
     const tolerance = exercise.numericTolerance ?? 0;
+    // The lesson validator normally enforces this range, but the runtime is
+    // also an exported boundary and must not trust unvalidated caller input.
+    if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 1_000_000) {
+      const feedback = buildFeedback(response, "needs-review", 0, base,
+        "هامش الخطأ العددي غير صالح؛ يجب مراجعة إعدادات السؤال قبل التصحيح.", true);
+      return { status: "needs-review", feedback, normalizedResponse, reason: "invalid-numeric-tolerance" };
+    }
     const correct = Math.abs(actual - target) <= tolerance;
     const feedback = buildFeedback(response, correct ? "correct" : "incorrect", 1, {
       ...base, expectedEvidence: expected, outcome: correct ? "met" : "not-met",
