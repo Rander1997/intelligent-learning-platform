@@ -129,3 +129,18 @@ test("misconception remediation points to the exact source blocks that produced 
   assert.equal(assessment.misconceptionSignals[0].lastSeenAt, new Date(now-2*86400000).toISOString());
   assert.deepEqual(recommendation.sourceBlockIds, ["page-12", "page-14"]);
 });
+
+test("assisted errors cannot independently confirm a misconception", () => {
+  const attempts = [
+    attempt("m1", 5, { outcome: "incorrect", assistance: "none", misconceptionCodes: ["sign-error"] }),
+    attempt("m2", 2, { outcome: "incorrect", assistance: "hint", misconceptionCodes: ["sign-error"] }),
+    attempt("m3", 1, { outcome: "partially-correct", assistance: "solution", misconceptionCodes: ["sign-error"] }),
+  ];
+  const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
+  assert.deepEqual(assessment.misconceptionSignals, [{
+    code: "sign-error", occurrences: 1, sourceBlockIds: ["lesson-block-1"],
+    lastSeenAt: new Date(now-5*86400000).toISOString(),
+  }]);
+  const recommendation = engine.recommendLearnerNextAction(assessment, ["lesson-block-1"], { now });
+  assert.notEqual(recommendation.action, "targeted-misconception-review");
+});
