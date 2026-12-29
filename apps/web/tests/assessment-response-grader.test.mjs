@@ -60,6 +60,13 @@ test("does not convert mismatched units implicitly",()=>{
  const result=grader.gradeSubmittedAssessmentAttempt(submitted(q,{value:12,unit:"m"}));
  assert.equal(result.grade.items[0].outcome,"incorrect");assert.equal(result.grade.items[0].reasonCode,"unit-mismatch");
 });
+test("preserves case-sensitive scientific unit symbols",()=>{
+ const q=baseQuestion({interaction:"numeric",choices:undefined,scoring:{mode:"numeric",acceptedValues:[12],unit:"Pa"}});
+ assert.equal(grader.gradeSubmittedAssessmentAttempt(submitted(q,{value:12,unit:"Pa"})).grade.items[0].outcome,"correct");
+ const result=grader.gradeSubmittedAssessmentAttempt(submitted(q,{value:12,unit:"pA"}));
+ assert.equal(result.grade.items[0].outcome,"incorrect");
+ assert.equal(result.grade.items[0].reasonCode,"unit-mismatch");
+});
 test("holds malformed numeric input for review instead of guessing",()=>{
  const q=baseQuestion({interaction:"numeric",choices:undefined,scoring:{mode:"numeric",acceptedValues:[12]}});
  assert.equal(grader.gradeSubmittedAssessmentAttempt(submitted(q,"12 cm")).grade.items[0].outcome,"needs-review");
