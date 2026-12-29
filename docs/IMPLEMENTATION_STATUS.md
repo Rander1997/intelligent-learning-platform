@@ -1979,3 +1979,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Hardened the exported `getNextScaffoldLevel` runtime boundary. Invalid levels and malformed correctness/independence flags now fail to the maximum hint level rather than returning an out-of-contract value or accidentally withdrawing support.
 - Added regression tests for missing source references, out-of-range/NaN levels, malformed flags and null direct callers.
 - Tests are authored but not executed in this environment. Typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
+
+## Lesson-aware learner diagnosis provenance — 29 December 2026
+
+- Added `apps/web/src/lib/learner-diagnosis-source-traceability.ts` to resolve learner-error evidence against the exact approved lesson supplied by the orchestration layer.
+- Stable lesson-block IDs, cited source IDs and exact page references are accepted; references not present in that lesson are rejected, even if they are well-formed strings.
+- Confirmed diagnoses with missing source references are blocked. Added `canAutoAssignInterventionAgainstLesson` as the lesson-aware gate; the lower-level diagnosis gate remains a structural check and must not be mistaken for lesson provenance validation.
+- Tentative diagnoses may still ask a clarifying question without a source reference, but this does not confirm a misconception or authorize targeted remedial practice.
+- Added regression tests for block/source/page references, cross-lesson references, missing references, malformed inputs and tentative clarification.
+- Tests are authored but have not been executed in this environment. Typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
