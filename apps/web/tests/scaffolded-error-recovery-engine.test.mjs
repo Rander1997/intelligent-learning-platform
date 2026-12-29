@@ -82,7 +82,8 @@ test("unlinked tentative evidence cannot proceed from clarification into treatme
 test("assisted success never counts as independent recovery or reduces hints", () => {
   const activeLesson = lesson();
   const result = recovery.createScaffoldedRecoveryPlan(diagnosis(activeLesson.blocks[0].id), activeLesson);
-  const clarified = recovery.advanceScaffoldedRecovery(result.plan, { type: "clarification-provided", resolved: true, learnerRestatement: "I confused the source of plant food.", sourceRefs: [activeLesson.blocks[0].id] });\n  const hinted = recovery.advanceScaffoldedRecovery(clarified.plan, { type: "request-hint" });
+  const clarified = recovery.advanceScaffoldedRecovery(result.plan, { type: "clarification-provided", resolved: true, learnerRestatement: "I confused the source of plant food.", sourceRefs: [activeLesson.blocks[0].id] });
+  const hinted = recovery.advanceScaffoldedRecovery(clarified.plan, { type: "request-hint" });
   assert.equal(hinted.plan.hintLevel, 1);
   const assisted = recovery.advanceScaffoldedRecovery(hinted.plan, { type: "retry-result", correct: true, independent: false });
   assert.equal(assisted.plan.assistedSuccessCount, 1);
@@ -94,7 +95,8 @@ test("assisted success never counts as independent recovery or reduces hints", (
 test("independent correct retry closes the loop for a spaced check, not mastery", () => {
   const activeLesson = lesson();
   const result = recovery.createScaffoldedRecoveryPlan(diagnosis(activeLesson.blocks[0].id), activeLesson);
-  const clarified = recovery.advanceScaffoldedRecovery(result.plan, { type: "clarification-provided", resolved: true, learnerRestatement: "I now understand the cited process.", sourceRefs: [activeLesson.blocks[0].id] });\n  const completed = recovery.advanceScaffoldedRecovery(clarified.plan, { type: "retry-result", correct: true, independent: true });
+  const clarified = recovery.advanceScaffoldedRecovery(result.plan, { type: "clarification-provided", resolved: true, learnerRestatement: "I now understand the cited process.", sourceRefs: [activeLesson.blocks[0].id] });
+  const completed = recovery.advanceScaffoldedRecovery(clarified.plan, { type: "retry-result", correct: true, independent: true });
   assert.equal(completed.plan.stage, "ready-for-spaced-check");
   assert.equal(completed.plan.independentCorrectCount, 1);
   assert.match(completed.notices[0], /لا تعلن الإتقان/);
@@ -115,7 +117,8 @@ test("rejects malformed events and tampered plans", () => {
   const activeLesson = lesson();
   const plan = recovery.createScaffoldedRecoveryPlan(diagnosis(activeLesson.blocks[0].id), activeLesson).plan;
   assert.equal(recovery.advanceScaffoldedRecovery({ ...plan, hintLevel: 99 }, { type: "request-hint" }).code, "invalid-plan");
-  assert.equal(recovery.advanceScaffoldedRecovery(plan, { type: "retry-result", correct: "yes", independent: true }).code, "invalid-event");\n  assert.equal(recovery.advanceScaffoldedRecovery(plan, { type: "clarification-provided", resolved: true, learnerRestatement: "", sourceRefs: [] }).code, "invalid-event");
+  assert.equal(recovery.advanceScaffoldedRecovery(plan, { type: "retry-result", correct: "yes", independent: true }).code, "invalid-event");
+  assert.equal(recovery.advanceScaffoldedRecovery(plan, { type: "clarification-provided", resolved: true, learnerRestatement: "", sourceRefs: [] }).code, "invalid-event");
 });
 
 test("does not permit an untraceable tentative diagnosis to become a recovery plan", () => {
