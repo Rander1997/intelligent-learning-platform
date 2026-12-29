@@ -105,10 +105,21 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown,
   if (value.finalAnswer.outcome !== "not-assessed" && value.finalAnswer.sourceRefs.length === 0)
     issues.push({ code: "missing-final-answer-evidence", message: "يجب ربط تقييم النتيجة النهائية بمصدر من الدرس." });
   const checkRefs = (items: string[], pathId?: string, stepId?: string) => {
-    for (const reference of items) if (!refs.has(reference)) issues.push({
-      code: "unknown-source-reference", pathId, stepId, reference,
-      message: "المرجع " + reference + " لا ينتمي إلى الدرس الجاري تقييمه.",
-    });
+    for (const reference of items) {
+      const citations = refs.get(reference);
+      if (!citations) {
+        issues.push({ code: "unknown-source-reference", pathId, stepId, reference,
+          message: "المرجع " + reference + " لا ينتمي إلى الدرس الجاري تقييمه." });
+        continue;
+      }
+      for (const citation of citations) {
+        if (citation.extractionMethod === "ocr" &&
+            (citation.ocrConfidence === undefined || citation.ocrConfidence < 0.85)) {
+          issues.push({ code: "low-confidence-source-evidence", pathId, stepId, reference,
+            message: "لا يمكن الاعتماد تلقائياً على دليل OCR تقل ثقته عن 85% أو لا تسجل له درجة ثقة." });
+        }
+      }
+    }
   };
   checkRefs(value.finalAnswer.sourceRefs);
   for (const path of value.paths) {
