@@ -300,3 +300,12 @@ Rander now has a deterministic orchestration boundary that turns selected learne
 ## Personalized daily review scheduler
 
 Rander includes an explainable daily review queue that prioritizes overdue and due skills, respects a configurable workload, reports deferred items, and preserves approved curriculum source references. It avoids forced streaks, artificial urgency, popups and generated practice filler. See [Learner Review Scheduler](docs/LEARNER_REVIEW_SCHEDULER.md).
+
+
+## Progressive curriculum hint ladder
+
+Rander can reveal one increasingly specific, pre-approved hint at a time for a
+single assessment item. Each hint is tied to the item's lesson, skill, source
+block and citation keys; skipped levels and unapproved or mismatched hints are
+rejected. The engine does not generate questions, hints or answers. See
+[Curriculum Hint Ladder Engine](docs/CURRICULUM_HINT_LADDER_ENGINE.md).
