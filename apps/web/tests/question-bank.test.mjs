@@ -343,3 +343,38 @@ test("bank coverage never merges questions across textbook editions or lesson sc
   assert.deepEqual(report.uncoveredObjectiveIds, ["objective-verb-agreement"]);
   assert.deepEqual(report.duplicateGroups, []);
 });
+
+
+test("choice design audit gives advisory warnings for common construction risks", () => {
+  const value = question({
+    stem: "Which statement is NOT correct?",
+    choices: [
+      { id: "a", text: "All of the above" },
+      { id: "b", text: "Sometimes" },
+      { id: "c", text: "A much longer distractor option that is unusually descriptive" },
+    ],
+  });
+  const codes = bank.inspectChoiceQuestionDesign(value).map((warning) => warning.code);
+  assert.ok(codes.includes("negative-stem"));
+  assert.ok(codes.includes("all-or-none-option"));
+  assert.ok(codes.includes("option-length-outlier"));
+});
+
+test("choice design audit never changes validity or flags non-choice items", () => {
+  const value = question();
+  assert.equal(bank.validateQuestionBankItem(value), true);
+  assert.deepEqual(bank.inspectChoiceQuestionDesign(value), []);
+  const manual = question({ interaction: "essay", choices: undefined, scoring: { mode: "manual" } });
+  assert.deepEqual(bank.inspectChoiceQuestionDesign(manual), []);
+  assert.equal(bank.validateQuestionBankItem(value), true);
+});
+
+test("choice design audit flags unusual option counts and absolute wording as advisory only", () => {
+  const value = question({
+    choices: [{ id: "a", text: "Always true" }, { id: "b", text: "Never true" }],
+  });
+  const warnings = bank.inspectChoiceQuestionDesign(value);
+  assert.ok(warnings.some((warning) => warning.code === "option-count-outside-guidance"));
+  assert.ok(warnings.some((warning) => warning.code === "absolute-option-wording"));
+  assert.equal(bank.validateQuestionBankItem(value), true);
+});
