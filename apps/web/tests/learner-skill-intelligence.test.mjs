@@ -81,7 +81,7 @@ test("creates a subject-neutral skill dashboard from approved source-linked item
   assert.equal(result.summary.registeredSkills, 2);
 });
 
-test("requires two distinct independently answered approved items before demonstration", () => {
+test("two distinct correct questions alone do not establish demonstrated mastery", () => {
   const ledger = ledgerWith([
     event("attempt-1", 1, "q1"),
     event("attempt-2", 2, "q2"),
@@ -89,7 +89,8 @@ test("requires two distinct independently answered approved items before demonst
   const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
     contentScope: "official-curriculum", ledgers: [ledger], assessmentRegistry: registry });
   const skill = result.skills.find((item) => item.skillId === "cell-structure");
-  assert.equal(skill.status, "demonstrated");
+  assert.equal(skill.status, "emerging");
+  assert.equal(skill.masteryEvidenceStatus, "missing-learning-mode");
   assert.equal(skill.evidence.distinctQuestionIds, 2);
   assert.deepEqual(skill.evidence.attemptEventIds, ["attempt-1", "attempt-2"]);
 });
@@ -105,7 +106,33 @@ test("question identity is scoped by lesson when item IDs are reused", () => {
     assessmentRegistry: [...registry, secondLessonItem] });
   const skill = result.skills.find((item) => item.skillId === "cell-structure");
   assert.equal(skill.evidence.distinctQuestionIds, 2);
+  assert.equal(skill.status, "emerging");
+});
+
+test("demonstrated status requires the learner model's repeated independent evidence threshold", () => {
+  const events = [1, 2, 3, 4].map((sequence) => ({
+    ...event("independent-" + sequence, sequence, sequence % 2 ? "q1" : "q2"),
+    payload: { ...event("independent-" + sequence, sequence, sequence % 2 ? "q1" : "q2").payload,
+      learningMode: "practice" },
+  }));
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledgerWith(events)], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.masteryAssessment.level, "proficient");
   assert.equal(skill.status, "demonstrated");
+});
+
+test("a historical independent failure cannot be hidden by a later correct retry", () => {
+  const events = [
+    event("wrong-first", 1, "q1", "incorrect"),
+    event("corrected-q1", 2, "q1", "correct"),
+    event("correct-q2", 3, "q2", "correct"),
+  ].map((item) => ({ ...item, payload: { ...item.payload, learningMode: "practice" } }));
+  const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
+    contentScope: "official-curriculum", ledgers: [ledgerWith(events)], assessmentRegistry: registry });
+  const skill = result.skills.find((item) => item.skillId === "cell-structure");
+  assert.equal(skill.masteryAssessment.level, "needs-review");
+  assert.equal(skill.status, "practice-needed");
 });
 
 test("assisted answers do not count as independent mastery evidence", () => {
