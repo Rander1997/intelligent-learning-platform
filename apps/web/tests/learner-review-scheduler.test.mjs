@@ -47,3 +47,10 @@ test("detects a modified queue",()=>{
  assert.equal(scheduler.isLearnerReviewQueueSafe(q,input),true);
  assert.equal(scheduler.isLearnerReviewQueueSafe({...q,items:[]},input),false);
 });
+
+test("uses only the supplied approved source map when building recommendation links",()=>{
+ const input={learnerId:"student-1",assessments:[assessment("a",3)],now,sourceBlockIdsBySkill:{"skill-a":["approved-block-a","approved-block-b"]}};
+ const q=scheduler.createLearnerReviewQueue(input);
+ assert.deepEqual(q.items[0].sourceBlockIds,["approved-block-a","approved-block-b"]);
+ assert.equal(scheduler.createLearnerReviewQueue({...input,sourceBlockIdsBySkill:{"skill-a":["duplicate","duplicate"]}}).status,"rejected");
+});
