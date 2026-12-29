@@ -93,14 +93,18 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
  const selected:PracticeSelection[]=[];
  const remaining=[...candidates];
  const skillCounts=new Map<string,number>();
+ const sourceCounts=new Map<string,number>();
  while(remaining.length&&selected.length<max){
   const bestPriority=rank[remaining[0].priority];
   const tier=remaining.filter(x=>rank[x.priority]===bestPriority);
+  // Keep skill coverage first, then diversify textbook evidence blocks where alternatives exist.
   tier.sort((a,b)=>(skillCounts.get(a.skillId)??0)-(skillCounts.get(b.skillId)??0)||
+    (sourceCounts.get(a.sourceBlockId)??0)-(sourceCounts.get(b.sourceBlockId)??0)||
     Date.parse(a.dueAt)-Date.parse(b.dueAt)||a.itemId.localeCompare(b.itemId));
   const next=tier[0];
   selected.push(next);
   skillCounts.set(next.skillId,(skillCounts.get(next.skillId)??0)+1);
+  sourceCounts.set(next.sourceBlockId,(sourceCounts.get(next.sourceBlockId)??0)+1);
   remaining.splice(remaining.findIndex(x=>x.itemId===next.itemId),1);
  }
  return {schemaVersion:"adaptive-practice-sequence/1.0",learnerId:input.learnerId,lessonId:input.lessonId,
