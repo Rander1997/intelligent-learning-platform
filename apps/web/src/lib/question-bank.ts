@@ -752,9 +752,9 @@ export function analyzeChoiceDistractors(
   item: unknown,
   observations: unknown[],
 ): ChoiceDistractorAnalysis {
-  const validItem = validateQuestionBankItem(item) && item.lifecycle === "approved" &&
-    item.interaction === "choice" && item.choices !== undefined;
-  const question = validItem ? item : null;
+  const question: QuestionBankItem | null = validateQuestionBankItem(item) &&
+    item.lifecycle === "approved" && item.interaction === "choice" && item.choices !== undefined
+    ? item : null;
   const choices = question?.choices ?? [];
   const choiceIds = new Set(choices.map((choice) => choice.id));
   const seen = new Set<string>();
