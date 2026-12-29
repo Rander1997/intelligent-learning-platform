@@ -22,6 +22,16 @@ test("mastery requires independent spaced retrieval and transfer evidence", () =
   const r = engine.assessLearnerSkill(evidence([attempt("a1",40),attempt("a2",30),attempt("a3",21),attempt("a4",14),attempt("a5",1,{mode:"transfer"})]), {now});
   assert.equal(r.level, "mastered"); assert.equal(r.delayedRetrievalCount, 4); assert.equal(r.transferAttemptCount, 1);
 });
+test("same-source transfer does not independently prove transfer mastery", () => {
+  const r = engine.assessLearnerSkill(evidence([
+    attempt("a1",40),attempt("a2",30),attempt("a3",21),attempt("a4",14),
+    attempt("a5",1,{mode:"transfer",sourceBlockIds:["lesson-block-1"]}),
+  ]), {now});
+  assert.notEqual(r.level,"mastered");
+  assert.equal(r.transferAttemptCount,1);
+  assert.equal(r.diverseTransferCount,0);
+  assert.ok(r.warnings.some(x=>x.includes("كتل المصدر نفسها")));
+});
 test("clustered retrieval attempts do not count as spaced retrieval", () => {
   const attempts=[attempt("a1",10),attempt("a2",9),attempt("a3",8,{mode:"practice"}),attempt("a4",7,{mode:"practice"}),attempt("a5",1,{mode:"transfer"})];
   const r=engine.assessLearnerSkill(evidence(attempts),{now});
