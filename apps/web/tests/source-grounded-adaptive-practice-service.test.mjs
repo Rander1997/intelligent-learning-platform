@@ -105,3 +105,19 @@ test("preserves a valid empty queue so the caller can keep a mastered learner ma
   assert.equal(result.sequence.selected.length, 0);
   assert.ok(result.sequence.issues.length > 0);
 });
+
+
+test("bounds adaptive practice candidates and citation references", () => {
+  const lesson = makeLesson();
+  const tooManyItems = inputFor(lesson);
+  tooManyItems.items = new Array(1001).fill(tooManyItems.items[0]);
+  const oversized = service.createSourceGroundedAdaptivePracticeSequence(tooManyItems, lesson);
+  assert.equal(oversized.status, "needs-review");
+  assert.ok(oversized.sourceIssues.some(issue => issue.code === "invalid-input"));
+
+  const tooManyCitations = inputFor(lesson);
+  tooManyCitations.items[0].citationKeys = new Array(21).fill(tooManyCitations.items[0].citationKeys[0]);
+  const citations = service.createSourceGroundedAdaptivePracticeSequence(tooManyCitations, lesson);
+  assert.equal(citations.status, "needs-review");
+  assert.ok(citations.sourceIssues.some(issue => issue.code === "invalid-input"));
+});
