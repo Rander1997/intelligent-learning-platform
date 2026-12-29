@@ -290,3 +290,8 @@ The Book Development Studio now includes a deterministic Arabic/English curricul
 ## Evidence-to-lesson guidance runtime
 
 The learner guidance runtime bridges a validated learner-skill assessment to one currently approved lesson. It checks learner identity, requires a unique skill assessment and recommendation, rejects stale or uncited source-block references, and selects only existing storyboard scenes linked to the recommendation's sources. It never generates curriculum content or questions. This remains a pure orchestration boundary: trusted authentication, authorization, and persistence are still required. See [Learner Guidance Runtime](docs/LEARNER_GUIDANCE_RUNTIME.md).
+
+
+## Integrated learner remediation runtime
+
+Rander now has a deterministic orchestration boundary that turns selected learner skill gaps into a source-verified remediation plan. It validates learner identity and content scope, diagnoses only curriculum-owner-approved prerequisite relationships, and selects only approved assets and independent checks from the exact curriculum edition. Malformed recommendation paths, unknown skills, and oversized registries are rejected; missing approved material is reported as partial readiness rather than replaced with generated content. See [Learner Remediation Runtime](docs/LEARNER_REMEDIATION_RUNTIME.md).
