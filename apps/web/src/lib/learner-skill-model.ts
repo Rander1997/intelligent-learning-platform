@@ -29,7 +29,7 @@ export type LearnerSkillAssessment = {
   attemptCount: number; independentAttemptCount: number; delayedRetrievalCount: number;
   transferAttemptCount: number; diverseTransferCount: number; assistedAttemptCount: number;
   lastAttemptAt: string | null; nextReviewAt: string | null;
-  misconceptionSignals: Array<{ code: string; occurrences: number }>;
+  misconceptionSignals: Array<{ code: string; occurrences: number; sourceBlockIds: string[]; lastSeenAt: string }>;
   reasons: string[]; warnings: string[]; issues: LearnerSkillEvidenceIssue[];
 };
 export type LearnerRecommendation = {
@@ -140,7 +140,7 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   const confidenceMismatches = attempts.filter(a => a.assistance === "none" && a.selfConfidence !== undefined &&
     ((a.outcome === "incorrect" && a.selfConfidence >= 0.8) || (a.outcome === "correct" && a.selfConfidence <= 0.2)));
   if (confidenceMismatches.length >= 2) warnings.push("تكرر اختلاف الثقة المعلنة عن نتيجة محاولات مستقلة؛ اقترح مراجعة تقدير الثقة ذاتياً دون تغيير درجة الصحة أو تشخيص سبب الخطأ.");
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { occurrences: number; sourceBlockIds: Set<string>; lastSeenAt: string }>();
   const approvedCodes = new Set((options.approvedMisconceptionCodes ?? []).filter(isText));
   for (const a of attempts) {
     // A misconception is evidence only when the response actually demonstrates a gap.
@@ -153,7 +153,13 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
           parsed.issues.push(makeIssue("unapproved-misconception-code", "تم تجاهل رمز سوء فهم غير موجود في قائمة التصنيف المعتمدة.", a.id));
         continue;
       }
-      if (a.outcome !== "correct") counts.set(code, (counts.get(code) ?? 0) + 1);
+      if (a.outcome !== "correct") {
+        const signal = counts.get(code) ?? { occurrences: 0, sourceBlockIds: new Set<string>(), lastSeenAt: a.occurredAt };
+        signal.occurrences += 1;
+        for (const sourceBlockId of a.sourceBlockIds) signal.sourceBlockIds.add(sourceBlockId);
+        if (Date.parse(a.occurredAt) > Date.parse(signal.lastSeenAt)) signal.lastSeenAt = a.occurredAt;
+        counts.set(code, signal);
+      }
     }
   }
   const misconceptionSignals = [...counts].map(([code, occurrences]) => ({ code, occurrences }))
@@ -179,12 +185,12 @@ export function recommendLearnerNextAction(
     .filter((signal) => isText(signal.code) && Number.isInteger(signal.occurrences) && signal.occurrences >= 2)
     .sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code))[0];
   let action: LearnerRecommendation["action"], priority: number, reason: string;
-  let misconceptionCode: string | undefined;
+  let misconceptionCode: string | undefined;\n  let recommendationSourceBlockIds = [...new Set(sourceBlockIds.filter(isText))];
   if (repeatedMisconception && assessment.level !== "not-started") {
     action = "targeted-misconception-review";
     priority = 95;
     reason = "تكرر نمط خطأ موثق؛ راجع الجزء المحدد من مصدر المنهج ثم أعد التحقق بسؤال معتمد مستقل.";
-    misconceptionCode = repeatedMisconception.code;
+    misconceptionCode = repeatedMisconception.code;\n    const evidencedSources = repeatedMisconception.sourceBlockIds.filter(isText);\n    if (evidencedSources.length) recommendationSourceBlockIds = evidencedSources;
   } else switch (assessment.level) {
     case "not-started": action = "start-learning"; priority = 50; reason = "ابدأ بدراسة المحتوى المعتمد لهذه المهارة."; break;
     case "emerging":
@@ -194,7 +200,7 @@ export function recommendLearnerNextAction(
     case "mastered": action = due ? "retrieval-review" : "maintain"; priority = due ? 60 : 20; reason = due ? "حافظ على التعلم باسترجاع قصير متباعد." : "الإتقان مدعوم بأدلة متعددة؛ واصل المسار دون تدريبات مكررة غير ضرورية."; break;
   }
   return { action, skillId: assessment.skillId, priority, reason,
-    sourceBlockIds: [...new Set(sourceBlockIds.filter(isText))], dueAt: assessment.nextReviewAt,
+    sourceBlockIds: recommendationSourceBlockIds, dueAt: assessment.nextReviewAt,
     ...(misconceptionCode ? { misconceptionCode } : {}) };
 }
 export function rankLearnerRecommendations(items: LearnerRecommendation[]): LearnerRecommendation[] {
