@@ -153,5 +153,5 @@ export function decideWorkedSolutionAssessment(value: unknown, lesson: unknown):
     uncertain.length > 0 ? "needs-review" :
     rejected.length > 0 && final === "incorrect" ? "incorrect" : "needs-review";
   return { verdict, provisionalCredit: credit, provisionalCreditPossible: possible, ...ids,
-    requiresHumanReview: verdict === "needs-review" || uncertain.length > 0, issues: [] };
+    requiresHumanReview: verdict === "needs-review" || verdict === "partially-correct" || uncertain.length > 0, issues: [] };
 }
