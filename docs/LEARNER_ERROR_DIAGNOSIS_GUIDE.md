@@ -83,3 +83,11 @@ Not yet implemented: live answer-attempt integration, actual model or determinis
 A confirmed diagnosis must now link every evidence record to a source reference in the selected lesson. A high confidence value and an observed mismatch alone are not enough to confirm a curriculum misconception. Lesson-aware callers must still resolve the reference against the exact approved lesson; this module only enforces that the reference is present.
 
 The exported scaffold helper also validates runtime inputs rather than relying on TypeScript types. Malformed levels or non-boolean outcome/independence flags fail to the maximum hint level (3), preserving the requirement for a later independent retry instead of accidentally reducing support based on corrupted input.
+
+## Lesson-aware diagnosis source gate — 29 December 2026
+
+A new companion contract, `apps/web/src/lib/learner-diagnosis-source-traceability.ts`, resolves every supplied diagnosis evidence reference against the exact lesson passed to the gate. It accepts stable lesson-block IDs, cited source IDs, and exact page references. It rejects references from another lesson or edition, and confirmed diagnoses cannot pass when any evidence record lacks a source reference.
+
+Use `canAutoAssignInterventionAgainstLesson` at the lesson-aware orchestration boundary before routing a diagnosis into an intervention. The lower-level `canAutoAssignIntervention` remains a structural/evidence gate only; it cannot know which lesson is active. Tentative diagnoses may remain unlinked while they ask a clarifying question, but they cannot silently become confirmed misconceptions.
+
+The new tests cover valid block/source/page references, cross-lesson references, missing references, malformed inputs, and the tentative clarification path. This helper validates provenance, not the truth of the subject-specific interpretation; subject validators and teacher review remain necessary.
