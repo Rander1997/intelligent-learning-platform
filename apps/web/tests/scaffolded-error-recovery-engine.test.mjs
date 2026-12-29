@@ -45,7 +45,7 @@ test("creates a source-linked bounded recovery plan for confirmed diagnosis", ()
 test("blocks plans when evidence points outside the selected lesson", () => {
   const result = recovery.createScaffoldedRecoveryPlan(diagnosis("other-edition:page:99"), lesson());
   assert.equal(result.ok, false);
-  assert.equal(result.code, "invalid-diagnosis");
+  assert.equal(result.code, "untraceable-evidence");
 });
 
 test("tentative diagnosis starts with clarification and cannot request a hint first", () => {
