@@ -22,7 +22,7 @@ export type SolutionAssessmentIssue = {
   code: "invalid-assessment" | "invalid-lesson" | "duplicate-path" | "duplicate-step" |
     "invalid-step-order" | "invalid-dependency" | "missing-step-evidence" | "unknown-source-reference" |
     "missing-path-source" | "credit-out-of-range" | "missing-final-answer-evidence" |
-    "path-status-conflict" | "answer-reasoning-conflict";
+    "path-status-conflict" | "answer-reasoning-conflict" | "low-confidence-source-evidence" | "unreviewed-ocr-source-evidence";
   pathId?: string; stepId?: string; reference?: string; message: string;
 };
 export type SolutionAssessmentDecision = {
@@ -74,7 +74,7 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown)
   if (!validateWorkedSolutionAssessment(value)) return [{ code: "invalid-assessment", message: "بنية تقييم خطوات الحل غير مكتملة أو غير صالحة." }];
   if (!validateUniversalLesson(lesson)) return [{ code: "invalid-lesson", message: "لا يمكن التحقق من خطوات الحل دون درس صالح." }];
   const issues: SolutionAssessmentIssue[] = [];
-  const refs = lessonRefs(lesson);
+  const refs = lessonReferenceCitations(lesson);
   const ids = value.paths.map(path => path.pathId);
   if (new Set(ids).size !== ids.length) issues.push({ code: "duplicate-path", message: "توجد مسارات حل بمعرّفات مكررة." });
   if (value.finalAnswer.outcome !== "not-assessed" && value.finalAnswer.sourceRefs.length === 0)
