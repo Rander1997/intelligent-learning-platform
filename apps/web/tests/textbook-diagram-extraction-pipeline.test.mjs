@@ -115,6 +115,27 @@ test("blocks relationships that refer to nodes not present in the detected figur
   assert.ok(result.issues.some((item) => item.code === "unknown-relation-node"));
 });
 
+test("rejects oversized OCR input and page dimensions before calling vision", async () => {
+  let called = false;
+  const vision = { providerId: "bounded-input", async analyzePage() { called = true; return proposal; } };
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, vision, resolver({
+    ...resolvedPage, ocrWords: Array.from({ length: 20_001 }, () => words[0]),
+  }), verifier()));
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, vision, resolver({
+    ...resolvedPage, pageWidth: 100_001,
+  }), verifier()));
+  assert.equal(called, false);
+});
+
+test("rejects excessive lesson block lists before resolving official content", async () => {
+  let resolverCalled = false;
+  const oversizedInput = { ...input, lessonBlockIds: Array.from({ length: 501 }, (_, index) => "block-" + index) };
+  await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(oversizedInput, provider(), {
+    async resolveOfficialPage() { resolverCalled = true; return resolvedPage; },
+  }, verifier()));
+  assert.equal(resolverCalled, false);
+});
+
 test("rejects external URLs as page image identifiers", async () => {
   await assert.rejects(() => pipeline.extractOfficialTextbookDiagram(input, provider(), resolver({
     ...resolvedPage, pageImageAssetId: "https://outside.example/image.png",
