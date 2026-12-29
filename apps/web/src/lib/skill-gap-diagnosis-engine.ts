@@ -249,7 +249,25 @@ export function analyzeLearnerSkillGaps(input: {
       relation === "required" && statuses.get(id) !== "demonstrated");
     const unmetSupporting = [...ancestors.entries()].filter(([id, relation]) =>
       relation === "supporting" && statuses.get(id) !== "demonstrated");
-    const pathEntries: SkillGapRecommendation["recommendedPath"] = [...unmetRequired, ...unmetSupporting]
+    // Present only the currently actionable frontier of required prerequisites.
+    // Deeper gaps are reconsidered after this foundation is demonstrated, avoiding an
+    // intimidating list of lessons the learner is not yet ready to tackle.
+    const hasRequiredAncestor = (skillId: string, candidateAncestorId: string): boolean => {
+      const visited = new Set<string>();
+      const walk = (currentId: string): boolean => {
+        if (visited.has(currentId)) return false;
+        visited.add(currentId);
+        for (const edge of prereqs.get(currentId) ?? []) {
+          if (edge.relationship !== "required") continue;
+          if (edge.prerequisiteSkillId === candidateAncestorId || walk(edge.prerequisiteSkillId)) return true;
+        }
+        return false;
+      };
+      return walk(skillId);
+    };
+    const actionableRequired = unmetRequired.filter(([id]) =>
+      !unmetRequired.some(([otherId]) => otherId !== id && hasRequiredAncestor(id, otherId)));
+    const pathEntries: SkillGapRecommendation["recommendedPath"] = [...actionableRequired, ...unmetSupporting]
       .sort((a, b) => orderIndex.get(a[0])! - orderIndex.get(b[0])!)
       .map(([id, relation]) => {
         const node = nodes.get(id)!;
