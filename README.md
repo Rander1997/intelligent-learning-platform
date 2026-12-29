@@ -285,3 +285,8 @@ The Book Development Studio now includes a deterministic Arabic/English curricul
 ## Product policies
 
 - [Numeral policy](docs/NUMERAL_POLICY.md) — ASCII digits in all newly authored learner-facing text.
+
+
+## Evidence-to-lesson guidance runtime
+
+The learner guidance runtime bridges a validated learner-skill assessment to one currently approved lesson. It checks learner identity, requires a unique skill assessment and recommendation, rejects stale or uncited source-block references, and selects only existing storyboard scenes linked to the recommendation's sources. It never generates curriculum content or questions. This remains a pure orchestration boundary: trusted authentication, authorization, and persistence are still required. See [Learner Guidance Runtime](docs/LEARNER_GUIDANCE_RUNTIME.md).
