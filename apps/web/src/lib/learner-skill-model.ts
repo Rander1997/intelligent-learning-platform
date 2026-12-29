@@ -162,8 +162,10 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
       }
     }
   }
-  const misconceptionSignals = [...counts].map(([code, occurrences]) => ({ code, occurrences }))
-    .sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code));
+  const misconceptionSignals = [...counts].map(([code, signal]) => ({
+    code, occurrences: signal.occurrences,
+    sourceBlockIds: [...signal.sourceBlockIds].sort(), lastSeenAt: signal.lastSeenAt,
+  })).sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code));
   const evidenceStrength = independent.length >= 5 ? "strong" : independent.length >= 3 ? "moderate" : independent.length ? "low" : "none";
   const nextReviewAt = last ? new Date(Date.parse(last.occurredAt) + reviewIntervalDays(level, streak) * DAY_MS).toISOString() : null;
   return {
