@@ -73,6 +73,22 @@ test("numeric grader supports Arabic and Persian digits without fuzzy guessing",
   assert.equal(runtime.parseExerciseNumber("١٢٥٫٥"), 125.5);
   assert.equal(runtime.parseExerciseNumber("1,234.5"), null);
 });
+test("text grading accepts typographic punctuation variants but preserves meaningful punctuation", () => {
+  const item = exercise({
+    responseType: "text", answerKey: undefined,
+    acceptedAnswers: ["It’s a well-known result."],
+  });
+  assert.equal(runtime.gradeLearningExercise(item, "It's a well—known result.").feedback.verdict, "correct");
+  assert.equal(runtime.gradeLearningExercise(item, "Its a well known result").feedback.verdict, "incorrect");
+});
+
+test("numeric grading refuses ambiguous comma separators instead of guessing", () => {
+  assert.equal(runtime.parseExerciseNumber("1,234"), null);
+  assert.equal(runtime.parseExerciseNumber("1,5"), null);
+  assert.equal(runtime.parseExerciseNumber("1,234.5"), null);
+  assert.equal(runtime.parseExerciseNumber("١٢٥٫٥"), 125.5);
+});
+
 test("numeric tolerance is explicit and bounded by exercise configuration", () => {
   const result = runtime.gradeLearningExercise(exercise({
     responseType: "numeric", answerKey: "10", numericTolerance: 0.1,
