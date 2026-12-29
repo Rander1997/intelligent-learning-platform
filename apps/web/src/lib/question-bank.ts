@@ -75,7 +75,7 @@ export function normalizeQuestionText(value: string): string {
 /** SI unit symbols are case-sensitive; do not use the lower-casing answer-text normalizer. */
 function normalizeQuestionUnit(value: string): string {
   return value.normalize("NFKC")
-    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
     .trim()
     .replace(/\\s+/g, " ");
 }
