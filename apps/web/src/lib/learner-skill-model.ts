@@ -131,9 +131,9 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   if (assisted.length) warnings.push("تُحتسب المحاولات التي استخدمت تلميحاً أو حلاً بوزن أقل، ولا تكفي وحدها لإثبات الإتقان.");
   if (attempts.length && !delayed.length) warnings.push("لم تُسجل بعد محاولة استرجاع مستقلة متباعدة سبعة أيام على الأقل.");
   if (attempts.length && !transfers.length) warnings.push("لم يُسجل تطبيق مستقل في سياق نقل أو تعميم للمهارة.");
-  const mismatch = attempts.some(a => a.selfConfidence !== undefined &&
+  const confidenceMismatches = attempts.filter(a => a.assistance === "none" && a.selfConfidence !== undefined &&
     ((a.outcome === "incorrect" && a.selfConfidence >= 0.8) || (a.outcome === "correct" && a.selfConfidence <= 0.2)));
-  if (mismatch) warnings.push("يوجد اختلاف بين ثقة الطالب المعلنة ونتيجة بعض المحاولات؛ يستخدم للتأمل الذاتي ولا يغير درجة الصحة.");
+  if (confidenceMismatches.length >= 2) warnings.push("تكرر اختلاف الثقة المعلنة عن نتيجة محاولات مستقلة؛ اقترح مراجعة تقدير الثقة ذاتياً دون تغيير درجة الصحة أو تشخيص سبب الخطأ.");
   const counts = new Map<string, number>();
   const approvedCodes = new Set((options.approvedMisconceptionCodes ?? []).filter(isText));
   for (const a of attempts) {
