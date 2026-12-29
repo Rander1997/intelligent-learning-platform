@@ -44,6 +44,19 @@ Rander decision:
 
 Source: https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
 
+## Additional 2026 evidence: process feedback and assessment validity
+
+The OECD Digital Education Outlook 2026 executive summary warns that improved task output can coexist with weaker metacognitive engagement when learners outsource too much thinking. It highlights structured tutoring, learner agency and teacher involvement as stronger design directions than answer-first chatbots. The report also recommends evaluating durable learning with delayed, unaided checks rather than relying only on immediate task completion. Its assessment chapter notes that unsupervised take-home work is weaker evidence of independent capability in an AI-rich environment, and recommends a mix of assessment conditions and formats.
+
+Rander decisions:
+- Record learning process evidence where it is pedagogically useful: hint level, retries, learner explanation, confidence reflection and independent follow-up. Do not turn surveillance or raw time-on-task into a mastery score.
+- Distinguish assisted practice performance from independent evidence. A correct answer after hints can guide instruction but cannot alone establish mastery.
+- Add delayed, unaided retrieval checks to the mastery model and report assisted and independent performance separately.
+- Use AI grading as formative support with explicit confidence and review escalation. High-stakes or disputed outcomes require teacher judgment and an auditable rubric.
+- Combine short-answer, worked-solution, oral/practical or supervised checks where the subject and age group warrant them; do not claim a single online quiz certifies competence.
+
+Sources: https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/executive-summary_3693fd49.html ; https://www.oecd.org/en/publications/assessing-students-in-an-age-of-ai_880142bc-en/full-report.html ; https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
+
 ## Rander quality principles
 
 1. Exact scope: subject, curriculum, grade, textbook edition and lesson must match throughout generation, practice, feedback and assessment.
