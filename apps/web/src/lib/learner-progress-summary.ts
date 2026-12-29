@@ -19,7 +19,7 @@ export type LearnerProgressSummary = {
   dueForReview: number;
   levelCounts: Record<LearnerSkillLevel, number>;
   rows: LearnerProgressRow[];
-  issues: Array<{ code: "invalid-curriculum" | "duplicate-curriculum-skill" | "invalid-assessment" | "duplicate-assessment" | "unknown-assessment-skill"; skillId?: string; message: string }>;
+  issues: Array<{ code: "invalid-curriculum" | "duplicate-curriculum-skill" | "invalid-assessment" | "duplicate-assessment" | "unknown-assessment-skill" | "invalid-clock"; skillId?: string; message: string }>;
 };
 
 const levels: LearnerSkillLevel[] = ["not-started", "emerging", "developing", "proficient", "mastered", "needs-review"];
@@ -41,7 +41,9 @@ export function summarizeLearnerProgress(
     "not-started": 0, emerging: 0, developing: 0, proficient: 0, mastered: 0, "needs-review": 0,
   });
   const rawNow = options.now === undefined ? Date.now() : typeof options.now === "number" ? options.now : Date.parse(options.now);
-  const now = Number.isFinite(rawNow) ? rawNow : Date.now();
+  const clockValid = Number.isFinite(rawNow);
+  const now = clockValid ? rawNow : Number.NaN;
+  if (!clockValid) issues.push({ code: "invalid-clock", message: "الوقت المرجعي لمواعيد المراجعة غير صالح؛ لم يتم استخدام ساعة بديلة أو احتساب أي مراجعة مستحقة." });
   if (!Array.isArray(rawCurriculumSkillIds) || !Array.isArray(rawAssessments) || !rawCurriculumSkillIds.every(isText)) {
     issues.push({ code: "invalid-curriculum", message: "يجب توفير قائمة مهارات منهجية صالحة وقائمة تقييمات." });
     return { schemaVersion: "rander-learner-progress/1.0", totalSkills: 0, assessedSkills: 0, unassessedSkills: 0,
@@ -91,7 +93,7 @@ export function summarizeLearnerProgress(
       continue;
     }
     assessedSkills++; levelCounts[assessment.level]++;
-    const due = typeof assessment.nextReviewAt === "string" && Number.isFinite(Date.parse(assessment.nextReviewAt)) &&
+    const due = clockValid && typeof assessment.nextReviewAt === "string" && Number.isFinite(Date.parse(assessment.nextReviewAt)) &&
       Date.parse(assessment.nextReviewAt) <= now;
     if (due) dueForReview++;
     rows.push({ skillId, state: assessment.level, lastAttemptAt: assessment.lastAttemptAt ?? null,
