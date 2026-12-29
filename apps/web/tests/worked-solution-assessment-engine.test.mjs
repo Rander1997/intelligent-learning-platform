@@ -117,5 +117,5 @@ test("a rejected path with valid earlier work can receive provisional partial cr
   const result = engine.decideWorkedSolutionAssessment(value, lesson());
   assert.equal(result.verdict, "partially-correct");
   assert.equal(result.provisionalCredit, 1);
-  assert.equal(result.requiresHumanReview, false);
+  assert.equal(result.requiresHumanReview, true);
 });
