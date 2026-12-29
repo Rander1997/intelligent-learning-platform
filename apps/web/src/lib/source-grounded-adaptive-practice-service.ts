@@ -8,7 +8,7 @@ import {
 } from "./adaptive-practice-sequence-engine";
 
 export type PracticeSourceIssue = {
-  code: "invalid-lesson" | "lesson-not-approved" | "lesson-mismatch" |
+  code: "invalid-input" | "invalid-lesson" | "lesson-not-approved" | "lesson-mismatch" |
     "unknown-source-block" | "unknown-citation-reference" | "invalid-plan";
   itemId?: string;
   reference?: string;
@@ -18,7 +18,7 @@ export type SourceGroundedPracticeResult =
   | { status: "ready"; sequence: PracticeSequence; sourceIssues: [] }
   | { status: "needs-review"; sourceIssues: PracticeSourceIssue[] };
 
-function lessonReferencesByBlock(lesson: UniversalLesson): Map<string, Set<string>> {
+const isRecord = (value: unknown): value is Record<string, unknown> =>\n  Boolean(value && typeof value === "object" && !Array.isArray(value));\n\nfunction lessonReferencesByBlock(lesson: UniversalLesson): Map<string, Set<string>> {
   const result = new Map<string, Set<string>>();
   for (const block of lesson.blocks) {
     const refs = new Set<string>([block.id]);
@@ -37,7 +37,7 @@ function lessonReferencesByBlock(lesson: UniversalLesson): Map<string, Set<strin
  * strings alone are not proof that a question belongs to this lesson.
  */
 export function inspectPracticeItemSources(input: PracticeSequenceInput, rawLesson: unknown): PracticeSourceIssue[] {
-  if (!validateUniversalLesson(rawLesson)) return [{
+  if (!isRecord(input) || !Array.isArray(input.items)) return [{\n    code: "invalid-input", message: "بيانات عناصر التدريب غير صالحة للتحقق من مصادرها."\n  }];\n  if (!validateUniversalLesson(rawLesson)) return [{
     code: "invalid-lesson", message: "لا يمكن إنشاء تدريب متباعد دون درس صالح."
   }];
   const lesson = rawLesson as UniversalLesson;
