@@ -1,4 +1,4 @@
-import type { UniversalLesson } from "./learning-content";
+import type { LearningCitation, UniversalLesson } from "./learning-content";
 import { validateUniversalLesson } from "./lesson-validation";
 import { inspectCurriculumOcrReviewEvidence } from "./curriculum-ocr-review-gate";
 
@@ -34,13 +34,18 @@ export type SolutionAssessmentDecision = {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === "object" && !Array.isArray(v));
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
-function lessonRefs(lesson: UniversalLesson): Set<string> {
-  const refs = new Set<string>();
+function lessonReferenceCitations(lesson: UniversalLesson): Map<string, LearningCitation[]> {
+  const refs = new Map<string, LearningCitation[]>();
+  const add = (reference: string, citation: LearningCitation) => {
+    const existing = refs.get(reference) ?? [];
+    if (!existing.includes(citation)) existing.push(citation);
+    refs.set(reference, existing);
+  };
   for (const block of lesson.blocks) {
-    refs.add(block.id);
     for (const citation of block.citations) {
-      refs.add(citation.sourceId);
-      if (citation.pageNumber !== undefined) refs.add(citation.sourceId + ":page:" + citation.pageNumber);
+      add(block.id, citation);
+      add(citation.sourceId, citation);
+      if (citation.pageNumber !== undefined) add(citation.sourceId + ":page:" + citation.pageNumber, citation);
     }
   }
   return refs;
