@@ -65,6 +65,10 @@ export function normalizeQuestionText(value: string): string {
     .replace(/[٠-٩۰-۹]/g, (digit) => digits[digit] ?? digit)
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    // Normalize typography, but preserve punctuation that can change meaning.
+    .replace(/[‘’‛]/g, "'")
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[‐‑‒–—−]/g, "-")
     .trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
