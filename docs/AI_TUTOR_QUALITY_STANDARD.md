@@ -128,3 +128,21 @@ Engineering guardrails: no diagnosis without student evidence; no automatic fina
 Every assessment criterion must resolve to stable evidence in the exact lesson being assessed. A criterion may reference a stable lesson-block ID or a source-document ID cited by a block. Display titles, page labels, and fuzzy text matches are not identifiers. Missing or dangling references prevent source-traceable finalization; the system must never silently attach feedback to a similarly named lesson or a different textbook edition.
 
 This gate complements, rather than replaces, the existing criterion-level observed-evidence and verdict-consistency checks. A resolved ID proves that the reference exists in the selected lesson; it does not prove the grader interpreted the student's work correctly. Subject-specific verification and teacher review remain required where uncertainty or risk warrants them. See `docs/ASSESSMENT_TRACEABILITY_RESEARCH.md`.
+
+## 7. Engagement, usability and trust safeguards
+
+Recent evidence should change the product's defaults, not merely add another feature:
+
+- A 2026 systematic review of 44 adaptive-learning studies reports disengagement associated with complicated layouts, difficult navigation, hard penalties for minor mistakes, slow loading, long or irrelevant modules, inaccurate quiz content and insufficient feedback. Rander should favor short, relevant learning steps, responsive loading, forgiving retry, clear navigation and actionable feedback. Source: https://www.sciencedirect.com/science/article/pii/S2666557326000327
+- A 2025 UX study of Khan Academy, Coursera and Codecademy (23 participants) found that core interactivity dominated user experience and the perceived impact of adaptive AI features was subtle. Personalization should be discoverable through a better next action, not opaque controls or extra configuration. Source: https://www.frontiersin.org/journals/computer-science/articles/10.3389/fcomp.2025.1672081/full
+- A 2026 analysis of 11,195 app reviews across 31 learning apps reports that negative reviews often mention price/paywalls and wrong AI answers. This is a multi-market review sample with capped app/country subsets, not a representative population survey. Source: https://snackiq.app/research/learning-app-complaints-2026
+- December 2026 reporting on Duolingo documents user complaints about forced side quests, ads, upsells, interruptions, content-quality decline and AI voices. The lesson is not to reject AI, but to keep AI assistance unobtrusive, optional where possible, and visibly accountable to course quality. Source: https://www.wired.com/story/duolingo-went-ai-first-some-power-users-are-rage-quitting/
+
+Acceptance criteria:
+1. The student can retry a learning question without losing access because of an arbitrary mistake quota.
+2. Gamification, streak prompts and optional challenges never interrupt the core lesson or hide the next learning action.
+3. Feedback identifies the first actionable issue, gives one relevant next step, and offers more detail only when requested.
+4. A personalization change must reduce effort or improve the next learning decision; otherwise it should remain invisible.
+5. Question/image matching must expose the selected crop and extracted text whenever confidence is insufficient for silent matching.
+6. Loading, saving and sync states are visible; a slow or failed request must not erase the student's work.
+7. Evaluate engagement through successful task completion, retry quality, delayed unaided performance and learner/teacher feedback—not time-in-app or streak length alone.
