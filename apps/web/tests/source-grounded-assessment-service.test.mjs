@@ -103,3 +103,25 @@ test("rejects a question from a different lesson even when it cites the same pag
   assert.equal(result.status, "needs-review");
   assert.ok(result.sourceIssues.some(issue => issue.code === "question-context-mismatch"));
 });
+
+
+test("bounds source evidence payloads and refuses empty or oversized graded attempts", () => {
+  const lessonValue = lesson();
+  const result = service.assessSubmittedAttemptAgainstLesson(submitted(), lessonValue);
+  assert.equal(result.status, "graded");
+  const grade = result.grade;
+  const oversized = { ...grade, items: new Array(501).fill(grade.items[0]) };
+  assert.ok(service.inspectAssessmentGradeSourceEvidence(oversized, lessonValue)
+    .some((issue) => issue.code === "invalid-grade"));
+  const tooManyRefs = { ...grade, items: [{ ...grade.items[0], sourceRefs: new Array(31).fill("block-1") }] };
+  assert.ok(service.inspectAssessmentGradeSourceEvidence(tooManyRefs, lessonValue)
+    .some((issue) => issue.code === "missing-source-reference"));
+  assert.ok(service.inspectAssessmentGradeSourceEvidence({ ...grade, items: [] }, lessonValue)
+    .some((issue) => issue.code === "invalid-grade"));
+});
+
+test("rejects excessive OCR review sessions before grading", () => {
+  const result = service.assessSubmittedAttemptAgainstLesson(submitted(), lesson(), new Array(101).fill({}));
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.sourceIssues.some((issue) => issue.code === "oversized-assessment-input"));
+});
