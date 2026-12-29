@@ -105,10 +105,12 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown)
         });
       }
       if ((step.outcome === "valid" && step.credit !== 1) ||
-          ((step.outcome === "invalid" || step.outcome === "not-assessed") && step.credit !== 0) ||\n          (step.outcome === "uncertain" && step.credit === 1))
+          ((step.outcome === "invalid" || step.outcome === "not-assessed") && step.credit !== 0) ||
+          (step.outcome === "uncertain" && step.credit === 1))
         issues.push({ code: "credit-out-of-range", pathId: path.pathId, stepId: step.stepId, message: "قيمة الدرجة لا تتوافق مع حالة الخطوة." });
     }
-    const actual = path.steps.some(step => step.outcome === "invalid") ? "invalid" :
+    const actual = path.steps.every(step => step.outcome === "not-assessed") ? "not-assessed" :
+      path.steps.some(step => step.outcome === "invalid") ? "invalid" :
       path.steps.some(step => step.outcome === "uncertain" || step.outcome === "not-assessed") ? "uncertain" : "valid";
     if (path.status !== actual) issues.push({ code: "path-status-conflict", pathId: path.pathId, message: "حالة مسار الحل لا تتطابق مع حالات خطواته الفردية." });
   }
