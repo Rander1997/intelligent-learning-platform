@@ -1,5 +1,6 @@
 import type { UniversalLesson } from "./learning-content";
 import { validateUniversalLesson } from "./lesson-validation";
+import { inspectCurriculumOcrReviewEvidence } from "./curriculum-ocr-review-gate";
 
 export type SolutionStepOutcome = "valid" | "invalid" | "uncertain" | "not-assessed";
 export type SolutionPathStatus = "valid" | "invalid" | "uncertain" | "not-assessed";
@@ -70,11 +71,35 @@ export function validateWorkedSolutionAssessment(value: unknown): value is Worke
 }
 
 /** Structural and source-lineage checks; does not prove the mathematical/scientific claim itself. */
-export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown): SolutionAssessmentIssue[] {
+export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown, rawOcrReviewSessions: unknown[] = []): SolutionAssessmentIssue[] {
   if (!validateWorkedSolutionAssessment(value)) return [{ code: "invalid-assessment", message: "بنية تقييم خطوات الحل غير مكتملة أو غير صالحة." }];
   if (!validateUniversalLesson(lesson)) return [{ code: "invalid-lesson", message: "لا يمكن التحقق من خطوات الحل دون درس صالح." }];
   const issues: SolutionAssessmentIssue[] = [];
   const refs = lessonReferenceCitations(lesson);
+  const referencedIds = new Set<string>([
+    ...value.finalAnswer.sourceRefs,
+    ...value.paths.flatMap(path => [
+      ...path.sourceRefs,
+      ...path.steps.flatMap(step => step.sourceRefs),
+    ]),
+  ]);
+  const referencedBlocks = lesson.blocks.flatMap(block => {
+    const citations = block.citations.filter(citation =>
+      referencedIds.has(block.id) || referencedIds.has(citation.sourceId) ||
+      (citation.pageNumber !== undefined && referencedIds.has(citation.sourceId + ":page:" + citation.pageNumber))
+    );
+    return citations.length ? [{ ...block, citations }] : [];
+  });
+  if (referencedBlocks.some(block => block.citations.some(citation => citation.extractionMethod === "ocr"))) {
+    const ocrReport = inspectCurriculumOcrReviewEvidence({ ...lesson, blocks: referencedBlocks }, rawOcrReviewSessions);
+    for (const issue of ocrReport.issues) issues.push({
+      code: "unreviewed-ocr-source-evidence",
+      pathId: undefined,
+      stepId: undefined,
+      reference: issue.sourceId,
+      message: issue.detail,
+    });
+  }
   const ids = value.paths.map(path => path.pathId);
   if (new Set(ids).size !== ids.length) issues.push({ code: "duplicate-path", message: "توجد مسارات حل بمعرّفات مكررة." });
   if (value.finalAnswer.outcome !== "not-assessed" && value.finalAnswer.sourceRefs.length === 0)
