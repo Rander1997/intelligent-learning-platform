@@ -7,7 +7,7 @@
 - Accepts only approved/published lesson content with source blocks carrying citation keys.
 - Every attempt must point to blocks in that exact lesson and to an explicitly declared assessment item on an exercise block; unknown or external block/question references fail closed.
 - Tracks assistance provenance (`none`, `hint`, `guided`). A correct answer after support is assisted evidence, never independent mastery.
-- Mastery requires at least two independent correct attempts on distinct assessment items by default. Repeating one item cannot inflate the evidence count, and a newer result supersedes an older result for that item. This is a conservative product policy, not a psychometrically calibrated threshold.
+- Mastery requires at least two independent correct attempts on distinct assessment items and evidence across at least two distinct UTC study dates by default. Same-session success alone is insufficient; repeating one item cannot inflate the evidence count, and a newer result supersedes an older result for that item. Both thresholds are configurable within safe bounds. This is a conservative product policy, not a psychometrically calibrated threshold.
 - Error categories are accepted only as explicit rubric/teacher diagnoses. A wrong answer alone never proves a misconception.
 - Ambiguous grading routes to teacher review.
 - Output includes reason codes, source block IDs, attempt IDs, and counts.
@@ -38,3 +38,8 @@ Companion tests cover supported success, repeated independent success, rubric-on
 ## Review-state resolution
 
 For each assessment item, only its latest recorded result determines whether teacher review is still required. A newer resolved result clears an older `needs-review` state for that item; an item whose latest result remains unresolved still escalates. This prevents stale review flags from blocking a learner indefinitely without silently discarding a current unresolved result.
+
+
+## Spaced mastery evidence
+
+The planner now separates the number of independent correct items from the number of distinct UTC study dates represented by those successes. By default, both thresholds must be met before mastery is declared. This prevents a learner from appearing to have durable mastery after completing several items in one short session. The policy is deliberately transparent and conservative; it is not a validated forgetting-curve model.
