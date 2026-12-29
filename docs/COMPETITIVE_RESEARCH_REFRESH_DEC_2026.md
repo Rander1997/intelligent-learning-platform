@@ -407,3 +407,24 @@ References:
 ### Unit-aware question identity and duplicate prevention
 
 The numeric answer grader already preserves SI unit case because unit symbols can be case-sensitive. A consistency audit found that question-bank duplicate detection still lower-cased units inside its content fingerprint. This could incorrectly merge otherwise identical questions whose unit symbols have different meanings (for example, `Pa` and `pA`). The fingerprint now uses a dedicated case-preserving Unicode and whitespace normalizer, and regression tests cover both distinct symbols and harmless spacing differences. This is a data-integrity correction, not a change to accepted answers or implicit unit conversion.
+
+## Scaffolded correction loops and learner agency — 29 December 2026
+
+A preregistered 2026 online experiment with 400 adults compared correct-answer reveal, generic explanations, personalized LLM error explanations, and Socratic tutoring with scaffolded practice. In that specific constraint-equation task, the Socratic group resolved 64% of its errors through dialogue and scored 0.24 SD higher on aligned post-test questions than the generic/personalized explanation groups; participants also reported less frustration and greater interest, although sessions took nearly twice as long. This is promising evidence for a correction loop, not a universal effect estimate for school-age learners or every subject. https://arxiv.org/abs/2611.20061
+
+The OECD Digital Education Outlook 2026 describes scaffolded dialogue, adaptive question sequencing, and learner controls to request simpler explanations, another hint, or an independent attempt. It also warns that over-help can encourage passivity and that feedback trust and human judgement remain important. https://www.oecd.org/en/publications/2026/01/oecd-digital-education-outlook-2026_940e0dd8/full-report/learning-with-dialogue-based-ai-tutors-implementing-the-socratic-method-with-generative-ai_d4406733.html
+
+Product decisions:
+- Do not equate a detailed AI explanation with learning. Prefer a short, source-grounded prompt followed by a learner action and retry.
+- Let learners request bounded help, but do not reveal a full solution as the default.
+- Distinguish assisted success from independent success and reserve mastery for the existing repeated/delayed evidence system.
+- If the learner remains stuck after the configured hint budget, stop escalating AI verbosity and route to teacher review.
+- Keep every hint and retry tied to the selected curriculum lesson; do not use external questions or examples as remediation content.
+
+Engineering response:
+- Added `scaffolded-error-recovery-engine.ts` as a subject-neutral recovery state machine.
+- The plan carries only diagnosis evidence IDs and source references that resolve against the exact lesson. It does not generate questions or factual content.
+- Tentative cases begin with clarification; confirmed cases begin with reflection. Hints are bounded, assisted success never counts as independent evidence, and an independent correct retry hands off to spaced verification rather than mastery.
+- Eight regression tests cover source provenance, clarification, hint escalation, independent evidence, and invalid runtime state.
+
+Evidence caveats: the 400-person study involved adults and one task family; OECD evidence combines multiple contexts and should guide design rather than be treated as validation of Rander. The recovery module still requires orchestration integration and evaluation with Iraqi school learners and teachers.
