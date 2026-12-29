@@ -248,3 +248,44 @@ test("accepted-text case sensitivity must be an explicit boolean", () => {
   assert.equal(bank.validateQuestionBankItem(value), true);
   assert.equal(bank.validateQuestionBankItem({ ...value, scoring: { ...value.scoring, caseSensitive: "yes" } }), false);
 });
+
+test("answer dispute reports bind to the exact approved question version", () => {
+  const item = question();
+  const report = {
+    id: "report-1", learnerId: "learner-1", questionId: item.id, questionVersion: item.version,
+    category: "valid-alternative", submittedAnswer: "He goes", evidenceRefs: ["student-book:page:12"],
+    createdAt: "2026-12-29T10:00:00.000Z", status: "submitted",
+  };
+  assert.equal(bank.validateAnswerDisputeReport(report, item), true);
+  assert.equal(bank.validateAnswerDisputeReport({ ...report, questionVersion: 2 }, item), false);
+  assert.equal(bank.validateAnswerDisputeReport(report, question({ lifecycle: "needs-review" })), false);
+  assert.equal(bank.validateAnswerDisputeReport({ ...report, createdAt: "not-a-date" }, item), false);
+});
+
+test("answer dispute clustering prioritizes distinct learners and never merges different answers or versions", () => {
+  const item = question();
+  const base = {
+    questionId: item.id, questionVersion: item.version, category: "valid-alternative",
+    evidenceRefs: [], createdAt: "2026-12-29T10:00:00.000Z", status: "submitted",
+  };
+  const reports = [
+    { ...base, id: "r1", learnerId: "l1", submittedAnswer: "He goes." },
+    { ...base, id: "r2", learnerId: "l1", submittedAnswer: "He goes." },
+    { ...base, id: "r3", learnerId: "l2", submittedAnswer: "He goes." },
+    { ...base, id: "r4", learnerId: "l3", submittedAnswer: "He go." },
+    { ...base, id: "r5", learnerId: "l4", questionVersion: 2, submittedAnswer: "He goes." },
+  ];
+  const clusters = bank.clusterAnswerDisputeReports(reports, item);
+  assert.equal(clusters.length, 2);
+  assert.equal(clusters[0].normalizedAnswer, "he goes.");
+  assert.equal(clusters[0].distinctLearnerCount, 2);
+  assert.deepEqual(clusters[0].reportIds, ["r1", "r2", "r3"]);
+});
+
+test("answer dispute decisions require an open report and do not auto-approve scoring", () => {
+  const open = { status: "submitted" };
+  const closed = { status: "accepted" };
+  assert.equal(bank.canResolveAnswerDispute(open, "needs-editorial-review"), true);
+  assert.equal(bank.canResolveAnswerDispute(open, "accepted"), true);
+  assert.equal(bank.canResolveAnswerDispute(closed, "rejected"), false);
+});
