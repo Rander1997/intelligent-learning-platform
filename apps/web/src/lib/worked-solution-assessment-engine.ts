@@ -159,8 +159,12 @@ export function inspectWorkedSolutionAssessment(value: unknown, lesson: unknown,
 }
 
 /** Alternative paths are independent; ambiguity and partial credit remain provisional. */
-export function decideWorkedSolutionAssessment(value: unknown, lesson: unknown): SolutionAssessmentDecision {
-  const issues = inspectWorkedSolutionAssessment(value, lesson);
+export function decideWorkedSolutionAssessment(
+  value: unknown,
+  lesson: unknown,
+  rawOcrReviewSessions: unknown[] = [],
+): SolutionAssessmentDecision {
+  const issues = inspectWorkedSolutionAssessment(value, lesson, rawOcrReviewSessions);
   if (issues.length || !validateWorkedSolutionAssessment(value)) return {
     verdict: "needs-review", provisionalCredit: 0, provisionalCreditPossible: 0,
     acceptedPathIds: [], rejectedPathIds: [], uncertainPathIds: [], requiresHumanReview: true, issues,
