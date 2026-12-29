@@ -10,4 +10,12 @@ This adapter is the guarded bridge between assessment finalization and the learn
 
 The adapter does not infer skills from natural-language questions and does not create learning content. This prevents an AI guess from silently changing a learner's mastery state.
 
-The adapter is a callable module only. Persisting its events and connecting it to the production assessment lifecycle remain integration work. Its timestamp is validated against the current server clock; production ingestion should inject a trusted server timestamp and enforce idempotency at the database boundary.
+The adapter is a callable module only. Persisting its events and connecting it to the production assessment lifecycle remain integration work. Time validation is deterministic when the caller supplies `now` as an ISO timestamp or epoch milliseconds. If omitted, the adapter uses the system clock. An invalid injected clock rejects the context rather than falling back silently. The injected clock is validation metadata and is not copied into the learner evidence event. Production ingestion should inject a trusted server timestamp and enforce idempotency at the database boundary.
+
+The focused Node test covers finalizability, missing skill mappings, missing block evidence, future timestamps and injected-clock boundary cases. Run it locally with:
+
+```sh
+node --test apps/web/tests/learner-assessment-adapter.test.mjs
+```
+
+This update does not invoke GitHub Actions. Typecheck, lint and production build still require a local development environment.
