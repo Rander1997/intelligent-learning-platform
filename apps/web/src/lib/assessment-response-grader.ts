@@ -41,6 +41,10 @@ function numericValue(value:unknown):number|null{
   if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized))return null;
   const parsed=Number(normalized);return Number.isFinite(parsed)?parsed:null;
 }
+/** SI unit symbols are case-sensitive (for example, Pa and pA are not equivalent). */
+function normalizeUnit(value:string):string{
+ return value.normalize("NFKC").replace(/[\u200e\u200f\u202a-\u202e]/g,"").trim().replace(/\s+/g," ");
+}
 function scoreOne(question:QuestionBankItem,answer:unknown,order:number):GradedQuestionResult{
   const base={questionId:question.id,questionVersion:question.version,order,sourceRefs:[...question.sourceRefs],pointsPossible:1 as const};
   if(answer===undefined)return {...base,outcome:"unanswered",pointsAwarded:0,reasonCode:"no-response"};
@@ -70,7 +74,7 @@ function scoreOne(question:QuestionBankItem,answer:unknown,order:number):GradedQ
     if(parsed===null)return {...base,outcome:"needs-review",reasonCode:"invalid-response-format"};
     if(question.scoring.unit){
       if(!text(unit)||!unit.trim())return {...base,outcome:"needs-review",reasonCode:"unit-required"};
-      if(normalizeQuestionText(unit)!==normalizeQuestionText(question.scoring.unit))
+      if(normalizeUnit(unit)!==normalizeUnit(question.scoring.unit))
         return {...base,outcome:"incorrect",pointsAwarded:0,reasonCode:"unit-mismatch"};
     }else if(unit!==undefined&&(!text(unit)||!unit.trim())){
       return {...base,outcome:"needs-review",reasonCode:"invalid-response-format"};
