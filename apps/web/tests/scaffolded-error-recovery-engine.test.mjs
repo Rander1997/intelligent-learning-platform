@@ -48,7 +48,7 @@ test("blocks plans when evidence points outside the selected lesson", () => {
   assert.equal(result.code, "untraceable-evidence");
 });
 
-test("tentative diagnosis starts with clarification and cannot request a hint first", () => {
+test("low-confidence tentative diagnosis requiring review cannot start an automatic plan", () => {
   const activeLesson = lesson();
   const result = recovery.createScaffoldedRecoveryPlan(diagnosis(activeLesson.blocks[0].id,
     { status: "tentative", confidence: 0.7, reviewRequired: true }), activeLesson);
@@ -65,6 +65,18 @@ test("a successful clarification advances tentative diagnosis to reflection", ()
   const advanced = recovery.advanceScaffoldedRecovery(result.plan, { type: "clarification-provided", resolved: true });
   assert.equal(advanced.ok, true);
   assert.equal(advanced.plan.stage, "reflect");
+});
+
+test("unlinked tentative evidence cannot proceed from clarification into treatment", () => {
+  const tentative = diagnosis(undefined,
+    { status: "tentative", confidence: 0.9, reviewRequired: false });
+  const result = recovery.createScaffoldedRecoveryPlan(tentative, lesson());
+  assert.equal(result.ok, true);
+  assert.equal(result.plan.stage, "clarify");
+  const advanced = recovery.advanceScaffoldedRecovery(result.plan,
+    { type: "clarification-provided", resolved: true });
+  assert.equal(advanced.ok, true);
+  assert.equal(advanced.plan.stage, "teacher-review");
 });
 
 test("assisted success never counts as independent recovery or reduces hints", () => {
