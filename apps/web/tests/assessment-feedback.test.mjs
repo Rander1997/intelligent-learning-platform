@@ -260,3 +260,13 @@ test("source references are mandatory before automatic finalization", () => {
   assert.equal(assessment.canAutoFinalizeAssessmentFeedback(value), false);
   assert.equal(assessment.requiresHumanReview(value), true);
 });
+
+
+test("rejects oversized assessment feedback before inspecting criteria", () => {
+  assert.equal(assessment.validateAssessmentFeedback(feedback({ summary: "x".repeat(10001) })), false);
+  assert.equal(assessment.validateAssessmentFeedback(feedback({ criteria: new Array(101).fill(feedback().criteria[0]) })), false);
+  assert.equal(assessment.validateAssessmentFeedback(feedback({ criteria: [{
+    ...feedback().criteria[0],
+    sourceRefs: new Array(21).fill("lesson-block-1"),
+  }] })), false);
+});
