@@ -59,7 +59,10 @@ export type SourceGroundingIssueCode =
   | "invalid-evidence"
   | "evidence-not-verbatim"
   | "external-content-not-analogy"
-  | "analogy-used-as-assessment";
+  | "analogy-used-as-assessment"
+  | "oversized-input"
+  | "invalid-content-kind"
+  | "duplicate-source-page";
 
 export type SourceGroundingIssue = {
   code: SourceGroundingIssueCode;
@@ -73,6 +76,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
+
+const MAX_REVIEWED_PAGES = 2_000;
+const MAX_UNITS = 5_000;
+const MAX_PAGE_TEXT_LENGTH = 250_000;
+const MAX_UNIT_TEXT_LENGTH = 50_000;
+const MAX_EVIDENCE_PER_UNIT = 20;
+const MAX_QUOTE_LENGTH = 10_000;
+const CONTENT_KINDS = new Set<GroundedContentKind | "analogy">([
+  "explanation", "example", "worked-example", "question", "exercise",
+  "answer", "hint", "feedback", "summary", "analogy",
+]);
 
 export function normalizeEvidenceText(value: string): string {
   return value.normalize("NFKC")
@@ -108,26 +122,44 @@ export function inspectSourceGrounding(
   reviewedPages: SourcePage[],
 ): SourceGroundingIssue[] {
   const issues: SourceGroundingIssue[] = [];
+  if (!Array.isArray(units) || !Array.isArray(reviewedPages) ||
+      units.length > MAX_UNITS || reviewedPages.length > MAX_REVIEWED_PAGES) {
+    return [{ code: "oversized-input", unitId: "*", message: "حجم بيانات التحقق غير صالح أو يتجاوز الحدود الآمنة." }];
+  }
   if (!validScope(selectedScope)) {
     return [{ code: "invalid-scope", unitId: "*", message: "يجب تحديد المادة والمنهج والصف والطبعة والدرس قبل التوليد." }];
   }
 
   const pageIndex = new Map<string, SourcePage>();
+  const ambiguousPages = new Set<string>();
   for (const page of reviewedPages) {
-    if (isText(page.sourceId) && Number.isSafeInteger(page.pageNumber) &&
-        page.pageNumber > 0 && typeof page.text === "string") {
-      pageIndex.set(page.sourceId + "#" + page.pageNumber, page);
+    if (!isRecord(page) || !isText(page.sourceId) || !Number.isSafeInteger(page.pageNumber) ||
+        Number(page.pageNumber) < 1 || typeof page.text !== "string" ||
+        page.text.length === 0 || page.text.length > MAX_PAGE_TEXT_LENGTH) continue;
+    const key = page.sourceId + "#" + page.pageNumber;
+    if (pageIndex.has(key)) {
+      ambiguousPages.add(key);
+      pageIndex.delete(key);
+      issues.push({ code: "duplicate-source-page", unitId: "*", sourceId: page.sourceId,
+        pageNumber: page.pageNumber, message: "تكرر معرّف الصفحة المصدرية؛ تم رفض الصفحة الملتبسة." });
+    } else if (!ambiguousPages.has(key)) {
+      pageIndex.set(key, page as SourcePage);
     }
   }
 
   for (const raw of units) {
     const unitId = isRecord(raw) && isText(raw.id) ? raw.id : "*";
-    if (!isRecord(raw) || !isText(raw.text) || !validScope(raw.scope)) {
+    if (!isRecord(raw) || !isText(raw.text) || raw.text.length > MAX_UNIT_TEXT_LENGTH || !validScope(raw.scope)) {
       issues.push({ code: "invalid-scope", unitId, message: "وحدة المحتوى لا تحتوي على نص أو نطاق منهجي صالح." });
       continue;
     }
     if (!sameScope(raw.scope, selectedScope)) {
       issues.push({ code: "scope-mismatch", unitId, message: "المحتوى لا يطابق المادة والمنهج والصف والطبعة والدرس المحدد." });
+    }
+
+    if (!CONTENT_KINDS.has(raw.kind as GroundedContentKind | "analogy")) {
+      issues.push({ code: "invalid-content-kind", unitId, message: "نوع المحتوى غير معروف؛ تم رفضه." });
+      continue;
     }
 
     const origin = raw.origin ?? "textbook";
@@ -149,16 +181,21 @@ export function inspectSourceGrounding(
       issues.push({ code: "missing-evidence", unitId, message: "يجب إرفاق دليل حرفي من صفحات الكتاب لكل شرح أو مثال أو سؤال أو تمرين أو إجابة." });
       continue;
     }
+    if (raw.evidence.length > MAX_EVIDENCE_PER_UNIT) {
+      issues.push({ code: "oversized-input", unitId, message: "عدد مراجع الدليل يتجاوز الحد المسموح للوحدة." });
+      continue;
+    }
 
     for (const rawEvidence of raw.evidence) {
       if (!isRecord(rawEvidence) || !isText(rawEvidence.sourceId) ||
           !Number.isSafeInteger(rawEvidence.pageNumber) || Number(rawEvidence.pageNumber) < 1 ||
-          !isText(rawEvidence.quote)) {
+          !isText(rawEvidence.quote) || rawEvidence.quote.length > MAX_QUOTE_LENGTH) {
         issues.push({ code: "invalid-evidence", unitId, message: "مرجع الدليل يجب أن يتضمن معرّف المصدر ورقم الصفحة واقتباساً حرفياً." });
         continue;
       }
       const key = rawEvidence.sourceId + "#" + rawEvidence.pageNumber;
       const page = pageIndex.get(key);
+      if (ambiguousPages.has(key)) continue;
       if (!page) {
         issues.push({
           code: reviewedPages.some((candidate) => candidate.sourceId === rawEvidence.sourceId)
