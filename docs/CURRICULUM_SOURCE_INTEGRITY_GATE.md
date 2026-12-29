@@ -10,6 +10,7 @@
 - OCR citations carry a confidence score and meet the configured threshold (85% by default).
 - Student-book sources can support conceptual explanation; activity/workbook sources are restricted to exercise blocks so practice material cannot silently become the conceptual authority.
 - The report is always non-publishable and does not claim that a citation semantically supports the text.
+- External analogies are rejected by default. A caller must explicitly pass `allowExternalAnalogies: true`; even then, only unassessed content typed as `analogy` is allowed, and it never supplies curriculum facts, examples, exercises, questions, distractors or answer keys.
 
 ## Why this matters
 
