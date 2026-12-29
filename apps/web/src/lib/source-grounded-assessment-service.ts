@@ -19,6 +19,11 @@ export type SourceGroundedAssessmentResult =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
 
+const MAX_GRADED_ITEMS = 500;
+const MAX_SOURCE_REFS_PER_ITEM = 30;
+const MAX_REFERENCE_LENGTH = 500;
+const MAX_OCR_REVIEW_SESSIONS = 100;
+
 /**
  * Verifies that every graded item is traceable to the currently selected,
  * approved lesson. OCR-backed evidence additionally requires the real,
@@ -31,7 +36,10 @@ export function inspectAssessmentGradeSourceEvidence(
   rawOcrReviewSessions: unknown[] = [],
 ): AssessmentGradeSourceIssue[] {
   if (!isRecord(grade) || grade.schemaVersion !== "rander-assessment-grade/1.0" ||
-      typeof grade.attemptId !== "string" || !Array.isArray(grade.items)) {
+      typeof grade.attemptId !== "string" || grade.attemptId.trim().length === 0 ||
+      grade.attemptId.length > 200 || !Array.isArray(grade.items) ||
+      grade.items.length === 0 || grade.items.length > MAX_GRADED_ITEMS ||
+      !Array.isArray(rawOcrReviewSessions) || rawOcrReviewSessions.length > MAX_OCR_REVIEW_SESSIONS) {
     return [{ code: "invalid-grade", message: "بيانات نتيجة التقييم غير صالحة للتحقق من مصادرها." }];
   }
   if (!validateUniversalLesson(rawLesson)) {
@@ -62,7 +70,8 @@ export function inspectAssessmentGradeSourceEvidence(
   const referencedCitations = new Set<string>();
   for (const item of grade.items as unknown[]) {
     if (!isRecord(item) || !Array.isArray(item.sourceRefs) || item.sourceRefs.length === 0 ||
-        !item.sourceRefs.every((ref) => typeof ref === "string" && ref.trim().length > 0)) {
+        item.sourceRefs.length > MAX_SOURCE_REFS_PER_ITEM ||
+        !item.sourceRefs.every((ref) => typeof ref === "string" && ref.trim().length > 0 && ref.length <= MAX_REFERENCE_LENGTH)) {
       issues.push({ code: "missing-source-reference", message: "يوجد سؤال في التقييم بلا مراجع مصدر واضحة." });
       continue;
     }
@@ -108,6 +117,10 @@ export function assessSubmittedAttemptAgainstLesson(
   lesson: unknown,
   rawOcrReviewSessions: unknown[] = [],
 ): SourceGroundedAssessmentResult | AssessmentGradeResult {
+  if (!Array.isArray(rawOcrReviewSessions) || rawOcrReviewSessions.length > MAX_OCR_REVIEW_SESSIONS) {
+    return { status: "needs-review", sourceIssues: [{ code: "oversized-assessment-input",
+      message: "بيانات مراجعة OCR تتجاوز الحدود الآمنة؛ لم تُعتمد نتيجة التقييم." }] };
+  }
   const graded = gradeSubmittedAssessmentAttempt(runtime);
   if (!graded.ok) return graded;
   if (!validateUniversalLesson(lesson)) return {
@@ -118,6 +131,12 @@ export function assessSubmittedAttemptAgainstLesson(
   const runtimeRecord = isRecord(runtime) ? runtime : null;
   const snapshot = runtimeRecord && isRecord(runtimeRecord.snapshot) ? runtimeRecord.snapshot : null;
   const snapshotItems = snapshot && Array.isArray(snapshot.items) ? snapshot.items : [];
+  if (snapshotItems.length === 0 || snapshotItems.length > MAX_GRADED_ITEMS ||
+      graded.grade.items.length !== snapshotItems.length) return {
+    status: "needs-review", attemptId: graded.grade.attemptId,
+    sourceIssues: [{ code: "oversized-assessment-input",
+      message: "عدد أسئلة المحاولة لا يطابق عدد عناصر التصحيح أو يتجاوز الحدود الآمنة." }],
+  };
   const contextIssues: AssessmentGradeSourceIssue[] = [];
   for (const item of snapshotItems) {
     const question = isRecord(item) && isRecord(item.question) ? item.question : null;
