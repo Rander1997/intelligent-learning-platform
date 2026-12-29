@@ -65,16 +65,24 @@ test("rejects missing node provenance, unapproved edges and dangling references"
   assert.equal(api.validateSkillDependencyGraph(unapproved).valid, false);
 });
 
-test("finds transitive required prerequisites in curriculum order", () => {
+test("stages transitive required prerequisites from the earliest actionable foundation", () => {
   const result = api.analyzeLearnerSkillGaps({ learner: learner({ proportionality: "practice-needed" }),
     graph, targetSkillIds: ["proportionality"] });
   const recommendation = result.recommendations[0];
   assert.equal(recommendation.reason, "prerequisite-not-demonstrated");
   assert.equal(recommendation.diagnosisIsCausal, false);
   assert.deepEqual(recommendation.recommendedPath.map((step) => step.skillId),
-    ["fractions", "ratios", "proportionality"]);
-  assert.deepEqual(recommendation.recommendedPath.slice(0, 2).map((step) => step.role),
-    ["required-prerequisite", "required-prerequisite"]);
+    ["fractions", "proportionality"]);
+  assert.equal(recommendation.recommendedPath[0].role, "required-prerequisite");
+  assert.equal(recommendation.recommendedPath[1].role, "target");
+});
+
+test("reveals the next required prerequisite only after the earlier foundation is demonstrated", () => {
+  const result = api.analyzeLearnerSkillGaps({ learner: learner({
+    fractions: "demonstrated", proportionality: "practice-needed",
+  }), graph, targetSkillIds: ["proportionality"] });
+  assert.deepEqual(result.recommendations[0].recommendedPath.map((step) => step.skillId),
+    ["ratios", "proportionality"]);
 });
 
 test("does not block target learning on supporting-only prerequisite risks", () => {
