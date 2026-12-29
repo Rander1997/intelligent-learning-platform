@@ -18,13 +18,19 @@ export type SourceGroundedPracticeResult =
   | { status: "ready"; sequence: PracticeSequence; sourceIssues: [] }
   | { status: "needs-review"; sourceIssues: PracticeSourceIssue[] };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>\n  Boolean(value && typeof value === "object" && !Array.isArray(value));\n\nfunction lessonReferencesByBlock(lesson: UniversalLesson): Map<string, Set<string>> {
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value && typeof value === "object" && !Array.isArray(value));
+
+function lessonReferencesByBlock(lesson: UniversalLesson): Map<string, Set<string>> {
   const result = new Map<string, Set<string>>();
   for (const block of lesson.blocks) {
     const refs = new Set<string>([block.id]);
     for (const citation of block.citations) {
       refs.add(citation.sourceId);
-      if (citation.pageNumber !== undefined) {\n        refs.add(citation.sourceId + ":page:" + citation.pageNumber);\n        refs.add(citation.sourceId + ":p" + citation.pageNumber);\n      }
+      if (citation.pageNumber !== undefined) {
+        refs.add(citation.sourceId + ":page:" + citation.pageNumber);
+        refs.add(citation.sourceId + ":p" + citation.pageNumber);
+      }
     }
     result.set(block.id, refs);
   }
@@ -37,7 +43,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>\n  Boolea
  * strings alone are not proof that a question belongs to this lesson.
  */
 export function inspectPracticeItemSources(input: PracticeSequenceInput, rawLesson: unknown): PracticeSourceIssue[] {
-  if (!isRecord(input) || !Array.isArray(input.items)) return [{\n    code: "invalid-input", message: "بيانات عناصر التدريب غير صالحة للتحقق من مصادرها."\n  }];\n  if (!validateUniversalLesson(rawLesson)) return [{
+  if (!isRecord(input) || !Array.isArray(input.items)) return [{
+    code: "invalid-input", message: "بيانات عناصر التدريب غير صالحة للتحقق من مصادرها."
+  }];
+  if (!validateUniversalLesson(rawLesson)) return [{
     code: "invalid-lesson", message: "لا يمكن إنشاء تدريب متباعد دون درس صالح."
   }];
   const lesson = rawLesson as UniversalLesson;
@@ -50,7 +59,15 @@ export function inspectPracticeItemSources(input: PracticeSequenceInput, rawLess
 
   const refsByBlock = lessonReferencesByBlock(lesson);
   const issues: PracticeSourceIssue[] = [];
-  for (const item of input.items) {
+  for (const rawItem of input.items as unknown[]) {
+    if (!isRecord(rawItem) || typeof rawItem.approved !== "boolean" ||
+        typeof rawItem.lessonId !== "string" || typeof rawItem.id !== "string" ||
+        typeof rawItem.sourceBlockId !== "string" || !Array.isArray(rawItem.citationKeys) ||
+        !rawItem.citationKeys.every((key) => typeof key === "string" && key.trim().length > 0)) {
+      issues.push({ code: "invalid-input", message: "يوجد عنصر تدريب ببيانات أو إحالات غير صالحة." });
+      continue;
+    }
+    const item = rawItem as unknown as PracticeSequenceInput["items"][number];
     if (!item.approved || item.lessonId !== lesson.id) continue;
     const refs = refsByBlock.get(item.sourceBlockId);
     if (!refs) {
