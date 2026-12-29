@@ -44,6 +44,12 @@ test("requires stable source references, skill mapping and learning objective", 
   assert.ok(codes.includes("missing-objective"));
 });
 
+test("normalizes typographic apostrophes, quotation marks and dashes without deleting punctuation", () => {
+  assert.equal(bank.normalizeQuestionText("It’s a well—known rule."), bank.normalizeQuestionText("It's a well-known rule."));
+  assert.notEqual(bank.normalizeQuestionText("Its a well known rule"), bank.normalizeQuestionText("It's a well-known rule."));
+  assert.equal(bank.normalizeQuestionText("“Cell”"), bank.normalizeQuestionText('"Cell"'));
+});
+
 test("validates numeric items and rejects negative tolerance", () => {
   const numeric = question({ interaction: "numeric", choices: undefined,
     scoring: { mode: "numeric", acceptedValues: [12.5], tolerance: 0.01, unit: "cm" } });
