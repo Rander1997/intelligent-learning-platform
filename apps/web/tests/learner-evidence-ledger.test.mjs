@@ -39,3 +39,13 @@ test("orders events chronologically and applies an explicit ledger limit",()=>{
  assert.equal(ledgerModule.appendLearnerEvidenceEvent(empty,event(),{now:"2026-12-27T10:00:00.000Z",maxEvents:1}).accepted,true);
  assert.equal(ledgerModule.appendLearnerEvidenceEvent(later.ledger,event({id:"third"}),{now:"2026-12-27T10:00:00.000Z",maxEvents:1}).issue.code,"ledger-limit");
 });
+
+test("rejects stored events with invalid timestamps or enum values even when IDs and sources exist",()=>{
+ const invalidTimestamp={...empty,events:[event({occurredAt:"not-a-date"})]};
+ const invalidOutcome={...empty,events:[event({outcome:"unknown"})]};
+ for (const corrupt of [invalidTimestamp,invalidOutcome]) {
+  const r=ledgerModule.appendLearnerEvidenceEvent(corrupt,event({id:"new-event"}),{now:"2026-12-27T10:00:00.000Z"});
+  assert.equal(r.accepted,false);
+  assert.equal(r.issue.code,"invalid-ledger");
+ }
+});
