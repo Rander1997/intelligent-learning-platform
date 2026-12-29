@@ -40,7 +40,8 @@ test("a flawed candidate path does not cancel a separate valid path", () => {
   value.paths.push({ ...value.paths[0], pathId: "flawed", status: "invalid",
     steps: [{ ...value.paths[0].steps[0], stepId: "bad", outcome: "invalid", credit: 0 }] });
   const result = engine.decideWorkedSolutionAssessment(value, lesson());
-  assert.equal(result.verdict, "correct"); assert.deepEqual(result.rejectedPathIds, ["flawed"]);\n  assert.equal(result.provisionalCredit, 2); assert.equal(result.provisionalCreditPossible, 2);
+  assert.equal(result.verdict, "correct"); assert.deepEqual(result.rejectedPathIds, ["flawed"]);
+  assert.equal(result.provisionalCredit, 2); assert.equal(result.provisionalCreditPossible, 2);
 });
 test("partial credit remains provisional and requires review", () => {
   const value = assessment();
