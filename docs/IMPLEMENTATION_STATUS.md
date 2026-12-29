@@ -1971,3 +1971,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - This closes a gap between the source-traceability helper and the standalone feedback finalization API: previously, a structurally valid, high-confidence criterion with no source reference could pass `canAutoFinalizeAssessmentFeedback` if callers did not also invoke lesson traceability.
 - Updated regression fixtures so successful worked-solution and mixed-evidence cases carry source links, and added an explicit missing-reference rejection test.
 - The feedback gate checks that a reference exists; `canFinalizeAssessmentAgainstLesson` remains responsible for resolving each reference against the exact lesson. Tests have not been executed; typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
+
+## Learner diagnosis provenance and scaffold boundary — 29 December 2026
+
+- Confirmed learner-error diagnoses now require every evidence record to include a source reference. Missing source lineage produces `missing-source-reference` and blocks automatic intervention assignment.
+- This complements (but does not replace) lesson-aware source resolution: the calling integration must still verify the reference against the exact selected lesson and edition.
+- Hardened the exported `getNextScaffoldLevel` runtime boundary. Invalid levels and malformed correctness/independence flags now fail to the maximum hint level rather than returning an out-of-contract value or accidentally withdrawing support.
+- Added regression tests for missing source references, out-of-range/NaN levels, malformed flags and null direct callers.
+- Tests are authored but not executed in this environment. Typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
