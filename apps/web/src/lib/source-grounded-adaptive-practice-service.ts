@@ -24,7 +24,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>\n  Boolea
     const refs = new Set<string>([block.id]);
     for (const citation of block.citations) {
       refs.add(citation.sourceId);
-      if (citation.pageNumber !== undefined) refs.add(citation.sourceId + ":page:" + citation.pageNumber);
+      if (citation.pageNumber !== undefined) {\n        refs.add(citation.sourceId + ":page:" + citation.pageNumber);\n        refs.add(citation.sourceId + ":p" + citation.pageNumber);\n      }
     }
     result.set(block.id, refs);
   }
