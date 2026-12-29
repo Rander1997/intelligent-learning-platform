@@ -34,3 +34,10 @@ test("deduplicates curriculum IDs and reports the source problem",()=>{
  assert.equal(r.totalSkills,1); assert.equal(r.unverifiedSkills,1);
  assert.ok(r.issues.some(x=>x.code==="duplicate-curriculum-skill"));
 });
+
+test("invalid injected clock never falls back to wall-clock time for review due dates",()=>{
+ const r=progress.summarizeLearnerProgress(["a"],[assessment("a","proficient")],{now:"not-a-date"});
+ assert.equal(r.dueForReview,0);
+ assert.equal(r.rows[0].reviewDue,false);
+ assert.ok(r.issues.some(x=>x.code==="invalid-clock"));
+});
