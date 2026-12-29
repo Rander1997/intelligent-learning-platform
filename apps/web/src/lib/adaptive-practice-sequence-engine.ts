@@ -29,8 +29,11 @@ const isText=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0;
 const validDate=(v:string)=>isText(v)&&Number.isFinite(Date.parse(v));
 const DAY=24*60*60*1000;
 const intervals=[1,3,7,14,30];
+// Short recovery cooldowns prevent frustrating immediate repetition after an error.
+const incorrectRecoveryDelayMs=10*60*1000;
+const assistedRecoveryDelayMs=30*60*1000;
 function empty(input:PracticeSequenceInput,issue:string):PracticeSequence{
- return {schemaVersion:"adaptive-practice-sequence/1.0",learnerId:input?.learnerId??"",lessonId:input?.lessonId??"",selected:[],excludedItemCount:0,issues:[issue],spacingPolicy:"Unaided-correct intervals: 1, 3, 7, 14, then 30 days. This is an initial transparent heuristic, not a calibrated forgetting model."};
+ return {schemaVersion:"adaptive-practice-sequence/1.0",learnerId:input?.learnerId??"",lessonId:input?.lessonId??"",selected:[],excludedItemCount:0,issues:[issue],spacingPolicy:"Recovery cooldown: 10 minutes after an unaided error, 30 minutes after assisted success. Unaided-correct intervals: 1, 3, 7, 14, then 30 days. Initial transparent heuristics, not a calibrated forgetting model."};
 }
 export function createAdaptivePracticeSequence(input:PracticeSequenceInput):PracticeSequence{
  if(!input||!isText(input.learnerId)||!isText(input.lessonId)||!validDate(input.now)||
@@ -63,9 +66,13 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   }
   if(latest.outcome==="needs-review"){excludedItemCount++;continue;}
   if(latest.outcome!=="correct"||latest.assistance!=="none"){
+   const recoveryDelay=latest.assistance!=="none"?assistedRecoveryDelayMs:incorrectRecoveryDelayMs;
+   const recoveryDue=Date.parse(latest.occurredAt)+recoveryDelay;
+   // Give the learner time to process feedback before asking for another attempt.
+   if(recoveryDue>now)continue;
    candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
     priority:"recovery",reasonCode:latest.assistance!=="none"?"assisted-answer-needs-independent-recall":"recent-error-needs-retrieval",
-    dueAt:input.now});continue;
+    dueAt:new Date(recoveryDue).toISOString()});continue;
   }
   let streak=0;
   for(let i=history.length-1;i>=0;i--){
