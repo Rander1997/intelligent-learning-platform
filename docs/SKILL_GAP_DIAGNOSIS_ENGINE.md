@@ -79,3 +79,10 @@ Tests are written but have not been executed. Typecheck, lint and production bui
 - `adaptive-teaching-engine.ts`: lesson-level instructional action.
 - `adaptive-practice-sequence-engine.ts`: selects existing approved assessment items.
 - `adaptive-learning-runtime.ts`: composes the teaching and practice planners.
+
+
+## Plan integrity and tamper resistance
+
+The practice planner's safety predicate recomputes the full deterministic sequence from the same learner, lesson, approved-item registry, attempt history, planning time and item cap. It compares the complete output, not just the identity of selected questions. A modified due date, priority, reason code, selection order, exclusion count, issue list or spacing-policy description therefore fails validation. This is an integrity check on the planner output; it does not replace trusted server authorization or durable persistence.
+
+Regression declarations cover altered priorities, due timestamps, recovery reasons, ordering and queue metadata. They are committed but not yet executed in this environment.
