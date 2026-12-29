@@ -153,7 +153,8 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
           parsed.issues.push(makeIssue("unapproved-misconception-code", "تم تجاهل رمز سوء فهم غير موجود في قائمة التصنيف المعتمدة.", a.id));
         continue;
       }
-      if (a.outcome !== "correct") {
+      if (a.outcome !== "correct" && a.assistance === "none") {
+        // Assisted work can reveal where support is needed, but cannot independently confirm a misconception.
         const signal = counts.get(code) ?? { occurrences: 0, sourceBlockIds: new Set<string>(), lastSeenAt: a.occurredAt };
         signal.occurrences += 1;
         for (const sourceBlockId of a.sourceBlockIds) signal.sourceBlockIds.add(sourceBlockId);
