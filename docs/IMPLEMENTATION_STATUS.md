@@ -1995,3 +1995,13 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added a dedicated Unicode/whitespace normalizer that preserves SI symbol case, matching the grading rule already enforced by `assessment-response-grader.ts`.
 - Added regression tests proving case-distinct symbols produce different fingerprints while harmless surrounding whitespace does not.
 - Tests are authored but have not been executed in this environment. Typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
+
+## Scaffolded learner error recovery loop — 29 December 2026
+
+- Added `apps/web/src/lib/scaffolded-error-recovery-engine.ts`, a subject-neutral state machine that turns an eligible diagnosis into a bounded correction loop: clarification (when tentative), reflection, graduated hint, retry, independent retry, and spaced-check handoff.
+- The plan carries only evidence IDs and source references already validated against the exact selected lesson. It creates no new questions, examples, or curriculum facts.
+- Hints are bounded by the intervention's configured maximum. A correct assisted attempt is tracked separately and cannot reduce hint level or count as independent evidence.
+- A correct independent retry closes the immediate recovery loop only as `ready-for-spaced-check`; it explicitly does not declare mastery. A failed retry at the hint ceiling routes to teacher review.
+- Runtime guards reject malformed/tampered plans and invalid events; closed plans cannot be advanced.
+- Added 8 regression tests for lesson provenance, tentative clarification, assisted-vs-independent success, hint ceilings, closure, and malformed/tampered inputs.
+- The engine is a reusable domain module; no learner-facing UI or orchestration call site has yet been connected. Tests are authored but not executed; typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
