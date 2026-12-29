@@ -198,7 +198,7 @@ export function inspectSourceGrounding(
       if (ambiguousPages.has(key)) continue;
       if (!page) {
         issues.push({
-          code: reviewedPages.some((candidate) => candidate.sourceId === rawEvidence.sourceId)
+          code: reviewedPages.some((candidate) => isRecord(candidate) && candidate.sourceId === rawEvidence.sourceId)
             ? "unknown-page" : "unknown-source",
           unitId,
           sourceId: rawEvidence.sourceId,
