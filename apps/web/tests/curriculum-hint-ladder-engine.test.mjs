@@ -36,3 +36,10 @@ test("detects tampering with a generated hint result",()=>{
  assert.equal(engine.isCurriculumHintLadderResultSafe(result,input),true);
  assert.equal(engine.isCurriculumHintLadderResultSafe({...result,hint:{...result.hint,text:"tampered"}},input),false);
 });
+
+test("rejects a forged progress counter that skips unrevealed hints",()=>{
+ assert.equal(engine.revealNextCurriculumHint({...input,currentLevel:3,hints:[hint(1)]}).status,"rejected");
+});
+test("rejects duplicate hint levels even when identifiers differ",()=>{
+ assert.equal(engine.revealNextCurriculumHint({...input,hints:[hint(1),{...hint(2),id:"other-2",level:1},hint(3)]}).status,"rejected");
+});
