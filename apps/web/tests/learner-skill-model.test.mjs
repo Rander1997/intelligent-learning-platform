@@ -50,7 +50,7 @@ test("duplicate, future, mismatched and source-less attempts are excluded", () =
 });
 test("misconception labels are aggregated, not generated", () => {
   const r=engine.assessLearnerSkill(evidence([attempt("a1",5,{outcome:"incorrect",misconceptionCodes:["sign-error","sign-error"]}),attempt("a2",2,{outcome:"partially-correct",misconceptionCodes:["sign-error"]})]),{now,approvedMisconceptionCodes:["sign-error"]});
-  assert.deepEqual(r.misconceptionSignals,[{code:"sign-error",occurrences:2,evidenceAttemptIds:["a1","a2"],sourceBlockIds:["lesson-block-1"],lastSeenAt:new Date(now-2*86400000).toISOString(),status:"repeated-pattern"}]);
+  assert.deepEqual(r.misconceptionSignals,[{code:"sign-error",occurrences:2,evidenceAttemptIds:["a1","a2"],evidenceItemIds:["attempt:a1","attempt:a2"],sourceBlockIds:["lesson-block-1"],lastSeenAt:new Date(now-2*86400000).toISOString(),status:"repeated-pattern"}]);
 });
 test("unapproved misconception codes are ignored and reported", () => {
   const r=engine.assessLearnerSkill(evidence([attempt("a1",2,{outcome:"incorrect",misconceptionCodes:["unreviewed-label"]})]),{now,approvedMisconceptionCodes:[]});
@@ -106,7 +106,7 @@ test("misconception signals count once per incorrect attempt, not duplicate tags
     attempt("m2", 2, { outcome: "partially-correct", misconceptionCodes: ["sign-error"] }),
   ];
   const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
-  assert.deepEqual(assessment.misconceptionSignals, [{ code: "sign-error", occurrences: 2, evidenceAttemptIds: ["m1", "m2"], sourceBlockIds: ["lesson-block-1"], lastSeenAt: new Date(now-2*86400000).toISOString(), status: "repeated-pattern" }]);
+  assert.deepEqual(assessment.misconceptionSignals, [{ code: "sign-error", occurrences: 2, evidenceAttemptIds: ["m1", "m2"], evidenceItemIds: ["attempt:m1", "attempt:m2"], sourceBlockIds: ["lesson-block-1"], lastSeenAt: new Date(now-2*86400000).toISOString(), status: "repeated-pattern" }]);
 });
 
 test("correct attempts cannot inflate a misconception signal", () => {
@@ -115,7 +115,7 @@ test("correct attempts cannot inflate a misconception signal", () => {
     attempt("m2", 2, { outcome: "correct", misconceptionCodes: ["sign-error"] }),
   ];
   const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
-  assert.deepEqual(assessment.misconceptionSignals, [{ code: "sign-error", occurrences: 1, evidenceAttemptIds: ["m1"], sourceBlockIds: ["lesson-block-1"], lastSeenAt: new Date(now-3*86400000).toISOString(), status: "single-observation" }]);
+  assert.deepEqual(assessment.misconceptionSignals, [{ code: "sign-error", occurrences: 1, evidenceAttemptIds: ["m1"], evidenceItemIds: ["attempt:m1"], sourceBlockIds: ["lesson-block-1"], lastSeenAt: new Date(now-3*86400000).toISOString(), status: "single-observation" }]);
 });
 
 test("misconception remediation points to the exact source blocks that produced the signal", () => {
@@ -130,6 +130,19 @@ test("misconception remediation points to the exact source blocks that produced 
   assert.deepEqual(recommendation.sourceBlockIds, ["page-12", "page-14"]);
 });
 
+test("repeating the same assessment item cannot confirm a repeated misconception", () => {
+  const attempts = [
+    attempt("m1", 5, { outcome: "incorrect", assessmentItemId: "question-7", misconceptionCodes: ["sign-error"], sourceBlockIds: ["page-12"] }),
+    attempt("m2", 2, { outcome: "incorrect", assessmentItemId: "question-7", misconceptionCodes: ["sign-error"], sourceBlockIds: ["page-12"] }),
+  ];
+  const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
+  assert.deepEqual(assessment.misconceptionSignals, [{
+    code: "sign-error", occurrences: 1, evidenceAttemptIds: ["m1"], evidenceItemIds: ["question-7"],
+    sourceBlockIds: ["page-12"], lastSeenAt: new Date(now-5*86400000).toISOString(), status: "single-observation",
+  }]);
+  assert.notEqual(engine.recommendLearnerNextAction(assessment, ["page-12"], { now }).action, "targeted-misconception-review");
+});
+
 test("assisted errors cannot independently confirm a misconception", () => {
   const attempts = [
     attempt("m1", 5, { outcome: "incorrect", assistance: "none", misconceptionCodes: ["sign-error"] }),
@@ -138,7 +151,7 @@ test("assisted errors cannot independently confirm a misconception", () => {
   ];
   const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
   assert.deepEqual(assessment.misconceptionSignals, [{
-    code: "sign-error", occurrences: 1, evidenceAttemptIds: ["m1"], sourceBlockIds: ["lesson-block-1"],
+    code: "sign-error", occurrences: 1, evidenceAttemptIds: ["m1"], evidenceItemIds: ["attempt:m1"], sourceBlockIds: ["lesson-block-1"],
     lastSeenAt: new Date(now-5*86400000).toISOString(), status: "single-observation",
   }]);
   const recommendation = engine.recommendLearnerNextAction(assessment, ["lesson-block-1"], { now });
