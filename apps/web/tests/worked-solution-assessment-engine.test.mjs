@@ -40,7 +40,7 @@ test("a flawed candidate path does not cancel a separate valid path", () => {
   value.paths.push({ ...value.paths[0], pathId: "flawed", status: "invalid",
     steps: [{ ...value.paths[0].steps[0], stepId: "bad", outcome: "invalid", credit: 0 }] });
   const result = engine.decideWorkedSolutionAssessment(value, lesson());
-  assert.equal(result.verdict, "correct"); assert.deepEqual(result.rejectedPathIds, ["flawed"]);
+  assert.equal(result.verdict, "correct"); assert.deepEqual(result.rejectedPathIds, ["flawed"]);\n  assert.equal(result.provisionalCredit, 2); assert.equal(result.provisionalCreditPossible, 2);
 });
 test("partial credit remains provisional and requires review", () => {
   const value = assessment();
@@ -79,4 +79,32 @@ test("detects a conflict between a valid path and an incorrect final answer", ()
 test("requires source evidence for every assessed step", () => {
   const value = assessment(); value.paths[0].steps[0].sourceRefs = [];
   assert.ok(engine.inspectWorkedSolutionAssessment(value, lesson()).some(issue => issue.code === "missing-step-evidence"));
+});
+
+test("does not aggregate points across competing alternative paths", () => {
+  const value = assessment();
+  value.paths.push({ ...value.paths[0], pathId: "second-valid", steps: [
+    { ...value.paths[0].steps[0], stepId: "b0" },
+  ] });
+  const result = engine.decideWorkedSolutionAssessment(value, lesson());
+  assert.equal(result.provisionalCredit, 2);
+  assert.equal(result.provisionalCreditPossible, 2);
+});
+
+test("answer-only results still require lesson source provenance", () => {
+  const value = assessment({ mode: "answer-only", paths: [], finalAnswer: {
+    outcome: "correct", observed: "x = 4", rationale: "Exact accepted result.", sourceRefs: [],
+  } });
+  const result = engine.decideWorkedSolutionAssessment(value, lesson());
+  assert.equal(result.verdict, "needs-review");
+  assert.equal(result.requiresHumanReview, true);
+});
+
+test("all-not-assessed paths remain explicitly not-assessed", () => {
+  const value = assessment();
+  value.paths[0].steps = value.paths[0].steps.map(step => ({ ...step, outcome: "not-assessed", credit: 0 }));
+  value.paths[0].status = "not-assessed";
+  const result = engine.decideWorkedSolutionAssessment(value, lesson());
+  assert.equal(result.verdict, "needs-review");
+  assert.equal(result.requiresHumanReview, true);
 });
