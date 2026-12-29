@@ -36,13 +36,15 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
   if(entry.nextAction==="teacher-review"||rec.reason==="teacher-review-required"){steps.push({id:"teacher-review:"+entry.skillId,skillId:entry.skillId,skillTitle:entry.title,role:entry.role,stepType:"teacher-review",action:"request-teacher-review",title:"مراجعة المعلم",citationKeys:[]});teacherReviewsRequired++;continue;}
   const checks=input.independentChecks.filter(c=>c.skillId===entry.skillId&&approved(c.approvalStatus)).sort((a,b)=>a.itemId.localeCompare(b.itemId));
   const baseline=entry.nextAction==="take-independent-check"&&rec.reason==="baseline-assessment-needed";
+  let teachingSourceBlockId:string|undefined;
   if(!baseline){
    const eligible=input.assets.filter(a=>a.skillId===entry.skillId&&approved(a.approvalStatus))
     .sort((a,b)=>assetPreference(entry.nextAction,a.kind)-assetPreference(entry.nextAction,b.kind)||a.sequence-b.sequence||a.id.localeCompare(b.id)).slice(0,max);
    if(!eligible.length){skillsMissingRemediationAssets++;issues.push("لا توجد مادة علاجية معتمدة للمهارة: "+entry.skillId+".");}
+   teachingSourceBlockId=eligible[0]?.sourceBlockId;
    for(const a of eligible){steps.push({id:"asset:"+a.id,skillId:entry.skillId,skillTitle:entry.title,role:entry.role,stepType:"source-content",action:actionFor(a.kind),assetId:a.id,lessonId:a.lessonId,sourceBlockId:a.sourceBlockId,title:a.title,citationKeys:[...a.citationKeys]});sourceAssetsSelected++;}
   }
-  if(checks.length){const c=checks[0];steps.push({id:"check:"+c.itemId,skillId:entry.skillId,skillTitle:entry.title,role:entry.role,stepType:"independent-check",action:"answer-independent-check",itemId:c.itemId,lessonId:c.lessonId,sourceBlockId:c.sourceBlockId,title:"تحقق مستقل من الإتقان",citationKeys:[...c.citationKeys]});independentChecksSelected++;}
+  if(checks.length){const c=checks.find(candidate=>candidate.sourceBlockId!==teachingSourceBlockId)??checks[0];steps.push({id:"check:"+c.itemId,skillId:entry.skillId,skillTitle:entry.title,role:entry.role,stepType:"independent-check",action:"answer-independent-check",itemId:c.itemId,lessonId:c.lessonId,sourceBlockId:c.sourceBlockId,title:"تحقق مستقل من الإتقان",citationKeys:[...c.citationKeys]});independentChecksSelected++;}
   else{skillsMissingIndependentChecks++;issues.push("لا يوجد سؤال تحقق مستقل معتمد للمهارة: "+entry.skillId+".");}
  }
  const blocked=teacherReviewsRequired>0,missing=skillsMissingRemediationAssets>0||skillsMissingIndependentChecks>0;
