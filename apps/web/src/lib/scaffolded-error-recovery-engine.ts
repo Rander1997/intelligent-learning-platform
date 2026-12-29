@@ -60,7 +60,7 @@ function validPlan(value: unknown): value is RecoveryPlan {
       (value.stage !== "clarify" && value.stage !== "teacher-review" && value.sourceRefs.length === 0) ||
       new Set(value.evidenceIds).size !== value.evidenceIds.length ||
       new Set(value.sourceRefs).size !== value.sourceRefs.length) return false;
-  if (value.stage === "ready-for-spaced-check" && value.independentCorrectCount < 1) return false;
+  if (value.stage === "ready-for-spaced-check" && (value.independentCorrectCount as number) < 1) return false;
   return true;
 }
 
