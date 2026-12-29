@@ -2071,3 +2071,12 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - It runs the existing approved-lesson runtime and selects only already-authored storyboard scenes that intersect the recommendation's exact source-block set. It does not generate lesson content, diagrams, exercises, questions, or answers.
 - Added regression tests for a valid source-matched recommendation, cross-learner mismatch, stale source IDs, missing/duplicate skill recommendations, unapproved lessons, and tampered scene selection.
 - This is a pure reusable integration module, not yet a production student/server call site. Authentication, authorization, trusted data loading and persistence remain required. Tests, typecheck, lint and build have not been executed locally; no GitHub Actions or deployment was triggered.
+
+
+## Integrated learner remediation runtime — 29 December 2026
+
+- Added `learner-remediation-runtime.ts` to orchestrate curriculum skill-gap analysis into a source-verified adaptive remediation plan.
+- The orchestration validates learner identity and content scope, refuses invalid graphs and unknown target skills, and rebuilds the generated plan before accepting it.
+- Hardened `adaptive-remediation-plan-engine.ts`: recommendation reasons, path roles/actions, skill membership, target role, exact skill titles, and bounded graph/recommendation/asset/check registries are now validated before path processing.
+- Added regression coverage for forged skill IDs, mismatched titles, malformed roles/actions/reasons, oversized registries, baseline assessment, identity mismatch, unknown targets, partial readiness, and output tampering.
+- This remains a pure domain orchestration boundary, not a production student/server workflow. Trusted authentication, authorization, persistence, teacher/owner registry management, and secure student delivery remain necessary. Tests, typecheck, lint and build have not been executed locally; no GitHub Actions or deployment was triggered.
