@@ -150,7 +150,7 @@ Acceptance criteria:
 
 ## 12. Grade only against the selected approved lesson
 
-The assessment response grader now has a source-grounded orchestration boundary. A submitted attempt may expose a score only when every question's source references resolve to the exact selected lesson and that lesson is approved or published. A foreign-book reference, missing source, or unapproved lesson blocks score disclosure and routes the result to review.
+The assessment response grader now has a source-grounded orchestration boundary. A submitted attempt may expose a score only when every pinned question's lesson, subject, curriculum and grade match the exact selected lesson, every source reference resolves to that lesson, and the lesson is approved or published. A foreign-book reference, missing source, or unapproved lesson blocks score disclosure and routes the result to review.
 
 OCR-backed sources additionally require the actual teacher-confirmed OCR review ledger, exact current revision, page identity, and supporting regions through the curriculum OCR review gate. A confidence number or citation metadata alone is not a review record. This protects provenance; it does not prove that the answer key or semantic judgement is correct.
 
