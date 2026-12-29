@@ -72,6 +72,14 @@ export function normalizeQuestionText(value: string): string {
     .trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
+/** SI unit symbols are case-sensitive; do not use the lower-casing answer-text normalizer. */
+function normalizeQuestionUnit(value: string): string {
+  return value.normalize("NFKC")
+    .replace(/[\\u200e\\u200f\\u202a-\\u202e]/g, "")
+    .trim()
+    .replace(/\\s+/g, " ");
+}
+
 export function validateQuestionBankItem(value: unknown): value is QuestionBankItem {
   if (!isRecord(value) || value.schemaVersion !== "rander-question/1.0" ||
       !isText(value.id) || !Number.isInteger(value.version) || (value.version as number) < 1 ||
@@ -141,7 +149,7 @@ export function questionFingerprint(item: QuestionBankItem): string {
   const scoring = scoringValue.mode === "exact-choice"
     ? { mode: scoringValue.mode, answer: normalizeQuestionText(item.choices?.find((c) => c.id === scoringValue.correctChoiceId)?.text ?? "") }
     : scoringValue.mode === "numeric"
-      ? { mode: scoringValue.mode, values: [...scoringValue.acceptedValues].sort((a, b) => a - b), tolerance: scoringValue.tolerance ?? 0, unit: normalizeQuestionText(scoringValue.unit ?? "") }
+      ? { mode: scoringValue.mode, values: [...scoringValue.acceptedValues].sort((a, b) => a - b), tolerance: scoringValue.tolerance ?? 0, unit: normalizeQuestionUnit(scoringValue.unit ?? "") }
       : scoringValue.mode === "accepted-text"
         ? { mode: scoringValue.mode, answers: scoringValue.acceptedAnswers.map(normalizeQuestionText).sort() }
         : { mode: scoringValue.mode };
