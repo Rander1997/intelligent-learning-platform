@@ -58,3 +58,24 @@ test("recommendation order is deterministic", () => {
   const b={...a,skillId:"biology-cell",priority:a.priority+1};
   assert.equal(engine.rankLearnerRecommendations([a,b])[0].skillId,"biology-cell");
 });
+
+
+test("repeated approved misconception signals trigger targeted source review", () => {
+  const attempts = [
+    attempt("m1", 3, { outcome: "incorrect", misconceptionCodes: ["sign-error"] }),
+    attempt("m2", 2, { outcome: "incorrect", misconceptionCodes: ["sign-error"] }),
+  ];
+  const assessment = engine.assessLearnerSkill(evidence(attempts), { now, approvedMisconceptionCodes: ["sign-error"] });
+  const recommendation = engine.recommendLearnerNextAction(assessment, ["lesson-block-1"], { now });
+  assert.equal(recommendation.action, "targeted-misconception-review");
+  assert.equal(recommendation.misconceptionCode, "sign-error");
+  assert.deepEqual(recommendation.sourceBlockIds, ["lesson-block-1"]);
+});
+
+test("unapproved or single misconception signals do not override normal next steps", () => {
+  const one = attempt("m1", 3, { outcome: "incorrect", misconceptionCodes: ["unverified-code"] });
+  const assessment = engine.assessLearnerSkill(evidence([one]), { now, approvedMisconceptionCodes: [] });
+  const recommendation = engine.recommendLearnerNextAction(assessment, ["lesson-block-1"], { now });
+  assert.notEqual(recommendation.action, "targeted-misconception-review");
+  assert.equal(recommendation.misconceptionCode, undefined);
+});
