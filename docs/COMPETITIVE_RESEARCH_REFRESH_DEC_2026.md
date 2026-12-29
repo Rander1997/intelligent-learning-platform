@@ -403,3 +403,7 @@ References:
 - https://www.sciencedirect.com/science/article/pii/S2666920X26000147
 - https://research.uni-hannover.de/en/publications/if-learners-have-a-choice-a-systematic-literature-review-on-feedb/
 - https://www.oecd.org/en/publications/oecd-digital-education-outlook-2026_062a7394-en/full-report/executive-summary_3693fd49.html
+
+### Unit-aware question identity and duplicate prevention
+
+The numeric answer grader already preserves SI unit case because unit symbols can be case-sensitive. A consistency audit found that question-bank duplicate detection still lower-cased units inside its content fingerprint. This could incorrectly merge otherwise identical questions whose unit symbols have different meanings (for example, `Pa` and `pA`). The fingerprint now uses a dedicated case-preserving Unicode and whitespace normalizer, and regression tests cover both distinct symbols and harmless spacing differences. This is a data-integrity correction, not a change to accepted answers or implicit unit conversion.
