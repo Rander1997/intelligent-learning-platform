@@ -76,10 +76,17 @@ export function isSimpleDiagramPolygon(value: unknown): value is DiagramPoint[] 
       (Math.abs(cdB) <= epsilon && onSegment(c, d, b));
   };
   for (let i = 0; i < points.length; i += 1) {
-    const a = points[i], b = points[(i + 1) % points.length];
-    if (same(a, b)) return false;
+    const previous = points[(i + points.length - 1) % points.length];
+    const current = points[i], next = points[(i + 1) % points.length];
+    if (same(current, next)) return false;
+    // Adjacent collinear edges may continue in a straight line, but may not
+    // reverse over one another and create a doubled boundary segment.
+    const incomingX = current.x - previous.x, incomingY = current.y - previous.y;
+    const outgoingX = next.x - current.x, outgoingY = next.y - current.y;
+    if (Math.abs(incomingX * outgoingY - incomingY * outgoingX) <= epsilon &&
+        incomingX * outgoingX + incomingY * outgoingY < -epsilon) return false;
     for (let j = i + 1; j < points.length; j += 1) {
-      if (same(a, points[j])) return false;
+      if (same(current, points[j])) return false;
     }
   }
   let twiceArea = 0;
