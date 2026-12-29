@@ -174,7 +174,7 @@ test("teacher-reviewed high-confidence OCR evidence remains eligible for assessm
   value.finalAnswer.sourceRefs = ["ocr-source:page:18"];
   value.paths[0].sourceRefs = ["ocr-source:page:18"];
   value.paths[0].steps.forEach(step => { step.sourceRefs = ["ocr-source:page:18"]; });
-  assert.equal(engine.decideWorkedSolutionAssessment(value, l).verdict, "correct");
+  assert.equal(engine.decideWorkedSolutionAssessment(value, l, [reviewedOcrSession()]).verdict, "correct");
 });
 
 test("an uncertain step prevents an otherwise incorrect path from being auto-finalized", () => {
@@ -187,4 +187,29 @@ test("an uncertain step prevents an otherwise incorrect path from being auto-fin
   assert.equal(result.verdict, "needs-review");
   assert.equal(result.requiresHumanReview, true);
   assert.deepEqual(result.uncertainPathIds, ["standard"]);
+});
+
+
+test("high-confidence OCR metadata without the actual review session is blocked", () => {
+  const l = lesson(), block = l.blocks[0];
+  block.citations = [{ sourceId: "ocr-source", sourceTitle: "Scanned page", pageNumber: 18,
+    extractionMethod: "ocr", ocrConfidence: 0.96,
+    ocrReview: { sessionId: "review-1", revision: 2, sourcePageRef: "ocr-source:page:18", regionIds: ["region-1"] } }];
+  const value = assessment();
+  value.finalAnswer.sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].steps.forEach(step => { step.sourceRefs = ["ocr-source:page:18"]; });
+  assert.equal(engine.decideWorkedSolutionAssessment(value, l).verdict, "needs-review");
+});
+
+test("decision API forwards the supplied OCR review ledger", () => {
+  const l = lesson(), block = l.blocks[0];
+  block.citations = [{ sourceId: "ocr-source", sourceTitle: "Scanned page", pageNumber: 18,
+    extractionMethod: "ocr", ocrConfidence: 0.96,
+    ocrReview: { sessionId: "review-1", revision: 2, sourcePageRef: "ocr-source:page:18", regionIds: ["region-1"] } }];
+  const value = assessment();
+  value.finalAnswer.sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].sourceRefs = ["ocr-source:page:18"];
+  value.paths[0].steps.forEach(step => { step.sourceRefs = ["ocr-source:page:18"]; });
+  assert.equal(engine.decideWorkedSolutionAssessment(value, l, [reviewedOcrSession()]).verdict, "correct");
 });
