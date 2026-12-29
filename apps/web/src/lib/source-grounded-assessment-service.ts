@@ -6,7 +6,7 @@ import { inspectCurriculumOcrReviewEvidence } from "./curriculum-ocr-review-gate
 
 export type AssessmentGradeSourceIssue = {
   code: "invalid-grade" | "invalid-lesson" | "lesson-not-approved" |
-    "missing-source-reference" | "unknown-source-reference" |
+    "missing-source-reference" | "unknown-source-reference" | "question-context-mismatch" |
     "low-confidence-source-evidence" | "unreviewed-ocr-source-evidence";
   reference?: string;
   message: string;
@@ -110,6 +110,32 @@ export function assessSubmittedAttemptAgainstLesson(
 ): SourceGroundedAssessmentResult | AssessmentGradeResult {
   const graded = gradeSubmittedAssessmentAttempt(runtime);
   if (!graded.ok) return graded;
+  if (!validateUniversalLesson(lesson)) return {
+    status: "needs-review",
+    attemptId: graded.grade.attemptId,
+    sourceIssues: [{ code: "invalid-lesson", message: "لا يمكن مطابقة أسئلة المحاولة مع درس غير صالح." }],
+  };
+  const runtimeRecord = isRecord(runtime) ? runtime : null;
+  const snapshot = runtimeRecord && isRecord(runtimeRecord.snapshot) ? runtimeRecord.snapshot : null;
+  const snapshotItems = snapshot && Array.isArray(snapshot.items) ? snapshot.items : [];
+  const contextIssues: AssessmentGradeSourceIssue[] = [];
+  for (const item of snapshotItems) {
+    const question = isRecord(item) && isRecord(item.question) ? item.question : null;
+    if (!question || question.lessonId !== lesson.id ||
+        question.subjectId !== lesson.curriculum.subjectId ||
+        (lesson.curriculum.curriculumId !== undefined && question.curriculumId !== lesson.curriculum.curriculumId) ||
+        (lesson.curriculum.gradeId !== undefined && question.gradeId !== lesson.curriculum.gradeId)) {
+      contextIssues.push({
+        code: "question-context-mismatch",
+        message: "هوية السؤال أو المادة أو المنهج أو الصف لا تطابق الدرس المحدد؛ أُوقفت النتيجة.",
+      });
+    }
+  }
+  if (contextIssues.length) return {
+    status: "needs-review",
+    attemptId: graded.grade.attemptId,
+    sourceIssues: contextIssues,
+  };
   const sourceIssues = inspectAssessmentGradeSourceEvidence(graded.grade, lesson, rawOcrReviewSessions);
   if (sourceIssues.length) return {
     status: "needs-review",
