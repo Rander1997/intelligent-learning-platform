@@ -216,3 +216,7 @@ These are design signals. Validate them with rights-cleared Iraqi textbooks, Ira
 - No animation where a static diagram is clearer.
 - No automatic publication without human review.
 - No claims that citation presence alone proves factual correctness.
+
+## Diagram geometry validation
+
+All textbook diagram shapes must pass the shared `isSimpleDiagramPolygon` guard before teaching compilation or semantic verification. The guard rejects repeated vertices, collapsed edges, adjacent collinear backtracking, zero-area shapes and self-intersections. The extraction pipeline reuses the same validator as direct compilation so provider output cannot bypass geometry safety by entering through another path. Invalid geometry remains in review and is never published as a ready-to-teach diagram.
