@@ -43,25 +43,28 @@ export function appendLearnerEvidenceEvent(
     return fail("ledger-limit", "حد سجل الأدلة غير صالح.", ledger);
   if (!rawEvent || typeof rawEvent !== "object") return fail("invalid-event", "حدث التعلم غير صالح.", ledger);
   const event = rawEvent as LearnerSkillAttempt;
-  const valid = isText(event.id) && isText(event.skillId) && isText(event.lessonId) &&
-    Array.isArray(event.sourceBlockIds) && event.sourceBlockIds.length > 0 &&
-    event.sourceBlockIds.every(isText) && new Set(event.sourceBlockIds).size === event.sourceBlockIds.length &&
-    isText(event.occurredAt) && Number.isFinite(Date.parse(event.occurredAt)) &&
-    ["correct", "partially-correct", "incorrect"].includes(event.outcome) &&
-    ["none", "hint", "solution"].includes(event.assistance) &&
-    ["retrieval", "practice", "transfer"].includes(event.mode) &&
-    (event.responseTimeMs === undefined || (Number.isFinite(event.responseTimeMs) && event.responseTimeMs >= 0)) &&
-    (event.selfConfidence === undefined || (Number.isFinite(event.selfConfidence) && event.selfConfidence >= 0 && event.selfConfidence <= 1)) &&
-    (event.misconceptionCodes === undefined || (Array.isArray(event.misconceptionCodes) && event.misconceptionCodes.every(isText)));
-  if (!valid) return fail("invalid-event", "حدث التعلم لا يطابق عقد الأدلة المطلوب.", ledger);
+  const isValidEvent = (value: unknown): value is LearnerSkillAttempt => {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as LearnerSkillAttempt;
+    return isText(candidate.id) && isText(candidate.skillId) && isText(candidate.lessonId) &&
+      Array.isArray(candidate.sourceBlockIds) && candidate.sourceBlockIds.length > 0 &&
+      candidate.sourceBlockIds.every(isText) && new Set(candidate.sourceBlockIds).size === candidate.sourceBlockIds.length &&
+      isText(candidate.occurredAt) && Number.isFinite(Date.parse(candidate.occurredAt)) &&
+      ["correct", "partially-correct", "incorrect"].includes(candidate.outcome) &&
+      ["none", "hint", "solution"].includes(candidate.assistance) &&
+      ["retrieval", "practice", "transfer"].includes(candidate.mode) &&
+      (candidate.responseTimeMs === undefined || (typeof candidate.responseTimeMs === "number" && Number.isFinite(candidate.responseTimeMs) && candidate.responseTimeMs >= 0)) &&
+      (candidate.selfConfidence === undefined || (typeof candidate.selfConfidence === "number" && Number.isFinite(candidate.selfConfidence) && candidate.selfConfidence >= 0 && candidate.selfConfidence <= 1)) &&
+      (candidate.misconceptionCodes === undefined || (Array.isArray(candidate.misconceptionCodes) && candidate.misconceptionCodes.every(isText)));
+  };
+  if (!isValidEvent(rawEvent)) return fail("invalid-event", "حدث التعلم لا يطابق عقد الأدلة المطلوب.", ledger);
+  const event = rawEvent as LearnerSkillAttempt;
   const now = options.now === undefined ? Date.now() : typeof options.now === "number" ? options.now : Date.parse(options.now);
   if (!Number.isFinite(now) || Date.parse(event.occurredAt) > now)
     return fail("future-event", "لا يمكن تسجيل حدث مؤرخ في المستقبل أو عند استخدام ساعة غير صالحة.", ledger);
   const seen = new Set<string>();
   for (const stored of ledger.events) {
-    if (!stored || !isText(stored.id) || seen.has(stored.id) ||
-        !Array.isArray(stored.sourceBlockIds) || !stored.sourceBlockIds.every(isText) ||
-        (stored.misconceptionCodes !== undefined && (!Array.isArray(stored.misconceptionCodes) || !stored.misconceptionCodes.every(isText))))
+    if (!isValidEvent(stored) || seen.has(stored.id))
       return fail("invalid-ledger", "يحتوي سجل الأدلة على أحداث مشوهة أو معرّفات مفقودة أو مكررة.", ledger);
     seen.add(stored.id);
   }
