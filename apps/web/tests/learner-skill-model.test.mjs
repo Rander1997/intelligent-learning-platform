@@ -14,6 +14,12 @@ test("no evidence does not fabricate mastery", () => {
   const r = engine.assessLearnerSkill(evidence([]), { now });
   assert.equal(r.level, "not-started"); assert.equal(r.masteryEstimate, 0); assert.equal(r.nextReviewAt, null);
 });
+test("invalid injected clock fails closed without falling back to wall-clock time", () => {
+  const r = engine.assessLearnerSkill(evidence([attempt("a1", 1)]), { now: "not-a-date" });
+  assert.equal(r.level, "not-started");
+  assert.equal(r.attemptCount, 0);
+  assert.ok(r.issues.some(issue => issue.code === "invalid-input"));
+});
 test("assisted responses are discounted and cannot prove mastery alone", () => {
   const r = engine.assessLearnerSkill(evidence(Array.from({length:8}, (_,i) => attempt("a"+i, 10-i, {assistance:"solution",mode:"practice"}))), {now});
   assert.notEqual(r.level, "mastered"); assert.equal(r.independentAttemptCount, 0); assert.equal(r.assistedAttemptCount, 8);
