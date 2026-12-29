@@ -59,6 +59,10 @@ const makeIssue = (code: LearnerSkillEvidenceIssue["code"], message: string, att
   ({ code, message, ...(attemptId ? { attemptId } : {}) });
 
 function validateEvidence(value: unknown, now: number) {
+  if (!Number.isFinite(now)) {
+    return { learnerId: "", skillId: "", attempts: [] as LearnerSkillAttempt[],
+      issues: [makeIssue("invalid-input", "الوقت المرجعي لتقييم أدلة التعلم غير صالح؛ لم يتم احتساب أي محاولة.")] };
+  }
   if (!isRecord(value) || value.schemaVersion !== "rander-skill-evidence/1.0" ||
       !isText(value.learnerId) || !isText(value.skillId) || !Array.isArray(value.attempts) || value.attempts.length > MAX_ATTEMPTS) {
     return { learnerId: "", skillId: "", attempts: [] as LearnerSkillAttempt[],
@@ -96,8 +100,7 @@ function reviewIntervalDays(level: LearnerSkillLevel, streak: number): number {
 
 /** Transparent weighted evidence score plus conservative mastery requirements. */
 export function assessLearnerSkill(input: unknown, options: { now?: string | number; approvedMisconceptionCodes?: string[] } = {}): LearnerSkillAssessment {
-  const rawNow = options.now === undefined ? Date.now() : typeof options.now === "number" ? options.now : Date.parse(options.now);
-  const now = Number.isFinite(rawNow) ? rawNow : Date.now();
+  const now = options.now === undefined ? Date.now() : typeof options.now === "number" ? options.now : Date.parse(options.now);
   const parsed = validateEvidence(input, now);
   const attempts = parsed.attempts;
   const reasons: string[] = [];
