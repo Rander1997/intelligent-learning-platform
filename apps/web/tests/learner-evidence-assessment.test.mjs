@@ -28,7 +28,7 @@ test("projects validated ledger events into skill assessments and course progres
  assert.equal(r.assessments[1].level,"not-started");
  assert.equal(r.recommendations.length,2);
  assert.equal(r.recommendations[0].skillId,"fractions");
- assert.equal(r.recommendations[0].action,"maintain");
+ assert.equal(r.recommendations[0].action,"retrieval-review");
  assert.deepEqual(r.recommendations[0].sourceBlockIds,["block-a","block-b"]);
  assert.equal(r.recommendations[1].action,"start-learning");
 });
