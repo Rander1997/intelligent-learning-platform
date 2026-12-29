@@ -601,3 +601,65 @@ export function analyzeQuestionResponses(observations: ItemResponseObservation[]
   if (n > 0 && pointBiserial === null) warnings.push("no-score-variance");
   return { responseCount: n, correctCount, difficultyIndex, difficultyConfidenceInterval, discriminationIndex, pointBiserial, warnings };
 }
+
+
+export type QuestionBankCoverageScope = QuestionBankContext & { lessonId: string };
+export type QuestionBankCoverageReport = {
+  approvedQuestionCount: number;
+  excludedQuestionCount: number;
+  coveredObjectiveIds: string[];
+  uncoveredObjectiveIds: string[];
+  duplicateGroups: Array<{ fingerprint: string; questionIds: string[] }>;
+};
+
+/**
+ * Audits approved item coverage against objectives explicitly supplied by the
+ * curriculum structure. It never invents objectives, changes lifecycle, or
+ * treats a missing item as permission to generate content outside the source.
+ */
+export function analyzeQuestionBankCoverage(
+  items: unknown[],
+  expectedObjectiveIds: string[],
+  scope: QuestionBankCoverageScope,
+): QuestionBankCoverageReport {
+  const expected = [...new Set(expectedObjectiveIds.filter(isText))].sort();
+  const eligible: QuestionBankItem[] = [];
+  let excludedQuestionCount = 0;
+  for (const candidate of items) {
+    if (!validateQuestionBankItem(candidate) || candidate.lifecycle !== "approved" ||
+        candidate.subjectId !== scope.subjectId ||
+        candidate.curriculumId !== scope.curriculumId ||
+        candidate.textbookEditionId !== scope.textbookEditionId ||
+        candidate.gradeId !== scope.gradeId ||
+        candidate.lessonId !== scope.lessonId) {
+      excludedQuestionCount += 1;
+      continue;
+    }
+    eligible.push(candidate);
+  }
+
+  const covered = new Set<string>();
+  const byFingerprint = new Map<string, string[]>();
+  for (const item of eligible) {
+    for (const objectiveId of item.learningObjectiveIds) {
+      if (expected.includes(objectiveId)) covered.add(objectiveId);
+    }
+    const fingerprint = questionFingerprint(item);
+    const ids = byFingerprint.get(fingerprint) ?? [];
+    if (!ids.includes(item.id)) ids.push(item.id);
+    byFingerprint.set(fingerprint, ids);
+  }
+  const duplicateGroups = [...byFingerprint.entries()]
+    .filter(([, ids]) => ids.length > 1)
+    .map(([fingerprint, questionIds]) => ({ fingerprint, questionIds: [...questionIds].sort() }))
+    .sort((a, b) => a.questionIds[0].localeCompare(b.questionIds[0]));
+
+  const coveredObjectiveIds = expected.filter((id) => covered.has(id));
+  return {
+    approvedQuestionCount: eligible.length,
+    excludedQuestionCount,
+    coveredObjectiveIds,
+    uncoveredObjectiveIds: expected.filter((id) => !covered.has(id)),
+    duplicateGroups,
+  };
+}
