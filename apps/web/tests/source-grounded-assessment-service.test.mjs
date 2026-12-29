@@ -23,7 +23,7 @@ function lesson(extractionMethod = "native") {
 }
 function question(sourceRef = "student:Science Student Book:page:12") {
   return { schemaVersion: "rander-question/1.0", id: "q1", version: 1, lifecycle: "approved",
-    ...context, lessonId: "lesson-1", interaction: "choice", stem: "Choose the correct answer.",
+    ...context, lessonId: "lesson-student-page-12", interaction: "choice", stem: "Choose the correct answer.",
     choices: [{ id: "a", text: "A" }, { id: "b", text: "B" }],
     scoring: { mode: "exact-choice", correctChoiceId: "b" }, skillIds: ["skill-1"],
     learningObjectiveIds: ["objective-1"], difficulty: "developing", cognitiveDemand: "apply",
@@ -94,4 +94,12 @@ test("accepts OCR-backed grading only with the exact confirmed review session", 
     sourcePageRef: "ocr-source:page:12", regionIds: ["region-1"] };
   const result = service.assessSubmittedAttemptAgainstLesson(submitted(), value, [session]);
   assert.equal(result.status, "graded");
+});
+
+test("rejects a question from a different lesson even when it cites the same page", () => {
+  const result = service.assessSubmittedAttemptAgainstLesson(submitted(question(
+    "student:Science Student Book:page:12", "another-lesson"
+  )), lesson());
+  assert.equal(result.status, "needs-review");
+  assert.ok(result.sourceIssues.some(issue => issue.code === "question-context-mismatch"));
 });
