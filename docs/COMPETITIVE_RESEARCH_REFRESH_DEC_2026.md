@@ -484,3 +484,33 @@ Evidence caveats: the 400-person study involved adults and one task family; OECD
 - Added `source-grounded-assessment-service.ts` to connect deterministic submitted-attempt grading with exact lesson provenance. It blocks score disclosure for foreign or missing source references, unapproved lessons, low-confidence OCR, and OCR evidence lacking the actual teacher-confirmed review ledger.
 - Added regression tests for valid source-linked grading and fail-closed behavior. This is a domain orchestration boundary, not yet a production UI/server integration and not a proof that a grader's semantic judgement is correct.
 - Next integration work must connect this service inside the trusted student submission endpoint, persist grade and progress events atomically, and provide a teacher-review queue for blocked/manual items.
+
+
+## Additional evidence scan — 29 December 2026
+
+### Accuracy is a product requirement, not a tutor personality trait
+
+Cambridge University Press & Assessment reported a small AS-level mathematics comparison in December 2026: the AI tutor's responses were mathematically accurate 93% of the time, but its assessment of student answers and reasoning was accurate 88% of the time. Students valued AI speed, access and a low-pressure environment, while human tutoring was generally clearer and better at interpreting what students meant. The sample involved 24 students and 48 sessions, so treat it as a warning signal rather than a universal benchmark. https://www.cambridge.org/news-and-insights/AI-mathematics-tutors-weaker-than-human-counterparts
+
+**Rander decision:** distinguish answer generation from answer evaluation. Do not automatically praise a student or finalize a score when the reasoning evidence is ambiguous. Use subject validators, explicit criteria, source traceability, and teacher review when the validator cannot decide.
+
+### What complaint datasets reinforce
+
+- A selected 791-review sample across seven homework apps found wrong answers in 30% of negative reviews, paywalls/limits in 16%, and photo-scan problems in 12%. The sample is limited and 41% of reviews did not match the coded themes. https://learn.askpoppy.ai/research/homework-app-reviews-2026/
+- A separate analysis of 11,195 reviews across 31 apps in four countries found AI/wrong-answer complaints particularly prominent among negative reviews for AI homework helpers. It is a keyword-coded review sample, not a controlled user study. https://snackiq.app/research/learning-app-complaints-2026
+- A Stanford-hosted sentiment analysis reports positive perceptions around speed, accuracy and personalization, alongside recurring complaints about paywalls, inaccuracies, ads and glitches. Its app and review sample should not be generalized to every learner segment. https://scale.stanford.edu/ai/repository/unveiling-user-perceptions-generative-ai-era-sentiment-driven-evaluation-ai-educational-apps-role-digital-transformation-e-teaching
+
+**Rander decision:** avoid quotas that block normal retries, surprise paywalls in the learning path, scan-to-answer without confirming the matched question, and unsupported confidence claims. Keep core study flows reliable and explain why an item is sent to review.
+
+### Human support and implementation matter
+
+Stanford's 2026 randomized trials found that adding in-person engagement support increased use of an AI literacy platform, but did not improve reading achievement in that study. The brief emphasizes integration with teachers and families, safety, and the limits of treating AI-led tutoring as a substitute for high-impact human tutoring. https://nssa.stanford.edu/briefs/ai-tutoring-not-a-monolith
+
+**Rander decision:** expose concise teacher-review signals and shareable progress evidence; do not claim that engagement or AI availability proves learning gains.
+
+### Engineering work added in this refresh
+
+- Added `source-grounded-adaptive-practice-service.ts`. It validates each approved practice candidate's exact source block and citation keys against the currently approved lesson before scheduling it. A non-empty but fabricated citation string no longer suffices.
+- Added regression tests for valid lesson-bound selection, foreign block/citation rejection, lesson mismatch, unapproved lesson, draft candidates, malformed item metadata, and malformed service input.
+- The existing adaptive selector still owns cooldowns, retrieval intervals, workload caps, skill balancing and deterministic ordering. The new service adds a source-lineage gate; it does not replace the selector or generate questions.
+- The new service is a reusable domain boundary. A trusted student practice endpoint must still call it with the actual approved lesson and server-owned candidate bank; this repository-level addition alone does not imply production integration.
