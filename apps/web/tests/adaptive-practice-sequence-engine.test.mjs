@@ -54,3 +54,25 @@ test("uses a longer recovery cooldown after hint-assisted success",()=>{
  const p=engine.createAdaptivePracticeSequence({...base,now:"2026-12-27T12:20:00Z",attempts:[attempt("a1","q1",{occurredAt:"2026-12-27T12:00:00Z",assistance:"hint"})]});
  assert.ok(!p.selected.some(x=>x.itemId==="q1"));
 });
+
+
+test("diversifies source blocks after balancing skill coverage",()=>{
+ const sameSkill=[
+  {id:"same-a",lessonId:"l1",skillId:"s1",sourceBlockId:"b1",citationKeys:["book:p1"],approved:true},
+  {id:"same-b",lessonId:"l1",skillId:"s1",sourceBlockId:"b1",citationKeys:["book:p1"],approved:true},
+  {id:"same-c",lessonId:"l1",skillId:"s1",sourceBlockId:"b2",citationKeys:["book:p2"],approved:true},
+  {id:"same-d",lessonId:"l1",skillId:"s1",sourceBlockId:"b3",citationKeys:["book:p3"],approved:true},
+ ];
+ const p=engine.createAdaptivePracticeSequence({...base,items:sameSkill,maxItems:3});
+ assert.deepEqual(p.selected.map(x=>x.sourceBlockId),["b1","b2","b3"]);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(p,{...base,items:sameSkill}),true);
+});
+
+test("retains the only available source block when no diverse alternative exists",()=>{
+ const only=[
+  {id:"only-a",lessonId:"l1",skillId:"s1",sourceBlockId:"b1",citationKeys:["book:p1"],approved:true},
+  {id:"only-b",lessonId:"l1",skillId:"s1",sourceBlockId:"b1",citationKeys:["book:p1"],approved:true},
+ ];
+ const p=engine.createAdaptivePracticeSequence({...base,items:only,maxItems:2});
+ assert.deepEqual(p.selected.map(x=>x.sourceBlockId),["b1","b1"]);
+});
