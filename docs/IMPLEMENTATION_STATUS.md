@@ -2029,3 +2029,7 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Updated recovery tests for the new clarification-first event contract. Tests are committed but have not been executed locally.
 
 - Integrated the existing authoritative `curriculum-ocr-review-gate` into worked-solution assessment. The caller must supply the actual OCR review sessions; the gate verifies confirmation, exact revision, page reference, region identity, and exclusions. Merely attaching `ocrReview` metadata is no longer sufficient. Confidence below 0.85 is separately blocked.
+
+- Fixed the worked-solution citation index so block IDs, source IDs, and exact page references resolve to their original citation records; this restores the helper used by the OCR confidence and provenance checks.
+- Threaded the real OCR review-session ledger through decideWorkedSolutionAssessment. Missing review-session input now fails closed for OCR-backed evidence; teacher-reviewed OCR remains eligible only when the exact session is supplied.
+- Added regression coverage for missing-ledger rejection and successful ledger propagation. The caller contract remains a prototype boundary; no production call sites currently integrate this assessment engine.
