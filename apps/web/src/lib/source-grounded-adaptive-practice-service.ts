@@ -21,6 +21,11 @@ export type SourceGroundedPracticeResult =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
 
+const MAX_PRACTICE_ITEMS = 1_000;
+const MAX_CITATION_KEYS = 20;
+const MAX_IDENTIFIER_LENGTH = 200;
+const MAX_CITATION_LENGTH = 500;
+
 function lessonReferencesByBlock(lesson: UniversalLesson): Map<string, Set<string>> {
   const result = new Map<string, Set<string>>();
   for (const block of lesson.blocks) {
@@ -43,7 +48,9 @@ function lessonReferencesByBlock(lesson: UniversalLesson): Map<string, Set<strin
  * strings alone are not proof that a question belongs to this lesson.
  */
 export function inspectPracticeItemSources(input: PracticeSequenceInput, rawLesson: unknown): PracticeSourceIssue[] {
-  if (!isRecord(input) || !Array.isArray(input.items)) return [{
+  if (!isRecord(input) || !Array.isArray(input.items) || input.items.length > MAX_PRACTICE_ITEMS ||
+      (input.attempts !== undefined && (!Array.isArray(input.attempts) || input.attempts.length > 5_000)) ||
+      (typeof input.lessonId === "string" && input.lessonId.length > MAX_IDENTIFIER_LENGTH)) return [{
     code: "invalid-input", message: "بيانات عناصر التدريب غير صالحة للتحقق من مصادرها."
   }];
   if (!validateUniversalLesson(rawLesson)) return [{
@@ -62,8 +69,11 @@ export function inspectPracticeItemSources(input: PracticeSequenceInput, rawLess
   for (const rawItem of input.items as unknown[]) {
     if (!isRecord(rawItem) || typeof rawItem.approved !== "boolean" ||
         typeof rawItem.lessonId !== "string" || typeof rawItem.id !== "string" ||
-        typeof rawItem.sourceBlockId !== "string" || !Array.isArray(rawItem.citationKeys) ||
-        !rawItem.citationKeys.every((key) => typeof key === "string" && key.trim().length > 0)) {
+        typeof rawItem.sourceBlockId !== "string" || rawItem.id.length > MAX_IDENTIFIER_LENGTH ||
+        rawItem.lessonId.length > MAX_IDENTIFIER_LENGTH || rawItem.sourceBlockId.length > MAX_IDENTIFIER_LENGTH ||
+        !Array.isArray(rawItem.citationKeys) || rawItem.citationKeys.length === 0 ||
+        rawItem.citationKeys.length > MAX_CITATION_KEYS ||
+        !rawItem.citationKeys.every((key) => typeof key === "string" && key.trim().length > 0 && key.length <= MAX_CITATION_LENGTH)) {
       issues.push({ code: "invalid-input", message: "يوجد عنصر تدريب ببيانات أو إحالات غير صالحة." });
       continue;
     }
