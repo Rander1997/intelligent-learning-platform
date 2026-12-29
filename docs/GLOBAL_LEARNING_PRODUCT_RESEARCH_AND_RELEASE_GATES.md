@@ -150,3 +150,10 @@ Sources: https://blog.duolingo.com/2026-year-in-review/ ; https://blog.duolingo.
 The source-grounded assessment service now rejects oversized grade payloads, empty graded item sets, excessive per-item source references and excessive OCR review-session collections. The adaptive-practice source gate now bounds candidate counts, citation counts and identifier/reference lengths before planning. Regression tests were added for these rejection paths.
 
 These are defensive validation improvements, not proof of a deployed server endpoint or a complete student assessment workflow. The release gates above remain in force.
+
+
+### Curriculum question engine hardening — December 2026
+
+The question candidate generator now bounds source-block and citation traversal, limits nested formula/timeline/table/exercise collections, and safely skips malformed nested entries rather than dereferencing them. When source citations exceed the accepted cap, generated candidates are explicitly blocked with an oversized-content issue so truncation cannot silently appear as complete provenance. Candidate inspection also bounds citation and choice collections.
+
+Regression coverage includes malformed formula variables, malformed timeline events, and oversized block/citation collections. This is a defensive reliability improvement; it does not replace editorial review or prove that generated candidates are pedagogically suitable.
