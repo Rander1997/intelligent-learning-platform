@@ -136,11 +136,19 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   if (mismatch) warnings.push("يوجد اختلاف بين ثقة الطالب المعلنة ونتيجة بعض المحاولات؛ يستخدم للتأمل الذاتي ولا يغير درجة الصحة.");
   const counts = new Map<string, number>();
   const approvedCodes = new Set((options.approvedMisconceptionCodes ?? []).filter(isText));
-  for (const a of attempts) for (const code of a.misconceptionCodes ?? []) {
-    if (approvedCodes.has(code)) counts.set(code, (counts.get(code) ?? 0) + 1);
-    else if (!options.approvedMisconceptionCodes) warnings.push("لم تُرفق قائمة رموز سوء الفهم المعتمدة؛ لم تُستخدم الرموز التشخيصية غير الموثقة.");
-    else if (!parsed.issues.some(item => item.code === "unapproved-misconception-code" && item.attemptId === a.id))
-      parsed.issues.push(makeIssue("unapproved-misconception-code", "تم تجاهل رمز سوء فهم غير موجود في قائمة التصنيف المعتمدة.", a.id));
+  for (const a of attempts) {
+    // A misconception is evidence only when the response actually demonstrates a gap.
+    // Deduplicate within one attempt so repeated tags cannot inflate the signal.
+    const codesForAttempt = new Set(a.misconceptionCodes ?? []);
+    for (const code of codesForAttempt) {
+      if (!approvedCodes.has(code)) {
+        if (!options.approvedMisconceptionCodes) warnings.push("لم تُرفق قائمة رموز سوء الفهم المعتمدة؛ لم تُستخدم الرموز التشخيصية غير الموثقة.");
+        else if (!parsed.issues.some(item => item.code === "unapproved-misconception-code" && item.attemptId === a.id))
+          parsed.issues.push(makeIssue("unapproved-misconception-code", "تم تجاهل رمز سوء فهم غير موجود في قائمة التصنيف المعتمدة.", a.id));
+        continue;
+      }
+      if (a.outcome !== "correct") counts.set(code, (counts.get(code) ?? 0) + 1);
+    }
   }
   const misconceptionSignals = [...counts].map(([code, occurrences]) => ({ code, occurrences }))
     .sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code));
