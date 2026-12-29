@@ -22,6 +22,10 @@ Unstructured explanation text, diagrams, maps, media and custom payloads do not 
 
 Every candidate must retain source ID, source title, and a page number or section. OCR-derived candidates below the configured confidence threshold are blocked. Missing answer evidence, malformed table rows, duplicate prompts, and oversized content are flagged. A blocked candidate must not enter an automatic grading or publication path.
 
+## Independent question-content audit
+
+Before a candidate enters editorial review, the grounding audit also rechecks the original prompt for preserved textbook exercises/source-analysis questions and verifies every answer choice against the same source block. This catches post-generation edits or injected distractors that would otherwise retain a valid evidence excerpt and answer key. This remains a provenance check, not proof of semantic correctness; teacher review is still required.
+
 ## Editorial policy
 
 All candidates remain `review-required` even when deterministic checks pass. The engine never publishes questions, invents distractors, fabricates an answer key, or claims that a low-confidence OCR result is reliable. Teachers must verify wording, curriculum fit, ambiguity, and the answer rationale before approval.
