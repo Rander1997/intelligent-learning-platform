@@ -117,3 +117,36 @@ The repository already contains substantial deterministic foundations for curric
 A capability is production-ready only when its user flow is reachable, authenticated, persisted, authorized, observable, tested and recoverable. A pure engine or documentation contract is a foundation, not proof of a complete product feature.
 
 Do not create a parallel D1 database for the same relational responsibilities assigned to the dedicated Rander Supabase project. Do not bind Rander to unrelated existing Cloudflare Workers, D1 databases or secrets. Cloudflare Worker/R2 provisioning remains blocked until R2 is enabled in the account dashboard and the user has confirmed that no paid service is being activated.
+
+
+## Latest product review — December 2026
+
+### Guided learning queues and classroom workflow
+
+Khan Academy's 2026 classroom experience emphasizes a learning queue, unit-level missions, visible progress, simplified navigation and teacher workflows. Its teacher tools include class snapshots, assignment recommendations, exit tickets, rubrics and lesson planning. The platform also explicitly separates tutoring support from quiz and mastery-test contexts where help would compromise the assessment.
+
+Rander decisions:
+- Make the next recommended learning action explicit: continue lesson, revisit a prerequisite, complete a short practice set, or take an independent mastery check.
+- Preserve a clear assessment focus mode in which hints and tutor assistance are unavailable.
+- Give teachers a review-first class overview with assignment completion, skill evidence and unresolved review cases. Never infer mastery from activity time alone.
+- Keep teacher tools attached to the exact class, curriculum edition and lesson context.
+
+Sources: https://support.khanacademy.org/hc/en-us/articles/46056261189773-What-s-changing-for-students-on-the-reimagined-Khan-Academy ; https://support.khanacademy.org/hc/en-us/articles/14799047733645-What-teacher-tools-are-available-on-Khanmigo ; https://support.khanacademy.org/hc/en-us/articles/13982530363533-Where-can-I-access-Khanmigo-while-working-on-Khan-Academy
+
+### Personalized error explanations
+
+Duolingo's 2026 product update continues to highlight Explain My Answer as a way to explain why a learner's own answer was right or wrong, with personalized guidance based on the error pattern.
+
+Rander decisions:
+- Build feedback from the learner's actual response and rubric evidence, not from a generic template.
+- Show the misconception and the relevant textbook rule or worked example, then offer one focused retry.
+- Allow learners to request an explanation without forcing it after every response.
+- Keep explanation and remediation content within the selected textbook lesson; no external question or exercise may be introduced.
+
+Sources: https://blog.duolingo.com/2026-year-in-review/ ; https://blog.duolingo.com/explain-my-answer-now-free/
+
+### Research-to-code update
+
+The source-grounded assessment service now rejects oversized grade payloads, empty graded item sets, excessive per-item source references and excessive OCR review-session collections. The adaptive-practice source gate now bounds candidate counts, citation counts and identifier/reference lengths before planning. Regression tests were added for these rejection paths.
+
+These are defensive validation improvements, not proof of a deployed server endpoint or a complete student assessment workflow. The release gates above remain in force.
