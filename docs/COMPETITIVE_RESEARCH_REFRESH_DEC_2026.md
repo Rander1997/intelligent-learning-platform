@@ -336,3 +336,7 @@ Product response for Rander:
 - Keep disputed answers attached to the exact question version and route repeated independent reports to editorial review; never auto-change an official answer key from complaint volume alone.
 
 Engineering change in this refresh: numeric question tolerance is now bounded consistently in the question-bank validator and exported exercise runtime. Regression tests cover malformed and extreme values; they remain unexecuted pending a local test environment.
+
+### Numeric grading precision: preserve scientific unit case
+
+A further correctness review found that numeric grading reused a case-insensitive text normalizer for unit labels. This is unsafe for scientific notation because unit symbol case can change meaning (for example, pascal `Pa` versus picoampere `pA`). Rander now compares unit labels with a dedicated case-preserving Unicode/whitespace normalizer and does not perform implicit conversions. A regression test covers both exact and case-mismatched symbols.
