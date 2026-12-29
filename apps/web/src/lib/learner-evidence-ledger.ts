@@ -14,7 +14,7 @@ export type LearnerLedgerResult = {
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const sameAttempt = (a: LearnerSkillAttempt, b: LearnerSkillAttempt): boolean =>
   a.id === b.id && a.skillId === b.skillId && a.lessonId === b.lessonId &&
-  a.occurredAt === b.occurredAt && a.outcome === b.outcome && a.assistance === b.assistance &&
+  a.assessmentItemId === b.assessmentItemId && a.occurredAt === b.occurredAt && a.outcome === b.outcome && a.assistance === b.assistance &&
   a.mode === b.mode && a.responseTimeMs === b.responseTimeMs && a.selfConfidence === b.selfConfidence &&
   JSON.stringify([...a.sourceBlockIds].sort()) === JSON.stringify([...b.sourceBlockIds].sort()) &&
   JSON.stringify([...(a.misconceptionCodes ?? [])].sort()) === JSON.stringify([...(b.misconceptionCodes ?? [])].sort());
@@ -42,11 +42,11 @@ export function appendLearnerEvidenceEvent(
   if (!Number.isInteger(maxEvents) || maxEvents < 1)
     return fail("ledger-limit", "حد سجل الأدلة غير صالح.", ledger);
   if (!rawEvent || typeof rawEvent !== "object") return fail("invalid-event", "حدث التعلم غير صالح.", ledger);
-  const event = rawEvent as LearnerSkillAttempt;
   const isValidEvent = (value: unknown): value is LearnerSkillAttempt => {
     if (!value || typeof value !== "object") return false;
     const candidate = value as LearnerSkillAttempt;
     return isText(candidate.id) && isText(candidate.skillId) && isText(candidate.lessonId) &&
+      (candidate.assessmentItemId === undefined || isText(candidate.assessmentItemId)) &&
       Array.isArray(candidate.sourceBlockIds) && candidate.sourceBlockIds.length > 0 &&
       candidate.sourceBlockIds.every(isText) && new Set(candidate.sourceBlockIds).size === candidate.sourceBlockIds.length &&
       isText(candidate.occurredAt) && Number.isFinite(Date.parse(candidate.occurredAt)) &&
