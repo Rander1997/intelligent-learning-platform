@@ -50,12 +50,14 @@ export function createAdaptiveRemediationPlan(input:RemediationPlanInput):Adapti
  const blocked=teacherReviewsRequired>0,missing=skillsMissingRemediationAssets>0||skillsMissingIndependentChecks>0;
  return{schemaVersion:"adaptive-remediation-plan/1.0",learnerId:input.learnerId,graphId:input.graph.graphId,contentScope:input.graph.contentScope,status:blocked?"blocked":missing?"partially-ready":"ready",steps,summary:{skillsInPath,sourceAssetsSelected,independentChecksSelected,teacherReviewsRequired,skillsMissingRemediationAssets,skillsMissingIndependentChecks},issues};
 }
+/**
+ * Rebuild the plan from its trusted inputs and compare every output field.
+ * This prevents tampering with actions, roles, labels, order, status, counters,
+ * missing-content warnings or provenance after the plan has been generated.
+ */
 export function isAdaptiveRemediationPlanSafe(plan:AdaptiveRemediationPlan,input:RemediationPlanInput):boolean{
- if(!plan||plan.schemaVersion!=="adaptive-remediation-plan/1.0"||plan.learnerId!==input.learnerId||plan.graphId!==input.graph.graphId||plan.contentScope!==input.graph.contentScope||!Array.isArray(plan.steps))return false;
- const assets=new Map(input.assets.map(a=>[a.id,a])),checks=new Map(input.independentChecks.map(c=>[c.itemId,c])),seen=new Set<string>();
- for(const s of plan.steps){if(!s||!textOk(s.id)||seen.has(s.id))return false;seen.add(s.id);
-  if(s.stepType==="source-content"){const a=assets.get(s.assetId??"");if(!a||!approved(a.approvalStatus)||a.skillId!==s.skillId||a.lessonId!==s.lessonId||a.sourceBlockId!==s.sourceBlockId||a.title!==s.title||JSON.stringify(a.citationKeys)!==JSON.stringify(s.citationKeys))return false;}
-  else if(s.stepType==="independent-check"){const c=checks.get(s.itemId??"");if(!c||!approved(c.approvalStatus)||c.skillId!==s.skillId||c.lessonId!==s.lessonId||c.sourceBlockId!==s.sourceBlockId||JSON.stringify(c.citationKeys)!==JSON.stringify(s.citationKeys))return false;}
-  else if(s.stepType!=="teacher-review")return false;
- }return true;
+ if(!plan||!input||plan.schemaVersion!=="adaptive-remediation-plan/1.0"||
+  !Array.isArray(plan.steps)||!Array.isArray(plan.issues)||!input.graph)return false;
+ const expected=createAdaptiveRemediationPlan(input);
+ return JSON.stringify(plan)===JSON.stringify(expected);
 }
