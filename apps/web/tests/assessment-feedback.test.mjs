@@ -117,14 +117,14 @@ test("partially-correct verdict requires actual partial or mixed evidence", () =
     verdict: "partially-correct",
     criteria: [
       { criterionId: "a", expectedEvidence: "Correct concept.", observedEvidence: "Wrong concept.", outcome: "not-met" },
-      { criterionId: "b", expectedEvidence: "Valid method.", observedEvidence: "Invalid method.", outcome: "not-met" },
+      { criterionId: "b", expectedEvidence: "Valid method.", observedEvidence: "Invalid method.", outcome: "not-met", sourceRefs: ["lesson-block-1"] },
     ],
   });
   assert.ok(assessment.inspectAssessmentFeedback(allWrong).some((issue) => issue.code === "verdict-evidence-conflict"));
   const mixed = feedback({
     verdict: "partially-correct",
     criteria: [
-      { criterionId: "a", expectedEvidence: "Correct concept.", observedEvidence: "Correct concept.", outcome: "met" },
+      { criterionId: "a", expectedEvidence: "Correct concept.", observedEvidence: "Correct concept.", outcome: "met", sourceRefs: ["lesson-block-1"] },
       { criterionId: "b", expectedEvidence: "Valid method.", observedEvidence: "Invalid method.", outcome: "not-met" },
     ],
   });
@@ -176,6 +176,8 @@ test("detects the correct-answer trap when the final answer is right but reasoni
         observedEvidence: "The final value matches the expected value.",
         outcome: "met",
         evidenceType: "final-answer",
+      sourceRefs: ["lesson-block-1"],
+        sourceRefs: ["lesson-block-1"],
       },
       {
         criterionId: "reasoning-1",
@@ -183,6 +185,8 @@ test("detects the correct-answer trap when the final answer is right but reasoni
         observedEvidence: "The student applies an invalid operation but arrives at the expected value by cancellation.",
         outcome: "not-met",
         evidenceType: "reasoning-step",
+      sourceRefs: ["lesson-block-1"],
+        sourceRefs: ["lesson-block-1"],
       },
     ],
   });
@@ -240,4 +244,17 @@ test("a worked solution with correct answer and valid reasoning may pass", () =>
   });
   assert.deepEqual(assessment.inspectAssessmentFeedback(value), []);
   assert.equal(assessment.canAutoFinalizeAssessmentFeedback(value), true);
+});
+
+
+test("source references are mandatory before automatic finalization", () => {
+  const value = feedback({ criteria: [{
+    criterionId: "concept",
+    expectedEvidence: "Identifies the core concept.",
+    observedEvidence: "The student names the concept.",
+    outcome: "met",
+  }] });
+  assert.ok(assessment.inspectAssessmentFeedback(value).some((issue) => issue.code === "missing-source-reference"));
+  assert.equal(assessment.canAutoFinalizeAssessmentFeedback(value), false);
+  assert.equal(assessment.requiresHumanReview(value), true);
 });
