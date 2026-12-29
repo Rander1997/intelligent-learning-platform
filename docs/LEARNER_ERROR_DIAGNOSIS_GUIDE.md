@@ -77,3 +77,9 @@ Do not optimize only for classification accuracy. An intervention is successful 
 Implemented: typed diagnosis contract, evidence and alternative-hypothesis checks, review gates, intervention-kind mapping, progressive hint-level helper, and automated unit tests.
 
 Not yet implemented: live answer-attempt integration, actual model or deterministic diagnosis, textbook-grounded subject validators, OCR/handwriting evidence extraction, persistent mastery history, teacher dashboard, or production benchmark dataset. These must be delivered and validated before claiming that the platform already diagnoses students in live lessons.
+
+## Runtime source and scaffold guards — 29 December 2026
+
+A confirmed diagnosis must now link every evidence record to a source reference in the selected lesson. A high confidence value and an observed mismatch alone are not enough to confirm a curriculum misconception. Lesson-aware callers must still resolve the reference against the exact approved lesson; this module only enforces that the reference is present.
+
+The exported scaffold helper also validates runtime inputs rather than relying on TypeScript types. Malformed levels or non-boolean outcome/independence flags fail to the maximum hint level (3), preserving the requirement for a later independent retry instead of accidentally reducing support based on corrupted input.
