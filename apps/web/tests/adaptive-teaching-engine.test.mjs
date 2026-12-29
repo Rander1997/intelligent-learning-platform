@@ -20,7 +20,7 @@ test("rejects invalid explicit learning-mode metadata",()=>{
 });
 test("starts with a source-linked independent check",()=>{const p=engine.createAdaptiveTeachingPlan(base);assert.equal(p.action,"independent-check");assert.deepEqual(p.sourceBlockIds,["exercise"]);});
 test("hint-assisted success is not mastery",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({assistance:"hint"})]});assert.equal(p.action,"independent-recheck");assert.equal(p.masteryEstablished,false);assert.equal(p.assistedSuccessCount,1);});
-test("requires repeated independent success",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),attempt({id:"a2",itemId:"q2",occurredAt:"2026-12-27T08:05:00Z"})]});assert.equal(p.action,"mastered");assert.equal(engine.isAdaptiveTeachingPlanSafe(p,sourceBlocks.map(b=>b.id)),true);});
+test("requires repeated independent success",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt(),attempt({id:"a2",itemId:"q2",occurredAt:"2026-12-28T08:05:00Z"})]});assert.equal(p.action,"mastered");assert.equal(engine.isAdaptiveTeachingPlanSafe(p,sourceBlocks.map(b=>b.id)),true);});
 test("explicit representation diagnosis selects visual revisit",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({result:"incorrect",diagnosedError:"representation",sourceBlockIds:["diagram"]})]});assert.equal(p.action,"visual-revisit");assert.deepEqual(p.sourceBlockIds,["diagram"]);});
 test("unknown error is not mislabeled as a misconception",()=>{const p=engine.createAdaptiveTeachingPlan({...base,attempts:[attempt({result:"incorrect"})]});assert.equal(p.action,"targeted-practice");assert.equal(p.reasonCode,"error-without-reliable-diagnosis");});
 test("unapproved lesson fails closed",()=>{const p=engine.createAdaptiveTeachingPlan({...base,lessonStatus:"draft"});assert.equal(p.action,"teacher-review");assert.equal(p.requiresTeacherReview,true);});
@@ -67,4 +67,27 @@ test("same-time evidence resolves deterministically regardless of input array or
  assert.equal(p1.action,p2.action);
  assert.equal(p1.independentSuccessCount,p2.independentSuccessCount);
  assert.deepEqual(p1,p2);
+});
+
+
+test("same-day success on different questions is not spaced mastery evidence",()=>{
+ const p=engine.createAdaptiveTeachingPlan({...base,attempts:[
+  attempt(), attempt({id:"a2",itemId:"q2",occurredAt:"2026-12-27T18:00:00Z"})
+ ]});
+ assert.equal(p.independentSuccessCount,2);
+ assert.equal(p.independentSuccessStudyDays,1);
+ assert.notEqual(p.action,"mastered");
+});
+
+test("mastery reports independent success across separate study days",()=>{
+ const p=engine.createAdaptiveTeachingPlan({...base,attempts:[
+  attempt(), attempt({id:"a2",itemId:"q2",occurredAt:"2026-12-28T08:00:00Z"})
+ ]});
+ assert.equal(p.independentSuccessStudyDays,2);
+ assert.equal(p.action,"mastered");
+});
+
+test("invalid study-day thresholds fail closed",()=>{
+ const p=engine.createAdaptiveTeachingPlan({...base,minimumIndependentStudyDays:1});
+ assert.equal(p.action,"teacher-review");
 });
