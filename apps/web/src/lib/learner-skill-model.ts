@@ -29,7 +29,7 @@ export type LearnerSkillAssessment = {
   attemptCount: number; independentAttemptCount: number; delayedRetrievalCount: number;
   transferAttemptCount: number; diverseTransferCount: number; assistedAttemptCount: number;
   lastAttemptAt: string | null; nextReviewAt: string | null;
-  misconceptionSignals: Array<{ code: string; occurrences: number; sourceBlockIds: string[]; lastSeenAt: string }>;
+  misconceptionSignals: Array<{ code: string; occurrences: number; evidenceAttemptIds: string[]; sourceBlockIds: string[]; lastSeenAt: string; status: "single-observation" | "repeated-pattern" }>;
   reasons: string[]; warnings: string[]; issues: LearnerSkillEvidenceIssue[];
 };
 export type LearnerRecommendation = {
@@ -140,7 +140,7 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   const confidenceMismatches = attempts.filter(a => a.assistance === "none" && a.selfConfidence !== undefined &&
     ((a.outcome === "incorrect" && a.selfConfidence >= 0.8) || (a.outcome === "correct" && a.selfConfidence <= 0.2)));
   if (confidenceMismatches.length >= 2) warnings.push("تكرر اختلاف الثقة المعلنة عن نتيجة محاولات مستقلة؛ اقترح مراجعة تقدير الثقة ذاتياً دون تغيير درجة الصحة أو تشخيص سبب الخطأ.");
-  const counts = new Map<string, { occurrences: number; sourceBlockIds: Set<string>; lastSeenAt: string }>();
+  const counts = new Map<string, { occurrences: number; evidenceAttemptIds: string[]; sourceBlockIds: Set<string>; lastSeenAt: string }>();
   const approvedCodes = new Set((options.approvedMisconceptionCodes ?? []).filter(isText));
   for (const a of attempts) {
     // A misconception is evidence only when the response actually demonstrates a gap.
@@ -155,8 +155,9 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
       }
       if (a.outcome !== "correct" && a.assistance === "none") {
         // Assisted work can reveal where support is needed, but cannot independently confirm a misconception.
-        const signal = counts.get(code) ?? { occurrences: 0, sourceBlockIds: new Set<string>(), lastSeenAt: a.occurredAt };
+        const signal = counts.get(code) ?? { occurrences: 0, evidenceAttemptIds: [], sourceBlockIds: new Set<string>(), lastSeenAt: a.occurredAt };
         signal.occurrences += 1;
+        signal.evidenceAttemptIds.push(a.id);
         for (const sourceBlockId of a.sourceBlockIds) signal.sourceBlockIds.add(sourceBlockId);
         if (Date.parse(a.occurredAt) > Date.parse(signal.lastSeenAt)) signal.lastSeenAt = a.occurredAt;
         counts.set(code, signal);
@@ -165,7 +166,9 @@ export function assessLearnerSkill(input: unknown, options: { now?: string | num
   }
   const misconceptionSignals = [...counts].map(([code, signal]) => ({
     code, occurrences: signal.occurrences,
+    evidenceAttemptIds: signal.evidenceAttemptIds,
     sourceBlockIds: [...signal.sourceBlockIds].sort(), lastSeenAt: signal.lastSeenAt,
+    status: signal.occurrences >= 2 ? "repeated-pattern" as const : "single-observation" as const,
   })).sort((a, b) => b.occurrences - a.occurrences || a.code.localeCompare(b.code));
   const evidenceStrength = independent.length >= 5 ? "strong" : independent.length >= 3 ? "moderate" : independent.length ? "low" : "none";
   const nextReviewAt = last ? new Date(Date.parse(last.occurredAt) + reviewIntervalDays(level, streak) * DAY_MS).toISOString() : null;
