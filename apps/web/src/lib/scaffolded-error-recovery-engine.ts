@@ -29,7 +29,7 @@ export type RecoveryPlan = {
 
 export type RecoveryEvent =
   | { type: "request-hint" }
-  | { type: "clarification-provided"; resolved: boolean }
+  | { type: "clarification-provided"; resolved: boolean; learnerRestatement: string; sourceRefs: string[] }
   | { type: "retry-result"; correct: boolean; independent: boolean };
 
 export type RecoveryResult =
@@ -82,7 +82,7 @@ export function createScaffoldedRecoveryPlan(diagnosis: unknown, lesson: unknown
     attemptId: value.attemptId,
     subjectId: value.subjectId,
     skillId: value.skillId,
-    stage: value.status === "tentative" ? "clarify" : "reflect",
+    stage: "clarify",
     hintLevel: 0,
     maxHintLevel: value.intervention.maxHintLevel,
     evidenceIds: [...new Set(value.evidence.map((item) => item.evidenceId))],
@@ -126,14 +126,16 @@ export function advanceScaffoldedRecovery(
       notices.push("قدّم تلميحاً واحداً مرتبطاً بالمصدر، دون عرض الحل الكامل.");
     }
   } else if (event.type === "clarification-provided") {
-    if (current.stage !== "clarify" || typeof event.resolved !== "boolean") {
+    if (current.stage !== "clarify" || typeof event.resolved !== "boolean" ||
+        !text(event.learnerRestatement) || !Array.isArray(event.sourceRefs) || !event.sourceRefs.every(text)) {
       return { ok: false, code: "invalid-event", issues: ["توضيح الإجابة غير متوقع في هذه المرحلة."] };
     }
-    next.stage = event.resolved && current.sourceRefs.length > 0 ? "reflect" : "teacher-review";
+    const traceableClarification = event.sourceRefs.some((ref: string) => current.sourceRefs.includes(ref));
+    next.stage = event.resolved && traceableClarification ? "reflect" : "teacher-review";
     if (!event.resolved) {
       notices.push("لم تتضح إجابة الطالب؛ لا تستنتج المفهوم الخاطئ واطلب مراجعة المعلم.");
-    } else if (current.sourceRefs.length === 0) {
-      notices.push("توضحت الإجابة، لكن لا يوجد مرجع من الدرس يثبت التشخيص؛ اطلب ربط الدليل بالمصدر قبل العلاج.");
+    } else if (!traceableClarification) {
+      notices.push("توضحت الإجابة، لكن إعادة صياغة الطالب لم ترتبط بمرجع الدرس؛ اطلب مراجعة المعلم قبل العلاج.");
     }
   } else {
     if (current.stage === "clarify" || typeof event.correct !== "boolean" || typeof event.independent !== "boolean") {
