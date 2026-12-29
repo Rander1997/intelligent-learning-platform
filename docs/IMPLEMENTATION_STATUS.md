@@ -1964,3 +1964,10 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added tests for missing per-word confidence and weakest-line page confidence.
 - Added extraction limits before expensive provider work: at most 500 selected lesson blocks, 20,000 OCR word boxes and 100,000 pixels per page dimension. Oversized input is rejected before vision or semantic providers are called.
 - Regression tests are authored but unexecuted in this environment. No typecheck/build, Actions run or deployment was performed.
+
+## Assessment feedback source-evidence gate — 29 December 2026
+
+- Strengthened `assessment-feedback.ts`: every criterion must now carry at least one source reference before an assessment can be automatically finalized. A criterion without a source link produces `missing-source-reference` and routes the result to human review.
+- This closes a gap between the source-traceability helper and the standalone feedback finalization API: previously, a structurally valid, high-confidence criterion with no source reference could pass `canAutoFinalizeAssessmentFeedback` if callers did not also invoke lesson traceability.
+- Updated regression fixtures so successful worked-solution and mixed-evidence cases carry source links, and added an explicit missing-reference rejection test.
+- The feedback gate checks that a reference exists; `canFinalizeAssessmentAgainstLesson` remains responsible for resolving each reference against the exact lesson. Tests have not been executed; typecheck/build remain unverified. No GitHub Actions or deployment was triggered.
