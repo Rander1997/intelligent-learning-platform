@@ -162,3 +162,41 @@ Add three explicit domain areas alongside the lesson factory:
 ### Data and access boundaries
 
 Official source files, approved enhanced derivatives, student-imported PDFs, student annotations, and generated lessons require separate ownership/provenance and authorization rules. Student uploads are private by default and must never enter the public curriculum catalogue automatically. Cloud sync requires transparent disclosure and appropriate user consent. Rights metadata gates public display, redistribution, and download.
+
+
+## Deployment and storage responsibility boundaries
+
+The production architecture separates relational application state from binary document storage and edge request handling.
+
+| Responsibility | Selected service | Required boundary |
+|---|---|---|
+| Users, roles, curriculum metadata, lesson versions, attempts, progress | Supabase PostgreSQL and Auth | Server-side authorization and row-level security; no privileged key in browser code |
+| Original textbooks, student PDFs, page images, generated media | Dedicated Cloudflare R2 bucket for Rander | Private by default; short-lived signed access; separate prefixes and retention policies for official and student-owned content |
+| File authorization, upload/download orchestration, webhook and edge validation | A new Rander-only Cloudflare Worker | Dedicated script and bindings; verify Supabase identity server-side; never trust client-supplied ownership |
+| Lesson processing and expensive AI/OCR tasks | Application background worker / queue | Idempotent jobs, retries, bounded payloads, source provenance and editorial review |
+| Public web application | Existing Next.js application hosting | Keep independent from object-storage credentials and privileged database secrets |
+
+### Cloudflare resource isolation
+
+Do not reuse, rename, redeploy, bind, or modify any pre-existing Cloudflare Worker or D1 database whose ownership is not explicitly confirmed for Rander. In particular, the existing rander-ultimate-bot-v1 Worker and rander-db D1 database are outside the Rander learning-platform deployment boundary.
+
+Rander requires a separately provisioned Worker and a separately provisioned R2 bucket. No Rander Worker or R2 bucket is considered provisioned until its exact resource ID/name, bindings, access policy, and a successful read/write smoke test are verified.
+
+### Verified provisioning status — 2026-12-29
+
+- The connected Cloudflare account is accessible, but R2 is not enabled. The Cloudflare API returned error 10042 with the instruction to enable R2 through the Cloudflare Dashboard.
+- The account currently lists the pre-existing Worker rander-ultimate-bot-v1. It has not been modified and must not be treated as Rander platform infrastructure.
+- No dedicated Rander Worker or R2 bucket has been created by this implementation.
+- The Rander Supabase project is the selected relational/auth foundation; application integration and schema migrations remain separate implementation work.
+- No Cloudflare resource was created, modified, deleted, or deployed during this inspection.
+
+### Provisioning gates
+
+1. The account owner enables R2 in the Cloudflare Dashboard and reviews current pricing/usage terms.
+2. Confirm the intended R2 jurisdiction and data-residency requirements before creating the bucket.
+3. Provision a uniquely named Rander bucket and a new Worker only after explicit approval of any billable resource or plan.
+4. Configure private bucket access and least-privilege Worker bindings; do not expose R2 credentials to the browser.
+5. Connect Worker identity verification to the Rander Supabase project and enforce ownership/role checks.
+6. Test upload, download, unauthorized access denial, object isolation, deletion and recovery before production use.
+
+Until these gates pass, use a development-only storage adapter and do not claim cloud file synchronization or production upload availability.
