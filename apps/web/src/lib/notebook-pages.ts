@@ -16,9 +16,11 @@ export function duplicateNotebookPage<T>(
   targetPage: number,
 ): PageDataMap<T> {
   if (!Number.isSafeInteger(sourcePage) || sourcePage < 1 || !Number.isSafeInteger(targetPage) || targetPage < 1) return map;
-  const source = map[notebookPageKey(notebookId, sourcePage)];
-  if (source === undefined) return map;
-  return { ...map, [notebookPageKey(notebookId, targetPage)]: cloneValue(source) };
+  const sourceKey = notebookPageKey(notebookId, sourcePage);
+  const targetKey = notebookPageKey(notebookId, targetPage);
+  const source = map[sourceKey];
+  if (source === undefined || (targetKey !== sourceKey && Object.hasOwn(map, targetKey))) return map;
+  return { ...map, [targetKey]: cloneValue(source) };
 }
 
 /** Delete one page and compact the remaining page keys while preserving other notebooks. */
@@ -36,7 +38,8 @@ export function deleteNotebookPage<T>(
       continue;
     }
     const page = Number(key.slice(prefix.length));
-    if (!Number.isInteger(page) || page === deletedPage) continue;
+    if (!Number.isSafeInteger(page) || page < 1) { next[key] = value; continue; }
+    if (page === deletedPage) continue;
     next[notebookPageKey(notebookId, page > deletedPage ? page - 1 : page)] = value;
   }
   return next;
