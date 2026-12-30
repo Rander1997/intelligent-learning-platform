@@ -336,3 +336,13 @@ test("keeps the page thumbnail navigator bounded for very large notebooks", () =
   assert.equal(bookmarkWindow.length, 41);
   assert.ok(bookmarkWindow.includes(900));
 });
+test("bookmarked thumbnail navigation honors the requested radius", () => {
+  const bookmarks = Array.from({ length: 101 }, (_, index) => index + 1);
+  const window = virtualization.getNotebookThumbnailPageNumbers(200, 51, bookmarks, true, 5);
+  assert.equal(window.length, 11);
+  assert.equal(window[5], 51);
+  assert.deepEqual(
+    virtualization.getNotebookThumbnailPageNumbers(200, 51, bookmarks, true, 1),
+    [50, 51, 52]
+  );
+});
