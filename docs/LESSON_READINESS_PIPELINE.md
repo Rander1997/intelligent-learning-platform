@@ -26,3 +26,8 @@ Rander already has focused validators for lesson schema, source provenance, pres
 ## Usage
 
 Call `inspectLessonReadiness(lesson, { presentation, teachingFlow })` before placing a draft in the teacher/owner review queue. Persist the report against the exact lesson version and rerun it whenever source blocks, citations, objectives, presentation scenes or teaching-flow beats change.
+
+
+## Batch safety limits
+
+The curriculum lesson pipeline now rejects oversized untrusted batches before its repeated citation and evidence scans: at most 20,000 official pages, 10,000 content units, 500 supplied question candidates, 2,000 lesson blocks, and 100 citations per block. These are defensive ceilings, not recommended lesson sizes. Process a large textbook as bounded lesson/page batches and preserve the exact source edition and page identities between batches. The limits do not establish semantic correctness or replace OCR review and human approval.
