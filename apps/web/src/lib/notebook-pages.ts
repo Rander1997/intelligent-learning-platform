@@ -39,7 +39,7 @@ export function deleteNotebookPage<T>(
     }
     const pageText = key.slice(prefix.length);
     const page = Number(pageText);
-    if (!/^[1-9]\\d*$/.test(pageText) || !Number.isSafeInteger(page)) { next[key] = value; continue; }
+    if (!/^[1-9]\d*$/.test(pageText) || !Number.isSafeInteger(page)) { next[key] = value; continue; }
     if (page === deletedPage) continue;
     next[notebookPageKey(notebookId, page > deletedPage ? page - 1 : page)] = value;
   }
@@ -64,7 +64,7 @@ export function moveNotebookPage<T>(
     }
     const pageText = key.slice(prefix.length);
     const page = Number(pageText);
-    if (!/^[1-9]\\d*$/.test(pageText) || !Number.isSafeInteger(page) || page > pageCount) {
+    if (!/^[1-9]\d*$/.test(pageText) || !Number.isSafeInteger(page) || page > pageCount) {
       next[key] = value;
       continue;
     }
@@ -87,7 +87,7 @@ export function movePageTitles(
   const next: Record<string, string> = {};
   for (const [key, title] of Object.entries(titles)) {
     const page = Number(key);
-    if (!/^[1-9]\\d*$/.test(key) || !Number.isSafeInteger(page)) { next[key] = title; continue; }
+    if (!/^[1-9]\d*$/.test(key) || !Number.isSafeInteger(page)) { next[key] = title; continue; }
     let target = page;
     if (page === from) target = to;
     else if (from < to && page > from && page <= to) target = page - 1;
@@ -106,7 +106,7 @@ export function deletePageTitle(
   const next: Record<string, string> = {};
   for (const [key, title] of Object.entries(titles)) {
     const page = Number(key);
-    if (!/^[1-9]\\d*$/.test(key) || !Number.isSafeInteger(page)) { next[key] = title; continue; }
+    if (!/^[1-9]\d*$/.test(key) || !Number.isSafeInteger(page)) { next[key] = title; continue; }
     if (page === deletedPage) continue;
     next[String(page > deletedPage ? page - 1 : page)] = title;
   }
