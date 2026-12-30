@@ -230,3 +230,46 @@ test("blocks a curriculum question when its answer is not supported by the origi
   assert.ok(report.issues.some((issue) => issue.code === "question-grounding-failed"));
   assert.equal(report.readyForReview, false);
 });
+
+
+test("rejects oversized official-page batches before repeated evidence scans", () => {
+  const input = makeInput({ officialPages: Array.from({ length: 20_001 }, (_, index) => ({
+    sourceId: "student-book-pdf", textbookId: "student-book-id", edition: "2026",
+    bookRole: "student", pageNumber: index + 1, text: "source page",
+  })) });
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport(input), /الحد الآمن للدفعة/);
+});
+
+test("rejects oversized lesson block and citation collections", () => {
+  const base = makeInput();
+  const tooManyBlocks = Array.from({ length: 2_001 }, (_, index) => ({
+    ...base.lesson.blocks[0], id: "block-" + index,
+  }));
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...base, lesson: { ...base.lesson, blocks: tooManyBlocks },
+  }), /الحد الآمن لعدد كتل المحتوى/);
+
+  const tooManyCitations = Array.from({ length: 101 }, (_, index) => ({
+    ...citation, pageNumber: index + 1,
+  }));
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...base,
+    lesson: { ...base.lesson, blocks: [{ ...base.lesson.blocks[0], citations: tooManyCitations }] },
+  }), /الحد الآمن للاستشهادات/);
+});
+
+test("rejects oversized question and content-unit batches", () => {
+  const base = makeInput();
+  const question = {
+    id: "q-1", sourceBlockId: "vocab-1", prompt: "What does usually mean?",
+    evidenceExcerpt: "usually عادةً", citation, citations: [citation],
+  };
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...base, questions: Array.from({ length: 501 }, (_, index) => ({ ...question, id: "q-" + index })),
+  }), /الحد الآمن للدفعة/);
+  assert.throws(() => pipeline.createCurriculumLessonPipelineReport({
+    ...base, contentUnits: Array.from({ length: 10_001 }, (_, index) => ({
+      id: "unit-" + index, kind: "explanation", text: "bounded", scope, origin: "textbook", evidence: [],
+    })),
+  }), /الحد الآمن للدفعة/);
+});
