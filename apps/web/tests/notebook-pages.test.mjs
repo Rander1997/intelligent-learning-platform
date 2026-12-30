@@ -59,3 +59,15 @@ test("deleting a page preserves malformed page-like metadata keys", () => {
     "book-a:page:0": [{ value: "keep-zero" }]
   });
 });
+test("non-canonical numeric-looking page keys are preserved as metadata", () => {
+  const original = {
+    "book-a:page:1": [{ value: "page" }],
+    "book-a:page:1e2": [{ value: "exponent-key" }],
+    "book-a:page:01": [{ value: "leading-zero-key" }]
+  };
+  const deleted = pages.deleteNotebookPage(original, "book-a", 1);
+  assert.deepEqual(deleted, {
+    "book-a:page:1e2": [{ value: "exponent-key" }],
+    "book-a:page:01": [{ value: "leading-zero-key" }]
+  });
+});
