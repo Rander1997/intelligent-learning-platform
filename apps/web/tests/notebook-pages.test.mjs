@@ -36,3 +36,26 @@ test("invalid title operations are no-ops", () => {
   assert.equal(pages.movePageTitles(titles, 2, 1.5, 2), titles);
   assert.equal(pages.deletePageTitle(titles, 0), titles);
 });
+
+test("page duplication never overwrites an existing target page", () => {
+  const source = [{ value: "source" }];
+  const target = [{ value: "target" }];
+  const original = { "book-a:page:1": source, "book-a:page:2": target };
+  const result = pages.duplicateNotebookPage(original, "book-a", 1, 2);
+  assert.equal(result, original);
+  assert.equal(result["book-a:page:2"], target);
+  assert.equal(result["book-a:page:2"][0].value, "target");
+});
+
+test("deleting a page preserves malformed page-like metadata keys", () => {
+  const original = {
+    "book-a:page:1": [{ value: "remove" }],
+    "book-a:page:invalid": [{ value: "keep" }],
+    "book-a:page:0": [{ value: "keep-zero" }]
+  };
+  const result = pages.deleteNotebookPage(original, "book-a", 1);
+  assert.deepEqual(result, {
+    "book-a:page:invalid": [{ value: "keep" }],
+    "book-a:page:0": [{ value: "keep-zero" }]
+  });
+});
