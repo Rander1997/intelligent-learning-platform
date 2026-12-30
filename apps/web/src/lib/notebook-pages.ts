@@ -15,6 +15,7 @@ export function duplicateNotebookPage<T>(
   sourcePage: number,
   targetPage: number,
 ): PageDataMap<T> {
+  if (!Number.isSafeInteger(sourcePage) || sourcePage < 1 || !Number.isSafeInteger(targetPage) || targetPage < 1) return map;
   const source = map[notebookPageKey(notebookId, sourcePage)];
   if (source === undefined) return map;
   return { ...map, [notebookPageKey(notebookId, targetPage)]: cloneValue(source) };
@@ -26,6 +27,7 @@ export function deleteNotebookPage<T>(
   notebookId: string,
   deletedPage: number,
 ): PageDataMap<T> {
+  if (!Number.isSafeInteger(deletedPage) || deletedPage < 1) return map;
   const prefix = `${notebookId}:page:`;
   const next: PageDataMap<T> = {};
   for (const [key, value] of Object.entries(map)) {
@@ -48,7 +50,7 @@ export function moveNotebookPage<T>(
   from: number,
   to: number,
 ): PageDataMap<T> {
-  if (from === to || from < 1 || to < 1 || from > pageCount || to > pageCount) return map;
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1 || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 1 || to < 1 || from > pageCount || to > pageCount || from === to) return map;
   const prefix = `${notebookId}:page:`;
   const next: PageDataMap<T> = {};
   for (const [key, value] of Object.entries(map)) {
@@ -76,7 +78,7 @@ export function movePageTitles(
   from: number,
   to: number,
 ): Record<string, string> | undefined {
-  if (!titles || from === to) return titles;
+  if (!titles || !Number.isSafeInteger(pageCount) || pageCount < 1 || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 1 || to < 1 || from > pageCount || to > pageCount || from === to) return titles;
   const next: Record<string, string> = {};
   for (const [key, title] of Object.entries(titles)) {
     const page = Number(key);
@@ -94,11 +96,12 @@ export function deletePageTitle(
   titles: Record<string, string> | undefined,
   deletedPage: number,
 ): Record<string, string> | undefined {
-  if (!titles) return titles;
+  if (!titles || !Number.isSafeInteger(deletedPage) || deletedPage < 1) return titles;
   const next: Record<string, string> = {};
   for (const [key, title] of Object.entries(titles)) {
     const page = Number(key);
-    if (!Number.isInteger(page) || page === deletedPage) continue;
+    if (!Number.isInteger(page)) { next[key] = title; continue; }
+    if (page === deletedPage) continue;
     next[String(page > deletedPage ? page - 1 : page)] = title;
   }
   return next;
