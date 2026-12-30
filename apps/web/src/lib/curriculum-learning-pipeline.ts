@@ -121,6 +121,26 @@ function assertPipelineInput(value: unknown): asserts value is CurriculumLessonP
         !input.questions.every(isQuestionCandidateInput)))) {
     throw new Error("صفحات الكتب الرسمية ووحدات المحتوى والأسئلة يجب أن تكون قوائم صالحة، وأن تحتوي الأسئلة على مراجع سليمة.");
   }
+
+  // Bound untrusted batch sizes before any repeated page, citation or evidence scans.
+  // These are safety ceilings, not generation targets; larger books must be processed in lesson-sized batches.
+  const limits = { officialPages: 20_000, contentUnits: 10_000, questions: 500, lessonBlocks: 2_000 } as const;
+  if ((input.officialPages as unknown[]).length > limits.officialPages) {
+    throw new Error("تجاوزت صفحات المصدر الحد الآمن للدفعة؛ قسّم الكتاب إلى نطاقات دروس أصغر.");
+  }
+  if ((input.contentUnits as unknown[]).length > limits.contentUnits) {
+    throw new Error("تجاوزت وحدات المحتوى الحد الآمن للدفعة؛ قسّم المعالجة حسب الدرس.");
+  }
+  if (input.questions !== undefined && (input.questions as unknown[]).length > limits.questions) {
+    throw new Error("تجاوزت الأسئلة الحد الآمن للدفعة؛ قسّم التوليد والمراجعة إلى دفعات أصغر.");
+  }
+  const lesson = input.lesson as UniversalLesson;
+  if (lesson.blocks.length > limits.lessonBlocks) {
+    throw new Error("تجاوز الدرس الحد الآمن لعدد كتل المحتوى.");
+  }
+  if (lesson.blocks.some((block) => (block.citations?.length ?? 0) > 100)) {
+    throw new Error("تجاوزت إحدى كتل الدرس الحد الآمن للاستشهادات.");
+  }
 }
 
 function pageKey(sourceId: string, pageNumber: number): string {
