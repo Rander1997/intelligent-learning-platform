@@ -58,7 +58,7 @@ function pageIdentity(key: string): { notebookId: string; pageNumber: number } |
   if (marker <= 0) return null;
   const notebookId = key.slice(0, marker);
   const pageText = key.slice(marker + 6);
-  if (!/^[1-9]\\d*$/.test(pageText)) return null;
+  if (!/^[1-9]\d*$/.test(pageText)) return null;
   const pageNumber = Number(pageText);
   return notebookId && Number.isSafeInteger(pageNumber) && pageNumber <= MAX_NOTEBOOK_PAGES ? { notebookId, pageNumber } : null;
 }
