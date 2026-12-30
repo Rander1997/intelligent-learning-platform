@@ -37,8 +37,9 @@ export function deleteNotebookPage<T>(
       next[key] = value;
       continue;
     }
-    const page = Number(key.slice(prefix.length));
-    if (!Number.isSafeInteger(page) || page < 1) { next[key] = value; continue; }
+    const pageText = key.slice(prefix.length);
+    const page = Number(pageText);
+    if (!/^[1-9]\\d*$/.test(pageText) || !Number.isSafeInteger(page)) { next[key] = value; continue; }
     if (page === deletedPage) continue;
     next[notebookPageKey(notebookId, page > deletedPage ? page - 1 : page)] = value;
   }
@@ -61,8 +62,9 @@ export function moveNotebookPage<T>(
       next[key] = value;
       continue;
     }
-    const page = Number(key.slice(prefix.length));
-    if (!Number.isInteger(page) || page < 1 || page > pageCount) {
+    const pageText = key.slice(prefix.length);
+    const page = Number(pageText);
+    if (!/^[1-9]\\d*$/.test(pageText) || !Number.isSafeInteger(page) || page > pageCount) {
       next[key] = value;
       continue;
     }
