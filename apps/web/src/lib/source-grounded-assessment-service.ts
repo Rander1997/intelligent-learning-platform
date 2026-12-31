@@ -7,7 +7,8 @@ import { inspectCurriculumOcrReviewEvidence } from "./curriculum-ocr-review-gate
 export type AssessmentGradeSourceIssue = {
   code: "invalid-grade" | "invalid-lesson" | "lesson-not-approved" |
     "missing-source-reference" | "unknown-source-reference" | "question-context-mismatch" |
-    "low-confidence-source-evidence" | "unreviewed-ocr-source-evidence" | "provisional-grade";
+    "low-confidence-source-evidence" | "unreviewed-ocr-source-evidence" | "provisional-grade" |
+    "oversized-assessment-input";
   reference?: string;
   message: string;
 };
