@@ -11,12 +11,15 @@ const registry = [
   { itemId: "q2", lessonId: "lesson-1", learnerScope: "official-curriculum", subjectId: "biology",
     curriculumId: "iraq-national", textbookEditionId: "2026", skillId: "cell-structure",
     skillTitle: "تركيب الخلية", lessonTitle: "الخلية", sourceBlockIds: ["exercise-b"], status: "published" },
+  { itemId: "q4", lessonId: "lesson-1", learnerScope: "official-curriculum", subjectId: "biology",
+    curriculumId: "iraq-national", textbookEditionId: "2026", skillId: "cell-structure",
+    skillTitle: "تركيب الخلية", lessonTitle: "الخلية", sourceBlockIds: ["exercise-transfer"], status: "approved" },
   { itemId: "q3", lessonId: "lesson-2", learnerScope: "official-curriculum", subjectId: "biology",
     curriculumId: "iraq-national", textbookEditionId: "2026", skillId: "cell-division",
     skillTitle: "انقسام الخلية", lessonTitle: "انقسام الخلية", sourceBlockIds: ["exercise-c"], status: "approved" },
 ];
 const scope = { learnerId: "student-1", lessonId: "lesson-1", contentScope: "official-curriculum", now };
-function event(id, sequence, itemId, result = "correct", assistance = "none", sourceBlockIds = [itemId === "q1" ? "exercise-a" : "exercise-b"]) {
+function event(id, sequence, itemId, result = "correct", assistance = "none", sourceBlockIds = [itemId === "q1" ? "exercise-a" : itemId === "q4" ? "exercise-transfer" : "exercise-b"]) {
   const time = new Date(Date.parse("2026-12-27T10:00:00.000Z") + sequence * 1000).toISOString();
   return { schemaVersion: "learning-progress-event/1.0", eventId: id, sequence,
     learnerId: "student-1", lessonId: "lesson-1", contentScope: "official-curriculum",
@@ -33,10 +36,10 @@ test("calculates long-term mastery only when retrieval, transfer and activity mo
   const dates = ["2026-12-01T10:00:00.000Z","2026-12-09T10:00:00.000Z","2026-12-10T10:00:00.000Z","2026-12-11T10:00:00.000Z","2026-12-12T10:00:00.000Z","2026-12-13T10:00:00.000Z"];
   const modes = ["retrieval","retrieval","practice","transfer","practice","practice"];
   const events = dates.map((occurredAt, index) => ({
-    ...event("mastery-" + index, index + 1, index % 2 === 0 ? "q1" : "q2"),
+    ...event("mastery-" + index, index + 1, index === 3 ? "q4" : index % 2 === 0 ? "q1" : "q2"),
     occurredAt,
     recordedAt: new Date(Date.parse(occurredAt) + 1000).toISOString(),
-    payload: { ...event("mastery-" + index, index + 1, index % 2 === 0 ? "q1" : "q2").payload,
+    payload: { ...event("mastery-" + index, index + 1, index === 3 ? "q4" : index % 2 === 0 ? "q1" : "q2").payload,
       learningMode: modes[index], responseTimeMs: 12000, selfConfidence: 0.8 },
   }));
   const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
@@ -272,7 +275,8 @@ test("a later independent correction supersedes an older incorrect answer for th
   const result = api.buildLearnerSkillIntelligence({ learnerId: "student-1", now,
     contentScope: "official-curriculum", ledgers: [ledger], assessmentRegistry: registry });
   const skill = result.skills.find((item) => item.skillId === "cell-structure");
-  assert.equal(skill.status, "demonstrated");
+  assert.equal(skill.status, "emerging");
+  assert.equal(skill.masteryEvidenceStatus, "missing-learning-mode");
   assert.equal(skill.evidence.attempts, 3);
   assert.equal(skill.evidence.distinctQuestionIds, 2);
   assert.deepEqual(skill.evidence.latestItemEventIds, ["attempt-corrected", "attempt-q2"]);
