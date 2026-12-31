@@ -352,6 +352,7 @@ async function syncNotebookPages(userId: string, rows: SyncDbRow[]): Promise<{
           updatedAt: remote.updated_at,
           originDeviceId: typeof remote.payload.originDeviceId === "string" ? remote.payload.originDeviceId : "cloud",
           isDeleted: remote.is_deleted || Boolean(remote.payload.isDeleted),
+          expectedLocalRevision: change.revision,
         });
         appliedRemoteIds.add(change.entityId);
         continue;
@@ -400,6 +401,7 @@ async function syncNotebookPages(userId: string, rows: SyncDbRow[]): Promise<{
       updatedAt: write.row.updated_at,
       originDeviceId: change.originDeviceId,
       isDeleted: payload.isDeleted,
+      expectedLocalRevision: change.revision,
     });
     remoteById.set(change.entityId, write.row);
     appliedRemoteIds.add(change.entityId);
