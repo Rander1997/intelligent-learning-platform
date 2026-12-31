@@ -355,7 +355,6 @@ function hex(buffer: ArrayBuffer): string {
 async function canonicalPdfArchive(documentId: string, sourceUpdatedAt: string): Promise<Blob> {
   const exported = await exportLocalPdfArchive(documentId);
   const parsed = JSON.parse(await exported.text()) as Record<string, unknown>;
-  const checksum = parsed.checksum;
   delete parsed.checksum;
   parsed.createdAt = sourceUpdatedAt;
   const canonicalPayload = JSON.stringify(parsed);
