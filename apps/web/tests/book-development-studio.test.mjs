@@ -175,3 +175,20 @@ test("supports lesson nesting under parts and named topics", () => {
   assert.equal(plan.lessons[0].readiness, "ready-for-drafting");
   assert.equal(studio.isBookStudioReadyForDrafting(plan), true);
 });
+
+
+test("uses corrected page text even when its stored extraction status is stale-empty", () => {
+  const sourcePages = pages();
+  sourcePages[1] = {
+    ...sourcePages[1],
+    extractionStatus: "empty",
+    reviewStatus: "reviewed",
+    text: "تم تصحيح نص الصفحة يدوياً.",
+  };
+  const plan = studio.createBookStudioPlan(base({ pages: sourcePages }));
+  assert.equal(plan.lessons[0].readiness, "ready-for-drafting");
+  assert.ok(!plan.extraction.pagesNeedingOcrOrCorrection.includes(2));
+  assert.ok(!plan.issues.some(issue => issue.code === "empty-page" && issue.pageNumber === 2));
+  assert.ok(plan.issues.some(issue => issue.code === "stale-empty-status" && issue.pageNumber === 2));
+  assert.ok(!plan.lessons[0].blockers.includes("page:2:text-unavailable"));
+});

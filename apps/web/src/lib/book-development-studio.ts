@@ -52,6 +52,7 @@ export type StudioIssue = {
     | "missing-page-record"
     | "invalid-page-record"
     | "empty-page"
+    | "stale-empty-status"
     | "failed-page"
     | "page-review-required"
     | "low-ocr-confidence"
@@ -204,9 +205,12 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
       issues.push({ code: "failed-page", pageNumber, message: `فشل استخراج الصفحة ${pageNumber}.` });
       continue;
     }
-    if (page.extractionStatus === "empty" || !clean(page.text)) {
+    const hasUsableText = Boolean(clean(page.text));
+    if (!hasUsableText) {
       pagesNeedingOcrOrCorrection.push(pageNumber);
       issues.push({ code: "empty-page", pageNumber, message: `الصفحة ${pageNumber} بلا نص؛ تحتاج OCR أو إدخالاً يدوياً.` });
+    } else if (page.extractionStatus === "empty") {
+      issues.push({ code: "stale-empty-status", pageNumber, message: `حالة الصفحة ${pageNumber} تشير إلى الفراغ رغم وجود نص محفوظ؛ اعتُمد النص الموجود ويجب تحديث حالة الاستخراج عند المراجعة.` });
     }
     if (page.reviewStatus === "reviewed" || page.reviewStatus === "corrected") reviewedPages += 1;
     else issues.push({ code: "page-review-required", pageNumber, message: `الصفحة ${pageNumber} لم تُراجع مقابل صورة المصدر.` });
@@ -283,7 +287,7 @@ export function createBookStudioPlan(input: BookStudioInput): BookStudioPlan {
     for (const pageNumber of pagesForLesson) {
       const matches = pagesByNumber.get(pageNumber) ?? [];
       const page = matches.length === 1 ? matches[0] : undefined;
-      if (!page || page.extractionStatus === "failed" || page.extractionStatus === "empty" || !clean(page.text)) {
+      if (!page || page.extractionStatus === "failed" || !clean(page.text)) {
         blockers.push(`page:${pageNumber}:text-unavailable`);
       } else if (!["reviewed", "corrected"].includes(page.reviewStatus)) {
         blockers.push(`page:${pageNumber}:review-pending`);
