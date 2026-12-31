@@ -17,7 +17,7 @@ const lesson = {
   id: "lesson-states",
   status: "approved",
   curriculum: {
-    subjectId: "science", curriculumId: "iraq-national", gradeId: "grade-7",
+    subjectId: "science", subjectTitle: "العلوم", curriculumId: "iraq-national", gradeId: "grade-7",
     language: "ar", textbookIds: ["student-book", "activity-book"],
   },
   title: "حالات المادة",
