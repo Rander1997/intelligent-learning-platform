@@ -21,6 +21,7 @@ export default function AccountControl() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const [pdfBackupEnabled, setPdfBackupEnabled] = useState(false);
   const [preferencesLoading, setPreferencesLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -29,6 +30,7 @@ export default function AccountControl() {
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     let mounted = true;
+    let deferredAuthTimer: number | null = null;
 
     const loadPreferences = async (userId: string) => {
       const { data, error } = await supabase.from("learner_profiles")
@@ -60,7 +62,10 @@ export default function AccountControl() {
     };
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      applyUser(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      // Keep follow-up Supabase requests outside the auth event callback.
+      if (deferredAuthTimer !== null) window.clearTimeout(deferredAuthTimer);
+      deferredAuthTimer = window.setTimeout(() => applyUser(nextUser), 0);
     });
 
     void supabase.auth.getSession().then(({ data, error }) => {
@@ -82,6 +87,7 @@ export default function AccountControl() {
 
     return () => {
       mounted = false;
+      if (deferredAuthTimer !== null) window.clearTimeout(deferredAuthTimer);
       listener.subscription.unsubscribe();
       window.removeEventListener("rander:cloud-sync-status", onSyncStatus);
     };
@@ -91,8 +97,7 @@ export default function AccountControl() {
     setBusy(true);
     setMessage("");
     try {
-      const supabase = getSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { error } = await getSupabaseBrowserClient().auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: getRanderAuthCallbackUrl(),
@@ -115,6 +120,7 @@ export default function AccountControl() {
     try {
       const { error } = await getSupabaseBrowserClient().auth.signOut();
       if (error) throw error;
+      setOpen(false);
       setMessage("تم تسجيل الخروج. لم نحذف أي ملف محلي أو نسخة سحابية.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تعذر تسجيل الخروج.");
@@ -163,9 +169,10 @@ export default function AccountControl() {
       if (enabled) {
         const result = await syncLearnerAccount(user, { syncPdfs: true });
         setSyncResult(result);
+        window.dispatchEvent(new CustomEvent("rander:cloud-sync-status", { detail: result }));
         setMessage(result.message);
       } else {
-        setMessage("أوقفنا رفع ملفات PDF الجديدة. لم نحذف النسخ السحابية السابقة؛ يمكنك إدارتها لاحقاً من إعدادات الملفات.");
+        setMessage("أوقفنا رفع ملفات PDF الجديدة. لم نحذف النسخ السحابية السابقة.");
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تعذر حفظ إعداد النسخ الاحتياطي.");
@@ -182,10 +189,10 @@ export default function AccountControl() {
     return (
       <section className="rander-account" aria-label="حساب Rander">
         <button className="rander-account-signin" type="button" onClick={signInWithGoogle} disabled={busy}>
-          <Icon name="globe" size={18}/>
+          <Icon name="globe" size={17}/>
           <span>{busy ? "جارٍ الاتصال..." : "المتابعة باستخدام Google"}</span>
         </button>
-        <small className="rander-account-caption">سجّل الدخول لحفظ تقدمك ومزامنته بين أجهزتك.</small>
+        <small className="rander-account-caption">احفظ تقدمك وواصل الدراسة على أجهزتك.</small>
         {message && <p className="rander-account-message" role="status">{message}</p>}
       </section>
     );
@@ -194,46 +201,51 @@ export default function AccountControl() {
   const name = friendlyName(user);
   const syncLabel = syncResult?.status === "synced" ? "متزامن مع السحابة"
     : syncResult?.status === "partial" ? "مزامنة جزئية"
-    : syncResult?.status === "conflict" ? "تحتاج بعض النسخ إلى مراجعة"
+    : syncResult?.status === "conflict" ? "توجد نسخ تحتاج مراجعة"
     : syncResult?.status === "failed" ? "تعذرت المزامنة"
     : "الحساب متصل";
 
   return (
     <section className="rander-account" aria-label="حساب Rander">
-      <div className="rander-account-identity">
+      <button className="rander-account-identity" type="button" aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}>
         <span className="rander-account-avatar">{name.slice(0, 1).toLocaleUpperCase()}</span>
         <span className="rander-account-person">
           <strong>{name}</strong>
           <small>{user.email ?? "حساب Google"}</small>
         </span>
-        <button className="rander-account-signout" type="button" onClick={signOut} disabled={busy} aria-label="تسجيل الخروج">
-          <Icon name="more" size={18}/>
-        </button>
-      </div>
-      <p className={`rander-account-sync ${syncResult?.status === "failed" ? "is-error" : ""}`}>
-        <span className="rander-account-dot" aria-hidden="true"/>
-        {syncLabel}
-      </p>
-      <button className="rander-account-sync-button" type="button" onClick={runSync} disabled={busy || !navigator.onLine}>
-        <Icon name="rotate-ccw" size={15}/>
-        {busy ? "جارٍ العمل..." : "مزامنة الآن"}
+        <Icon name="chevron-down" size={16}/>
       </button>
-      <label className="rander-account-backup">
-        <input
-          type="checkbox"
-          checked={pdfBackupEnabled}
-          disabled={preferencesLoading || busy}
-          onChange={(event) => void changePdfBackup(event.target.checked)}
-        />
-        <span>
-          <strong>نسخ ملفات PDF الشخصية سحابياً</strong>
-          <small>اختياري · ملفاتك تبقى خاصة بحسابك · حتى 100 MB لكل ملف</small>
-        </span>
-      </label>
-      {message && <p className="rander-account-message" role="status">{message}</p>}
-      {syncResult && <p className="rander-account-sync-detail">
-        الصفحات: {syncResult.pagesSynced} · ملفات رُفعت: {syncResult.filesUploaded} · ملفات استُعيدت: {syncResult.filesDownloaded}
-      </p>}
+      {open && (
+        <div className="rander-account-panel">
+          <p className={`rander-account-sync ${syncResult?.status === "failed" ? "is-error" : ""}`}>
+            <span className="rander-account-dot" aria-hidden="true"/>
+            {syncLabel}
+          </p>
+          <button className="rander-account-sync-button" type="button"
+            onClick={() => void runSync()} disabled={busy || (typeof navigator !== "undefined" && !navigator.onLine)}>
+            <Icon name="rotate-ccw" size={15}/>
+            {busy ? "جارٍ العمل..." : "مزامنة الآن"}
+          </button>
+          <label className="rander-account-backup">
+            <input
+              type="checkbox"
+              checked={pdfBackupEnabled}
+              disabled={preferencesLoading || busy}
+              onChange={(event) => void changePdfBackup(event.target.checked)}
+            />
+            <span>
+              <strong>نسخ ملفات PDF الشخصية سحابياً</strong>
+              <small>اختياري · ملفات خاصة بحسابك · حتى 100 MB لكل ملف</small>
+            </span>
+          </label>
+          {message && <p className="rander-account-message" role="status">{message}</p>}
+          {syncResult && <p className="rander-account-sync-detail">
+            الصفحات: {syncResult.pagesSynced} · ملفات رُفعت: {syncResult.filesUploaded} · ملفات استُعيدت: {syncResult.filesDownloaded}
+          </p>}
+          <button className="rander-account-signout" type="button" onClick={signOut} disabled={busy}>تسجيل الخروج</button>
+        </div>
+      )}
     </section>
   );
 }
