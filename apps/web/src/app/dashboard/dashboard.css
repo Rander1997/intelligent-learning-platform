@@ -22,3 +22,40 @@
 
 .rander-progress-section{min-width:0;margin-top:4px}
 .rander-progress-section>section{width:100%;max-width:100%}
+
+
+/* Authenticated cloud account menu */
+.rander-topbar-tools{display:flex;align-items:center;gap:14px;min-width:0}
+.rander-account{position:relative;display:grid;gap:5px;min-width:0;font-family:inherit}
+.rander-account-loading{font-size:10px;color:#aab0bf;white-space:nowrap}
+.rander-account-signin{min-height:36px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:1px solid #40577d;border-radius:11px;background:#1b2a43;color:#dce8ff;font-size:11px;font-weight:600;white-space:nowrap}
+.rander-account-signin:disabled,.rander-account-sync-button:disabled,.rander-account-signout:disabled{opacity:.55;cursor:wait}
+.rander-account-caption{position:absolute;top:100%;inset-inline-end:0;margin-top:3px;color:#8994a8;font-size:8px;white-space:nowrap}
+.rander-account-identity{height:38px;display:flex;align-items:center;gap:8px;padding:3px 8px;border:1px solid #303b4e;border-radius:12px;background:#171f2c;color:#ecf1f9;text-align:right;cursor:pointer}
+.rander-account-avatar{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:50%;background:#314665;color:#d7e5ff;font-size:11px;font-weight:700}
+.rander-account-person{display:grid;gap:1px;min-width:0;text-align:right}
+.rander-account-person strong{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.rander-account-person small{max-width:138px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;color:#929db0;direction:ltr;text-align:right}
+.rander-account-panel{position:absolute;z-index:50;top:calc(100% + 8px);inset-inline-end:0;width:min(340px,calc(100vw - 26px));display:grid;gap:11px;padding:14px;border:1px solid #3a4659;border-radius:16px;background:#151c28;box-shadow:0 18px 50px #0009;color:#e9edf5}
+.rander-account-sync{display:flex;align-items:center;gap:7px;margin:0;color:#91c8b4;font-size:10px}
+.rander-account-sync.is-error{color:#f0a0a0}
+.rander-account-dot{width:7px;height:7px;border-radius:50%;background:#56c69a;flex:none}
+.rander-account-sync.is-error .rander-account-dot{background:#e47e7e}
+.rander-account-sync-button{height:36px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #354b6e;border-radius:10px;background:#202d43;color:#dce8ff;font-size:10px}
+.rander-account-backup{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #303947;border-radius:10px;cursor:pointer}
+.rander-account-backup input{width:15px;height:15px;flex:none;margin:2px 0 0;accent-color:#78a9f5}
+.rander-account-backup span{display:grid;gap:4px}
+.rander-account-backup strong{font-size:10px}
+.rander-account-backup small{color:#9aa4b5;font-size:9px;line-height:1.6}
+.rander-account-message{margin:0;color:#c1d1ea;font-size:9px;line-height:1.7;overflow-wrap:anywhere}
+.rander-account-sync-detail{margin:0;color:#8793a7;font-size:8px;line-height:1.7}
+.rander-account-signout{min-height:32px;padding:0 9px;border:1px solid #4b3840;border-radius:9px;background:#2a2027;color:#e6c9ce;font-size:10px}
+@media(max-width:680px){
+ .rander-topbar-tools{gap:7px}
+ .rander-topbar-tools time{display:none}
+ .rander-account-signin{height:33px;min-height:33px;padding:0 9px;font-size:10px}
+ .rander-account-caption{display:none}
+ .rander-account-identity{height:34px;padding-inline:5px}
+ .rander-account-person strong{max-width:76px}
+ .rander-account-person small{max-width:92px}
+}
