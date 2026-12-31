@@ -228,7 +228,7 @@ export function projectReviewedCurriculumQuestionsToBank(
       continue;
     }
 
-    let scoring = review.scoring;
+    const scoring = review.scoring;
     let choices = review.choices;
     let requiresManualScoring = false;
     if (review.interaction === "choice") {
