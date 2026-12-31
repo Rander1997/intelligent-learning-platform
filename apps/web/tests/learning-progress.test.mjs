@@ -42,7 +42,7 @@ test("student progress exposes long-term mastery only with explicit modes and so
     ["a1","2026-12-01T10:00:00.000Z","exercise-1","retrieval"],
     ["a2","2026-12-09T10:00:00.000Z","exercise-2","retrieval"],
     ["a3","2026-12-10T10:00:00.000Z","exercise-1","practice"],
-    ["a4","2026-12-11T10:00:00.000Z","exercise-2","transfer"],
+    ["a4","2026-12-11T10:00:00.000Z","exercise-3","transfer"],
     ["a5","2026-12-12T10:00:00.000Z","exercise-1","practice"],
     ["a6","2026-12-13T10:00:00.000Z","exercise-2","practice"],
   ];
