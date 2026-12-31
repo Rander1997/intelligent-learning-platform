@@ -24,7 +24,7 @@ test("rejects unapproved or cross-source hints",()=>{
 });
 test("rejects skipped levels, duplicate levels and unsupported hint counts",()=>{
  assert.equal(engine.revealNextCurriculumHint({...input,hints:[hint(1),hint(3)]}).status,"rejected");
- assert.equal(engine.revealNextCurriculumHint({...input,hints:[hint(1),{...hint(2),id:"duplicate"},hint(3)]}).status,"rejected");
+ assert.equal(engine.revealNextCurriculumHint({...input,hints:[hint(1),{...hint(2),id:"duplicate",level:1},hint(3)]}).status,"rejected");
  assert.equal(engine.revealNextCurriculumHint({...input,hints:[hint(1),hint(2),hint(3),{...hint(3),id:"hint-4"}]}).status,"rejected");
 });
 test("returns complete when all approved hints have been revealed",()=>{
