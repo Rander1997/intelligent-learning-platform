@@ -23,7 +23,7 @@ test("recognizes explicit official lesson and unit headings in both languages", 
 test("layout fallback never overrides explicit headings or ordinary body sentences", () => {
   assert.equal(pdfText.createLayoutBasedLessonHint("Lesson 2: My family", 2, 0.2, 18, 12), null);
   assert.equal(pdfText.createLayoutBasedLessonHint("This is an ordinary sentence.", 2, 0.2, 18, 12), null);
-  assert.equal(pdfText.createLayoutBasedLessonHint("My family", 1, 0.2, 18, 12), {
+  assert.deepEqual(pdfText.createLayoutBasedLessonHint("My family", 1, 0.2, 18, 12), {
     lineNumber: 1, kind: "lesson", title: "My family", confidence: 0.68,
   });
   assert.equal(pdfText.createLayoutBasedLessonHint("My family", 1, 0.7, 18, 12), null);
