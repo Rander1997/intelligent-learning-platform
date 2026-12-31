@@ -40,6 +40,8 @@ export type LessonReviewIssue = {
 export type LessonReviewReport = {
   lessonId: string;
   generatedAt: string;
+  /** Structural/source readiness to enter the teacher queue; unresolved question candidates remain reviewable. */
+  readyForReview: boolean;
   readyForApproval: boolean;
   readyForPublication: boolean;
   blockCount: number;
@@ -97,6 +99,7 @@ export function createLessonReviewReport(
     return {
       lessonId: invalidLesson && typeof invalidLesson.id === "string" ? invalidLesson.id : "",
       generatedAt,
+      readyForReview: false,
       readyForApproval: false,
       readyForPublication: false,
       blockCount: Array.isArray(invalidLesson?.blocks) ? invalidLesson.blocks.length : 0,
@@ -191,10 +194,21 @@ export function createLessonReviewReport(
     }
   }
 
+  const questionReviewIssues = new Set<LessonReviewIssueCode>([
+    "question-not-in-lesson",
+    "question-source-mismatch",
+    "question-blocked",
+    "question-review-required",
+    "question-evidence-missing",
+  ]);
+  const readyForReview = issues.every((issue) =>
+    issue.severity !== "blocking" || questionReviewIssues.has(issue.code),
+  );
   const readyForApproval = issues.every((issue) => issue.severity !== "blocking");
   return {
     lessonId: lesson.id,
     generatedAt,
+    readyForReview,
     readyForApproval,
     readyForPublication: lesson.status === "approved" && readyForApproval,
     blockCount: lesson.blocks?.length ?? 0,
@@ -218,7 +232,7 @@ export function submitLessonForReview(
     throw new Error("لا يمكن إرسال الدرس للمراجعة إلا من حالة المسودة.");
   }
   const report = createLessonReviewReport(lesson, questions);
-  if (!report.readyForApproval) {
+  if (!report.readyForReview) {
     const blockingCodes = report.issues
       .filter((issue) => issue.severity === "blocking")
       .map((issue) => issue.code);
