@@ -61,6 +61,7 @@ export type SourceGroundingIssueCode =
   | "external-content-not-analogy"
   | "analogy-used-as-assessment"
   | "oversized-input"
+  | "external-analogy-not-enabled"
   | "invalid-content-kind"
   | "duplicate-source-page";
 
@@ -208,36 +209,3 @@ export function inspectSourceGrounding(
       const page = pageIndex.get(key);
       if (ambiguousPages.has(key)) continue;
       if (!page) {
-        issues.push({
-          code: reviewedPages.some((candidate) => isRecord(candidate) && candidate.sourceId === rawEvidence.sourceId)
-            ? "unknown-page" : "unknown-source",
-          unitId,
-          sourceId: rawEvidence.sourceId,
-          pageNumber: Number(rawEvidence.pageNumber),
-          message: "مرجع الدليل لا ينتمي إلى صفحات المصدر المعتمدة للدرس المحدد.",
-        });
-        continue;
-      }
-      if (!normalizeEvidenceText(page.text).includes(normalizeEvidenceText(rawEvidence.quote))) {
-        issues.push({
-          code: "evidence-not-verbatim",
-          unitId,
-          sourceId: rawEvidence.sourceId,
-          pageNumber: Number(rawEvidence.pageNumber),
-          message: "النص المرفق كدليل غير موجود حرفياً في الصفحة المعتمدة؛ لا تعتمد هذا المحتوى.",
-        });
-      }
-    }
-  }
-  return issues;
-}
-
-/** True only when the deterministic provenance/scope gate has no findings. */
-export function passesSourceGrounding(
-  units: unknown[],
-  selectedScope: CurriculumScope,
-  reviewedPages: SourcePage[],
-  options: { allowExternalAnalogies?: boolean } = {},
-): boolean {
-  return inspectSourceGrounding(units, selectedScope, reviewedPages, options).length === 0;
-}
