@@ -53,7 +53,7 @@ export default function TextbookIngestionPage() {
 
   function updateActivePageText(value: string) {
     setPages((current) => current.map((page) => page.pageNumber === selectedPage
-      ? { ...page, text: value, characterCount: value.length, extractionMethod: "manual" }
+      ? { ...page, text: value, characterCount: value.length, extractionMethod: "manual", needsOcr: false, ocrAttempted: true }
       : page));
   }
 
@@ -124,7 +124,7 @@ export default function TextbookIngestionPage() {
           row.sizes.push(item.fontSize);
         }
         const lineRecords = rows.map((row) => ({
-          text: row.parts.filter(Boolean).join(" ").replace(/\\s+([،؛:.!?؟])/g, "$1").replace(/\\s+/g, " ").trim(),
+          text: row.parts.filter(Boolean).join(" ").replace(/\s+([،؛:.!?؟])/g, "$1").replace(/\s+/g, " ").trim(),
           y: row.y,
           fontSize: row.sizes.reduce((sum, value) => sum + value, 0) / Math.max(1, row.sizes.length),
         })).filter((row) => row.text);
@@ -135,8 +135,8 @@ export default function TextbookIngestionPage() {
         const headingHints = lineRecords.flatMap((row, index) => {
           const line = row.text;
           const topRatio = Math.max(0, Math.min(1, (page.view[3] - row.y) / pageHeight));
-          const words = line.match(/\\S+/g) ?? [];
-          const explicit = /^(?:unit|lesson|chapter|part|topic|section)\\b|^(?:الوحدة|الدرس|الفصل|الجزء|الموضوع|القسم)(?:\\s|$)/i.test(line);
+          const words = line.match(/\S+/g) ?? [];
+          const explicit = /^(?:unit|lesson|chapter|part|topic|section)\b|^(?:الوحدة|الدرس|الفصل|الجزء|الموضوع|القسم)(?:\s|$)/i.test(line);
           const shortTitle = line.length >= 3 && line.length <= 100 && words.length <= 14 && !/[.!?؟؛。]$/.test(line);
           return !explicit && shortTitle && topRatio <= 0.4 && row.fontSize >= medianFont * 1.12
             ? [{ lineNumber: index + 1, kind: "lesson" as const, title: line, confidence: 0.68 }]
