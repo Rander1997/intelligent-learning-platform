@@ -23,6 +23,8 @@ export type PracticeSelection = {
 export type PracticeSequence = {
   schemaVersion: "adaptive-practice-sequence/1.0"; learnerId: string; lessonId: string;
   selected: PracticeSelection[]; excludedItemCount: number; issues: string[];
+  /** Earliest future recovery or spaced-retrieval time when no item is due yet. */
+  nextDueAt?: string;
   spacingPolicy: string;
 };
 const isText=(v:unknown):v is string=>typeof v==="string"&&v.trim().length>0;
@@ -56,6 +58,8 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
  const now=Date.parse(input.now);
  const candidates:PracticeSelection[]=[];
  let excludedItemCount=0;
+ let nextDueAtMs:number|undefined;
+ const trackNextDue=(timestamp:number)=>{if(timestamp>now&&(nextDueAtMs===undefined||timestamp<nextDueAtMs))nextDueAtMs=timestamp;};
  for(const item of input.items){
   if(!item.approved||item.lessonId!==input.lessonId){excludedItemCount++;continue;}
   const history=(attemptsByItem.get(item.id)??[]).sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)||a.id.localeCompare(b.id));
@@ -69,7 +73,7 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
    const recoveryDelay=latest.assistance!=="none"?assistedRecoveryDelayMs:incorrectRecoveryDelayMs;
    const recoveryDue=Date.parse(latest.occurredAt)+recoveryDelay;
    // Give the learner time to process feedback before asking for another attempt.
-   if(recoveryDue>now)continue;
+   if(recoveryDue>now){trackNextDue(recoveryDue);continue;}
    candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
     priority:"recovery",reasonCode:latest.assistance!=="none"?"assisted-answer-needs-independent-recall":"recent-error-needs-retrieval",
     dueAt:new Date(recoveryDue).toISOString()});continue;
@@ -85,7 +89,7 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   if(due<=now){
    candidates.push({itemId:item.id,skillId:item.skillId,sourceBlockId:item.sourceBlockId,citationKeys:item.citationKeys,
     priority:"overdue-review",reasonCode:"spaced-retrieval-due",dueAt:new Date(due).toISOString()});
-  }
+  }else{trackNextDue(due);}
  }
  const rank={recovery:0,"overdue-review":1,"new-learning":2};
  candidates.sort((a,b)=>rank[a.priority]-rank[b.priority]||Date.parse(a.dueAt)-Date.parse(b.dueAt)||a.itemId.localeCompare(b.itemId));
@@ -108,7 +112,9 @@ export function createAdaptivePracticeSequence(input:PracticeSequenceInput):Prac
   remaining.splice(remaining.findIndex(x=>x.itemId===next.itemId),1);
  }
  return {schemaVersion:"adaptive-practice-sequence/1.0",learnerId:input.learnerId,lessonId:input.lessonId,
-  selected,excludedItemCount,issues:selected.length?[]:["لا توجد أسئلة معتمدة ومناسبة لهذا الدرس في الوقت الحالي."],
+  selected,excludedItemCount,
+  ...(nextDueAtMs===undefined?{}:{nextDueAt:new Date(nextDueAtMs).toISOString()}),
+  issues:selected.length?[]:["لا توجد أسئلة معتمدة ومناسبة لهذا الدرس في الوقت الحالي."],
   spacingPolicy:"Unaided-correct intervals: 1, 3, 7, 14, then 30 days. This is an initial transparent heuristic, not a calibrated forgetting model."};
 }
 /**
