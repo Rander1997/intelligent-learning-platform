@@ -8,6 +8,7 @@ import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
 import { pickPdf } from "../../lib/pick-pdf";
 import LearningProgressPanel from "../../components/LearningProgressPanel";
+import AccountControl from "../../components/AccountControl";
 import "./dashboard.css";
 
 const nav = [
@@ -94,10 +95,10 @@ export default function DashboardPage() {
         <nav className="rander-nav" aria-label="القائمة الرئيسية">{nav.map((item)=><Link key={item.href} href={item.href} className={item.href==="/dashboard"?"active":""}><Icon name={item.icon} size={19}/><span>{item.label}</span></Link>)}</nav>
         <div className="rander-folder-heading"><button onClick={()=>setFolderOpen(v=>!v)} aria-expanded={folderOpen}><Icon name="chevron-down" size={14}/> المجلدات</button><button className="rander-add-folder" onClick={createFolder} aria-label="إضافة مجلد"><Icon name="plus" size={19}/></button></div>
         {folderOpen && <div className="rander-folders">{folders.map((folder)=><Link className="rander-folder" key={folder.id} href={`/dashboard?folder=${encodeURIComponent(folder.id)}`} onClick={()=>setActiveFolderId(folder.id)}><i style={{background:folder.color}}/><span>{folder.title}</span></Link>)}{folders.length===0&&<p>لا توجد مجلدات بعد. اضغط + لإضافة أول مجلد.</p>}</div>}
-        <div className="rander-profile"><span>R</span><div><strong>مساحة العمل</strong><small>الحفظ على هذا الجهاز</small></div></div>
+        
       </aside>
       <section className="rander-main">
-        <header className="rander-topbar"><span>المكتبة <b>/</b> الرئيسية</span><div><time>{dateLabel.format(new Date())}</time><span className="rander-avatar">R</span></div></header>
+        <header className="rander-topbar"><span>المكتبة <b>/</b> الرئيسية</span><div className="rander-topbar-tools"><time>{dateLabel.format(new Date())}</time><AccountControl /></div></header>
         <div className="rander-content">
           <div className="rander-actions"><button onClick={()=>router.push("/reader")}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>router.push("/reader")}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>pickPdf()}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>router.push("/curriculum")}><Icon name="book-open" size={20}/> إضافة المنهج</button></div>
           <div className="rander-welcome"><span>{activeFolderId ? folders.find((f)=>f.id===activeFolderId)?.title ?? "المجلد" : "مساحة التعلّم الخاصة بك"}</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
