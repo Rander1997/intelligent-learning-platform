@@ -20,6 +20,12 @@ function preserveRecovery(raw: string): void {
   } catch { /* Never overwrite the source snapshot during recovery. */ }
 }
 
+function notifyLearningAttemptsChanged(): void {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  try { window.dispatchEvent(new Event("rander:learning-attempts-changed")); }
+  catch { /* LocalStorage remains the source of truth. */ }
+}
+
 function writeSnapshot(attempts: LearningAttempt[]): void {
   const serialized = JSON.stringify(attempts);
   const current = window.localStorage.getItem(ATTEMPTS_KEY);
@@ -92,6 +98,7 @@ export function appendLocalLearningAttempt(
   const next = [...loaded.attempts, attempt].sort((a, b) =>
     Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
   writeSnapshot(next);
+  notifyLearningAttemptsChanged();
   return { status: "saved", attempts: next };
 }
 
@@ -146,6 +153,7 @@ export function restoreLocalLearningAttemptsFromBackupSafely(): {
 
   try { window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(backup)); }
   catch { throw new Error("تعذرت استعادة النسخة بسبب مساحة التخزين؛ بقي السجل الحالي كما هو."); }
+  notifyLearningAttemptsChanged();
   return { restored: backup.length, preservedCorruptSnapshot };
 }
 
@@ -167,4 +175,36 @@ export function readLocalLearningAttemptsRecovery(): string | null {
 
 export function clearLocalLearningAttemptsRecovery(): void {
   window.localStorage.removeItem(ATTEMPTS_RECOVERY_KEY);
+}
+
+/**
+ * Bind the device's validated learning history to the authenticated account.
+ * Account ownership is checked separately before this function is called.
+ */
+export function bindLocalLearningAttemptsToAccount(accountId: string): {
+  rebound: number;
+  attempts: LearningAttempt[];
+} {
+  if (typeof accountId !== "string" || !accountId.trim() || accountId.length > 200) {
+    throw new Error("معرّف حساب الطالب غير صالح.");
+  }
+  const loaded = loadLocalLearningAttempts();
+  if (loaded.recoveryRequired) {
+    throw new Error("سجل المحاولات يحتاج إلى استعادة أو تصدير قبل مزامنته مع الحساب.");
+  }
+  let rebound = 0;
+  const attempts = loaded.attempts.map((attempt) => {
+    if (attempt.learnerId === accountId) return attempt;
+    const next = { ...attempt, learnerId: accountId };
+    if (!validateLearningAttempt(next)) {
+      throw new Error("تعذر ربط إحدى المحاولات بالحساب؛ لم نرفع سجلاً غير صالح.");
+    }
+    rebound += 1;
+    return next;
+  });
+  if (rebound > 0) {
+    writeSnapshot(attempts);
+    notifyLearningAttemptsChanged();
+  }
+  return { rebound, attempts };
 }
