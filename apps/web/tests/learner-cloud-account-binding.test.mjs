@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertLocalWorkspaceAccountBinding, LOCAL_ACCOUNT_BINDING_KEY } from "../src/lib/learner-cloud-account-binding.ts";
+import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
+
+const binding = await loadTypeScriptModule(new URL("../src/lib/learner-cloud-account-binding.ts", import.meta.url));
+const { assertLocalWorkspaceAccountBinding, LOCAL_ACCOUNT_BINDING_KEY } = binding;
 
 function createStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
