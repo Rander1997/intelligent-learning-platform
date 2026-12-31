@@ -82,3 +82,12 @@ The local student UI remains a practice surface only. The application is current
 `projectApprovedQuestionBankItemsToLearningExercises` validates approved question records against the exact lesson and approved activity blueprint before creating the exercise blocks rendered by `LessonPresentationPlayer`. The blueprint pins the question version, activity block, teacher-selected skill and learning mode. The question source refs must resolve to the exercise source and at least one linked student-book teaching citation. The blueprint reviewer identity and timestamp must exactly match the approved lesson review record.
 
 This is a local practice projection. It does not authenticate its caller, unlock a secure exam or replace the immutable server-authorized attempt pipeline. The player accepts the records only as optional inputs from a trusted loader; the current static app does not yet contain an authenticated published-question delivery endpoint.
+
+
+## Teacher approval and versioned question-bank handoff
+
+The lesson-factory approval transition now promotes only explicitly accepted candidates to approved version-1 QuestionBankItem records. The mapping is revalidated at the point of approval and must pin a single skill, a specific activity exercise, the linked student-book teaching block, the exact source edition and an exact source-derived scoring key. Rejected candidates are excluded; missing, stale or unknown accepted decisions fail closed.
+
+The activity blueprint is created with the same reviewer identity and timestamp as the approved lesson. It pins the question version, activity block, skill and learning mode. The automatic lesson-review package includes both the approved records and the blueprint after a successful approval, including when the saved workspace is reloaded.
+
+This is still a local review/export package, not a persistent authoritative bank or secure delivery service. The approved records must pass through a trusted, owner-authorized server ingestion boundary before student delivery.

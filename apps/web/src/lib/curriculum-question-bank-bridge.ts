@@ -12,6 +12,7 @@ import {
 import type { CurriculumQuestionCandidate } from "./curriculum-question-engine";
 import { toAsciiDigits } from "./numeral-policy";
 import { validateUniversalLesson as validateLesson } from "./lesson-validation";
+import { buildApprovedAssessmentActivityBlueprint, type ApprovedAssessmentActivityBlueprint, type ApprovedAssessmentQuestionLink } from "./assessment-ledger-bridge";
 
 export type CurriculumQuestionBankReview = {
   candidateId: string;
@@ -102,6 +103,7 @@ function validReview(value: unknown): value is CurriculumQuestionBankReview {
     (value.activityExerciseId === undefined || isText(value.activityExerciseId)) &&
     (value.activityExerciseId === undefined || /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(value.activityExerciseId)) &&
     validIdentifierList(value.skillIds) &&
+    (value.activityExerciseId === undefined || value.skillIds.length === 1) &&
     validIdentifierList(value.learningObjectiveIds) &&
     difficulties.includes(value.difficulty as QuestionDifficulty) &&
     demands.includes(value.cognitiveDemand as CognitiveDemand) &&
@@ -313,5 +315,92 @@ export function projectReviewedCurriculumQuestionsToBank(
     projected,
     blocked,
     approvedForDelivery: false,
+  };
+}
+
+
+export type CurriculumQuestionBankFinalizationResult =
+  | {
+      ok: true;
+      projection: CurriculumQuestionBankProjectionResult;
+      approvedQuestions: QuestionBankItem[];
+      activityBlueprint?: ApprovedAssessmentActivityBlueprint;
+    }
+  | {
+      ok: false;
+      projection?: CurriculumQuestionBankProjectionResult;
+      issues: string[];
+    };
+
+/**
+ * Applies explicit teacher decisions to a validated question-bank projection.
+ * Only mapped questions become approved versioned records; rejected candidates
+ * remain outside the bank. The blueprint shares the approved lesson's exact
+ * reviewer identity and timestamp.
+ */
+export function finalizeReviewedCurriculumQuestionBank(
+  rawCandidates: unknown,
+  rawApprovedLesson: unknown,
+  rawOptions: unknown,
+  rawDecisions: unknown,
+): CurriculumQuestionBankFinalizationResult {
+  const projection = projectReviewedCurriculumQuestionsToBank(rawCandidates, rawApprovedLesson, rawOptions);
+  const fail = (...issues: string[]): CurriculumQuestionBankFinalizationResult =>
+    ({ ok: false, projection, issues });
+  if (!validateLesson(rawApprovedLesson)) {
+    return fail("الدرس المعتمد لا يجتاز التحقق البنيوي.");
+  }
+  const lesson = rawApprovedLesson as UniversalLesson;
+  if ((lesson.status !== "approved" && lesson.status !== "published") ||
+      lesson.review.required !== false || !isText(lesson.review.reviewedBy) ||
+      !isText(lesson.review.reviewedAt) || !Number.isFinite(Date.parse(lesson.review.reviewedAt))) {
+    return fail("يجب أن يكون الدرس معتمداً وأن تكون بوابة المراجعة مغلقة وبيانات المراجع موثقة.");
+  }
+  if (!isRecord(rawDecisions)) return fail("قرارات المعلم لكل سؤال غير صالحة.");
+  const candidates = Array.isArray(rawCandidates) ? rawCandidates : [];
+  const candidateIds = candidates.map(candidate => isRecord(candidate) && isText(candidate.id) ? candidate.id : "");
+  if (candidateIds.some(id => !id) || new Set(candidateIds).size !== candidateIds.length) {
+    return fail("قائمة مرشحي الأسئلة تحتوي معرّفات فارغة أو مكررة.");
+  }
+  for (const id of candidateIds) {
+    if (rawDecisions[id] !== "approved" && rawDecisions[id] !== "rejected") {
+      return fail("يجب أن يراجع المعلم كل مرشح سؤال ويعتمده أو يرفضه قبل اعتماد بنك الأسئلة.");
+    }
+  }
+  const knownCandidateIds = new Set(candidateIds);
+  if (Object.entries(rawDecisions).some(([id, value]) =>
+      (value !== "approved" && value !== "rejected") ||
+      (!knownCandidateIds.has(id) && value !== "rejected"))) {
+    return fail("توجد قرارات أسئلة قديمة أو مجهولة لا تطابق المرشحين الحاليين.");
+  }
+  const projectedByCandidate = new Map(projection.projected.map(value => [value.candidateId, value]));
+  const accepted = candidateIds.filter(id => rawDecisions[id] === "approved");
+  const missingAccepted = accepted.filter(id => !projectedByCandidate.has(id));
+  if (missingAccepted.length) {
+    return fail("لا يمكن اعتماد مرشحين لا يملكون مسودات بنك صالحة: " + missingAccepted.join(", "));
+  }
+  const acceptedDrafts = accepted.map(id => projectedByCandidate.get(id)!);
+  if (acceptedDrafts.some(value => !value.activityExerciseId || value.item.skillIds.length !== 1)) {
+    return fail("كل سؤال معتمد يحتاج تمرين نشاط محدداً ومهارة واحدة مطابقة قبل إدخاله إلى البنك.");
+  }
+  const approvedQuestions = acceptedDrafts.map(value => ({
+    ...value.item,
+    lifecycle: "approved" as const,
+  }));
+  if (!approvedQuestions.length) {
+    return { ok: true, projection, approvedQuestions: [] };
+  }
+  const links: ApprovedAssessmentQuestionLink[] = acceptedDrafts.map((value, index) => ({
+    question: approvedQuestions[index],
+    sourceBlockId: value.activityExerciseId!,
+    skillId: approvedQuestions[index].skillIds[0],
+  }));
+  const blueprint = buildApprovedAssessmentActivityBlueprint(lesson, links);
+  if (!blueprint.ok) return fail(...blueprint.issues);
+  return {
+    ok: true,
+    projection,
+    approvedQuestions,
+    activityBlueprint: blueprint.blueprint,
   };
 }

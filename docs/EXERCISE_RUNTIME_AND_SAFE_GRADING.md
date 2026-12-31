@@ -65,3 +65,10 @@ Drawing, oral and custom exercises continue to request a dedicated input tool ra
 The lesson player accepts approved question-bank records and an activity blueprint only when supplied by a trusted content boundary. Before rendering, `question-bank-exercise-adapter.ts` verifies approved status, exact lesson scope, pinned item version, blueprint approval metadata, exercise ID, skill ID, learning mode, edition and student-book evidence. Choice and supported short-text items use the existing practice component. Unit-aware or multi-value numeric questions and manually-scored interactions are withheld from the deterministic grader until a subject-specific input and verifier are available.
 
 The player does not fetch or authorize these records itself. The current static application still needs a trusted authenticated publication loader. Local answer keys remain visible in the browser and must never authorize secure examinations.
+
+
+## Automatic approved question-bank export
+
+After the lesson lifecycle is approved, the factory automatically rebuilds the review package with approved versioned question records and the corresponding activity blueprint. It uses the same reviewer identity and timestamp as the lesson approval event. Only accepted candidates with complete source, exercise and single-skill mapping are promoted; rejected or incomplete candidates never enter the approved item array.
+
+The package remains a local authoring artifact, not a persistent bank or secure student delivery endpoint. Do not treat exported approval metadata as server authorization.

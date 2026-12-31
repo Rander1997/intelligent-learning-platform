@@ -58,3 +58,12 @@ pnpm --filter @ilp/web build
 ```
 
 These commands were not run during the source-editing session; do not infer passing status from the presence of test files.
+
+
+## Question-bank approval handoff
+
+When the teacher approves a lesson, the factory now uses one shared reviewer timestamp for the lesson lifecycle and the generated activity blueprint. The factory re-runs the question-bank projection and applies every current candidate decision. Only accepted candidates that have an exact activity exercise, one stable skill, matching student-book evidence, source edition and answer-key contract are promoted to versioned approved QuestionBankItem records. Rejected candidates stay out of the bank.
+
+The automatic review-package builder includes the approved question records, their approval metadata and the matching activity blueprint whenever the approved lesson is restored or updated. This keeps the exported records reproducible without depending on the download button's in-memory state.
+
+This remains a local authoring/export handoff. It is not a persistent authoritative question bank, authenticated teacher authorization service or student publication endpoint. Server-side owner authorization and durable ingestion remain required before the bank can be trusted for production delivery.

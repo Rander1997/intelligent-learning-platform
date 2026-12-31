@@ -2142,3 +2142,14 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 
 
 - Expanded the lesson-factory local workspace snapshot to restore subject, language, objectives, reviewer and all teacher-authored exercise/question mappings. The JSON backup is now reconstructed from the current state and includes OCR and engine reports, bank projection issues/drafts, linked exercise IDs, skills and review decisions.
+
+
+## Teacher-approved question-bank handoff — 31 December 2026
+
+- Completed the factory transition from reviewed candidates to versioned question-bank records. The approval path re-runs projection and validation, promotes accepted candidates only, excludes rejected candidates and fails closed on missing/stale decisions or incomplete exercise mappings.
+- Requires exactly one explicit assessment skill per question-to-exercise mapping so question, activity and learner mastery evidence share the same skill identifier.
+- Produces an approved activity blueprint with exact question version, activity exercise, learning mode, skill, teacher identity and the same approval timestamp recorded in the lesson lifecycle.
+- Adds the approved records, blueprint and approval metadata to the automatically rebuilt lesson-review JSON package. The package is recomputed when the local review workspace is restored or updated.
+- Adds regression coverage for accepted/rejected candidates, missing mappings, stale decisions and single-skill requirements.
+
+**Verification boundary:** the working changes are still subject to the final main-branch commit check. CI is manual-dispatch only and no workflow run is available through the current connection. This environment cannot resolve GitHub from the build container, so Node tests, TypeScript typecheck, lint and production build have not been executed here. The question-bank handoff remains a local export artifact; authenticated owner-only server ingestion and durable student storage are not implemented.

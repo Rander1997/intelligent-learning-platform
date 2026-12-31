@@ -228,3 +228,73 @@ test("rejects skill and objective identifiers that are not stable ASCII IDs", ()
   assert.equal(invalidObjective.projected.length, 0);
   assert.equal(invalidObjective.blocked[0].code, "missing-review-map");
 });
+
+
+test("finalizes teacher-approved candidates into exact-version bank records and an approval-bound activity blueprint", () => {
+  const result = bridge.finalizeReviewedCurriculumQuestionBank(
+    [candidate()],
+    lesson,
+    options(),
+    { "q-usually": "approved" },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.approvedQuestions.length, 1);
+  assert.equal(result.approvedQuestions[0].lifecycle, "approved");
+  assert.equal(result.approvedQuestions[0].version, 1);
+  assert.equal(result.activityBlueprint.lessonId, lesson.id);
+  assert.equal(result.activityBlueprint.approvedBy, lesson.review.reviewedBy);
+  assert.equal(result.activityBlueprint.approvedAt, lesson.review.reviewedAt);
+  assert.deepEqual(result.activityBlueprint.items, [{
+    itemId: result.approvedQuestions[0].id,
+    sourceBlockId: "activity-usually",
+    learningMode: "retrieval",
+    skillId: "skill-frequency-adverbs",
+    questionVersion: 1,
+  }]);
+});
+
+test("keeps explicitly rejected candidates out of the approved question bank", () => {
+  const result = bridge.finalizeReviewedCurriculumQuestionBank(
+    [candidate()],
+    lesson,
+    options(),
+    { "q-usually": "rejected" },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.approvedQuestions.length, 0);
+  assert.equal(result.activityBlueprint, undefined);
+});
+
+test("does not finalize candidates when the teacher decision or exact activity mapping is missing", () => {
+  const missingDecision = bridge.finalizeReviewedCurriculumQuestionBank(
+    [candidate()], lesson, options(), {},
+  );
+  assert.equal(missingDecision.ok, false);
+
+  const noExercise = bridge.finalizeReviewedCurriculumQuestionBank(
+    [candidate()], lesson,
+    options({ reviews: [review({ activityExerciseId: undefined })] }),
+    { "q-usually": "approved" },
+  );
+  assert.equal(noExercise.ok, false);
+});
+
+test("rejects stale approved decisions that do not belong to the current candidate batch", () => {
+  const result = bridge.finalizeReviewedCurriculumQuestionBank(
+    [candidate()], lesson, options(),
+    { "q-usually": "approved", "q-old": "approved" },
+  );
+  assert.equal(result.ok, false);
+});
+
+test("requires exactly one explicit assessment skill for each question mapped to an activity exercise", () => {
+  const result = bridge.projectReviewedCurriculumQuestionsToBank(
+    [candidate()], lesson,
+    options({
+      reviews: [review({ skillIds: ["skill-frequency-adverbs", "skill-second"] })],
+      allowedSkillIds: ["skill-frequency-adverbs", "skill-second"],
+    }),
+  );
+  assert.equal(result.projected.length, 0);
+  assert.equal(result.blocked[0].code, "missing-review-map");
+});

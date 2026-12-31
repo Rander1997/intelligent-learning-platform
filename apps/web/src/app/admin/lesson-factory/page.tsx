@@ -15,7 +15,7 @@ import {
 } from "@/lib/lesson-lifecycle";
 import { approveLessonForPublication } from "../../../lib/lesson-evidence-review";
 import { inspectLessonFactoryEngines } from "../../../lib/lesson-factory-engine-orchestrator";
-import { projectReviewedCurriculumQuestionsToBank, type CurriculumQuestionBankProjectionOptions } from "../../../lib/curriculum-question-bank-bridge";
+import { projectReviewedCurriculumQuestionsToBank, finalizeReviewedCurriculumQuestionBank, type CurriculumQuestionBankProjectionOptions } from "../../../lib/curriculum-question-bank-bridge";
 import "./factory.css";
 
 const STORAGE_KEY = "rander.lesson-factory.review.v1";
@@ -250,6 +250,17 @@ export default function LessonFactoryPage() {
     return projectReviewedCurriculumQuestionsToBank(candidates, lifecycle.lesson, parsedQuestionBankReview.input);
   }, [engineInspection, lifecycle, parsedQuestionBankReview]);
 
+  const questionBankFinalization = useMemo(() => {
+    if (!lifecycle || (lifecycle.lesson.status !== "approved" && lifecycle.lesson.status !== "published") ||
+        !engineInspection?.curriculum || !parsedQuestionBankReview.input || parsedQuestionBankReview.error) return null;
+    return finalizeReviewedCurriculumQuestionBank(
+      engineInspection.curriculum.questions,
+      lifecycle.lesson,
+      parsedQuestionBankReview.input,
+      questionDecisions,
+    );
+  }, [lifecycle, engineInspection, parsedQuestionBankReview, questionDecisions]);
+
   const buildReviewPackage = useCallback((): string => {
     if (!draft || !lifecycle) return "";
     return JSON.stringify({
@@ -284,6 +295,18 @@ export default function LessonFactoryPage() {
         requiresManualScoring: item.requiresManualScoring,
         item: item.item,
       })) ?? [],
+      ...(questionBankFinalization?.ok && questionBankFinalization.approvedQuestions.length ? {
+        approvedQuestionBankItems: questionBankFinalization.approvedQuestions,
+        approvedActivityBlueprint: questionBankFinalization.activityBlueprint ?? null,
+        questionBankApproval: {
+          approvedCount: questionBankFinalization.approvedQuestions.length,
+          approvedBy: lifecycle.lesson.review.reviewedBy,
+          approvedAt: lifecycle.lesson.review.reviewedAt,
+        },
+      } : {}),
+      ...(questionBankFinalization && !questionBankFinalization.ok ? {
+        questionBankFinalizationIssues: questionBankFinalization.issues,
+      } : {}),
       engineInspection,
     }, null, 2);
   }, [
@@ -292,7 +315,7 @@ export default function LessonFactoryPage() {
     exerciseSectionLinks, exerciseLearningModes, exerciseSkillIds,
     manualExerciseTargets, manualExerciseSkills, manualExerciseLearningModes,
     parsedOcrSessions, ocrReviewSessionsText, questionBankReviewJson,
-    parsedQuestionBankReview, questionBankProjection, engineInspection,
+    parsedQuestionBankReview, questionBankProjection, questionBankFinalization, engineInspection,
   ]);
 
   useEffect(() => {
@@ -475,6 +498,7 @@ export default function LessonFactoryPage() {
     if (!actor) { setError("أدخل اسم المعلم أو مراجع المحتوى قبل تنفيذ قرار المراجعة."); return; }
     setError("");
     try {
+      const input = eventInput(actor, reviewNote);
       if (action !== "return" && (!engineInspection || !engineInspection.readyForTeacherReview)) {
         const firstIssue = engineInspection?.issues?.[0];
         setError(firstIssue?.message || "لا يمكن متابعة دورة الدرس قبل اجتياز محركات المنهج والمصادر وOCR والجودة.");
@@ -494,14 +518,28 @@ export default function LessonFactoryPage() {
           return;
         }
       }
-      if (action === "approve") {
-        const approvedQuestions = questions.filter(question => questionDecisions[question.id] === "approved");
-        approveLessonForPublication(lifecycle.lesson, approvedQuestions, {
-          reviewerId: actor,
-          reviewedAt: new Date().toISOString(),
-          reviewedQuestionIds: approvedQuestions.map(question => question.id),
-          notes: questions.map(question => question.id + ": " + questionDecisions[question.id]),
-        });
+      if (action === "approve" || action === "publish") {
+        const approvedLesson = action === "approve"
+          ? approveLessonForPublication(lifecycle.lesson, questions.filter(question => questionDecisions[question.id] === "approved"), {
+              reviewerId: actor,
+              reviewedAt: input.at,
+              reviewedQuestionIds: questions.filter(question => questionDecisions[question.id] === "approved").map(question => question.id),
+              notes: questions.map(question => question.id + ": " + questionDecisions[question.id]),
+            })
+          : lifecycle.lesson;
+        if (acceptedQuestionIds.length > 0) {
+          if (!parsedQuestionBankReview.input || parsedQuestionBankReview.error) {
+            setError("تعذر اعتماد الأسئلة: خريطة مراجعة بنك الأسئلة غير مكتملة أو غير صالحة.");
+            return;
+          }
+          const finalization = finalizeReviewedCurriculumQuestionBank(
+            questions, approvedLesson, parsedQuestionBankReview.input, questionDecisions,
+          );
+          if (!finalization.ok) {
+            setError("تعذر اعتماد بنك الأسئلة: " + finalization.issues.join(" "));
+            return;
+          }
+        }
       }
       if (action === "submit" && lifecycle.lesson.presentation) {
         const presentationIssues = [
@@ -513,7 +551,6 @@ export default function LessonFactoryPage() {
           return;
         }
       }
-      const input = eventInput(actor, reviewNote);
       const next = action === "submit" ? submitLessonForReview(lifecycle, input)
         : action === "approve" ? approveLesson(lifecycle, input)
         : action === "publish" ? publishLesson(lifecycle, input)
