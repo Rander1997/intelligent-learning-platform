@@ -1,4 +1,5 @@
 import type { UniversalLesson } from "./learning-content";
+import { validateUniversalLesson } from "./lesson-validation";
 import type { AssessmentAttemptRuntime } from "./assessment-attempt-runtime";
 import { assessSubmittedAttemptAgainstLesson } from "./source-grounded-assessment-service";
 import type { AssessmentGrade } from "./assessment-response-grader";
