@@ -11,7 +11,7 @@ import {
 } from "@/lib/lesson-factory";
 import {
   approveLesson, createLessonLifecycle, publishLesson, returnLessonToDraft,
-  submitLessonForReview, reviseLesson, validateLessonLifecycle, type LessonLifecycleRecord,
+  submitLessonForReview, reviseLesson, normalizeLessonLifecycle, type LessonLifecycleRecord,
 } from "@/lib/lesson-lifecycle";
 import { approveLessonForPublication } from "../../../lib/lesson-evidence-review";
 import { inspectLessonFactoryEngines } from "../../../lib/lesson-factory-engine-orchestrator";
@@ -142,7 +142,8 @@ export default function LessonFactoryPage() {
       const savedLifecycle = window.localStorage.getItem(LIFECYCLE_KEY);
       if (savedLifecycle) {
         const parsed: unknown = JSON.parse(savedLifecycle);
-        if (validateLessonLifecycle(parsed)) setLifecycle(parsed);
+        const normalized = normalizeLessonLifecycle(parsed);
+        if (normalized) setLifecycle(normalized);
         else window.localStorage.removeItem(LIFECYCLE_KEY);
       }
       setStorageMessage("تُحفظ المسودة وسجل المراجعة محلياً على هذا الجهاز.");

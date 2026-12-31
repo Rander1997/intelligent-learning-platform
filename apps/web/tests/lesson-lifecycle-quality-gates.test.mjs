@@ -125,14 +125,19 @@ test("normalizes new lifecycle drafts and rejects approval state with stale revi
   assert.equal(approved.lesson.review.required, false);
   assert.equal(lifecycle.validateLessonLifecycle(approved), true);
 
-  assert.equal(lifecycle.validateLessonLifecycle({
+  const legacyApproved = {
     ...approved,
     lesson: { ...approved.lesson, review: { ...approved.lesson.review, required: true } },
-  }), false);
-  assert.equal(lifecycle.validateLessonLifecycle({
+  };
+  assert.equal(lifecycle.validateLessonLifecycle(legacyApproved), true);
+  assert.equal(lifecycle.normalizeLessonLifecycle(legacyApproved)?.lesson.review.required, false);
+
+  const legacyDraft = {
     ...created,
     lesson: { ...created.lesson, review: { ...created.lesson.review, required: false } },
-  }), false);
+  };
+  assert.equal(lifecycle.validateLessonLifecycle(legacyDraft), true);
+  assert.equal(lifecycle.normalizeLessonLifecycle(legacyDraft)?.lesson.review.required, true);
 });
 
 
@@ -163,4 +168,52 @@ test("binds lesson approval identity and timestamp to the immutable approval eve
       review: { ...approved.lesson.review, reviewedAt: "2026-12-28T12:03:00.000Z" },
     },
   }), false);
+});
+
+
+test("normalizes valid legacy lifecycle records without deleting their audit events", () => {
+  const created = lifecycle.createLessonLifecycle(makeLesson(0.96), {
+    actor: "author", at: "2026-12-28T13:00:00.000Z", eventId: "legacy-created-1",
+  });
+  const legacyDraft = {
+    ...created,
+    lesson: { ...created.lesson, review: { ...created.lesson.review, required: false } },
+  };
+  const migratedDraft = lifecycle.normalizeLessonLifecycle(legacyDraft);
+  assert.ok(migratedDraft);
+  assert.equal(migratedDraft.lesson.review.required, true);
+  assert.deepEqual(migratedDraft.events, created.events);
+
+  const submitted = lifecycle.submitLessonForReview(created, {
+    actor: "author", at: "2026-12-28T13:01:00.000Z", eventId: "legacy-submitted-1",
+  });
+  const legacyReview = {
+    ...submitted,
+    lesson: { ...submitted.lesson, review: { ...submitted.lesson.review, required: false } },
+  };
+  const migratedReview = lifecycle.normalizeLessonLifecycle(legacyReview);
+  assert.ok(migratedReview);
+  assert.equal(migratedReview.lesson.review.required, true);
+
+  const approved = lifecycle.approveLesson(submitted, {
+    actor: "teacher", at: "2026-12-28T13:02:00.000Z", eventId: "legacy-approved-1",
+  });
+  const legacyApproved = {
+    ...approved,
+    lesson: { ...approved.lesson, review: { ...approved.lesson.review, required: true } },
+  };
+  const migratedApproved = lifecycle.normalizeLessonLifecycle(legacyApproved);
+  assert.ok(migratedApproved);
+  assert.equal(migratedApproved.lesson.review.required, false);
+  assert.equal(migratedApproved.lesson.review.reviewedBy, "teacher");
+  assert.deepEqual(migratedApproved.events, approved.events);
+
+  const corrupted = {
+    ...legacyApproved,
+    lesson: {
+      ...legacyApproved.lesson,
+      review: { ...legacyApproved.lesson.review, reviewedBy: "unrecorded-reviewer" },
+    },
+  };
+  assert.equal(lifecycle.normalizeLessonLifecycle(corrupted), null);
 });

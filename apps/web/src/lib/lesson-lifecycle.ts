@@ -73,13 +73,12 @@ function assertRecord(value: LessonLifecycleRecord): void {
   if (!value.events.length || expectedStatus !== value.lesson.status || previousVersion !== value.version) {
     throw new Error("حالة الدرس أو إصداره لا تطابق آخر حدث في سجل المراجعة.");
   }
-  if ((value.lesson.status === "approved" || value.lesson.status === "published") &&
-      (value.lesson.review.required !== false ||
-       typeof value.lesson.review.reviewedBy !== "string" || !value.lesson.review.reviewedBy.trim() ||
-       !Number.isFinite(Date.parse(value.lesson.review.reviewedAt ?? "")))) {
-    throw new Error("حالة الاعتماد أو النشر لا تطابق بيانات اعتماد المعلم أو أن بوابة المراجعة ما زالت مفتوحة.");
-  }
   if (value.lesson.status === "approved" || value.lesson.status === "published") {
+    if ((value.lesson.review.required !== true && value.lesson.review.required !== false) ||
+        typeof value.lesson.review.reviewedBy !== "string" || !value.lesson.review.reviewedBy.trim() ||
+        !Number.isFinite(Date.parse(value.lesson.review.reviewedAt ?? ""))) {
+      throw new Error("حالة الاعتماد أو النشر لا تطابق بيانات اعتماد المعلم.");
+    }
     let approvalEvent: LessonLifecycleEvent | undefined;
     for (const event of value.events) {
       if (event.action === "approved") approvalEvent = event;
@@ -91,10 +90,10 @@ function assertRecord(value: LessonLifecycleRecord): void {
     }
   }
   if ((value.lesson.status === "draft" || value.lesson.status === "needs-review") &&
-      (value.lesson.review.required !== true ||
+      ((value.lesson.review.required !== true && value.lesson.review.required !== false) ||
        value.lesson.review.reviewedBy !== undefined ||
        value.lesson.review.reviewedAt !== undefined)) {
-    throw new Error("المسودة أو الدرس قيد المراجعة لا يجوز أن يحتفظا ببيانات اعتماد قديمة أو ببوابة مراجعة مغلقة.");
+    throw new Error("المسودة أو الدرس قيد المراجعة لا يجوز أن يحتفظا ببيانات اعتماد قديمة.");
   }
 }
 
@@ -212,15 +211,24 @@ export function publishLesson(
   record: LessonLifecycleRecord,
   input: LessonTransitionInput,
 ): LessonLifecycleRecord {
-  assertRecord(record);
-  if (record.lesson.status !== "approved") {
+  const normalizedRecord = normalizeLessonLifecycle(record);
+  if (!normalizedRecord) {
+    throw new Error("سجل دورة الحياة غير صالح؛ لا يمكن النشر قبل استعادة سجل المراجعة.");
+  }
+  assertRecord(normalizedRecord);
+  if (normalizedRecord.lesson.status !== "approved") {
     throw new Error("النشر محظور: يجب اعتماد الدرس من معلم أولاً.");
   }
-  if (record.lesson.review.required ||
-      !record.lesson.review.reviewedBy || !Number.isFinite(Date.parse(record.lesson.review.reviewedAt ?? ""))) {
+  if (normalizedRecord.lesson.review.required ||
+      !normalizedRecord.lesson.review.reviewedBy ||
+      !Number.isFinite(Date.parse(normalizedRecord.lesson.review.reviewedAt ?? ""))) {
     throw new Error("النشر محظور: يجب إغلاق بوابة المراجعة وتوثيق اعتماد المعلم.");
   }
-  const published = { ...record.lesson, status: "published" as const };
+  const published: UniversalLesson = {
+    ...normalizedRecord.lesson,
+    status: "published",
+    review: { ...normalizedRecord.lesson.review, required: false },
+  };
   if (!validateUniversalLesson(published)) {
     throw new Error("تعذر النشر: الدرس لا يجتاز التحقق النهائي.");
   }
@@ -229,11 +237,10 @@ export function publishLesson(
     throw new Error("النشر محظور بسبب مشكلات تحريرية: " + blocking.map((issue) => issue.message).join(" "));
   }
   return {
-    ...appendEvent(record, "published", "approved", "published", input),
+    ...appendEvent(normalizedRecord, "published", "approved", "published", input),
     lesson: published,
   };
 }
-
 /** Return a reviewed lesson to draft; previous review events remain in the audit trail. */
 export function returnLessonToDraft(
   record: LessonLifecycleRecord,
@@ -288,5 +295,30 @@ export function validateLessonLifecycle(value: unknown): value is LessonLifecycl
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Upgrade legacy device-local records created before the review-flag invariant.
+ * The immutable event log is preserved; only the derived pending-review flag
+ * is normalized when the recorded create/approval event proves the real state.
+ */
+export function normalizeLessonLifecycle(value: unknown): LessonLifecycleRecord | null {
+  try {
+    assertRecord(value as LessonLifecycleRecord);
+    const record = value as LessonLifecycleRecord;
+    const required = record.lesson.status === "approved" || record.lesson.status === "published"
+      ? false
+      : true;
+    if (record.lesson.review.required === required) return record;
+    return {
+      ...record,
+      lesson: {
+        ...record.lesson,
+        review: { ...record.lesson.review, required },
+      },
+    };
+  } catch {
+    return null;
   }
 }

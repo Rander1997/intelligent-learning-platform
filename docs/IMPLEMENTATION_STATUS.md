@@ -2131,3 +2131,11 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 **Environment verification:** Supabase project `rander-production` is active and healthy, but has zero application tables, zero migrations and zero Edge Functions. The project health/security/performance checks returned complete with no warning findings. No database schema was changed and no Edge Function was deployed.
 
 **Execution verification:** GitHub currently reports no CI status checks or push workflow runs for the integration commit. Node tests, TypeScript typecheck, lint and production build have not been executed in this environment. GitHub Pages deployment was not triggered.
+
+
+## Final quality refinements
+
+- Added a safe migration for valid device-local lesson lifecycle records created before the pending-review flag was normalized. The migration preserves the immutable event sequence and only repairs the derived flag when the approval reviewer and timestamp exactly match the recorded approval event.
+- The lesson factory now loads those legacy lifecycle records through the migration helper rather than discarding a valid saved review workspace.
+- Converted geometry-explanation step labels to ASCII numerals and added a regression test for the full generated explanation, while keeping non-ASCII numeral normalization restricted to inbound OCR/answer text.
+- Tightened question-bank practice blueprint requirements: each item must pin both its approved skill and question version before it can be rendered.
