@@ -275,6 +275,9 @@ export async function saveNotebookPageMaps<TDrawing, TAnnotation>(maps: Notebook
     pagesRequest.onsuccess = () => { pages = pagesRequest.result as StoredPageRecord[]; persistChanges(); };
     outboxRequest.onsuccess = () => { queuedChanges = outboxRequest.result as PendingNotebookPageChange[]; persistChanges(); };
     await complete;
+    if (changed && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("rander:notebook-pages-changed"));
+    }
     return changed;
   } finally {
     db.close();
