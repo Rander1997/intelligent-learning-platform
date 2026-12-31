@@ -50,6 +50,7 @@ export default function LearnerSyncBootstrap() {
     const onLocalWorkspaceChanged = () => schedule();
     const onLocalPagesChanged = () => schedule();
     const onLocalPdfChanged = () => schedule();
+    const onLearningAttemptsChanged = () => schedule();
     const onOnline = () => schedule(activeUser, 250);
     const onVisible = () => {
       if (document.visibilityState === "visible") schedule(activeUser, 250);
@@ -83,6 +84,7 @@ export default function LearnerSyncBootstrap() {
     window.addEventListener("rander:workspace-changed", onLocalWorkspaceChanged);
     window.addEventListener("rander:notebook-pages-changed", onLocalPagesChanged);
     window.addEventListener("rander:pdf-storage-changed", onLocalPdfChanged);
+    window.addEventListener("rander:learning-attempts-changed", onLearningAttemptsChanged);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisible);
 
@@ -93,6 +95,7 @@ export default function LearnerSyncBootstrap() {
       window.removeEventListener("rander:workspace-changed", onLocalWorkspaceChanged);
       window.removeEventListener("rander:notebook-pages-changed", onLocalPagesChanged);
       window.removeEventListener("rander:pdf-storage-changed", onLocalPdfChanged);
+      window.removeEventListener("rander:learning-attempts-changed", onLearningAttemptsChanged);
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisible);
     };
