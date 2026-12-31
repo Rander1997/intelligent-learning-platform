@@ -2,10 +2,10 @@ import type { LearningBlock, UniversalLesson } from "./learning-content";
 import type { GeneratedLessonDraft, LessonSourceBlock } from "./lesson-factory";
 import { validateGeneratedLessonDraft } from "./lesson-factory";
 import { validateUniversalLesson } from "./lesson-validation";
-import { generateCurriculumQuestionCandidates } from "./curriculum-question-engine.js";
-import { createCurriculumLessonPipelineReport, type OfficialTextbookPage, type CurriculumLessonPipelineReport } from "./curriculum-learning-pipeline.js";
-import { inspectLessonReadiness, type LessonReadinessReport } from "./lesson-readiness-pipeline.js";
-import type { CurriculumScope, GroundedContentUnit } from "./source-grounding.js";
+import { generateCurriculumQuestionCandidates } from "./curriculum-question-engine";
+import { createCurriculumLessonPipelineReport, type OfficialTextbookPage, type CurriculumLessonPipelineReport } from "./curriculum-learning-pipeline";
+import { inspectLessonReadiness, type LessonReadinessReport } from "./lesson-readiness-pipeline";
+import type { CurriculumScope, GroundedContentUnit } from "./source-grounding";
 
 export type LessonFactoryEngineIssue = {
   engine: "scope" | "curriculum" | "readiness";
