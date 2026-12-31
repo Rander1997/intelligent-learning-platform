@@ -88,9 +88,10 @@ function projectInteraction(
   question: QuestionBankItem,
 ): Pick<Extract<LearningBlock, { type: "exercise" }>,
   "responseType" | "choices" | "answerKey" | "acceptedAnswers" | "numericTolerance"> {
-  if (question.interaction === "choice" && question.scoring.mode === "exact-choice") {
+  const scoring = question.scoring;
+  if (question.interaction === "choice" && scoring.mode === "exact-choice") {
     const choices = question.choices ?? [];
-    const answer = choices.find(choice => choice.id === question.scoring.correctChoiceId);
+    const answer = choices.find(choice => choice.id === scoring.correctChoiceId);
     if (!answer) throw new Error("مفتاح التصحيح لا يشير إلى بديل موجود في السؤال.");
     return {
       responseType: "choice",
@@ -138,130 +139,3 @@ export function projectApprovedQuestionBankItemsToLearningExercises(
     issues: [{ code, detail }],
     ready: false,
     localPracticeOnly: true,
-  });
-  if (!validateUniversalLesson(lesson)) {
-    return fail("invalid-lesson", "لا يمكن تحويل أسئلة إلى تمارين لأن بنية الدرس غير صالحة.");
-  }
-  if ((lesson.status !== "approved" && lesson.status !== "published") || lesson.review?.required !== false ||
-      !isText(lesson.review?.reviewedBy) || !Number.isFinite(Date.parse(lesson.review?.reviewedAt ?? ""))) {
-    return fail("lesson-review-open", "لا يمكن عرض بنك الأسئلة قبل اعتماد الدرس وإغلاق بوابة المراجعة.");
-  }
-  if (!validateBlueprint(rawBlueprint, lesson)) {
-    return fail("invalid-blueprint", "مخطط النشاط غير معتمد أو لا يطابق الدرس أو يحتوي روابط مكررة وغير صالحة.");
-  }
-  if (!Array.isArray(rawQuestions) || !rawQuestions.length || rawQuestions.length > 500) {
-    return fail("invalid-question", "دفعة الأسئلة المعتمدة غير صالحة أو فارغة أو أكبر من الحد المسموح.");
-  }
-
-  const blueprintById = new Map(rawBlueprint.items.map(item => [item.itemId, item]));
-  const seen = new Set<string>();
-  for (const raw of rawQuestions) {
-    const questionId = isRecord(raw) && isText(raw.id) ? raw.id : undefined;
-    const add = (code: ApprovedQuestionExerciseIssueCode, detail: string) =>
-      issues.push({ ...(questionId ? { questionId } : {}), code, detail });
-    if (!validateQuestionBankItem(raw) || raw.lifecycle !== "approved") {
-      add("invalid-question", "لا يمكن عرض سؤال غير صالح أو لم يحصل على اعتماد صريح في بنك الأسئلة.");
-      continue;
-    }
-    const question = raw as QuestionBankItem;
-    if (seen.has(question.id)) {
-      add("invalid-question", "توجد نسخة مكررة من السؤال داخل دفعة التمارين.");
-      continue;
-    }
-    seen.add(question.id);
-    const blueprintItem = blueprintById.get(question.id);
-    if (!blueprintItem) {
-      add("question-not-in-blueprint", "السؤال غير موجود ضمن مخطط النشاط المعتمد لهذا الدرس.");
-      continue;
-    }
-    if (blueprintItem.questionVersion !== question.version) {
-      add("question-version-mismatch", "نسخة السؤال لا تطابق النسخة المثبتة في مخطط النشاط.");
-      continue;
-    }
-    if (question.lessonId !== lesson.id ||
-        question.subjectId !== lesson.curriculum.subjectId ||
-        question.curriculumId !== lesson.curriculum.curriculumId ||
-        question.gradeId !== lesson.curriculum.gradeId) {
-      add("question-scope-mismatch", "السؤال لا ينتمي إلى المادة والمنهج والصف والدرس الجاري.");
-      continue;
-    }
-    const activity = lesson.blocks.find(block => block.id === blueprintItem.sourceBlockId);
-    if (!activity || activity.type !== "exercise" ||
-        !activity.citations.some(citation => citation.bookRole === "activity" || citation.bookRole === "workbook") ||
-        activity.learningMode !== blueprintItem.learningMode ||
-        !activity.skillIds?.includes(blueprintItem.skillId ?? "") ||
-        !question.skillIds.includes(blueprintItem.skillId ?? "")) {
-      add("activity-block-mismatch", "رابط السؤال لا يشير إلى تمرين نشاط معتمد أو أن المهارة/نمط التعلم غير مطابق على السؤال والتمرين.");
-      continue;
-    }
-    const evidenceIds = activity.evidenceBlockIds ?? [];
-    if (!evidenceIds.length || new Set(evidenceIds).size !== evidenceIds.length ||
-        evidenceIds.some(id => {
-          const evidence = lesson.blocks.find(block => block.id === id);
-          return !evidence || evidence.type === "exercise" || !evidence.citations.some(c => c.bookRole === "student");
-        })) {
-      add("activity-evidence-invalid", "التمرين لا يملك كتل شرح موثقة وفريدة من كتاب الطالب.");
-      continue;
-    }
-    const evidenceBlocks = evidenceIds.map(id => lesson.blocks.find(block => block.id === id)!);
-    const activityEditions = new Set(activity.citations.map(citation => citation.edition).filter(isText));
-    const teachingEditions = new Set(evidenceBlocks.flatMap(block =>
-      block.citations.map(citation => citation.edition).filter(isText)));
-    if (activity.citations.some(citation => !isText(citation.edition)) ||
-        evidenceBlocks.some(block => block.citations.some(citation => !isText(citation.edition))) ||
-        activityEditions.size !== 1 || teachingEditions.size !== 1 ||
-        [...activityEditions][0] !== question.textbookEditionId ||
-        [...teachingEditions][0] !== question.textbookEditionId) {
-      add("edition-mismatch", "طبعة السؤال لا تطابق طبعة تمرين النشاط وكتل الشرح من كتاب الطالب.");
-      continue;
-    }
-    const allowedRefs = new Set(sourceReferencesFor(lesson, activity));
-    const teachingCitationRefs = new Set(evidenceBlocks.flatMap(block => block.citations.map(citationKey)));
-    if (!question.sourceRefs.length ||
-        !question.sourceRefs.every(reference => allowedRefs.has(reference)) ||
-        !question.sourceRefs.some(reference => teachingCitationRefs.has(reference))) {
-      add("question-source-mismatch", "مراجع السؤال لا تطابق مصادر التمرين وكتل الشرح المرتبطة به.");
-      continue;
-    }
-    if (question.interaction === "numeric" && question.scoring.mode === "numeric" &&
-        (question.scoring.acceptedValues.length !== 1 || Boolean(question.scoring.unit))) {
-      add("unsupported-numeric-scoring", "يتطلب هذا السؤال أداة عددية متخصصة بسبب تعدد الإجابات المقبولة أو ارتباط الإجابة بوحدة قياس.");
-      continue;
-    }
-    let interaction: ReturnType<typeof projectInteraction>;
-    try {
-      interaction = projectInteraction(question);
-    } catch (error) {
-      add("invalid-question", error instanceof Error ? error.message : "تعذر تحويل السؤال المعتمد.");
-      continue;
-    }
-    exercises.push({
-      id: question.id,
-      type: "exercise",
-      prompt: question.stem,
-      ...interaction,
-      skillIds: [blueprintItem.skillId!],
-      learningMode: blueprintItem.learningMode,
-      evidenceBlockIds: [...evidenceIds],
-      citations: [...activity.citations],
-    });
-  }
-  if (issues.length) {
-    return {
-      schemaVersion: "rander-approved-question-exercises/1.0",
-      lessonId: lesson.id,
-      exercises,
-      issues,
-      ready: false,
-      localPracticeOnly: true,
-    };
-  }
-  return {
-    schemaVersion: "rander-approved-question-exercises/1.0",
-    lessonId: lesson.id,
-    exercises,
-    issues: [],
-    ready: exercises.length > 0,
-    localPracticeOnly: true,
-  };
-}
