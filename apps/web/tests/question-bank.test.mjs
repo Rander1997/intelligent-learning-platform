@@ -324,7 +324,7 @@ test("item analysis reports a bounded Wilson interval for difficulty", () => {
 
 test("item analysis flags weak discrimination only with a usable sample", () => {
   const weak = Array.from({ length: 40 }, (_, index) => ({
-    learnerId: `weak-${index}`, isCorrect: index % 2 === 0, totalScore: index % 2,
+    learnerId: `weak-${index}`, isCorrect: index % 2 === 0, totalScore: Math.floor(index / 2),
   }));
   const analysis = bank.analyzeQuestionResponses(weak);
   assert.ok(analysis.warnings.includes("weak-discrimination"));
