@@ -43,7 +43,8 @@ export function createLearnerReviewQueue(input:{
   summary:{eligibleSkills:0,dueSkills:0,overdueSkills:0,upcomingSkills:0,deferredSkills:0},issues:[issue]});
  if(!input||!isText(input.learnerId)||!Number.isFinite(nowMs)||!Array.isArray(input.assessments)||
    input.assessments.length>5000||!Number.isInteger(input.maxItems??10)||(input.maxItems??10)<1||(input.maxItems??10)>100||
-   (input.excludedSkillIds!==undefined&&(!Array.isArray(input.excludedSkillIds)||!input.excludedSkillIds.every(isText)))||\n   (input.sourceBlockIdsBySkill!==undefined&&(!input.sourceBlockIdsBySkill||typeof input.sourceBlockIdsBySkill!=="object"||Array.isArray(input.sourceBlockIdsBySkill)||Object.values(input.sourceBlockIdsBySkill).some(ids=>!Array.isArray(ids)||!ids.every(isText)||new Set(ids).size!==ids.length))))
+   (input.excludedSkillIds!==undefined&&(!Array.isArray(input.excludedSkillIds)||!input.excludedSkillIds.every(isText)))||
+   (input.sourceBlockIdsBySkill!==undefined&&(!input.sourceBlockIdsBySkill||typeof input.sourceBlockIdsBySkill!=="object"||Array.isArray(input.sourceBlockIdsBySkill)||Object.values(input.sourceBlockIdsBySkill).some(ids=>!Array.isArray(ids)||!ids.every(isText)||new Set(ids).size!==ids.length))))
    return empty("بيانات قائمة المراجعة أو الوقت أو حدودها غير صالحة.");
  const seen=new Set<string>();
  for(const a of input.assessments){
@@ -57,7 +58,8 @@ export function createLearnerReviewQueue(input:{
  }
  const excluded=new Set(input.excludedSkillIds??[]);
  const candidates=input.assessments.filter(a=>!excluded.has(a.skillId)).map(a=>{
-  const approvedSources=input.sourceBlockIdsBySkill?.[a.skillId]??a.misconceptionSignals.flatMap(s=>s.sourceBlockIds);\n  const recommendation=recommendLearnerNextAction(a,approvedSources,{now:nowMs});
+  const approvedSources=input.sourceBlockIdsBySkill?.[a.skillId]??a.misconceptionSignals.flatMap(s=>s.sourceBlockIds);
+  const recommendation=recommendLearnerNextAction(a,approvedSources,{now:nowMs});
   if(!actions.includes(recommendation.action))return null;
   const dueMs=a.nextReviewAt===null?null:Date.parse(a.nextReviewAt);
   const timing=dueMs===null?"not-scheduled" as const:dueMs<nowMs?"overdue" as const:dueMs<=nowMs+86400000?"due-now" as const:"upcoming" as const;
