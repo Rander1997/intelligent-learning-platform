@@ -328,3 +328,38 @@ export async function clearUnpinnedOfficialCurriculumCache(): Promise<number> {
     db.close();
   }
 }
+
+
+export async function loadPublishedLessonWithCache(
+  path: string,
+  options: { basePath?: string } = {},
+): Promise<{ payload: PublishedLessonPayload; fromCache: boolean }> {
+  if (!validPath(path)) throw new Error("مسار محتوى الدرس غير صالح.");
+  const cached = await getCachedPublishedLesson(path).catch(() => null);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (cached) return { payload: cached, fromCache: true };
+    throw new Error("هذا الدرس غير محفوظ على هذا الجهاز. اتصل بالإنترنت لتنزيله أولاً.");
+  }
+  try {
+    const response = await fetch(`${options.basePath ?? ""}/${path}`, {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    if (!response.ok) throw new Error("لم يتم العثور على محتوى هذا الدرس المنشور.");
+    const payload: unknown = await response.json();
+    if (!validatePayload(payload)) throw new Error("ملف الدرس المنشور لا يطابق المخطط المطلوب.");
+    await savePublishedLessonToCache({
+      path,
+      bookId: path,
+      unitId: path,
+      bookTitle: payload.bookTitle,
+      title: payload.lessonTitle,
+      subject: payload.subject,
+      grade: payload.grade,
+    }, payload);
+    return { payload, fromCache: false };
+  } catch (error) {
+    if (cached) return { payload: cached, fromCache: true };
+    throw error;
+  }
+}
