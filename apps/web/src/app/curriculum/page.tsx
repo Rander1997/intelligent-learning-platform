@@ -5,6 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/icon";
 import { curriculumCatalog, getLinkedBook, toPublishedCurriculumCatalog } from "@/lib/curriculum";
 import { inspectCurriculumRegistry, loadCurriculumRegistry, type CurriculumRegistry } from "@/lib/curriculum-registry";
+import {
+  clearUnpinnedOfficialCurriculumCache,
+  downloadPublishedLessonBatch,
+  getOfficialCurriculumCacheSummary,
+  type OfficialCurriculumDownloadTarget,
+} from "@/lib/official-curriculum-cache";
 import "./catalog.css";
 
 const steps = [
@@ -33,6 +39,76 @@ export default function CurriculumPage() {
   const [unitId, setUnitId] = useState(book?.units[0]?.id ?? "");
   const unit = book?.units.find((item) => item.id === unitId) ?? book?.units[0];
   const [lessonId, setLessonId] = useState(unit?.lessons[0]?.id ?? "");
+
+  const [offlineSummary, setOfflineSummary] = useState({ lessonCount: 0, pinnedCount: 0, bytes: 0, maxBytes: 150 * 1024 * 1024 });
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const [offlineStatus, setOfflineStatus] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void getOfficialCurriculumCacheSummary().then((summary) => {
+      if (active) setOfflineSummary(summary);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  const makeOfflineTarget = (item: { id: string; title: string; contentPath?: string }): OfficialCurriculumDownloadTarget | null => {
+    if (!book || !unit || !subject || !grade || !item.contentPath) return null;
+    return {
+      path: item.contentPath,
+      bookId: book.id,
+      unitId: unit.id,
+      bookTitle: book.title,
+      title: item.title,
+      subject: subject.title,
+      grade: grade.title,
+    };
+  };
+
+  const downloadOfflineScope = async (scope: "lesson" | "unit" | "book") => {
+    if (offlineBusy) return;
+    const selected = scope === "lesson"
+      ? (lesson ? [lesson] : [])
+      : scope === "unit"
+        ? (unit?.lessons ?? [])
+        : (book?.units ?? []).flatMap((item) => item.lessons);
+    const targets = selected.map(makeOfflineTarget).filter((item): item is OfficialCurriculumDownloadTarget => item !== null);
+    if (!targets.length) {
+      setOfflineStatus("لا يوجد محتوى منشور قابل للتنزيل ضمن هذا الاختيار بعد.");
+      return;
+    }
+    setOfflineBusy(true);
+    setOfflineStatus("جارٍ تنزيل الدروس المختارة وحفظها على هذا الجهاز...");
+    try {
+      const basePath = window.location.pathname.startsWith("/intelligent-learning-platform/")
+        ? "/intelligent-learning-platform" : "";
+      const result = await downloadPublishedLessonBatch(targets, { basePath });
+      const summary = await getOfficialCurriculumCacheSummary();
+      setOfflineSummary(summary);
+      setOfflineStatus(
+        `تم حفظ ${result.downloaded} درساً دون إنترنت${result.failed ? `، وتعذر تنزيل ${result.failed}` : ""} · ${(result.bytes / (1024 * 1024)).toFixed(1)} MB`
+      );
+    } catch (error) {
+      setOfflineStatus(error instanceof Error ? error.message : "تعذر تنزيل محتوى المنهج.");
+    } finally {
+      setOfflineBusy(false);
+    }
+  };
+
+  const clearTemporaryOfflineCache = async () => {
+    if (offlineBusy) return;
+    setOfflineBusy(true);
+    try {
+      const removed = await clearUnpinnedOfficialCurriculumCache();
+      const summary = await getOfficialCurriculumCacheSummary();
+      setOfflineSummary(summary);
+      setOfflineStatus(`تم حذف ${removed} نسخة مؤقتة. بقيت الدروس التي اخترت الاحتفاظ بها دون إنترنت.`);
+    } catch (error) {
+      setOfflineStatus(error instanceof Error ? error.message : "تعذر تنظيف ذاكرة المناهج.");
+    } finally {
+      setOfflineBusy(false);
+    }
+  };
   useEffect(() => {
     const applyCatalog = (publishedCatalog: typeof curriculumCatalog) => {
       if (!publishedCatalog.length) return;
@@ -168,6 +244,23 @@ export default function CurriculumPage() {
             <h2>{lesson?.title ?? "No lesson selected"}</h2>
             <p className="catalog-summary-subject">{subject?.title ?? "Subject"} · {grade?.title ?? "Grade"}</p>
             <div className="catalog-breadcrumb">{path.map((part, index) => <span key={part + index}>{index > 0 && <Icon name="chevron-left" size={12} />}{part}</span>)}</div>
+            <div className="catalog-summary-divider" />
+            <section className="catalog-offline-panel" aria-label="التنزيل دون إنترنت">
+              <div className="catalog-offline-heading">
+                <div><strong>الدراسة دون إنترنت</strong><small>نزّل الدرس أو الوحدة أو الكتاب إلى هذا الجهاز فقط.</small></div>
+                <span>{offlineSummary.pinnedCount} محفوظ</span>
+              </div>
+              <div className="catalog-offline-actions">
+                <button type="button" onClick={() => void downloadOfflineScope("lesson")} disabled={offlineBusy || !lesson?.contentPath}>حفظ الدرس</button>
+                <button type="button" onClick={() => void downloadOfflineScope("unit")} disabled={offlineBusy || !(unit?.lessons.some((item) => item.contentPath))}>حفظ الوحدة</button>
+                <button type="button" onClick={() => void downloadOfflineScope("book")} disabled={offlineBusy || !(book?.units.some((item) => item.lessons.some((lessonItem) => lessonItem.contentPath)))}>حفظ الكتاب</button>
+              </div>
+              <div className="catalog-offline-meter">
+                <span>{offlineSummary.lessonCount} درساً · {(offlineSummary.bytes / (1024 * 1024)).toFixed(1)} / {(offlineSummary.maxBytes / (1024 * 1024)).toFixed(0)} MB</span>
+              </div>
+              <button type="button" className="catalog-offline-clean" onClick={() => void clearTemporaryOfflineCache()} disabled={offlineBusy || offlineSummary.lessonCount <= offlineSummary.pinnedCount}>تنظيف النسخ المؤقتة</button>
+              {offlineStatus && <p role="status">{offlineStatus}</p>}
+            </section>
             <div className="catalog-summary-divider" />
             <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>RELATED BOOK</small><strong>{linkedBook?.title ?? "No linked book"}</strong><p>{linkedBook ? "Its exercises will appear after editorial matching and approval." : "No approved companion book is linked to this title."}</p></div></div>
             {lesson?.contentPath && <Link className="catalog-start-lesson" href={`/curriculum/lesson?path=${encodeURIComponent(lesson.contentPath)}`}><Icon name="book-open" size={16} /> Open generated lesson</Link>}
