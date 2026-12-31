@@ -1,7 +1,7 @@
 import { saveLocalPdf, type LocalPdfDocument } from "./local-pdf-store";
 
 /** Opens the device file picker, saves the chosen PDF and opens it in the editor. */
-export function pickPdf(folderId?: string | null) {
+export function pickPdf(open: (href: string) => void, folderId?: string | null) {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "application/pdf,.pdf";
@@ -20,11 +20,8 @@ export function pickPdf(folderId?: string | null) {
       const item: LocalPdfDocument = { id: crypto.randomUUID(), name: file.name, size: file.size, pageCount: loaded.numPages, updatedAt: now, lastActivityAt: now, ...(folderId ? { folderId } : {}) };
       await loaded.destroy();
       await saveLocalPdf({ ...item, data });
-      // Works from the site root, /dashboard/ and /library/, with or without a base path.
-      const route = /(dashboard|library)\/?$/.exec(window.location.pathname);
-      const base = route ? window.location.pathname.slice(0, route.index) : window.location.pathname.replace(/[^/]*$/, "");
-      const back = route?.[1] === "library" ? "library/" : "dashboard/";
-      window.location.assign(`${base}notebook-editor.html?pdf=${item.id}&id=pdf-${item.id}&back=${back}`);
+      // Client-side push: the screen underneath stays mounted.
+      open(`/editor?pdf=${encodeURIComponent(item.id)}`);
     } catch {
       window.alert("تعذر استيراد الملف.");
     }

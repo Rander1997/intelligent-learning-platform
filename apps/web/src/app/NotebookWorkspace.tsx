@@ -186,8 +186,13 @@ export default function HomePage() {
       setProgress(saved.progress);
       setAnnotations(saved.annotations ?? {});
       setSelected(created?.id ?? (saved.notebooks.some((note) => note.id === requested) ? requested! : saved.activeNotebookId));
-      if (template) window.history.replaceState({}, "", window.location.pathname);
-      setPage(saved.currentPage);
+      // Save a new notebook before dropping ?new, so that running this effect again
+      // (React does so in development) opens the same notebook instead of losing it.
+      if (created && !recoveredPayload) {
+        saveLocalLearnerWorkspace({ ...saved, notebooks: loadedNotebooks, activeNotebookId: created.id, currentPage: 1 });
+        window.history.replaceState({}, "", `${window.location.pathname}?notebook=${encodeURIComponent(created.id)}`);
+      }
+      setPage(created ? 1 : saved.currentPage);
       setSaveStatus(recoveredPayload
         ? "Recovery data was found. Auto-save is paused to protect the original. Export the recovery copy first."
         : "Workspace loaded from this device");

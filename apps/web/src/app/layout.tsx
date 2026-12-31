@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import NetworkStatusBanner from "../components/NetworkStatusBanner";
+import KeepAliveScreens from "../components/KeepAliveScreens";
 import LearnerSyncBootstrap from "../components/LearnerSyncBootstrap";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl">
-      <body><LearnerSyncBootstrap /><NetworkStatusBanner />{children}</body>
+      <body><LearnerSyncBootstrap /><NetworkStatusBanner /><KeepAliveScreens />{children}</body>
     </html>
   );
 }

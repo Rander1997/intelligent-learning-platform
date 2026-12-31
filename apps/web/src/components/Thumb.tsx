@@ -65,6 +65,12 @@ export function Thumb({ id, pdfId }: { id: string; pdfId?: string }) {
     }).then((result) => { if (!cancelled) setUrl(result); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [id, pdfId]);
+  // A kept screen is not remounted, so pick up a newer cover when it is shown again.
+  useEffect(() => {
+    const refresh = () => { void readThumb(id).then((saved) => { if (saved) setUrl(saved); }).catch(() => undefined); };
+    window.addEventListener("rander:screen-shown", refresh);
+    return () => window.removeEventListener("rander:screen-shown", refresh);
+  }, [id]);
   if (!url) return null;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "top", background: "#fff", zIndex: 1 }} />;
