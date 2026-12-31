@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { loadPublishedLessonWithCache } from "@/lib/official-curriculum-cache";
 import "./lesson.css";
 
 type Evidence = { id: string; pageNumber: number; text: string };
@@ -47,6 +48,7 @@ export default function PublishedCurriculumLessonPage() {
   const [artifact, setArtifact] = useState<LessonArtifact | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadedFromCache, setLoadedFromCache] = useState(false);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [activityArtifacts, setActivityArtifacts] = useState<Array<{ link: ActivityLessonLink; artifact: LessonArtifact }>>([]);
 
@@ -59,14 +61,15 @@ export default function PublishedCurriculumLessonPage() {
     }
     const basePath = window.location.pathname.startsWith("/intelligent-learning-platform/")
       ? "/intelligent-learning-platform" : "";
-    void fetch(basePath + "/" + path, { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("لم يتم العثور على محتوى هذا الدرس المنشور.");
-        const value = await response.json() as LessonArtifact;
+    void (async () => {
+      try {
+        const loaded = await loadPublishedLessonWithCache(path, { basePath });
+        const value = loaded.payload as LessonArtifact;
         if (!value || value.status !== "published" || !Array.isArray(value.questions) || !Array.isArray(value.sections)) {
           throw new Error("ملف الدرس المنشور لا يطابق المخطط المطلوب.");
         }
         setArtifact(value);
+        setLoadedFromCache(loaded.fromCache);
         const links = Array.isArray(value.activityLinks) ? value.activityLinks.filter((link) =>
           typeof link?.contentPath === "string" &&
           link.contentPath.startsWith("curricula/books/") &&
@@ -76,9 +79,8 @@ export default function PublishedCurriculumLessonPage() {
         ) : [];
         const related = await Promise.all(links.map(async (link) => {
           try {
-            const relatedResponse = await fetch(basePath + "/" + link.contentPath, { cache: "no-store" });
-            if (!relatedResponse.ok) return null;
-            const relatedArtifact = await relatedResponse.json() as LessonArtifact;
+            const result = await loadPublishedLessonWithCache(link.contentPath, { basePath });
+            const relatedArtifact = result.payload as LessonArtifact;
             if (relatedArtifact?.status !== "published" ||
                 !Array.isArray(relatedArtifact.exercises) ||
                 !Array.isArray(relatedArtifact.questions)) return null;
@@ -88,9 +90,12 @@ export default function PublishedCurriculumLessonPage() {
           }
         }));
         setActivityArtifacts(related.filter((item): item is { link: ActivityLessonLink; artifact: LessonArtifact } => item !== null));
-      })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "تعذر تحميل الدرس."))
-      .finally(() => setLoading(false));
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "تعذر تحميل الدرس.");
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
   const sourcePages = (ids?: string[]) => {
@@ -107,7 +112,7 @@ export default function PublishedCurriculumLessonPage() {
     <main className="published-lesson" dir="rtl">
       <header className="published-lesson-header">
         <Link href="/curriculum" className="lesson-back">العودة إلى المناهج</Link>
-        <span>Rander · الدرس المنشور</span>
+        <span>Rander · الدرس المنشور {loadedFromCache && <small className="lesson-offline-badge">محفوظ على هذا الجهاز</small>}</span>
       </header>
       {loading ? <p className="lesson-state">جارٍ تحميل الدرس...</p> : error ? <section className="lesson-state lesson-error">{error}</section> : artifact ? (
         <article className="lesson-paper">
