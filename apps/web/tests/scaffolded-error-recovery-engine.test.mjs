@@ -68,9 +68,10 @@ test("a successful clarification advances tentative diagnosis to reflection", ()
 });
 
 test("unlinked tentative evidence cannot proceed from clarification into treatment", () => {
+  const activeLesson = lesson();
   const tentative = diagnosis(undefined,
     { status: "tentative", confidence: 0.9, reviewRequired: false });
-  const result = recovery.createScaffoldedRecoveryPlan(tentative, lesson());
+  const result = recovery.createScaffoldedRecoveryPlan(tentative, activeLesson);
   assert.equal(result.ok, true);
   assert.equal(result.plan.stage, "clarify");
   const advanced = recovery.advanceScaffoldedRecovery(result.plan,
