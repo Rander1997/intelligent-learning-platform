@@ -65,7 +65,7 @@ test("diversifies source blocks after balancing skill coverage",()=>{
  ];
  const p=engine.createAdaptivePracticeSequence({...base,items:sameSkill,maxItems:3});
  assert.deepEqual(p.selected.map(x=>x.sourceBlockId),["b1","b2","b3"]);
- assert.equal(engine.isAdaptivePracticeSequenceSafe(p,{...base,items:sameSkill}),true);
+ assert.equal(engine.isAdaptivePracticeSequenceSafe(p,{...base,items:sameSkill,maxItems:3}),true);
 });
 
 test("retains the only available source block when no diverse alternative exists",()=>{
