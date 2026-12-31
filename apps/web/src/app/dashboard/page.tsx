@@ -7,6 +7,7 @@ import { listLocalPdfs, type LocalPdfDocument } from "../../lib/local-pdf-store"
 import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace } from "../../lib/local-learner-store";
 import { pickPdf } from "../../lib/pick-pdf";
+import LearningProgressPanel from "../../components/LearningProgressPanel";
 import "./dashboard.css";
 
 const nav = [
@@ -105,6 +106,9 @@ export default function DashboardPage() {
           </section>
           <section className="rander-recent"><div className="rander-section-title"><h2>آخر ما فتحته</h2><Link href="/library">عرض الكل <Icon name="arrow-left" size={15}/></Link></div>
             {recentItems.length > 0 ? <div className="rander-recent-list">{recentItems.map((item, index) => <Link key={`${item.type}-${item.id}`} href={item.href}><span className={`rander-recent-icon tone-${index % 4}`}><Icon name={item.type === "pdf" ? "file" : "file-text"} size={18} /></span><span><strong>{item.title}</strong><small>{item.detail}</small></span><Icon name="chevron-left" size={16} /></Link>)}</div> : <p className="rander-no-results">ستظهر دفاترك وملفات PDF هنا بعد فتحها أو إضافتها.</p>}
+          </section>
+          <section className="rander-progress-section" aria-label="تقدّمك الدراسي">
+            <LearningProgressPanel />
           </section>
           <form className="rander-ask" onSubmit={(e)=>{e.preventDefault();router.push("/curriculum");}}><input placeholder="اسألني: ماذا أراجع اليوم؟" aria-label="اسألني"/><button aria-label="إرسال"><Icon name="arrow-up" size={18}/></button></form>
         </div>

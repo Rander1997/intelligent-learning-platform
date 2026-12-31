@@ -125,3 +125,18 @@ test("rejects excessive OCR review sessions before grading", () => {
   assert.equal(result.status, "needs-review");
   assert.ok(result.sourceIssues.some((issue) => issue.code === "oversized-assessment-input"));
 });
+
+
+test("does not expose a provisional manual grade as a final source-grounded result", () => {
+  const manual = {
+    ...question(),
+    id: "manual-question",
+    interaction: "essay",
+    choices: undefined,
+    scoring: { mode: "manual" },
+  };
+  const result = service.assessSubmittedAttemptAgainstLesson(submitted(manual, "written response"), lesson());
+  assert.equal(result.status, "needs-review");
+  assert.equal("grade" in result, false);
+  assert.ok(result.sourceIssues.some(issue => issue.code === "provisional-grade"));
+});

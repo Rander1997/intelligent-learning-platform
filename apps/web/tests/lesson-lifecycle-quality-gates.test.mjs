@@ -4,6 +4,7 @@ import { loadTypeScriptModule } from "./helpers/load-typescript.mjs";
 
 const factory = await loadTypeScriptModule(new URL("../src/lib/lesson-factory.ts", import.meta.url));
 const validation = await loadTypeScriptModule(new URL("../src/lib/lesson-validation.ts", import.meta.url));
+const lifecycle = await loadTypeScriptModule(new URL("../src/lib/lesson-lifecycle.ts", import.meta.url));
 
 function makeLesson(confidence = 0.96) {
   const source = {
@@ -46,4 +47,62 @@ test("shared blockers include incomplete choice exercises", () => {
   });
   const blockers = validation.getLessonApprovalBlockers(lesson);
   assert.ok(blockers.some((issue) => issue.code === "unanswered-exercise"));
+});
+
+
+test("approval closes the review gate before adaptive teaching and publishing", () => {
+  const created = lifecycle.createLessonLifecycle(makeLesson(0.96), {
+    actor: "author", at: "2026-12-28T10:00:00.000Z", eventId: "created-lifecycle-1",
+  });
+  const submitted = lifecycle.submitLessonForReview(created, {
+    actor: "author", at: "2026-12-28T10:01:00.000Z", eventId: "submitted-lifecycle-1",
+  });
+  assert.equal(submitted.lesson.review.required, true);
+  const approved = lifecycle.approveLesson(submitted, {
+    actor: "teacher", at: "2026-12-28T10:02:00.000Z", eventId: "approved-lifecycle-1",
+  });
+  assert.equal(approved.lesson.status, "approved");
+  assert.equal(approved.lesson.review.required, false);
+  assert.equal(approved.lesson.review.reviewedBy, "teacher");
+  assert.deepEqual(validation.getLessonApprovalBlockers(approved.lesson), []);
+  const published = lifecycle.publishLesson(approved, {
+    actor: "publisher", at: "2026-12-28T10:03:00.000Z", eventId: "published-lifecycle-1",
+  });
+  assert.equal(published.lesson.status, "published");
+});
+
+test("returning and revising a lesson invalidates old approval and requires a fresh review", () => {
+  const created = lifecycle.createLessonLifecycle(makeLesson(0.96), {
+    actor: "author", at: "2026-12-28T10:00:00.000Z", eventId: "created-lifecycle-2",
+  });
+  const submitted = lifecycle.submitLessonForReview(created, {
+    actor: "author", at: "2026-12-28T10:01:00.000Z", eventId: "submitted-lifecycle-2",
+  });
+  const approved = lifecycle.approveLesson(submitted, {
+    actor: "teacher", at: "2026-12-28T10:02:00.000Z", eventId: "approved-lifecycle-2",
+  });
+  const returned = lifecycle.returnLessonToDraft(approved, {
+    actor: "teacher", at: "2026-12-28T10:03:00.000Z", eventId: "returned-lifecycle-2",
+  });
+  assert.equal(returned.lesson.status, "draft");
+  assert.equal(returned.lesson.review.required, true);
+  assert.equal(returned.lesson.review.reviewedBy, undefined);
+  assert.equal(returned.lesson.review.reviewedAt, undefined);
+  const revised = lifecycle.reviseLesson(returned, returned.lesson, {
+    actor: "author", at: "2026-12-28T10:04:00.000Z", eventId: "revised-lifecycle-2",
+  });
+  assert.equal(revised.lesson.review.required, true);
+  assert.equal(revised.lesson.review.reviewedBy, undefined);
+});
+
+
+test("universal lesson schema rejects incomplete OCR review provenance", () => {
+  const lesson = makeLesson(0.96);
+  lesson.blocks[0].citations[0].ocrReview = {
+    sessionId: "ocr-session-1",
+    revision: 0,
+    sourcePageRef: "page-image-1",
+    regionIds: [],
+  };
+  assert.equal(validation.validateUniversalLesson(lesson), false);
 });

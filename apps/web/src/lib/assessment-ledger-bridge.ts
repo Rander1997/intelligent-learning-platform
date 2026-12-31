@@ -1,6 +1,7 @@
 import type { UniversalLesson } from "./learning-content";
 import { validateUniversalLesson } from "./lesson-validation";
 import type { AssessmentFeedback } from "./assessment-feedback";
+import { validateQuestionBankItem, type QuestionBankItem } from "./question-bank";
 import {
   appendLearningProgressEvent,
   isLearningProgressLedgerSafe,
@@ -20,12 +21,22 @@ export type ApprovedAssessmentActivityBlueprint = {
     itemId: string;
     sourceBlockId: string;
     learningMode: "retrieval" | "practice" | "transfer";
+    /** Set when the activity item is a separately approved question-bank record. */
+    skillId?: string;
+    questionVersion?: number;
   }>;
 };
 
 export type ActivityBlueprintBuildResult =
   | { ok: true; blueprint: ApprovedAssessmentActivityBlueprint }
   | { ok: false; issues: string[] };
+
+export type ApprovedAssessmentQuestionLink = {
+  question: QuestionBankItem;
+  sourceBlockId: string;
+  /** Teacher-selected curriculum skill; it must belong to the approved question. */
+  skillId: string;
+};
 
 /**
  * Derives the activity allow-list from the reviewed lesson itself.
@@ -34,12 +45,14 @@ export type ActivityBlueprintBuildResult =
  */
 export function buildApprovedAssessmentActivityBlueprint(
   lesson: unknown,
+  approvedQuestionLinks?: ApprovedAssessmentQuestionLink[],
 ): ActivityBlueprintBuildResult {
   if (!validateUniversalLesson(lesson)) return { ok: false, issues: ["بنية الدرس أو مراجع أدلة التمارين غير صالحة."] };
   const value = lesson as UniversalLesson;
   const approvedBy = value.review?.reviewedBy;
   const approvedAt = value.review?.reviewedAt;
   if ((value.status !== "approved" && value.status !== "published") ||
+      value.review?.required !== false ||
       typeof approvedBy !== "string" || !approvedBy.trim() ||
       typeof approvedAt !== "string" || !Number.isFinite(Date.parse(approvedAt)) ||
       !Array.isArray(value.blocks)) {
@@ -49,12 +62,96 @@ export function buildApprovedAssessmentActivityBlueprint(
   const exercises = value.blocks.filter((block): block is Extract<UniversalLesson["blocks"][number], { type: "exercise" }> =>
     block?.type === "exercise");
   const eligible = exercises.filter(block => block.learningMode !== undefined);
+  if (approvedQuestionLinks !== undefined) {
+    if (!Array.isArray(approvedQuestionLinks) || approvedQuestionLinks.length === 0 || approvedQuestionLinks.length > 500) {
+      return { ok: false, issues: ["اربط عناصر بنك أسئلة معتمدة بتمارين الدرس قبل إنشاء مخطط النشاط."] };
+    }
+    const ids = approvedQuestionLinks.map(link => link?.question?.id);
+    if (approvedQuestionLinks.some(link => !link || !validateQuestionBankItem(link.question) ||
+        link.question.lifecycle !== "approved" || link.question.lessonId !== value.id ||
+        !["subjectId", "curriculumId", "gradeId"].every(key =>
+          (link.question as unknown as Record<string, unknown>)[key] ===
+          (value.curriculum as unknown as Record<string, unknown>)[key === "subjectId" ? "subjectId" : key === "curriculumId" ? "curriculumId" : "gradeId"]) ||
+        !blockIds.has(link.sourceBlockId) || typeof link.skillId !== "string" || !link.skillId.trim() ||
+        !link.question.skillIds.includes(link.skillId)) ||
+        new Set(ids).size !== ids.length) {
+      return { ok: false, issues: ["توجد روابط أسئلة مكررة أو سؤال غير معتمد أو غير مطابق لنطاق الدرس أو المهارة المحددة."] };
+    }
+    const items: ApprovedAssessmentActivityBlueprint["items"] = [];
+    const issues: string[] = [];
+    for (const link of approvedQuestionLinks) {
+      const exercise = value.blocks.find(block => block.id === link.sourceBlockId);
+      if (!exercise || exercise.type !== "exercise" || !exercise.learningMode ||
+          !["retrieval", "practice", "transfer"].includes(exercise.learningMode) ||
+          !Array.isArray(exercise.skillIds) || !exercise.skillIds.includes(link.skillId)) {
+        issues.push("السؤال " + link.question.id + " لا يشير إلى تمرين له نمط تعلم معتمد.");
+        continue;
+      }
+      const linkedEvidence = exercise.evidenceBlockIds ?? [];
+      if (!linkedEvidence.length || new Set(linkedEvidence).size !== linkedEvidence.length ||
+          linkedEvidence.some(id => {
+            const evidence = value.blocks.find(block => block.id === id);
+            return !evidence || evidence.id === exercise.id || evidence.type === "exercise" ||
+              !evidence.citations.some(citation => citation.bookRole === "student");
+          })) {
+        issues.push("التمرين " + exercise.id + " يفتقر إلى كتل شرح موثقة وصحيحة من الدرس.");
+        continue;
+      }
+      const citationKey = (citation: UniversalLesson["blocks"][number]["citations"][number]) =>
+        citation.sourceId + ":" + (Number.isInteger(citation.pageNumber)
+          ? "page:" + citation.pageNumber : "section:" + (citation.section ?? ""));
+      const exerciseRefs = new Set(exercise.citations.map(citationKey));
+      const teachingRefs = new Set(linkedEvidence.flatMap(id =>
+        value.blocks.find(block => block.id === id)!.citations.map(citationKey)));
+      const allowedQuestionRefs = new Set([...exerciseRefs, ...teachingRefs]);
+      if (!link.question.sourceRefs.length ||
+          !link.question.sourceRefs.every(reference => allowedQuestionRefs.has(reference))) {
+        issues.push("إحالات السؤال " + link.question.id + " يجب أن تطابق حصراً صفحة تمرين النشاط أو إحدى كتل الشرح المحددة من كتاب الطالب.");
+        continue;
+      }
+      const exerciseEditions = new Set(exercise.citations.map(c => c.edition).filter((v): v is string => Boolean(v)));
+      const teachingEditions = new Set(linkedEvidence.flatMap(id =>
+        value.blocks.find(block => block.id === id)!.citations.map(citation => citation.edition).filter((edition): edition is string => Boolean(edition))));
+      if (exerciseEditions.size !== 1 || teachingEditions.size !== 1 ||
+          [...teachingEditions][0] !== [...exerciseEditions][0] ||
+          link.question.textbookEditionId !== [...exerciseEditions][0]) {
+        issues.push("طبعة السؤال " + link.question.id + " لا تطابق طبعة مصدر التمرين.");
+        continue;
+      }
+      items.push({
+        itemId: link.question.id,
+        sourceBlockId: exercise.id,
+        learningMode: exercise.learningMode,
+        skillId: link.skillId,
+        questionVersion: link.question.version,
+      });
+    }
+    const coveredExerciseIds = new Set(items.map(item => item.sourceBlockId));
+    for (const exercise of exercises) {
+      if (!coveredExerciseIds.has(exercise.id)) issues.push("التمرين " + exercise.id + " لا يملك سؤال بنك معتمداً مرتبطاً به.");
+    }
+    if (issues.length) return { ok: false, issues };
+    return { ok: true, blueprint: {
+      schemaVersion: "assessment-activity-blueprint/1.0",
+      blueprintId: "activity:" + value.id + ":" + approvedAt,
+      lessonId: value.id,
+      status: "approved",
+      approvedBy,
+      approvedAt,
+      items,
+    } };
+  }
   if (!eligible.length) return { ok: false, issues: ["لا توجد تمارين تحمل نمط تعلم مؤلفاً ومعتمداً."] };
   const issues: string[] = [];
   for (const exercise of eligible) {
     if (!["retrieval", "practice", "transfer"].includes(exercise.learningMode ?? "") ||
         !Array.isArray(exercise.evidenceBlockIds) || !exercise.evidenceBlockIds.length ||
-        exercise.evidenceBlockIds.some(id => !blockIds.has(id) || id === exercise.id)) {
+        new Set(exercise.evidenceBlockIds).size !== exercise.evidenceBlockIds.length ||
+        exercise.evidenceBlockIds.some(id => {
+          const evidence = value.blocks.find(block => block.id === id);
+          return !evidence || evidence.id === exercise.id || evidence.type === "exercise" ||
+            !evidence.citations.some(citation => citation.bookRole === "student");
+        })) {
       issues.push("التمرين " + exercise.id + " يفتقد كتل دليل دقيقة أو يحمل نمط تعلم غير صالح.");
     }
   }
@@ -88,6 +185,8 @@ export type AssessmentLedgerBridgeContext = {
   recordedAt: string;
   assistance: "none" | "hint" | "guided";
   learningMode: "retrieval" | "practice" | "transfer";
+  questionVersion?: number;
+  skillId?: string;
   responseTimeMs?: number;
   selfConfidence?: number;
 };
@@ -95,6 +194,13 @@ export type AssessmentLedgerBridgeContext = {
 export type AssessmentLedgerBridgeResult =
   | { accepted: true; append: LearningProgressAppendResult; sourceBlockIds: string[] }
   | { accepted: false; issues: string[] };
+
+function activitySkillContains(lesson: UniversalLesson, exerciseId: string, skillId: string | undefined): boolean {
+  if (!skillId) return false;
+  const exercise = lesson.blocks.find(block => block.id === exerciseId);
+  return Boolean(exercise && exercise.type === "exercise" &&
+    Array.isArray(exercise.skillIds) && exercise.skillIds.includes(skillId));
+}
 
 /**
  * The only supported bridge from finalized assessment feedback into the
@@ -161,7 +267,12 @@ export function appendFinalizedAssessmentToLedger(
   }
   const approvedItem = blueprint.items.find(item => item.itemId === context.itemId);
   if (!approvedItem || approvedItem.sourceBlockId !== context.activitySourceBlockId ||
-      approvedItem.learningMode !== context.learningMode) {
+      approvedItem.learningMode !== context.learningMode ||
+      (approvedItem.questionVersion !== undefined && approvedItem.questionVersion !== context.questionVersion) ||
+      (approvedItem.skillId !== undefined && (
+        approvedItem.skillId !== context.skillId ||
+        !activitySkillContains(typedLesson, context.activitySourceBlockId, context.skillId)
+      ))) {
     return fail("السؤال أو نوع التعلم أو كتلة المصدر لا تطابق مخطط النشاط المعتمد.");
   }
 
@@ -170,14 +281,19 @@ export function appendFinalizedAssessmentToLedger(
   if (!activityBlock || activityBlock.type !== "exercise") {
     return fail("معرّف النشاط لا يشير إلى كتلة تمرين معتمدة داخل الدرس.");
   }
-  const sourceBlockIds = [context.activitySourceBlockId];
+  const linkedEvidenceIds = activityBlock.evidenceBlockIds ?? [];
+  if (!linkedEvidenceIds.length || new Set(linkedEvidenceIds).size !== linkedEvidenceIds.length ||
+      linkedEvidenceIds.some(id => {
+        const evidence = typedLesson.blocks.find(block => block.id === id);
+        return !evidence || evidence.id === activityBlock.id || evidence.type === "exercise" ||
+          !evidence.citations.some(citation => citation.bookRole === "student");
+      }) || activityBlock.learningMode !== context.learningMode) {
+    return fail("تمرين التقييم لا يحمل كتل دليل تعليمية صالحة أو أن نمط المحاولة لا يطابق نمط التمرين.");
+  }
+  const linkedEvidenceSet = new Set(linkedEvidenceIds);
+  const sourceBlockIds = [context.activitySourceBlockId, ...linkedEvidenceIds];
   const criteriaWithoutBlockEvidence = typedFeedback.criteria.filter(criterion =>
-    // The activity block alone proves which exercise was answered, not which
-    // taught concept supports the criterion. Require a distinct lesson block.
-    !(criterion.sourceRefs ?? []).some(reference => {
-      const sourceBlock = typedLesson.blocks.find(block => block.id === reference);
-      return Boolean(sourceBlock && sourceBlock.type !== "exercise" && reference !== context.activitySourceBlockId);
-    })
+    !(criterion.sourceRefs ?? []).some(reference => linkedEvidenceSet.has(reference))
   );
   const criteriaWithoutActivityEvidence = typedFeedback.criteria.filter(criterion =>
     !(criterion.sourceRefs ?? []).includes(context.activitySourceBlockId)

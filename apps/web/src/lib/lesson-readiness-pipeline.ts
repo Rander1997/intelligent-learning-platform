@@ -3,10 +3,11 @@ import { validateUniversalLesson, inspectLessonQuality, getLessonApprovalBlocker
 import { inspectCurriculumSourceIntegrity, type CurriculumSourceIntegrityReport } from "./curriculum-source-integrity";
 import { inspectLessonPresentation, type PresentationIssue } from "./lesson-presentation-engine";
 import { inspectLessonTeachingFlow, type LessonTeachingFlowReport } from "./lesson-teaching-flow";
+import { inspectCurriculumOcrReviewEvidence, type CurriculumOcrReviewGateReport } from "./curriculum-ocr-review-gate";
 
 export type LessonReadinessGateStatus = "passed" | "blocked" | "not-provided" | "not-run";
 export type LessonReadinessGate = {
-  id: "lesson-schema" | "source-integrity" | "editorial-quality" | "presentation" | "teaching-flow" | "human-review";
+  id: "lesson-schema" | "source-integrity" | "ocr-review" | "editorial-quality" | "presentation" | "teaching-flow" | "human-review";
   status: LessonReadinessGateStatus;
   issueCount: number;
   summary: string;
@@ -29,6 +30,7 @@ export type LessonReadinessReport = {
   issues: LessonReadinessIssue[];
   warnings: string[];
   sourceIntegrity?: CurriculumSourceIntegrityReport;
+  ocrReview?: CurriculumOcrReviewGateReport;
   teachingFlow?: LessonTeachingFlowReport;
 };
 
@@ -37,6 +39,8 @@ export type LessonReadinessOptions = {
   teachingFlow?: unknown;
   minimumOcrConfidence?: number;
   requirePageOrSection?: boolean;
+  /** Exact OCR session revisions referenced by citations in this lesson. */
+  ocrReviewSessions?: unknown[];
 };
 
 const gate = (
@@ -67,6 +71,7 @@ export function inspectLessonReadiness(
     gates.push(gate("lesson-schema", "blocked", 1, "بنية الدرس لا تطابق عقد المحتوى المعتمد."));
     issues.push({ gate: "lesson-schema", code: "invalid-lesson", message: "بيانات الدرس غير صالحة؛ أصلح البنية قبل متابعة المراجعة." });
     gates.push(gate("source-integrity", "not-run", 0, "لم يُنفذ تدقيق المصادر بسبب عدم صلاحية الدرس."));
+    gates.push(gate("ocr-review", "not-run", 0, "لم تُفحص مراجعة OCR قبل تصحيح بنية الدرس."));
     gates.push(gate("editorial-quality", "not-run", 0, "لم يُنفذ التدقيق التحريري بسبب عدم صلاحية الدرس."));
     gates.push(gate("presentation", options.presentation === undefined ? "not-provided" : "not-run", 0, "تعذر فحص العرض قبل تصحيح الدرس."));
     gates.push(gate("teaching-flow", options.teachingFlow === undefined ? "not-provided" : "not-run", 0, "تعذر فحص التسلسل التعليمي قبل تصحيح الدرس."));
@@ -98,6 +103,25 @@ export function inspectLessonReadiness(
   ));
   for (const issue of sourceIntegrity.issues) {
     issues.push({ gate: "source-integrity", code: issue.code, message: issue.message, blockId: issue.blockId, sourceId: issue.sourceId });
+  }
+
+  const ocrReview = inspectCurriculumOcrReviewEvidence(lesson, options.ocrReviewSessions ?? []);
+  gates.push(gate(
+    "ocr-review",
+    ocrReview.readyForTeacherReview ? "passed" : "blocked",
+    ocrReview.issues.length,
+    ocrReview.readyForTeacherReview
+      ? "اجتازت إحالات OCR مطابقة سجلات المراجعة المؤكدة وإصداراتها ومناطقها."
+      : "توجد إحالات OCR بلا مراجعة مؤكدة أو بإصدار/صفحة/مناطق غير مطابقة.",
+  ));
+  for (const issue of ocrReview.issues) {
+    issues.push({
+      gate: "ocr-review",
+      code: issue.code,
+      message: issue.detail,
+      blockId: issue.blockId,
+      sourceId: issue.sourceId,
+    });
   }
 
   const quality = inspectLessonQuality(lesson);
@@ -161,6 +185,7 @@ export function inspectLessonReadiness(
     issues,
     warnings: [...new Set(warnings)],
     sourceIntegrity,
+    ocrReview,
     teachingFlow,
   };
 }

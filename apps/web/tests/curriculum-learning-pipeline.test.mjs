@@ -228,6 +228,8 @@ test("blocks a curriculum question when its answer is not supported by the origi
   assert.equal(report.questionGroundingReports.length, 1);
   assert.equal(report.questionGroundingReports[0].grounded, false);
   assert.ok(report.issues.some((issue) => issue.code === "question-grounding-failed"));
+  assert.equal(report.questionEvidenceAudit.blocked, 1);
+  assert.ok(report.issues.some((issue) => issue.code === "question-evidence-audit-failed"));
   assert.equal(report.readyForReview, false);
 });
 
@@ -272,4 +274,53 @@ test("rejects oversized question and content-unit batches", () => {
       id: "unit-" + index, kind: "explanation", text: "bounded", scope, origin: "textbook", evidence: [],
     })),
   }), /الحد الآمن للدفعة/);
+});
+
+
+test("blocks an activity-book exercise that has no explicit student-book teaching link", () => {
+  const base = makeInput();
+  const activityCitation = {
+    sourceId: "activity-book-pdf",
+    sourceTitle: "English Activity Book",
+    pageNumber: 4,
+    bookRole: "activity",
+    edition: "2026",
+  };
+  const input = {
+    ...base,
+    lesson: {
+      ...base.lesson,
+      curriculum: { ...base.lesson.curriculum, textbookIds: ["student-book-id", "activity-book-id"] },
+      blocks: [...base.lesson.blocks, {
+        id: "activity-exercise-1",
+        type: "exercise",
+        prompt: "Choose the correct adverb.",
+        responseType: "text",
+        answerKey: "usually",
+        acceptedAnswers: ["usually"],
+        citations: [activityCitation],
+      }],
+    },
+    officialPages: [...base.officialPages, {
+      sourceId: "activity-book-pdf",
+      textbookId: "activity-book-id",
+      edition: "2026",
+      bookRole: "activity",
+      pageNumber: 4,
+      text: "Choose the correct adverb. usually",
+    }],
+    contentUnits: [...base.contentUnits, {
+      id: "activity-exercise-1",
+      kind: "exercise",
+      text: "Choose the correct adverb. usually",
+      scope,
+      origin: "textbook",
+      assessed: true,
+      evidence: [{ sourceId: "activity-book-pdf", pageNumber: 4, quote: "Choose the correct adverb. usually" }],
+    }],
+    questions: [],
+  };
+  const report = pipeline.createCurriculumLessonPipelineReport(input);
+  assert.equal(report.readyForReview, false);
+  assert.ok(report.issues.some(issue => issue.code === "activity-exercise-unlinked"));
 });

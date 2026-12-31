@@ -12,6 +12,8 @@ import {
   type VisualPlaybackState,
 } from "../lib/lesson-presentation-engine";
 import type { UniversalLesson } from "../lib/learning-content";
+import LearningExercise from "./LearningExercise";
+import { getOrCreateLocalLearnerId } from "../lib/local-learner-store";
 import { toAsciiDigits } from "../lib/numeral-policy";
 import { compileGeometryConstruction, getGeometryConstructionState, type GeometryPrimitive } from "../lib/lesson-visual-construction-engine";
 import styles from "./LessonPresentationPlayer.module.css";
@@ -343,11 +345,27 @@ export default function LessonPresentationPlayer({
   const timeRef = useRef(0);
   const playerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [localLearner, setLocalLearner] = useState<{ learnerId: string; sessionId: string } | null>(null);
   const effectiveReducedMotion = motionOverride ?? reducedMotion;
   const compiled = useMemo(
     () => presentation ? compileLessonPresentation(lesson, presentation, { reducedMotion: effectiveReducedMotion }) : null,
     [lesson, presentation, effectiveReducedMotion],
   );
+
+  useEffect(() => {
+    if (allowDraftPreview || (lesson.status !== "approved" && lesson.status !== "published") || lesson.review.required) {
+      setLocalLearner(null);
+      return;
+    }
+    try {
+      setLocalLearner({
+        learnerId: getOrCreateLocalLearnerId(),
+        sessionId: crypto.randomUUID(),
+      });
+    } catch {
+      setLocalLearner(null);
+    }
+  }, [lesson.id, lesson.status, allowDraftPreview]);
 
   useEffect(() => {
     setPlaying(false);
@@ -368,6 +386,40 @@ export default function LessonPresentationPlayer({
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
+
+  const exercises = useMemo(
+    () => lesson.blocks.filter((block): block is Extract<UniversalLesson["blocks"][number], { type: "exercise" }> =>
+      block.type === "exercise"),
+    [lesson.blocks],
+  );
+  const textbookEditions = useMemo(
+    () => [...new Set(lesson.blocks.flatMap(block => block.citations
+      .map(citation => citation.edition).filter((edition): edition is string => typeof edition === "string" && edition.trim().length > 0)))],
+    [lesson.blocks],
+  );
+  const exerciseContext = localLearner ? {
+    learnerId: localLearner.learnerId,
+    lessonId: lesson.id,
+    subjectId: lesson.curriculum.subjectId,
+    sessionId: localLearner.sessionId,
+    assistance: { hintLevel: 0 as const, usedWorkedExample: false, revealedAnswer: false },
+    ...(lesson.curriculum.curriculumId ? { curriculumId: lesson.curriculum.curriculumId } : {}),
+    ...(textbookEditions.length === 1 ? { textbookEditionId: textbookEditions[0] } : {}),
+  } : null;
+  const exerciseSection = exercises.length > 0 ? (
+    <section className={styles.exerciseSection} aria-labelledby="lesson-exercises-title" dir="rtl">
+      <div className={styles.exerciseHeading}>
+        <div><span>تطبيق ما تعلمته</span><h2 id="lesson-exercises-title">تمارين الدرس</h2></div>
+        <small>{toAsciiDigits(String(exercises.length))} تمارين</small>
+      </div>
+      {exerciseContext ? exercises.map(exercise =>
+        <LearningExercise key={exercise.id} exercise={exercise} context={exerciseContext} />
+      ) : (
+        <p className={styles.exerciseNotice}>تتوفر المحاولات في وضع الطالب للدرس المعتمد فقط، وتُحفظ محلياً على هذا الجهاز.</p>
+      )}
+      <p className={styles.exercisePrivacy}>سجل المحاولات محلي على هذا الجهاز حالياً، وليس مزامنة مع حساب سحابي.</p>
+    </section>
+  ) : null;
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -397,14 +449,20 @@ export default function LessonPresentationPlayer({
     return () => window.cancelAnimationFrame(frame);
   }, [playing, compiled, playbackRate]);
 
-  if (!allowDraftPreview && lesson.status !== "approved" && lesson.status !== "published") {
+  if (!allowDraftPreview && ((lesson.status !== "approved" && lesson.status !== "published") || lesson.review.required)) {
     return <div className={styles.emptyState}>هذا الدرس لم يُعتمد للنشر بعد.</div>;
   }
   if (!presentation || !compiled) {
-    return <div className={styles.emptyState}>لا يتوفر عرض مرئي لهذا الدرس حالياً.</div>;
+    return <div className={styles.deliveryShell}>
+      <div className={styles.emptyState}>لا يتوفر عرض مرئي لهذا الدرس حالياً.</div>
+      {exerciseSection}
+    </div>;
   }
   if (compiled.issues.length) {
-    return <div className={styles.errorState} role="alert">تعذر تشغيل العرض: {compiled.issues[0].message}</div>;
+    return <div className={styles.deliveryShell}>
+      <div className={styles.errorState} role="alert">تعذر تشغيل العرض: {compiled.issues[0].message}</div>
+      {exerciseSection}
+    </div>;
   }
 
   const active = compiled.scenes.filter((entry) =>
@@ -523,6 +581,7 @@ export default function LessonPresentationPlayer({
         </div>
         <div className={styles.progressTrack}><span style={{ width: `${progress * 100}%` }} /></div>
       </div>
+      {exerciseSection}
     </div>
   );
 }

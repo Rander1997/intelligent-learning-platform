@@ -131,7 +131,16 @@ export function submitLessonForReview(
   if (record.lesson.status !== "draft") {
     throw new Error("يمكن إرسال الدرس للمراجعة من حالة المسودة فقط.");
   }
-  const lesson = { ...record.lesson, status: "needs-review" as const };
+  const lesson: UniversalLesson = {
+    ...record.lesson,
+    status: "needs-review",
+    review: {
+      ...record.lesson.review,
+      required: true,
+      reviewedBy: undefined,
+      reviewedAt: undefined,
+    },
+  };
   return { ...appendEvent(record, "submitted", "draft", "needs-review", input), lesson };
 }
 
@@ -150,7 +159,7 @@ export function approveLesson(
     status: "approved",
     review: {
       ...record.lesson.review,
-      required: true,
+      required: false,
       reviewedBy: input.actor.trim(),
       reviewedAt: new Date(input.at).toISOString(),
       ...(input.note?.trim()
@@ -180,9 +189,9 @@ export function publishLesson(
   if (record.lesson.status !== "approved") {
     throw new Error("النشر محظور: يجب اعتماد الدرس من معلم أولاً.");
   }
-  if (record.lesson.review.required &&
-      (!record.lesson.review.reviewedBy || !record.lesson.review.reviewedAt)) {
-    throw new Error("النشر محظور: بيانات مراجعة المعلم غير مكتملة.");
+  if (record.lesson.review.required ||
+      !record.lesson.review.reviewedBy || !Number.isFinite(Date.parse(record.lesson.review.reviewedAt ?? ""))) {
+    throw new Error("النشر محظور: يجب إغلاق بوابة المراجعة وتوثيق اعتماد المعلم.");
   }
   const published = { ...record.lesson, status: "published" as const };
   if (!validateUniversalLesson(published)) {
@@ -210,7 +219,7 @@ export function returnLessonToDraft(
   const lesson: UniversalLesson = {
     ...record.lesson,
     status: "draft",
-    review: { ...record.lesson.review, reviewedBy: undefined, reviewedAt: undefined },
+    review: { ...record.lesson.review, required: true, reviewedBy: undefined, reviewedAt: undefined },
   };
   return {
     ...appendEvent(record, "returned", record.lesson.status, "draft", input),
@@ -232,7 +241,7 @@ export function reviseLesson(
     ...revisedLesson,
     id: record.lesson.id,
     status: "draft",
-    review: { ...revisedLesson.review, reviewedBy: undefined, reviewedAt: undefined },
+    review: { ...revisedLesson.review, required: true, reviewedBy: undefined, reviewedAt: undefined },
   };
   if (!validateUniversalLesson(nextLesson)) {
     throw new Error("الإصدار المعدّل لا يجتاز التحقق البنيوي.");

@@ -7,7 +7,7 @@ import { inspectCurriculumOcrReviewEvidence } from "./curriculum-ocr-review-gate
 export type AssessmentGradeSourceIssue = {
   code: "invalid-grade" | "invalid-lesson" | "lesson-not-approved" |
     "missing-source-reference" | "unknown-source-reference" | "question-context-mismatch" |
-    "low-confidence-source-evidence" | "unreviewed-ocr-source-evidence";
+    "low-confidence-source-evidence" | "unreviewed-ocr-source-evidence" | "provisional-grade";
   reference?: string;
   message: string;
 };
@@ -123,6 +123,14 @@ export function assessSubmittedAttemptAgainstLesson(
   }
   const graded = gradeSubmittedAssessmentAttempt(runtime);
   if (!graded.ok) return graded;
+  if (graded.grade.status !== "final") return {
+    status: "needs-review",
+    attemptId: graded.grade.attemptId,
+    sourceIssues: [{
+      code: "provisional-grade",
+      message: "تحتوي المحاولة على إجابة مفقودة أو يدوية أو غير محسومة؛ لا يمكن إصدار نتيجة نهائية أو تحديث سجل التقدم قبل مراجعتها.",
+    }],
+  };
   if (!validateUniversalLesson(lesson)) return {
     status: "needs-review",
     attemptId: graded.grade.attemptId,

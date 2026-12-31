@@ -10,7 +10,7 @@ import {
 import styles from "./LearningProgressPanel.module.css";
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("ar-IQ", {
+  return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", {
     day: "numeric", month: "long", year: "numeric",
   }).format(new Date(value));
 }

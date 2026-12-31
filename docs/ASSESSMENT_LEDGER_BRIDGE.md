@@ -64,3 +64,14 @@ The UI explicitly says that the attempt is stored on the current device and has 
 Security boundary: current local practice content is delivered to the browser, including the deterministic answer key used by the client grader. Therefore this mode must not be represented as a secure/high-stakes examination. Secure exam delivery requires server-side question selection, answer-key isolation, authenticated ownership checks, transactional attempt writes, server-issued receipts, and result-release enforcement. Never treat an accountScope string or browser-generated approval metadata as authorization.
 
 The submit handler also uses a synchronous re-entry guard. It is set before local grading/storage begins, reset only when the storage operation fails or the learner explicitly starts a new attempt, and keeps callback/rendering failures distinct from persistence failures.
+
+
+## Curriculum-generated question and exercise integration
+
+The activity blueprint now has a strict question-bank mode. It accepts only question records that are already approved in the question bank, match the lesson's subject/curriculum/grade/edition, refer to the exact activity-book exercise citation, and carry a teacher-selected skill that is declared on the question. Every linked exercise must point to one or more distinct, source-cited student-book teaching blocks. Question version and skill mapping are pinned in the blueprint and checked again when a learner attempt is appended.
+
+The curriculum-question projection is intentionally a draft-conversion step only. It emits QuestionBankItem records in `needs-review`; it does not approve them, publish them, or make them selectable by a learner. Choice lists, numeric keys and accepted text must match the source candidate; essay, matching, ordering and drawing are manual-scored only unless a subject-specific verifier is separately implemented and approved.
+
+The new `completeLearnerAssessmentPipeline` orchestrates a finalized immutable attempt, exact approved question-version matching, source-grounded grading, activity mapping, append-only ledger writes and adaptive runtime planning. It is a pure domain operation. The caller must load all trusted records and persist the returned ledger atomically; it does not authenticate the browser or perform a database write.
+
+The local student UI remains a practice surface only. The application is currently statically exported, and the configured Supabase project has no application tables or Edge Functions yet. Do not treat local storage, browser-generated learner IDs or a client-provided approval record as a trusted cross-device learner store or secure exam authority.

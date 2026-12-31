@@ -10,6 +10,8 @@ import {
   type CurriculumQuestionCandidate,
 } from "./curriculum-question-engine.js";
 import { auditCurriculumQuestionGrounding, type QuestionGroundingReport } from "./curriculum-question-grounding.js";
+import { auditCurriculumQuestionEvidence, type QuestionEvidenceAuditReport } from "./curriculum-question-evidence-audit.js";
+import { inspectCurriculumOcrReviewEvidence, type CurriculumOcrReviewGateReport } from "./curriculum-ocr-review-gate.js";
 import {
   inspectSourceGrounding,
   type CurriculumScope,
@@ -43,7 +45,12 @@ export type CurriculumPipelineIssueCode =
   | "block-evidence-citation-mismatch"
   | "duplicate-content-unit"
   | "orphan-content-unit"
-  | "question-grounding-failed";
+  | "question-grounding-failed"
+  | "question-evidence-audit-failed"
+  | "ocr-review-failed"
+  | "activity-exercise-unlinked"
+  | "activity-exercise-learning-mode-missing"
+  | "activity-exercise-evidence-invalid";
 
 export type CurriculumPipelineIssue = {
   code: CurriculumPipelineIssueCode;
@@ -61,6 +68,8 @@ export type CurriculumLessonPipelineInput = {
   contentUnits: GroundedContentUnit[];
   /** Omit to generate conservative candidates from the lesson's typed blocks. */
   questions?: CurriculumQuestionCandidate[];
+  /** Exact teacher-confirmed OCR review sessions referenced by lesson citations. */
+  ocrReviewSessions?: unknown[];
   generatedAt?: string;
 };
 
@@ -68,6 +77,8 @@ export type CurriculumLessonPipelineReport = {
   scope: CurriculumScope;
   questions: CurriculumQuestionCandidate[];
   questionGroundingReports: QuestionGroundingReport[];
+  questionEvidenceAudit: QuestionEvidenceAuditReport;
+  ocrReview: CurriculumOcrReviewGateReport;
   lessonReview: LessonReviewReport;
   issues: CurriculumPipelineIssue[];
   groundingIssues: SourceGroundingIssue[];
@@ -118,7 +129,9 @@ function assertPipelineInput(value: unknown): asserts value is CurriculumLessonP
   }
   if (!Array.isArray(input.officialPages) || !Array.isArray(input.contentUnits) ||
       (input.questions !== undefined && (!Array.isArray(input.questions) ||
-        !input.questions.every(isQuestionCandidateInput)))) {
+        !input.questions.every(isQuestionCandidateInput))) ||
+      (input.ocrReviewSessions !== undefined && (!Array.isArray(input.ocrReviewSessions) ||
+        input.ocrReviewSessions.length > 1000))) {
     throw new Error("صفحات الكتب الرسمية ووحدات المحتوى والأسئلة يجب أن تكون قوائم صالحة، وأن تحتوي الأسئلة على مراجع سليمة.");
   }
 
@@ -328,6 +341,31 @@ export function createCurriculumLessonPipelineReport(
   const questionGroundingReports = questions.map((question) =>
     auditCurriculumQuestionGrounding(question, lesson.blocks),
   );
+  const questionEvidenceAudit = auditCurriculumQuestionEvidence(questions, lesson.blocks, {
+    minimumOcrConfidence: 0.8,
+  });
+  for (const item of questionEvidenceAudit.items) {
+    if (item.status === "blocked") {
+      for (const auditIssue of item.issues) {
+        issues.push({
+          code: "question-evidence-audit-failed",
+          itemId: item.candidateId,
+          sourceId: item.sourceBlockId,
+          message: auditIssue.detail,
+        });
+      }
+    }
+  }
+  const ocrReview = inspectCurriculumOcrReviewEvidence(lesson, input.ocrReviewSessions ?? []);
+  for (const auditIssue of ocrReview.issues) {
+    issues.push({
+      code: "ocr-review-failed",
+      itemId: auditIssue.blockId,
+      sourceId: auditIssue.sourceId,
+      pageNumber: auditIssue.pageNumber,
+      message: auditIssue.detail,
+    });
+  }
   for (const report of questionGroundingReports) {
     if (!report.grounded) {
       issues.push({
@@ -354,6 +392,40 @@ export function createCurriculumLessonPipelineReport(
   }
 
   const blockIds = new Set(lesson.blocks.map((block) => block.id));
+  const activityExercises = lesson.blocks.filter((block): block is Extract<UniversalLesson["blocks"][number], { type: "exercise" }> =>
+    block.type === "exercise" &&
+    block.citations.some(citation => citation.bookRole === "activity" || citation.bookRole === "workbook"));
+  for (const exercise of activityExercises) {
+    if (!exercise.learningMode || !["retrieval", "practice", "transfer"].includes(exercise.learningMode)) {
+      issues.push({
+        code: "activity-exercise-learning-mode-missing",
+        itemId: exercise.id,
+        message: "كل تمرين من كتاب النشاط يحتاج نمط تعلم يحدده المراجع صراحةً قبل الاعتماد.",
+      });
+    }
+    const evidenceIds = exercise.evidenceBlockIds ?? [];
+    if (!evidenceIds.length) {
+      issues.push({
+        code: "activity-exercise-unlinked",
+        itemId: exercise.id,
+        message: "تمرين كتاب النشاط غير مربوط بكتلة شرح محددة من كتاب الطالب.",
+      });
+      continue;
+    }
+    if (new Set(evidenceIds).size !== evidenceIds.length ||
+        evidenceIds.some(id => {
+          const evidence = lesson.blocks.find(block => block.id === id);
+          return !evidence || evidence.id === exercise.id || evidence.type === "exercise" ||
+            !evidence.citations.some(citation => citation.bookRole === "student") ||
+            !(blockCitationPageKeys.get(id)?.size);
+        })) {
+      issues.push({
+        code: "activity-exercise-evidence-invalid",
+        itemId: exercise.id,
+        message: "روابط تمرين النشاط يجب أن تشير إلى كتل تعليمية فريدة وموثقة من كتاب الطالب، لا إلى تمرين آخر أو كتلة مجهولة.",
+      });
+    }
+  }
   for (const block of lesson.blocks) {
     const unit = contentUnitIds.get(block.id);
     if (!unit) {
@@ -433,12 +505,16 @@ export function createCurriculumLessonPipelineReport(
   const lessonReview = createLessonReviewReport(lesson, questions, input.generatedAt);
   const readyForReview = issues.length === 0 &&
     groundingIssues.length === 0 &&
+    questionEvidenceAudit.blocked === 0 &&
+    ocrReview.readyForTeacherReview &&
     lessonReview.readyForApproval;
 
   return {
     scope,
     questions,
     questionGroundingReports,
+    questionEvidenceAudit,
+    ocrReview,
     lessonReview,
     issues,
     groundingIssues,

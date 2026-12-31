@@ -1,3 +1,5 @@
+import type { UniversalLesson, LearningBlock, LearningCitation } from "./learning-content";
+import { toAsciiDigits } from "./numeral-policy";
 export type SourceBookRole = "student" | "activity" | "workbook" | "reference";
 export type ExtractionPage = {
   pageNumber: number;
@@ -5,6 +7,10 @@ export type ExtractionPage = {
   characterCount?: number;
   extractionMethod?: "native" | "ocr" | "manual" | "empty";
   ocrConfidence?: number;
+  /** Exact teacher-reviewed OCR provenance from the original extracted page. */
+  ocrReview?: NonNullable<LearningCitation["ocrReview"]>;
+  /** Stable textbook registry identity propagated into lesson citations. */
+  sourceId?: string;
 };
 export type ExtractionDocument = {
   schemaVersion?: string;
@@ -18,6 +24,10 @@ export type ExtractionDocument = {
     edition?: string;
     country?: string;
     curriculum?: string;
+    /** Stable curriculum registry identity; preferred over a display-title-derived source key. */
+    textbookId?: string;
+    /** Stable source key used by official-page and citation validation. */
+    sourceId?: string;
   };
   extraction: { pages: ExtractionPage[] };
   reviewStatus?: string;
@@ -28,7 +38,9 @@ export type PageCitation = {
   edition?: string;
   pageNumber: number;
   extractionMethod: ExtractionPage["extractionMethod"];
+  sourceId?: string;
   ocrConfidence?: number;
+  ocrReview?: NonNullable<LearningCitation["ocrReview"]>;
 };
 export type LessonSourceBlock = {
   id: string;
@@ -47,6 +59,10 @@ export type GeneratedLessonDraft = {
     title: string;
     studentBook: string;
     activityBook?: string;
+    studentTextbookId?: string;
+    activityTextbookId?: string;
+    studentPageRange?: string;
+    activityPageRange?: string;
   };
   method: {
     mode: "source-grounded-extraction";
@@ -63,7 +79,7 @@ export type GeneratedLessonDraft = {
 const BOOK_ROLES = ["student", "activity", "workbook", "reference"] as const;
 const EXTRACTION_METHODS = ["native", "ocr", "manual", "empty"] as const;
 const OPTIONAL_SOURCE_FIELDS = [
-  "fileName", "title", "subject", "grade", "edition", "country", "curriculum",
+  "fileName", "title", "subject", "grade", "edition", "country", "curriculum", "textbookId", "sourceId",
 ] as const;
 
 /** Validate untrusted extraction JSON without rewriting or trimming its source text. */
@@ -130,13 +146,27 @@ function assertDocument(value: unknown): ExtractionDocument {
          page.ocrConfidence < 0 || page.ocrConfidence > 1)) {
       throw new Error(`ثقة OCR في الصفحة ${page.pageNumber} يجب أن تكون بين 0 و1.`);
     }
+    if (page.ocrReview !== undefined &&
+        (!page.ocrReview || typeof page.ocrReview !== "object" || Array.isArray(page.ocrReview) ||
+         typeof page.ocrReview.sessionId !== "string" || !page.ocrReview.sessionId.trim() ||
+         typeof page.ocrReview.sourcePageRef !== "string" || !page.ocrReview.sourcePageRef.trim() ||
+         !Number.isSafeInteger(page.ocrReview.revision) || page.ocrReview.revision < 1 ||
+         !Array.isArray(page.ocrReview.regionIds) || !page.ocrReview.regionIds.length ||
+         page.ocrReview.regionIds.some(id => typeof id !== "string" || !id.trim()) ||
+         new Set(page.ocrReview.regionIds).size !== page.ocrReview.regionIds.length)) {
+      throw new Error(`مرجع مراجعة OCR في الصفحة ${page.pageNumber} غير مكتمل أو غير صالح.`);
+    }
   }
   return doc as ExtractionDocument;
 }
 
-function splitIntoBlocks(doc: ExtractionDocument): LessonSourceBlock[] {
+function splitIntoBlocks(doc: ExtractionDocument, selectedRange?: LessonPageRange): LessonSourceBlock[] {
+  const sourceTitle = doc.source.title || doc.source.fileName || "كتاب غير مسمى";
+  const stableSourceId = doc.source.textbookId?.trim() || doc.source.sourceId?.trim() ||
+    (doc.source.bookRole + ":" + sourceTitle);
   return doc.extraction.pages
-    .filter((page) => page.text.trim().length > 0)
+    .filter((page) => (!selectedRange || (page.pageNumber >= selectedRange.startPage && page.pageNumber <= selectedRange.endPage)) &&
+      page.text.trim().length > 0)
     .map((page) => {
       const paragraphs = page.text.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
       const text = paragraphs.length ? paragraphs.join("\n\n") : page.text.trim();
@@ -145,12 +175,14 @@ function splitIntoBlocks(doc: ExtractionDocument): LessonSourceBlock[] {
         heading: `محتوى الصفحة ${page.pageNumber}`,
         sourceText: text,
         citations: [{
-          bookTitle: doc.source.title || doc.source.fileName || "كتاب غير مسمى",
+          bookTitle: sourceTitle,
           bookRole: doc.source.bookRole!,
+          sourceId: stableSourceId,
           ...(doc.source.edition ? { edition: doc.source.edition } : {}),
           pageNumber: page.pageNumber,
           extractionMethod: page.extractionMethod ?? "empty",
           ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}),
+          ...(page.ocrReview ? { ocrReview: page.ocrReview } : {}),
         }],
       };
     });
@@ -200,7 +232,7 @@ function segmentExerciseBlocks(blocks: LessonSourceBlock[]): ExerciseItem[] {
     const lines = block.sourceText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     // Split only on explicit question/number markers at line starts; never guess boundaries inside prose.
     const starts = lines.reduce<number[]>((indexes, line, index) => {
-      if (/^(?:(?:question|q)\s*\d+|\d{1,2}[.)、:-]|[٠-٩]{1,2}[.)、:-]|[a-zA-Z][.)])\s*/i.test(line)) indexes.push(index);
+      if (/^(?:(?:question|q)\s*\d+|\d{1,2}[.)、:-]|[a-zA-Z][.)])\s*/i.test(toAsciiDigits(line))) indexes.push(index);
       return indexes;
     }, []);
     if (starts.length < 2) return [{ id: block.id + "-item-1", parentBlockId: block.id, text: block.sourceText, segmentation: "whole-page" as const, citations: block.citations }];
@@ -217,7 +249,33 @@ function segmentExerciseBlocks(blocks: LessonSourceBlock[]): ExerciseItem[] {
  * Creates a source-preserving lesson draft. It deliberately does not invent
  * explanations, examples, answers, or curriculum headings from extracted text.
  */
-export function buildLessonDraft(studentInput: unknown, activityInput?: unknown): GeneratedLessonDraft {
+export type LessonPageRange = { startPage: number; endPage: number };
+export type LessonDraftBuildOptions = {
+  title?: string;
+  studentPageRange?: LessonPageRange;
+  activityPageRange?: LessonPageRange;
+};
+function validatePageRange(range: LessonPageRange | undefined, label: string, pages: ExtractionPage[]): void {
+  if (!range) return;
+  if (!Number.isSafeInteger(range.startPage) || !Number.isSafeInteger(range.endPage) ||
+      range.startPage < 1 || range.endPage < range.startPage || range.endPage > 100000 ||
+      range.endPage - range.startPage > 2000) {
+    throw new Error("نطاق صفحات " + label + " غير صالح أو أكبر من الحد المسموح للدرس الواحد.");
+  }
+  const available = new Set(pages.map(page => page.pageNumber));
+  const missing: number[] = [];
+  for (let page = range.startPage; page <= range.endPage; page++) {
+    if (!available.has(page)) missing.push(page);
+  }
+  if (missing.length) {
+    throw new Error("ملف " + label + " لا يحتوي صفحات مستخرجة ضمن النطاق المحدد: " + missing.slice(0, 12).join(", ") + ".");
+  }
+}
+export function buildLessonDraft(
+  studentInput: unknown,
+  activityInput?: unknown,
+  options: LessonDraftBuildOptions = {},
+): GeneratedLessonDraft {
   const student = assertDocument(studentInput);
   if (student.source.bookRole !== "student") {
     throw new Error("يجب أن يكون المصدر الأول كتاب الطالب.");
@@ -225,10 +283,17 @@ export function buildLessonDraft(studentInput: unknown, activityInput?: unknown)
   if (student.reviewStatus && student.reviewStatus !== "reviewed") {
     throw new Error("يجب مراجعة ملف كتاب الطالب واعتماده قبل بناء مسودة الدرس.");
   }
-  const studentSections = splitIntoBlocks(student);
-  if (!studentSections.length) throw new Error("لا توجد نصوص مستخرجة في كتاب الطالب.");
+  validatePageRange(options.studentPageRange, "كتاب الطالب", student.extraction.pages);
+  const studentSections = splitIntoBlocks(student, options.studentPageRange);
+  if (!studentSections.length) throw new Error("لا توجد نصوص مستخرجة في صفحات كتاب الطالب المحددة.");
+  if (new Set(studentSections.map(section => section.id)).size !== studentSections.length) {
+    throw new Error("معرّفات صفحات كتاب الطالب غير فريدة داخل نطاق الدرس.");
+  }
   let activityBook: ExtractionDocument | undefined;
   let exercises: LessonSourceBlock[] = [];
+  if (activityInput === undefined && options.activityPageRange !== undefined) {
+    throw new Error("لا يمكن تحديد نطاق صفحات كتاب النشاط دون إرفاق كتاب النشاط.");
+  }
   if (activityInput !== undefined) {
     activityBook = assertDocument(activityInput);
     if (!["activity", "workbook"].includes(activityBook.source.bookRole!)) {
@@ -237,7 +302,8 @@ export function buildLessonDraft(studentInput: unknown, activityInput?: unknown)
     if (activityBook.reviewStatus && activityBook.reviewStatus !== "reviewed") {
       throw new Error("يجب مراجعة ملف كتاب النشاط واعتماده أولاً.");
     }
-    exercises = splitIntoBlocks(activityBook);
+    validatePageRange(options.activityPageRange, "كتاب النشاط", activityBook.extraction.pages);
+    exercises = splitIntoBlocks(activityBook, options.activityPageRange);
   }
   return {
     schemaVersion: "lesson-draft/1.0",
@@ -247,9 +313,17 @@ export function buildLessonDraft(studentInput: unknown, activityInput?: unknown)
       ...(student.source.curriculum ? { curriculum: student.source.curriculum } : {}),
       ...(student.source.grade ? { grade: student.source.grade } : {}),
       ...(student.source.subject ? { subject: student.source.subject } : {}),
-      title: student.source.title || student.source.fileName || "مسودة درس",
+      title: options.title?.trim() || student.source.title || student.source.fileName || "مسودة درس",
       studentBook: student.source.title || student.source.fileName || "كتاب الطالب",
-      ...(activityBook ? { activityBook: activityBook.source.title || activityBook.source.fileName || "كتاب النشاط" } : {}),
+      studentPageRange: options.studentPageRange ? options.studentPageRange.startPage + "-" + options.studentPageRange.endPage : undefined,
+      ...(options.activityPageRange ? { activityPageRange: options.activityPageRange.startPage + "-" + options.activityPageRange.endPage } : {}),
+      studentTextbookId: student.source.textbookId?.trim() || student.source.sourceId?.trim() ||
+        (student.source.bookRole + ":" + (student.source.title || student.source.fileName || "كتاب غير مسمى")),
+      ...(activityBook ? {
+        activityBook: activityBook.source.title || activityBook.source.fileName || "كتاب النشاط",
+        activityTextbookId: activityBook.source.textbookId?.trim() || activityBook.source.sourceId?.trim() ||
+          (activityBook.source.bookRole + ":" + (activityBook.source.title || activityBook.source.fileName || "كتاب غير مسمى")),
+      } : {}),
     },
     method: {
       mode: "source-grounded-extraction",
@@ -301,6 +375,14 @@ export function validateGeneratedLessonDraft(value: unknown): value is Generated
     blockIds.add(block.id);
     for (const citation of block.citations) {
       if (!citation || typeof citation.bookTitle !== "string" ||
+          (citation.sourceId !== undefined && (typeof citation.sourceId !== "string" || !citation.sourceId.trim())) ||
+          (citation.ocrReview !== undefined && (!citation.ocrReview ||
+            typeof citation.ocrReview.sessionId !== "string" || !citation.ocrReview.sessionId.trim() ||
+            typeof citation.ocrReview.sourcePageRef !== "string" || !citation.ocrReview.sourcePageRef.trim() ||
+            !Number.isSafeInteger(citation.ocrReview.revision) || citation.ocrReview.revision < 1 ||
+            !Array.isArray(citation.ocrReview.regionIds) || !citation.ocrReview.regionIds.length ||
+            citation.ocrReview.regionIds.some(id => typeof id !== "string" || !id.trim()) ||
+            new Set(citation.ocrReview.regionIds).size !== citation.ocrReview.regionIds.length)) ||
           !BOOK_ROLES.includes(citation.bookRole) ||
           !Number.isSafeInteger(citation.pageNumber) || citation.pageNumber < 1 ||
           (citation.ocrConfidence !== undefined &&
@@ -358,12 +440,17 @@ export function inspectDraftQuality(draft: GeneratedLessonDraft): DraftQualityIs
 }
 
 
-import type { UniversalLesson, LearningBlock, LearningCitation } from "./learning-content";
-
 export type LessonConversionOptions = {
   subjectId: string;
   language: string;
   learningObjectives: string[];
+  lessonId?: string;
+  exerciseSectionLinks?: Record<string, string[]>;
+  exerciseLearningModes?: Record<string, "retrieval" | "practice" | "transfer">;
+  /** Teacher-authored curriculum skill IDs for progress aggregation. */
+  exerciseSkillIds?: Record<string, string[]>;
+  /** Teacher-rejected activity items are omitted from the learner-facing lesson. */
+  excludedExerciseIds?: string[];
 };
 
 /**
@@ -383,7 +470,7 @@ export function convertGeneratedDraftToUniversalLesson(
   }
   const toCitations = (citations: PageCitation[]): LearningCitation[] =>
     citations.map((citation) => ({
-      sourceId: citation.bookRole + ":" + citation.bookTitle,
+      sourceId: citation.sourceId?.trim() || citation.bookRole + ":" + citation.bookTitle,
       sourceTitle: citation.bookTitle,
       pageNumber: citation.pageNumber,
       ...(citation.extractionMethod && citation.extractionMethod !== "empty"
@@ -392,7 +479,15 @@ export function convertGeneratedDraftToUniversalLesson(
       bookRole: citation.bookRole,
       ...(citation.edition ? { edition: citation.edition } : {}),
       ...(typeof citation.ocrConfidence === "number" ? { ocrConfidence: citation.ocrConfidence } : {}),
+      ...(citation.ocrReview ? { ocrReview: citation.ocrReview } : {}),
     }));
+  const sectionIds = new Set(draft.sections.map(section => section.id));
+  const exerciseItemIds = new Set(draft.exerciseItems.map(item => item.id));
+  const excludedExerciseIds = new Set(options.excludedExerciseIds ?? []);
+  if (excludedExerciseIds.size !== (options.excludedExerciseIds ?? []).length ||
+      [...excludedExerciseIds].some(id => !exerciseItemIds.has(id))) {
+    throw new Error("قائمة التمارين المستبعدة تحتوي معرفاً مكرراً أو غير تابع للمسودة.");
+  }
   const blocks: LearningBlock[] = [
     ...draft.sections.map((section): LearningBlock => ({
       id: section.id,
@@ -401,22 +496,43 @@ export function convertGeneratedDraftToUniversalLesson(
       body: section.sourceText,
       citations: toCitations(section.citations),
     })),
-    ...draft.exerciseItems.map((exercise): LearningBlock => ({
-      id: exercise.id,
-      type: "exercise",
-      prompt: exercise.text,
-      responseType: "text",
-      citations: toCitations(exercise.citations),
-    })),
+    ...draft.exerciseItems.filter(exercise => !excludedExerciseIds.has(exercise.id)).map((exercise): LearningBlock => {
+      const requested = options.exerciseSectionLinks?.[exercise.id] ?? [];
+      const evidenceBlockIds = [...new Set(requested)];
+      if (evidenceBlockIds.some(id => !sectionIds.has(id))) {
+        throw new Error("ربط التمرين " + exercise.id + " يجب أن يشير إلى كتل محددة من كتاب الطالب.");
+      }
+      const learningMode = options.exerciseLearningModes?.[exercise.id];
+      if (learningMode !== undefined && !["retrieval", "practice", "transfer"].includes(learningMode)) {
+        throw new Error("نمط التعلم المحدد للتمرين " + exercise.id + " غير صالح.");
+      }
+      const skillIds = options.exerciseSkillIds?.[exercise.id];
+      if (skillIds !== undefined && (!Array.isArray(skillIds) || !skillIds.length ||
+          skillIds.length > 20 || skillIds.some(skillId => typeof skillId !== "string" || !skillId.trim()) ||
+          new Set(skillIds).size !== skillIds.length)) {
+        throw new Error("يجب أن تكون مهارات التمرين معرفات فريدة وصريحة.");
+      }
+      return {
+        id: exercise.id,
+        type: "exercise",
+        prompt: exercise.text,
+        responseType: "text",
+        ...(evidenceBlockIds.length ? { evidenceBlockIds } : {}),
+        ...(learningMode ? { learningMode } : {}),
+        ...(skillIds ? { skillIds: [...skillIds] } : {}),
+        citations: toCitations(exercise.citations),
+      };
+    }),
   ];
   const textbookIds = Array.from(new Set(
     [...draft.sections, ...draft.exercises]
-      .flatMap((block) => block.citations.map((citation) => citation.bookTitle))
+      .flatMap((block) => block.citations.map((citation) =>
+        citation.sourceId?.trim() || citation.bookRole + ":" + citation.bookTitle))
       .filter(Boolean),
   ));
   const lesson: UniversalLesson = {
     schemaVersion: "universal-lesson/1.0",
-    id: "lesson-" + draft.sections[0].id.replace(/[^a-zA-Z0-9_-]/g, "-"),
+    id: options.lessonId?.trim() || "lesson-" + draft.sections[0].id.replace(/[^a-zA-Z0-9_-]/g, "-"),
     status: "draft",
     curriculum: {
       ...(draft.metadata.country ? { countryCode: draft.metadata.country } : {}),

@@ -469,3 +469,14 @@
 @media (prefers-reduced-motion: reduce) {
   .sceneNavigator button { transition: none; }
 }
+
+.deliveryShell{display:grid;gap:24px;min-width:0}
+.exerciseSection{display:grid;gap:16px;margin-top:8px;padding:clamp(16px,3vw,28px);border:1px solid var(--border,#dfe5ef);border-radius:22px;background:var(--surface-muted,#f8fafc)}
+.exerciseHeading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.exerciseHeading span{font-size:12px;color:var(--muted-foreground,#58708d);font-weight:700}
+.exerciseHeading h2{margin:4px 0 0;color:var(--foreground,#17253b);font-size:22px}
+.exerciseHeading small{border:1px solid var(--border,#d9e2ee);background:var(--surface,#fff);color:var(--muted-foreground,#52647d);border-radius:999px;padding:6px 11px;white-space:nowrap}
+.exerciseSection>section{max-width:900px;width:100%;margin-inline:auto}
+.exerciseNotice,.exercisePrivacy{margin:0;color:var(--muted-foreground,#65748a);font-size:12px;line-height:1.8}
+.exercisePrivacy{border-top:1px solid var(--border,#e2e8f0);padding-top:12px}
+@media(max-width:640px){.exerciseSection{padding:14px;border-radius:16px}.exerciseHeading h2{font-size:19px}}

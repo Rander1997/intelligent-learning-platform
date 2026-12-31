@@ -43,13 +43,18 @@ Implemented:
 - review escalation for unsupported response types;
 - automated tests across response modes.
 
-Still needed:
-- render exercise blocks in a learner lesson route;
-- bind lesson/curriculum/book/edition identity from a real published lesson record;
-- subject-specific verifiers for mathematics working, grammar nuance, science explanations, diagrams, oral language and source analysis;
-- save attempts through authenticated cloud persistence when account infrastructure exists;
-- teacher review queue and student feedback UI;
-- benchmark against teacher-labelled real curriculum responses, including dialect and OCR error cases.
-## Learner interaction component
+## Learner interaction integration
 
-A reusable client component, `apps/web/src/components/LearningExercise.tsx`, renders choice, numeric and short-text inputs, submits through `submitLearningExercise`, displays the result and next step, and reports device-local persistence. Drawing, oral and custom exercises deliberately display that a dedicated input tool is required rather than pretending a text box is an equivalent interface. The component is reusable but is not yet mounted on a published lesson route because the current curriculum selector still has demo data and no published lesson delivery endpoint.
+Implemented:
+- `apps/web/src/components/LearningExercise.tsx` is mounted inside `LessonPresentationPlayer` after the visual explanation scenes. The exercise area also renders when a lesson has no presentation or the presentation cannot be compiled, so the learner is not blocked from a valid exercise by a missing visual asset.
+- Approved/published lesson playback creates a device-local learner identity and session context, then submits choice, numeric and supported short-text answers through `submitLearningExercise`.
+- The dashboard mounts `LearningProgressPanel`, which reads the same local attempt history and exposes progress, due reviews, backup and recovery controls.
+- The UI explicitly reports that submissions are saved on this device only. This is not cross-device account sync and must not be described as cloud persistence.
+
+Still needed:
+- mount the player from a trusted published-lesson delivery route backed by the official curriculum registry; the current curriculum picker is still a client-side catalog, not a server publication API;
+- authenticated account sign-in, trusted identity derivation, transactional cloud persistence and cross-device recovery;
+- subject-specific verifiers for mathematical working, grammar nuance, science explanations, diagrams, oral language and source analysis;
+- a teacher review queue and benchmark against teacher-labelled real curriculum responses, including dialect and OCR error cases.
+
+Drawing, oral and custom exercises continue to request a dedicated input tool rather than accepting a generic text box and claiming to assess it. Client-side deterministic answer keys are suitable only for practice, not high-stakes examinations.

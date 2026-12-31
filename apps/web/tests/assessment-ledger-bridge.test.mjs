@@ -10,8 +10,10 @@ const lesson = {
   curriculum: { subjectId: "science", subjectTitle: "العلوم", language: "ar", textbookIds: ["book-1"] },
   title: "الخلية", learningObjectives: ["تمييز أجزاء الخلية"], capabilities: ["explanation", "practice"],
   blocks: [
-    { id: "explain-1", type: "explanation", body: "أجزاء الخلية", citations: [{ sourceId: "book-1", sourceTitle: "كتاب الطالب", pageNumber: 8 }] },
-    { id: "exercise-1", type: "exercise", prompt: "حدد أجزاء الخلية", skillIds: ["cell-structure"], citations: [{ sourceId: "book-1", sourceTitle: "كتاب الطالب", pageNumber: 8 }] }
+    { id: "explain-1", type: "explanation", body: "أجزاء الخلية", citations: [{ sourceId: "book-1", sourceTitle: "كتاب الطالب", pageNumber: 8, bookRole: "student", edition: "2026" }] },
+    { id: "exercise-1", type: "exercise", prompt: "حدد أجزاء الخلية", skillIds: ["cell-structure"],
+      evidenceBlockIds: ["explain-1"], learningMode: "retrieval",
+      citations: [{ sourceId: "book-1", sourceTitle: "كتاب النشاط", pageNumber: 8, bookRole: "activity", edition: "2026" }] }
   ],
   review: { required: false }
 };
@@ -41,7 +43,7 @@ test("appends only finalized assessment with exact lesson-block evidence", () =>
   const result = bridge.appendFinalizedAssessmentToLedger(feedback(), lesson, emptyLedger(), context);
   assert.equal(result.accepted, true);
   assert.equal(result.append.status, "appended");
-  assert.deepEqual(result.sourceBlockIds, ["exercise-1"]);
+  assert.deepEqual(result.sourceBlockIds, ["exercise-1", "explain-1"]);
   const projected = ledgerEngine.projectLearningProgressToAdaptiveAttempts(result.append.ledger, {
     learnerId: "learner-1", lessonId: "lesson-1", contentScope: "official-curriculum", now
   });
@@ -215,4 +217,133 @@ test("does not treat a sibling exercise as taught-content evidence in blueprint 
     ],
   };
   assert.equal(bridge.buildApprovedAssessmentActivityBlueprint(invalidLesson).ok, false);
+});
+
+
+function approvedQuestionLinksFixture(skillId = "cell-structure") {
+  const reviewedLesson = {
+    ...lesson,
+    curriculum: {
+      ...lesson.curriculum,
+      curriculumId: "iraqi-curriculum",
+      gradeId: "grade-7",
+      textbookIds: ["student-book", "activity-book"],
+    },
+    review: {
+      required: false,
+      reviewedBy: "teacher-1",
+      reviewedAt: "2019-12-31T00:00:00.000Z",
+    },
+    blocks: [
+      {
+        ...lesson.blocks[0],
+        citations: [{
+          sourceId: "student-book",
+          sourceTitle: "كتاب الطالب",
+          pageNumber: 8,
+          edition: "2026",
+          bookRole: "student",
+        }],
+      },
+      {
+        ...lesson.blocks[1],
+        citations: [{
+          sourceId: "activity-book",
+          sourceTitle: "كتاب النشاط",
+          pageNumber: 8,
+          edition: "2026",
+          bookRole: "activity",
+        }],
+        learningMode: "practice",
+        evidenceBlockIds: ["explain-1"],
+      },
+    ],
+  };
+  const question = {
+    schemaVersion: "rander-question/1.0",
+    id: "bank-question-1",
+    version: 3,
+    lifecycle: "approved",
+    subjectId: "science",
+    curriculumId: "iraqi-curriculum",
+    textbookEditionId: "2026",
+    gradeId: "grade-7",
+    lessonId: "lesson-1",
+    interaction: "choice",
+    stem: "اختر الإجابة الصحيحة.",
+    choices: [{ id: "a", text: "أ" }, { id: "b", text: "ب" }],
+    scoring: { mode: "exact-choice", correctChoiceId: "a" },
+    skillIds: ["cell-structure"],
+    learningObjectiveIds: ["cell-parts"],
+    difficulty: "developing",
+    cognitiveDemand: "understand",
+    sourceRefs: ["student-book:page:8"],
+    tags: ["curriculum-generated"],
+  };
+  return {
+    reviewedLesson,
+    question,
+    links: [{ question, sourceBlockId: "exercise-1", skillId }],
+  };
+}
+
+test("builds a strict activity blueprint from approved question versions and explicit student-book evidence", () => {
+  const { reviewedLesson, question, links } = approvedQuestionLinksFixture();
+  const built = bridge.buildApprovedAssessmentActivityBlueprint(reviewedLesson, links);
+  assert.equal(built.ok, true);
+  assert.deepEqual(built.blueprint.items, [{
+    itemId: question.id,
+    sourceBlockId: "exercise-1",
+    learningMode: "practice",
+    skillId: "cell-structure",
+    questionVersion: 3,
+  }]);
+});
+
+test("rejects a strict activity blueprint when the selected skill is not declared on the question", () => {
+  const { reviewedLesson, links } = approvedQuestionLinksFixture("unrelated-skill");
+  const built = bridge.buildApprovedAssessmentActivityBlueprint(reviewedLesson, links);
+  assert.equal(built.ok, false);
+});
+
+test("rejects approved question mappings when the lesson review gate is still open", () => {
+  const { reviewedLesson, links } = approvedQuestionLinksFixture();
+  const built = bridge.buildApprovedAssessmentActivityBlueprint({
+    ...reviewedLesson,
+    review: { ...reviewedLesson.review, required: true },
+  }, links);
+  assert.equal(built.ok, false);
+});
+
+
+test("accepts a question sourced from the linked student-book teaching block and paired with an activity exercise", () => {
+  const { reviewedLesson, links } = approvedQuestionLinksFixture();
+  const question = {
+    ...links[0].question,
+    sourceRefs: ["student-book:page:8"],
+  };
+  const built = bridge.buildApprovedAssessmentActivityBlueprint(reviewedLesson, [{
+    question,
+    sourceBlockId: "exercise-1",
+    skillId: "cell-structure",
+  }]);
+  assert.equal(built.ok, true);
+  assert.equal(built.blueprint.items[0].sourceBlockId, "exercise-1");
+  assert.equal(built.blueprint.items[0].skillId, "cell-structure");
+});
+
+
+test("accepts an approved question sourced from the activity page when its exercise is explicitly linked to student-book teaching evidence", () => {
+  const { reviewedLesson, links } = approvedQuestionLinksFixture();
+  const question = {
+    ...links[0].question,
+    sourceRefs: ["activity-book:page:8"],
+  };
+  const built = bridge.buildApprovedAssessmentActivityBlueprint(reviewedLesson, [{
+    question,
+    sourceBlockId: "exercise-1",
+    skillId: "cell-structure",
+  }]);
+  assert.equal(built.ok, true);
+  assert.equal(built.blueprint.items[0].sourceBlockId, "exercise-1");
 });

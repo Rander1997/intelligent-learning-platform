@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import type { LearningBlock } from "../lib/learning-content";
+import { toAsciiDigits } from "../lib/numeral-policy";
 import {
   submitLearningExercise,
   type ExerciseAttemptContext,
@@ -64,7 +65,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
           {kind === "choice" ? "اختيار من متعدد" : kind === "numeric" ? "إجابة عددية" : kind === "text" ? "إجابة كتابية" : "إجابة متخصصة"}
         </span>
       </div>
-      <h3 className={styles.prompt} id={inputId + "-title"}>{exercise.prompt}</h3>
+      <h3 className={styles.prompt} id={inputId + "-title"}>{toAsciiDigits(exercise.prompt)}</h3>
 
       {canRenderInput ? (
         <form className={styles.form} onSubmit={submit}>
@@ -81,7 +82,7 @@ export default function LearningExercise({ exercise, context, onSubmitted }: Pro
                     onChange={() => setResponse(choice)}
                   />
                   <span className={styles.choiceLetter}>{String.fromCharCode(65 + index)}</span>
-                  <span>{choice}</span>
+                  <span>{toAsciiDigits(choice)}</span>
                 </label>
               ))}
             </fieldset>

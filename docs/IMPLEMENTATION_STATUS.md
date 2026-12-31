@@ -2100,3 +2100,19 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Added regression tests for sequential disclosure, source binding, approval, duplicate/missing levels, forged progress and tamper detection.
 - Added `docs/CURRICULUM_HINT_LADDER_ENGINE.md` with the server-side trust boundary: authenticate learner and persist revealed level in trusted storage.
 - Not yet wired to the student UI or a trusted persistence endpoint. Tests, typecheck, lint and build have not been executed locally. No GitHub Actions or deployment was triggered.
+
+
+## Rander learning-engine integration — 31 December 2026
+
+- Stabilized curriculum source references by propagating registry textbook IDs into lesson citations and curriculum source lists instead of using display titles as keys.
+- Applied explicit student-book and activity-book page ranges during lesson extraction; rejects incomplete extracted ranges and oversized lesson ranges rather than silently processing an entire book.
+- Added teacher-authored activity-to-student teaching links and explicit learning modes to exercise conversion. Official activity exercises cannot pass the curriculum review gate without those links and their source-cited student-book teaching blocks.
+- Added a second independent question-evidence audit and exact OCR review-session gate to curriculum pipeline and lesson readiness. OCR citations must match a confirmed review session, page image identity, revision and reviewed regions.
+- Corrected lifecycle consistency: approval closes the pending review gate; return/revision reopens it and clears stale reviewer metadata; publication and learner-progress bridges reject an open review gate.
+- Added a source-grounded question-bank projection from reviewed curriculum candidates. Drafts stay in `needs-review`, require explicit curriculum skill/objective maps and exact source-matched scoring, and are never automatically delivered.
+- Added a strict approved-question activity blueprint that pins item version, skill, activity exercise and linked student-book evidence.
+- Added the pure `completeLearnerAssessmentPipeline`: immutable attempt snapshot → exact question-version verification → final source-grounded grade → activity/evidence map → append-only learner progress ledger → adaptive teaching/practice plan. Manual or unresolved answers never become mastery evidence.
+- Mounted the reusable exercise interaction in the lesson presentation player and added the existing progress panel to the dashboard. The UI discloses device-local persistence.
+- Created focused regression suites for page ranges, stable source IDs, OCR review, question-bank projection, strict activity mappings, lifecycle gates, provisional grades and the end-to-end learner assessment pipeline.
+
+**Verification boundary:** the edits and test sources were reviewed through the GitHub repository interface, but Node tests, TypeScript typecheck, lint and production build were not executed in this environment. The app remains a Next.js static export. There is no authenticated learner API, cloud attempt table or Edge Function in the configured Supabase project, so cross-device synchronization and secure exam delivery are not complete. No deployment was triggered.
