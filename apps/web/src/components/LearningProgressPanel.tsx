@@ -96,9 +96,11 @@ export default function LearningProgressPanel() {
     const onFocus = () => refresh();
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("rander:learning-attempts-changed", onFocus);
     return () => {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("rander:learning-attempts-changed", onFocus);
     };
   }, [refresh]);
 
@@ -204,7 +206,7 @@ export default function LearningProgressPanel() {
           {visibleSkills.length > 8 && !showAllSkills && (
             <p className={styles.more}>تظهر أول 8 نتائج مرتبة حسب أولوية المراجعة. استخدم البحث للوصول إلى مهارة محددة.</p>
           )}
-          <p className={styles.privacy}>سجل التعلّم المعروض محفوظ محلياً على هذا الجهاز، وليس متزامناً مع حساب سحابي.</p>
+          <p className={styles.privacy}>تُحفظ المحاولات محلياً أولاً، ثم تُزامن تلقائياً مع حسابك عند تسجيل الدخول والاتصال بالإنترنت. من دون حساب تبقى على هذا الجهاز.</p>
         </>
       )}
     </section>
