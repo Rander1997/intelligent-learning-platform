@@ -19,7 +19,7 @@ export type AdaptiveRuntimeInput = {
   assessmentItems: ApprovedPracticeItem[];
   maxPracticeItems?: number;
 };
-export type AdaptiveRuntimeStepKind = "teach-source-scenes" | "practice" | "review-due" | "mastered" | "teacher-review";
+export type AdaptiveRuntimeStepKind = "teach-source-scenes" | "practice" | "review-due" | "review-scheduled" | "mastered" | "teacher-review";
 export type AdaptiveLearningRuntimePlan = {
   schemaVersion: "adaptive-learning-runtime/1.0";
   learnerId: string;
@@ -174,7 +174,8 @@ export function createAdaptiveLearningRuntime(input: AdaptiveRuntimeInput): Adap
       return blocked(input, practiceResult.sourceIssues[0]?.message ?? "تعذر التحقق من مصادر عناصر التدريب.");
     }
     practiceSequence = practiceResult.sequence;
-    if (practiceSequence.issues.length > 0 && adaptivePlan.action !== "mastered") {
+    const waitingForDueItem = practiceSequence.selected.length === 0 && Boolean(practiceSequence.nextDueAt);
+    if (practiceSequence.issues.length > 0 && adaptivePlan.action !== "mastered" && !waitingForDueItem) {
       return blocked(input, practiceSequence.issues[0] ?? "تعذر التحقق من قائمة التدريب المختارة.");
     }
   }
@@ -186,6 +187,7 @@ export function createAdaptiveLearningRuntime(input: AdaptiveRuntimeInput): Adap
     stepKind = selectedPriorities.length === 0 ? "mastered"
       : selectedPriorities.every((priority) => priority === "overdue-review") ? "review-due" : "practice";
   }
+  else if (needsPractice && practiceSequence?.selected.length === 0 && practiceSequence.nextDueAt) stepKind = "review-scheduled";
   else if (needsPractice) stepKind = "practice";
   else stepKind = "teach-source-scenes";
   const selectedScenes = stepKind === "teach-source-scenes"
