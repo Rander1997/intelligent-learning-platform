@@ -512,7 +512,7 @@ export function createCurriculumLessonPipelineReport(
     groundingIssues.length === 0 &&
     questionEvidenceAudit.blocked === 0 &&
     ocrReview.readyForTeacherReview &&
-    lessonReview.readyForApproval;
+    lessonReview.readyForReview;
 
   return {
     scope,
