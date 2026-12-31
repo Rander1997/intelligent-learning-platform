@@ -1,10 +1,10 @@
 import type { LearningBlock, LearningCitation, UniversalLesson } from "./learning-content";
-import { validateUniversalLesson } from "./lesson-validation.js";
+import { validateUniversalLesson } from "./lesson-validation";
 import {
   inspectCurriculumQuestionCandidate,
   type CurriculumQuestionCandidate,
   type QuestionQualityIssue,
-} from "./curriculum-question-engine.js";
+} from "./curriculum-question-engine";
 
 export type LessonReviewIssueCode =
   | "lesson-id-missing"
