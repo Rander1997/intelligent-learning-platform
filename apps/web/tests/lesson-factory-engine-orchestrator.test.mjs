@@ -11,7 +11,7 @@ function document(role, title, sourceId, pages) {
     schemaVersion: "rander-pdf-extraction/1",
     source: { title, fileName: title + ".pdf", subject: "العلوم", grade: "grade-1",
       country: "IQ", curriculum: "iraq-national", bookRole: role, sourceId, edition: "2026",
-      pageCount: pages.length },
+      pageCount: Math.max(...pages.map(page => page.pageNumber)) },
     extraction: { pages },
     reviewStatus: "reviewed",
   };
