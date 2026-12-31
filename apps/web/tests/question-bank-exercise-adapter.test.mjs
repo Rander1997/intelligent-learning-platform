@@ -10,6 +10,7 @@ const lesson = {
   status: "approved",
   curriculum: {
     subjectId: "english",
+    subjectTitle: "English",
     curriculumId: "iraq-national",
     gradeId: "grade-7",
     language: "en",
