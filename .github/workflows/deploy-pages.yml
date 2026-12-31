@@ -1,6 +1,11 @@
 name: Deploy Rander to GitHub Pages
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/web/public/curricula/**"
   workflow_dispatch:
 
 permissions:
