@@ -165,7 +165,7 @@ test("rejects a question skill that is not mapped onto the linked activity exerc
     questionLinks: [{ questionId: approvedQuestion.id, sourceBlockId: "exercise-states", skillId: "unsupported-skill" }],
   }));
   assert.equal(result.status, "teacher-review");
-  assert.ok(result.issues.some(issue => issue.code === "activity-blueprint-invalid"));
+  assert.ok(result.issues.some(issue => issue.code === "question-exercise-skill-map-invalid"));
 });
 
 
