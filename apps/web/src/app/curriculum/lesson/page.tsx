@@ -15,6 +15,16 @@ type Question = {
   explanation: string;
   sourceSpanIds?: string[];
 };
+type ActivityLessonLink = {
+  id: string;
+  bookTitle: string;
+  lessonTitle: string;
+  pageNumbers: number[];
+  contentPath: string;
+  reviewerNote?: string;
+  reviewedAt?: string;
+};
+
 type LessonArtifact = {
   status?: "published" | "reviewed" | "ready-for-review";
   lessonTitle: string;
@@ -30,6 +40,7 @@ type LessonArtifact = {
   exercises: Array<{ instruction: string; expectedAnswer?: string; sourceSpanIds?: string[] }>;
   visualLessons: Array<{ title: string; description?: string; steps?: Array<{ caption: string; elements?: Array<{ label?: string; relation?: string }>; sourceSpanIds?: string[] }>; sourceSpanIds?: string[] }>;
   sourceEvidence: Evidence[];
+  activityLinks?: ActivityLessonLink[];
 };
 
 export default function PublishedCurriculumLessonPage() {
@@ -37,6 +48,7 @@ export default function PublishedCurriculumLessonPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [activityArtifacts, setActivityArtifacts] = useState<Array<{ link: ActivityLessonLink; artifact: LessonArtifact }>>([]);
 
   useEffect(() => {
     const path = new URLSearchParams(window.location.search).get("path") || "";
@@ -55,6 +67,27 @@ export default function PublishedCurriculumLessonPage() {
           throw new Error("ملف الدرس المنشور لا يطابق المخطط المطلوب.");
         }
         setArtifact(value);
+        const links = Array.isArray(value.activityLinks) ? value.activityLinks.filter((link) =>
+          typeof link?.contentPath === "string" &&
+          link.contentPath.startsWith("curricula/books/") &&
+          link.contentPath.endsWith(".json") &&
+          !link.contentPath.includes("..") &&
+          !link.contentPath.includes("\\")
+        ) : [];
+        const related = await Promise.all(links.map(async (link) => {
+          try {
+            const relatedResponse = await fetch(basePath + "/" + link.contentPath, { cache: "no-store" });
+            if (!relatedResponse.ok) return null;
+            const relatedArtifact = await relatedResponse.json() as LessonArtifact;
+            if (relatedArtifact?.status !== "published" ||
+                !Array.isArray(relatedArtifact.exercises) ||
+                !Array.isArray(relatedArtifact.questions)) return null;
+            return { link, artifact: relatedArtifact };
+          } catch {
+            return null;
+          }
+        }));
+        setActivityArtifacts(related.filter((item): item is { link: ActivityLessonLink; artifact: LessonArtifact } => item !== null));
       })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "تعذر تحميل الدرس."))
       .finally(() => setLoading(false));
@@ -156,6 +189,46 @@ export default function PublishedCurriculumLessonPage() {
                 {citations(exercise.sourceSpanIds)}
               </div>;
             })}
+          </section>}
+          {activityArtifacts.length > 0 && <section className="lesson-section lesson-activity-book">
+            <h2>تمارين مرتبطة من كتاب النشاط</h2>
+            <p>هذه الأنشطة مرتبطة يدوياً بموضوع الدرس، بعد مراجعة نص المصدر في كتاب الطالب وكتاب النشاط.</p>
+            {activityArtifacts.map(({ link, artifact: activity }, linkIndex) => (
+              <section className="lesson-activity-link" key={link.id}>
+                <h3>{link.bookTitle} · {link.lessonTitle}</h3>
+                {link.pageNumbers?.length > 0 && <small>صفحات كتاب النشاط: {link.pageNumbers.join("، ")}</small>}
+                {activity.sections.slice(0, 3).map((section, sectionIndex) => (
+                  <div key={sectionIndex}>
+                    <h4>{section.title || "نشاط مرتبط"}</h4>
+                    <p>{section.content}</p>
+                  </div>
+                ))}
+                {activity.exercises.map((exercise, exerciseIndex) => {
+                  const key = "activity-" + linkIndex + "-" + exerciseIndex;
+                  const show = !!revealed[key];
+                  return <div className="lesson-example" key={key}>
+                    <h4>تمرين {exerciseIndex + 1}</h4>
+                    <p>{exercise.instruction}</p>
+                    <button type="button" className="lesson-reveal" onClick={() => setRevealed((current) => ({ ...current, [key]: !current[key] }))}>
+                      {show ? "إخفاء الإجابة المقترحة" : "عرض الإجابة المقترحة"}
+                    </button>
+                    {show && <p className="lesson-answer">{exercise.expectedAnswer}</p>}
+                  </div>;
+                })}
+                {activity.questions.map((question, questionIndex) => {
+                  const key = "activity-question-" + linkIndex + "-" + questionIndex;
+                  const show = !!revealed[key];
+                  return <div className="lesson-question" key={key}>
+                    <h4>{questionIndex + 1}. {question.prompt}</h4>
+                    {question.choices?.map((choice, choiceIndex) => <p className="lesson-choice" key={choiceIndex}>{String.fromCharCode(65 + choiceIndex)}. {choice.text}</p>)}
+                    <button type="button" className="lesson-reveal" onClick={() => setRevealed((current) => ({ ...current, [key]: !current[key] }))}>
+                      {show ? "إخفاء الإجابة" : "اعرض الإجابة والتفسير"}
+                    </button>
+                    {show && <div className="lesson-answer"><strong>الإجابة الصحيحة:</strong> {question.correctAnswer}<p>{question.explanation}</p></div>}
+                  </div>;
+                })}
+              </section>
+            ))}
           </section>}
           <footer className="lesson-footer">تم إعداد هذا المحتوى من المنهج الرسمي المعتمد مع الاحتفاظ بمراجع صفحات المصدر.</footer>
         </article>
