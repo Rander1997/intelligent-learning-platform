@@ -12,7 +12,7 @@ const at = "2026-12-26T10:00:00.000Z";
 function lesson(extractionMethod = "native") {
   const draft = factory.buildLessonDraft({
     schemaVersion: "textbook-extraction/1.0", reviewStatus: "reviewed",
-    source: { title: "Science Student Book", subject: "Science", grade: "Grade 7", bookRole: "student", edition: "2026" },
+    source: { title: "Science Student Book", subject: "Science", grade: "grade-7", bookRole: "student", edition: "2026" },
     extraction: { pages: [{ pageNumber: 12, text: "Cells are the basic unit of life.", extractionMethod,
       ...(extractionMethod === "ocr" ? { ocrConfidence: 0.98 } : {}) }] },
   });
@@ -71,7 +71,7 @@ test("rejects question items with missing source references", () => {
   // The immutable snapshot integrity check rejects this mutation before source validation.
   const result = service.assessSubmittedAttemptAgainstLesson(value, lesson());
   assert.equal(result.ok, false);
-  assert.equal(result.code, "invalid-runtime");
+  assert.equal(result.code, "invalid-snapshot");
 });
 
 test("accepts OCR-backed grading only with the exact confirmed review session", async () => {
