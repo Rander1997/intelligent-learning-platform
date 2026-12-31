@@ -23,7 +23,7 @@ test("prioritizes error recovery after cooldown and does not repeat it too early
   const attempts=[attempt("a1","q1",{outcome:"incorrect",occurredAt:"2026-12-29T11:55:00Z"}),attempt("a2","q2")];
   const early=engine.createCumulativeCurriculumReview({...base,now:"2026-12-29T12:04:00Z",attempts});
   assert.ok(!early.selected.some(x=>x.itemId==="q1"));
-  const due=engine.createCumulativeCurriculumReview({...base,attempts});
+  const due=engine.createCumulativeCurriculumReview({...base,now:"2026-12-29T12:06:00Z",attempts});
   assert.equal(due.selected[0].itemId,"q1");
   assert.equal(due.selected[0].reasonCode,"error-retrieval");
 });
