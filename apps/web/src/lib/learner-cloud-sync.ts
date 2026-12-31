@@ -529,6 +529,10 @@ async function syncPdfArchives(userId: string): Promise<{
 
   for (const document of localDocuments) {
     const archive = await canonicalPdfArchive(document.id, document.updatedAt);
+    if (archive.size <= 0 || archive.size > 100 * 1024 * 1024) {
+      skipped += 1;
+      continue;
+    }
     const digest = hex(await crypto.subtle.digest("SHA-256", await archive.arrayBuffer()));
     const remote = remoteById.get(document.id);
     if (remote?.is_deleted) continue;
@@ -552,15 +556,16 @@ async function syncPdfArchives(userId: string): Promise<{
   }
 
   for (const remote of remoteRows) {
-    if (remote.is_deleted || localById.has(remote.file_id)) continue;
-    const { data, error } = await client.storage.from(FILE_BUCKET).download(remote.storage_path);
+    const latestRemote = remoteById.get(remote.file_id) ?? remote;
+    if (latestRemote.is_deleted || localById.has(latestRemote.file_id)) continue;
+    const { data, error } = await client.storage.from(FILE_BUCKET).download(latestRemote.storage_path);
     if (error) throw error;
-    if (data.size !== remote.size_bytes) {
+    if (data.size !== latestRemote.size_bytes) {
       conflicts += 1;
       continue;
     }
     const imported = await importLocalPdfArchive(await data.text());
-    if (imported.id !== remote.file_id) {
+    if (imported.id !== latestRemote.file_id) {
       conflicts += 1;
       continue;
     }
