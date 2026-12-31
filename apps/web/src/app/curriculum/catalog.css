@@ -34,3 +34,13 @@
 .catalog-offline-meter{display:flex;justify-content:space-between;color:#738198;font-size:9px}
 .catalog-offline-clean{justify-self:start;min-height:28px;padding:3px 7px;border:0;background:transparent;color:#6e7890;font-size:9px;text-decoration:underline}
 .catalog-offline-panel p{margin:0;color:#526987;font-size:9px;line-height:1.7;overflow-wrap:anywhere}
+
+
+.catalog-offline-manager-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.catalog-offline-manager-toggle>button:first-child{min-height:28px;padding:3px 7px;border:1px solid #c8d4e5;border-radius:8px;background:#fff;color:#405574;font-size:9px}
+.catalog-offline-list{display:grid;gap:6px;max-height:260px;overflow:auto;padding-top:4px}
+.catalog-offline-list article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px;padding:7px;border:1px solid #e0e6ef;border-radius:9px;background:#fff}
+.catalog-offline-list article>div{display:grid;gap:3px;min-width:0}
+.catalog-offline-list article strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+.catalog-offline-list article small{color:#75829a;font-size:8px}
+.catalog-offline-list article button{min-height:26px;padding:3px 6px;border:1px solid #d4deea;border-radius:7px;background:#f8fafc;color:#425a79;font-size:8px}
