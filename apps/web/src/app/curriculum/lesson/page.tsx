@@ -16,6 +16,7 @@ type Question = {
   sourceSpanIds?: string[];
 };
 type LessonArtifact = {
+  status?: "published" | "reviewed" | "ready-for-review";
   lessonTitle: string;
   bookTitle: string;
   subject: string;
