@@ -7,6 +7,7 @@ export type RegistryLesson = {
   order: number;
   sourceStartPage?: number;
   sourceEndPage?: number;
+  contentPath?: string;
   reviewStatus: RegistryReviewStatus;
 };
 export type RegistryUnit = { id: string; title: string; order: number; lessons: RegistryLesson[] };
