@@ -125,7 +125,7 @@ test("partially-correct verdict requires actual partial or mixed evidence", () =
     verdict: "partially-correct",
     criteria: [
       { criterionId: "a", expectedEvidence: "Correct concept.", observedEvidence: "Correct concept.", outcome: "met", sourceRefs: ["lesson-block-1"] },
-      { criterionId: "b", expectedEvidence: "Valid method.", observedEvidence: "Invalid method.", outcome: "not-met" },
+      { criterionId: "b", expectedEvidence: "Valid method.", observedEvidence: "Invalid method.", outcome: "not-met", sourceRefs: ["lesson-block-1"] },
     ],
   });
   assert.equal(assessment.inspectAssessmentFeedback(mixed).length, 0);
