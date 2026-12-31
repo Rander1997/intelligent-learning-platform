@@ -7,6 +7,7 @@ import { Icon } from "../../components/icon";
 import { loadLocalLearnerWorkspace, saveLocalLearnerWorkspace, type LocalLearnerWorkspace, type LocalNotebook } from "../../lib/local-learner-store";
 import { listLocalPdfs, updateLocalPdfFolder, type LocalPdfDocument } from "../../lib/local-pdf-store";
 import { pickPdf } from "../../lib/pick-pdf";
+import { Thumb } from "../../components/Thumb";
 import "./library.css";
 
 const subjects = [
@@ -41,6 +42,11 @@ export default function NotebookLibraryPage() {
   const [filter, setFilter] = useState<"all" | "favorites" | "unfiled">("all");
   const [ready, setReady] = useState(false);
 
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   useEffect(() => {
     try {
       const loadedWorkspace = loadLocalLearnerWorkspace([]);
@@ -124,10 +130,12 @@ export default function NotebookLibraryPage() {
     <main className="library-page" dir="rtl">
       <aside className="library-sidebar">
         <Link href="/dashboard" className="library-brand"><span className="library-brand-mark"><Icon name="brand" size={24}/></span><span><strong>راندَر</strong><small>مساحة التعلّم</small></span></Link>
+        <nav className="library-navrow" aria-label="القائمة الرئيسية">
         <Link href="/dashboard" className="library-nav"><Icon name="home" size={18}/> الرئيسية</Link>
         <Link href="/library" className="library-nav active"><Icon name="book" size={18}/> دفاتري</Link>
+        <Link href="/gallery" className="library-nav"><Icon name="image" size={18}/> المعرض</Link>
         <Link href="/curriculum" className="library-nav"><Icon name="graduation-cap" size={18}/> المناهج</Link>
-        <Link href="/reader" className="library-nav"><Icon name="file" size={18}/> ملفات PDF</Link>
+        </nav>
         <div className="library-folder-heading"><span>المجلدات</span><button onClick={addFolder} aria-label="إضافة مجلد"><Icon name="plus" size={18}/></button></div>
         <button className={!folderId && filter === "all" ? "library-folder active" : "library-folder"} onClick={() => {setFolderId(null);setFilter("all");}}><Icon name="library" size={16}/> كل الدفاتر <small>{notebooks.length + pdfs.length}</small></button>
         <button className={!folderId && filter === "favorites" ? "library-folder active" : "library-folder"} onClick={() => {setFolderId(null);setFilter("favorites");}}><Icon name="bookmark" size={16}/> المفضلة <small>{notebooks.filter((n)=>n.isFavorite).length}</small></button>
@@ -143,8 +151,8 @@ export default function NotebookLibraryPage() {
           <section className="library-items"><div className="library-section-title"><h2>دفاترك وملفاتك</h2><span>{visibleNotebooks.length + visiblePdfs.length} عنصر</span></div>
             {!ready ? <div className="library-empty">جارٍ تحميل المكتبة...</div> : visibleNotebooks.length + visiblePdfs.length === 0 ? <div className="library-empty"><strong>لا توجد دفاتر في هذا العرض</strong><p>أنشئ دفتراً جديداً أو غيّر المجلد المحدد.</p></div> :
             <div className={view==="grid"?"library-cards":"library-rows"}>
-              {visibleNotebooks.map((note)=>{const style=subjectStyle(note.subject);return <article className="library-card" key={note.id}><Link href={`/notebooks?notebook=${encodeURIComponent(note.id)}`} className="library-card-open"><span className="library-cover" style={{background:style.color}}><i/><b>{style.glyph}</b><small>{note.subject}</small></span><span className="library-card-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small><small>{note.pageCount ?? 1} صفحة</small></span></Link><div className="library-card-actions"><label title="نقل إلى مجلد"><Icon name="library" size={15}/><select value={note.folderId ?? ""} onChange={(e)=>moveNotebook(note,e.target.value)} aria-label={`مجلد ${note.title}`}><option value="">بدون مجلد</option>{folders.map((f)=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label><Link href={`/notebooks?notebook=${encodeURIComponent(note.id)}`} aria-label={`فتح ${note.title}`}><Icon name="arrow-left" size={16}/></Link></div></article>})}
-              {visiblePdfs.map((pdf)=><article className="library-card pdf-card" key={pdf.id}><Link href={`/reader?document=${encodeURIComponent(pdf.id)}`} className="library-card-open"><span className="library-cover pdf-cover"><Icon name="file" size={30}/><small>PDF</small></span><span className="library-card-copy"><strong>{pdf.name}</strong><small>ملف PDF · {pdf.pageCount} صفحة</small><small>ملف مستورد</small></span></Link><div className="library-card-actions"><label title="نقل إلى مجلد"><Icon name="library" size={15}/><select value={pdf.folderId ?? ""} onChange={(e)=>void movePdf(pdf,e.target.value)} aria-label={`مجلد ${pdf.name}`}><option value="">بدون مجلد</option>{folders.map((f)=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label><Link href={`/reader?document=${encodeURIComponent(pdf.id)}`} aria-label={`فتح ${pdf.name}`}><Icon name="arrow-left" size={16}/></Link></div></article>)}
+              {visibleNotebooks.map((note)=>{const style=subjectStyle(note.subject);return <article className="library-card" key={note.id}><Link href={`/notebooks?notebook=${encodeURIComponent(note.id)}`} className="library-card-open"><span className="library-cover" style={{background:style.color}}><i/><b>{style.glyph}</b><small>{note.subject}</small><Thumb id={`nb-${note.id}`} /></span><span className="library-card-copy"><strong>{note.title}</strong><small>{note.subject} · {note.meta}</small><small>{note.pageCount ?? 1} صفحة</small></span></Link><div className="library-card-actions"><label title="نقل إلى مجلد"><Icon name="library" size={15}/><select value={note.folderId ?? ""} onChange={(e)=>moveNotebook(note,e.target.value)} aria-label={`مجلد ${note.title}`}><option value="">بدون مجلد</option>{folders.map((f)=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label><Link href={`/notebooks?notebook=${encodeURIComponent(note.id)}`} aria-label={`فتح ${note.title}`}><Icon name="arrow-left" size={16}/></Link></div></article>})}
+              {visiblePdfs.map((pdf)=><article className="library-card pdf-card" key={pdf.id}><Link href={`/reader?document=${encodeURIComponent(pdf.id)}`} className="library-card-open"><span className="library-cover pdf-cover"><Icon name="file" size={30}/><small>PDF</small><Thumb id={`pdf-${pdf.id}`} pdfId={pdf.id} /></span><span className="library-card-copy"><strong>{pdf.name}</strong><small>ملف PDF · {pdf.pageCount} صفحة</small><small>ملف مستورد</small></span></Link><div className="library-card-actions"><label title="نقل إلى مجلد"><Icon name="library" size={15}/><select value={pdf.folderId ?? ""} onChange={(e)=>void movePdf(pdf,e.target.value)} aria-label={`مجلد ${pdf.name}`}><option value="">بدون مجلد</option>{folders.map((f)=><option key={f.id} value={f.id}>{f.title}</option>)}</select></label><Link href={`/reader?document=${encodeURIComponent(pdf.id)}`} aria-label={`فتح ${pdf.name}`}><Icon name="arrow-left" size={16}/></Link></div></article>)}
             </div>}
           </section>
         </div>

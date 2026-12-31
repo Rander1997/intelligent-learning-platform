@@ -4,7 +4,7 @@ import styles from "@/app/notes/notes.module.css";
 export function NotesHeader() {
   return (
     <header className={styles.header}>
-      <Link className={styles.brand} href="/notes" aria-label="راندَر — الصفحة الرئيسية">
+      <Link className={styles.brand} href="/dashboard" aria-label="راندَر — الصفحة الرئيسية">
         <span className={styles.brandMark} aria-hidden="true">
           <svg viewBox="0 0 32 32">
             <path d="M7.5 6.5h12.8a4.2 4.2 0 0 1 4.2 4.2v14.8H11.7a4.2 4.2 0 0 1-4.2-4.2z"/>

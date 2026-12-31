@@ -10,3 +10,21 @@
 .library-picker-grid>button strong{font-size:13px}
 .library-picker-pdf{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;margin-top:18px;padding:14px;border:1px solid rgba(125,153,231,.4);border-radius:14px;background:rgba(92,119,218,.14);color:#dce5ff;font-weight:600}
 @media(max-width:560px){.library-picker{padding:18px;border-radius:18px}.library-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.library-picker-grid>button{min-height:102px}}
+
+/* Same design tokens and layout as the home page (dashboard.css). */
+.library-page{--ink:#eef0f6;--muted:#aab0bf;grid-template-columns:clamp(220px,24vw,292px) minmax(0,1fr);background:#0c0d11;font-family:"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif}
+.library-sidebar{padding:16px;background:#1e2027;border-left-color:#292d37}
+.library-brand-mark{width:42px;height:42px;border-radius:13px;background:#27364f;color:#78a9f5}.library-brand strong{font-size:16px}.library-brand small{color:#9299a9}
+.library-navrow{display:grid;gap:5px}.library-nav{height:46px;padding:0 14px;border-radius:13px;color:#aab0bf}.library-folder{color:#d0d5df}
+.library-nav.active,.library-nav:hover,.library-folder.active,.library-folder:hover{background:#3f4757;color:#fff}
+.library-folder-heading,.library-folder small{color:#aab0bf}.library-folder-heading button{border:0;background:transparent;color:#78a9f5}
+.library-sidebar-foot{border-top-color:#343844;color:#8d93a3}
+.library-topbar{height:58px;border-bottom-color:#242832;color:#9da5b4;font-size:11px}.library-topbar b{color:#596273}.library-topbar a{color:#aab0bf}
+.library-content{width:min(100%,1120px)}.library-heading>div>span{color:#78a9f5}.library-heading p,.library-section-title span,.library-card-copy small{color:#969fb0}
+.library-create{background:#78a9f5;color:#0b1729}
+.library-controls label,.library-view-toggle{border-color:#303643;background:#252a37;color:#aab0bf}.library-view-toggle button.active{background:#3f4757}
+.library-card{border-color:#292e38;background:#13151b}.library-card:hover{border-color:#4b5e80}
+.library-card-actions label,.library-card-actions select,.library-card-actions>a{color:#aab0bf;border-color:#303643}.library-card-actions option{background:#1b1d25}
+.library-empty{border-color:#343b49}
+.library-picker{border-color:#3a404d;background:#1b1d25}.library-picker-pdf{border:2px dashed #78a9f5;background:#202b3c;color:#9cc3ff}
+@media(max-width:700px){.library-page{grid-template-columns:1fr;align-content:start}.library-sidebar{padding:10px 13px;gap:5px;border-left:0;border-bottom:1px solid #292d37}.library-brand-mark{width:36px;height:36px}.library-navrow{display:flex;overflow-x:auto;gap:4px}.library-nav{height:38px;flex:none;padding:0 11px;white-space:nowrap}.library-topbar{height:46px}}

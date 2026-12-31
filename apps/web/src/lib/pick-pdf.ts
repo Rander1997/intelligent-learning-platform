@@ -20,7 +20,11 @@ export function pickPdf(folderId?: string | null) {
       const item: LocalPdfDocument = { id: crypto.randomUUID(), name: file.name, size: file.size, pageCount: loaded.numPages, updatedAt: now, lastActivityAt: now, ...(folderId ? { folderId } : {}) };
       await loaded.destroy();
       await saveLocalPdf({ ...item, data });
-      window.location.assign(`../notebook-editor.html?pdf=${item.id}&id=pdf-${item.id}&back=library/`);
+      // Works from the site root, /dashboard/ and /library/, with or without a base path.
+      const route = /(dashboard|library)\/?$/.exec(window.location.pathname);
+      const base = route ? window.location.pathname.slice(0, route.index) : window.location.pathname.replace(/[^/]*$/, "");
+      const back = route?.[1] === "library" ? "library/" : "dashboard/";
+      window.location.assign(`${base}notebook-editor.html?pdf=${item.id}&id=pdf-${item.id}&back=${back}`);
     } catch {
       window.alert("تعذر استيراد الملف.");
     }

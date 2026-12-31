@@ -49,7 +49,14 @@ let S={tool:'fountain',pins:['fountain','eraser','hl'],cfg:{},dir:/^(ar|fa|he|ur
 const ID=new URLSearchParams(location.search).get('id')||'default';let db=null,timer;
 try{S={...S,...JSON.parse(localStorage.nbS||'{}')}}catch(e){}
 const cfg=t=>S.cfg[t]||(S.cfg[t]={c:t=='hl'?'#ffd60a':t=='tape'?'#8a8d93':'#111111',s:base[t]||3,a:t=='hl'?.35:1});
-const flush=()=>{clearTimeout(timer);if(!db)return;try{const t=db.transaction('p','readwrite');t.objectStore('p').put(pages,ID);t.onerror=t.onabort=()=>note('تعذر الحفظ، تحقق من مساحة الجهاز')}catch(e){note('تعذر الحفظ')}};
+const flush=()=>new Promise(done=>{clearTimeout(timer);if(!db)return done();try{const t=db.transaction('p','readwrite');t.objectStore('p').put(pages,ID);t.oncomplete=()=>thumb().then(done);t.onerror=t.onabort=()=>{note('تعذر الحفظ، تحقق من مساحة الجهاز');done()}}catch(e){note('تعذر الحفظ');done()}});
+// Cover image of page 1, shown on the library and home cards.
+async function thumb(){try{if(!db||(PDF&&!bgs[0]))return;
+await Promise.all((pages[0]||[]).filter(o=>o.t=='image').map(o=>{const m=imgs[o.src]||(imgs[o.src]=Object.assign(new Image,{src:o.src}));return m.decode().catch(()=>{})}));
+if(PDF&&!bgs[0])return;const c=document.createElement('canvas');c.width=240;c.height=339;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,339);x.scale(.24,.24);
+const keep=sel;sel=[];paper(x,0);for(const o of pages[0]||[])item(x,o,0);sel=keep;
+const url=c.toDataURL('image/jpeg',.75);
+await new Promise(done=>{const r=indexedDB.open('rander-thumbs',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onerror=done;r.onsuccess=()=>{const t=r.result.transaction('t','readwrite');t.objectStore('t').put(url,ID);t.oncomplete=t.onabort=()=>{r.result.close();done()}}})}catch(e){}}
 const save=()=>{try{localStorage.nbS=JSON.stringify(S)}catch(e){}clearTimeout(timer);timer=setTimeout(flush,400)};
 addEventListener('pagehide',()=>{ed?.done();flush()});document.addEventListener('visibilitychange',()=>document.hidden&&flush());
 let N=100,ed=null,W,H,G=14,live={},un=[],re=[],sel=[],cur=0;
@@ -75,7 +82,7 @@ else if(/english|انكليز|إنكليز|انجليز|إنجليز/i.test(P)){
 else if(/arabic|عربي/i.test(P)){rows(110,1380,56);L(890,0,890,1414,'#e3a1a1',2)}
 else rows(100,1400,44)}
 const busy={};
-async function page(p){if(busy[p])return;busy[p]=1;const g=await doc.getPage(p+1),v=g.getViewport({scale:1}),V=g.getViewport({scale:1400/v.width}),c=document.createElement('canvas');c.width=V.width;c.height=V.height;await g.render({canvasContext:c.getContext('2d'),viewport:V}).promise;bgs[p]=c;for(const k in bgs)if(Math.abs(k-p)>4){bgs[k].width=0;delete bgs[k]}busy[p]=0;draw(p)}
+async function page(p){if(busy[p])return;busy[p]=1;const g=await doc.getPage(p+1),v=g.getViewport({scale:1}),V=g.getViewport({scale:1400/v.width}),c=document.createElement('canvas');c.width=V.width;c.height=V.height;await g.render({canvasContext:c.getContext('2d'),viewport:V}).promise;bgs[p]=c;for(const k in bgs)if(Math.abs(k-p)>4){bgs[k].width=0;delete bgs[k]}busy[p]=0;draw(p);if(p==0)thumb()}
 function loadPdf(){const s=document.createElement('script'),u='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf';s.src=u+'.min.js';s.onerror=()=>note('تعذر تحميل قارئ PDF، تحقق من الإنترنت');
 s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=u+'.worker.min.js';const o=indexedDB.open('rander-local-pdfs');o.onsuccess=()=>{const g=o.result.transaction('documents').objectStore('documents').get(PDF);g.onsuccess=async()=>{o.result.close();if(!g.result)return note('لم يُعثر على الملف');try{doc=await pdfjsLib.getDocument({data:new Uint8Array(g.result.data.slice(0)),isEvalSupported:false}).promise;N=doc.numPages;layout()}catch(e){note('تعذر فتح ملف PDF')}}}};document.head.append(s)}
 
@@ -140,7 +147,7 @@ function hist(){u.disabled=!un.length;r.disabled=!re.length}
 const u=btn(ico('undo'),()=>step(un,re,'before'),'','تراجع'),r=btn(ico('redo'),()=>step(re,un,'after'),'','إعادة');
 $('#hist').append(u,r,btn(ico('share'),()=>{live[cur]?.toBlob(async b=>{const f=new File([b],'page.png',{type:'image/png'});try{await navigator.share({files:[f]})}catch(e){note('المشاركة غير متاحة في المعاينة')}})},'','مشاركة'),btn(ico('more'),()=>{pop.className='';pop.style.display='block';pop.innerHTML='';pop.append(btn('تبديل اتجاه الواجهة (يمين / يسار)',()=>{S.dir=S.dir=='ltr'?'rtl':'ltr';document.documentElement.dir=S.dir;save()},'wide'))},'','المزيد'));
 function note(t){pop.className='';pop.style.display='block';pop.textContent=t}
-$('#back').innerHTML=ico('back');$('#back').onclick=()=>{ed?.done();flush();if(window===top||!new URLSearchParams(location.search).get('id'))return note('في التطبيق يرجعك هذا الزر إلى دفاترك');top.location.href=new URL(new URLSearchParams(location.search).get('back')||'notes/',location.href)};
+$('#back').innerHTML=ico('back');$('#back').onclick=async()=>{ed?.done();await Promise.race([flush(),new Promise(r=>setTimeout(r,1500))]);top.location.href=new URL(Q.get('back')||'notes/',location.href)};
 $('#add').innerHTML=ico('add');$('#add').onclick=()=>pop.style.display=='block'?pop.style.display='none':all();
 const go=p=>view.scrollTop=Math.max(0,Math.min(N-1,p))*(H+G);
 const pn=btn('',()=>{note('اذهب إلى صفحة:');const i=document.createElement('input');i.type='number';i.style.cssText='width:100%;font-size:18px;margin-top:8px';i.onchange=()=>{go(i.value-1);pop.style.display='none'};pop.append(i)});pn.id='pn';
@@ -148,6 +155,6 @@ const fg=btn('',()=>{S.fw=!S.fw;S.chose=1;save();fl()},'','الكتابة بال
 $('#num').append(fg,btn('▲',()=>go(cur-1)),pn,btn('▼',()=>go(cur+1)));
 document.documentElement.dir=S.dir;view.onscroll=render;onresize=()=>{if(Math.min(view.clientWidth-12,820)!=W){ed?.done();layout()}};bar();hist();
 const q=indexedDB.open('nb2030',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');
-q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;PDF?loadPdf():layout()};g.onerror=()=>note('تعذر فتح الدفتر')};
+q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;if(PDF)loadPdf();else{layout();thumb()}};g.onerror=()=>note('تعذر فتح الدفتر')};
 q.onerror=()=>{layout();note('تعذر فتح التخزين، لن يُحفظ شيء')};
 </script></body></html>

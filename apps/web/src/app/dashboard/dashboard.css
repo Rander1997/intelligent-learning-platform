@@ -59,3 +59,5 @@
  .rander-account-person strong{max-width:76px}
  .rander-account-person small{max-width:92px}
 }
+
+.rander-last-cover,.rander-recent-icon{position:relative;overflow:hidden}
