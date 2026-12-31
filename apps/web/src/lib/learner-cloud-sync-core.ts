@@ -1,3 +1,4 @@
+import { validateLearningAttempt, type LearningAttempt } from "./learning-attempts";
 import type { LocalFolder, LocalNotebook, NotebookProgress } from "./local-learner-store";
 
 export type CloudNotebook = LocalNotebook;
@@ -92,5 +93,38 @@ export function mergeLearnerWorkspacePayload(
       updatedAt: new Date(Math.max(localTime, remoteTime)).toISOString(),
     },
     conflicts,
+  };
+}
+
+
+export type LearnerAttemptMergeResult = {
+  attempts: LearningAttempt[] | null;
+  conflicts: number;
+};
+
+export function mergeLearnerAttemptSnapshots(
+  localValue: unknown,
+  remoteValue: unknown,
+  ownerId: string,
+): LearnerAttemptMergeResult {
+  if (!ownerId || !Array.isArray(localValue) || !Array.isArray(remoteValue) ||
+      !localValue.every((item) => validateLearningAttempt(item) && item.learnerId === ownerId) ||
+      !remoteValue.every((item) => validateLearningAttempt(item) && item.learnerId === ownerId)) {
+    return { attempts: null, conflicts: 1 };
+  }
+  const attempts = new Map<string, LearningAttempt>();
+  for (const item of remoteValue as LearningAttempt[]) attempts.set(item.attemptId, item);
+  for (const item of localValue as LearningAttempt[]) {
+    const existing = attempts.get(item.attemptId);
+    if (existing && stable(existing) !== stable(item)) {
+      return { attempts: null, conflicts: 1 };
+    }
+    attempts.set(item.attemptId, item);
+  }
+  return {
+    attempts: [...attempts.values()].sort((a, b) =>
+      Date.parse(a.submittedAt) - Date.parse(b.submittedAt) ||
+      a.attemptId.localeCompare(b.attemptId)),
+    conflicts: 0,
   };
 }
