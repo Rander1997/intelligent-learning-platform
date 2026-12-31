@@ -12,7 +12,6 @@ import {
 import {
   applySyncedNotebookPageSnapshot,
   listPendingNotebookPageChanges,
-  loadNotebookPageMaps,
   migrateLegacyNotebookPageMaps,
 } from "./notebook-page-store";
 import { getSupabaseBrowserClient } from "./supabase-client";
@@ -108,6 +107,41 @@ function samePayload(a: unknown, b: unknown): boolean {
   return stableJson(a) === stableJson(b);
 }
 
+function isValidCloudWorkspace(value: unknown): value is LearnerWorkspaceCloudPayload {
+  if (!isObject(value) || !Array.isArray(value.notebooks) || !Array.isArray(value.folders) ||
+      !isObject(value.progress) || typeof value.activeNotebookId !== "string" ||
+      !Number.isSafeInteger(value.currentPage) || Number(value.currentPage) < 1 ||
+      typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) return false;
+  const notebookIds = new Set<string>();
+  for (const item of value.notebooks) {
+    if (!isObject(item) || typeof item.id !== "string" || notebookIds.has(item.id) ||
+        typeof item.title !== "string" || typeof item.subject !== "string" ||
+        typeof item.meta !== "string" || typeof item.date !== "string") return false;
+    notebookIds.add(item.id);
+  }
+  const folderIds = new Set<string>();
+  for (const item of value.folders) {
+    if (!isObject(item) || typeof item.id !== "string" || folderIds.has(item.id) ||
+        typeof item.title !== "string" || typeof item.color !== "string" ||
+        typeof item.createdAt !== "string" || !Number.isFinite(Date.parse(item.createdAt))) return false;
+    folderIds.add(item.id);
+  }
+  for (const [id, progress] of Object.entries(value.progress)) {
+    if (!notebookIds.has(id) || !isObject(progress) ||
+        !Number.isInteger(progress.lastPage) || Number(progress.lastPage) < 1 ||
+        !Array.isArray(progress.visitedPages) ||
+        !progress.visitedPages.every((page) => Number.isInteger(page) && Number(page) >= 1) ||
+        typeof progress.lastOpenedAt !== "string" ||
+        !Number.isFinite(Date.parse(progress.lastOpenedAt))) return false;
+  }
+  if (value.notebooks.length > 0 && !notebookIds.has(value.activeNotebookId)) return false;
+  if (value.folders.some((folder) => folder.parentId !== undefined && folder.parentId !== null &&
+      (typeof folder.parentId !== "string" || !folderIds.has(folder.parentId)))) return false;
+  if (value.notebooks.some((notebook) => notebook.folderId !== undefined && notebook.folderId !== null &&
+      (typeof notebook.folderId !== "string" || !folderIds.has(notebook.folderId)))) return false;
+  return true;
+}
+
 async function getProfilePreferences(userId: string): Promise<Record<string, unknown>> {
   const client = getSupabaseBrowserClient();
   const { data, error } = await client.from("learner_profiles")
@@ -176,13 +210,11 @@ async function syncWorkspace(userId: string, rows: SyncDbRow[]): Promise<{ synce
   let merged = toWorkspacePayload(local);
   let conflicts = 0;
 
-  if (remote && isObject(remote.payload) &&
-      Array.isArray(remote.payload.notebooks) && Array.isArray(remote.payload.folders) &&
-      isObject(remote.payload.progress)) {
-    const result = mergeLearnerWorkspacePayload(
-      merged,
-      remote.payload as unknown as LearnerWorkspaceCloudPayload,
-    );
+  if (remote) {
+    if (!isValidCloudWorkspace(remote.payload)) {
+      return { synced: false, conflicts: conflicts + 1 };
+    }
+    const result = mergeLearnerWorkspacePayload(merged, remote.payload);
     merged = result.payload;
     conflicts += result.conflicts;
   }
