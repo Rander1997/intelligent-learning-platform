@@ -18,6 +18,7 @@ function makeLesson() {
     subjectId: "science", language: "en", learningObjectives: ["Identify cells."],
   });
   lesson.status = "approved";
+  lesson.review = { required: true, reviewedBy: "teacher-1", reviewedAt: "2026-12-28T09:00:00.000Z" };
   return lesson;
 }
 function inputFor(lesson) {
