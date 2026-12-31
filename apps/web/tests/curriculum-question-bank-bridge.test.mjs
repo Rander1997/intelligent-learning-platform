@@ -107,9 +107,18 @@ test("projects reviewed candidates to non-deliverable drafts linked to an activi
 test("blocks a candidate mapped to an activity exercise without exact source evidence", () => {
   const invalidLesson = {
     ...lesson,
-    blocks: lesson.blocks.map(block => block.id === "activity-usually"
-      ? { ...block, evidenceBlockIds: ["another-block"] }
-      : block),
+    blocks: [
+      ...lesson.blocks.map(block => block.id === "activity-usually"
+        ? { ...block, evidenceBlockIds: ["another-block"] }
+        : block),
+      {
+        id: "another-block",
+        type: "explanation",
+        title: "Another source block",
+        body: "A separate source-grounded explanation.",
+        citations: lesson.blocks[0].citations,
+      },
+    ],
   };
   const result = bridge.projectReviewedCurriculumQuestionsToBank(
     [candidate()], invalidLesson, options(),
@@ -177,7 +186,7 @@ test("normalizes Unicode digits through the shared numeral policy before numeric
     id: "q-number",
     kind: "numeric",
     prompt: "What is the value?",
-    answerKey: "\\u0661\\u0662",
+    answerKey: "\u0661\u0662",
     choices: undefined,
     citation: lesson.blocks[0].citations[0],
   });
