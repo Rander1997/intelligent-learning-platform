@@ -107,6 +107,13 @@ function samePayload(a: unknown, b: unknown): boolean {
   return stableJson(a) === stableJson(b);
 }
 
+function sameWorkspaceContent(a: unknown, b: unknown): boolean {
+  if (!isObject(a) || !isObject(b)) return false;
+  const { updatedAt: _aUpdatedAt, ...aContent } = a;
+  const { updatedAt: _bUpdatedAt, ...bContent } = b;
+  return samePayload(aContent, bContent);
+}
+
 function isValidCloudWorkspace(value: unknown): value is LearnerWorkspaceCloudPayload {
   if (!isObject(value) || !Array.isArray(value.notebooks) || !Array.isArray(value.folders) ||
       !isObject(value.progress) || typeof value.activeNotebookId !== "string" ||
@@ -219,7 +226,7 @@ async function syncWorkspace(userId: string, rows: SyncDbRow[]): Promise<{ synce
     conflicts += result.conflicts;
   }
 
-  const changedFromCloud = !remote || !samePayload(remote.payload, merged);
+  const changedFromCloud = !remote || !sameWorkspaceContent(remote.payload, merged);
   let synced = false;
   if (changedFromCloud) {
     const write = await writeSyncRecord({
@@ -235,7 +242,7 @@ async function syncWorkspace(userId: string, rows: SyncDbRow[]): Promise<{ synce
     synced = true;
   }
 
-  const differsFromLocal = !samePayload(toWorkspacePayload(local), merged);
+  const differsFromLocal = !sameWorkspaceContent(toWorkspacePayload(local), merged);
   if (differsFromLocal) {
     saveLocalLearnerWorkspace({
       ...local,
