@@ -4,21 +4,21 @@ import {
   createLessonReviewReport,
   submitLessonForReview,
   type LessonReviewReport,
-} from "./lesson-evidence-review.js";
+} from "./lesson-evidence-review";
 import {
   generateCurriculumQuestionCandidates,
   type CurriculumQuestionCandidate,
-} from "./curriculum-question-engine.js";
-import { auditCurriculumQuestionGrounding, type QuestionGroundingReport } from "./curriculum-question-grounding.js";
-import { auditCurriculumQuestionEvidence, type QuestionEvidenceAuditReport } from "./curriculum-question-evidence-audit.js";
-import { inspectCurriculumOcrReviewEvidence, type CurriculumOcrReviewGateReport } from "./curriculum-ocr-review-gate.js";
+} from "./curriculum-question-engine";
+import { auditCurriculumQuestionGrounding, type QuestionGroundingReport } from "./curriculum-question-grounding";
+import { auditCurriculumQuestionEvidence, type QuestionEvidenceAuditReport } from "./curriculum-question-evidence-audit";
+import { inspectCurriculumOcrReviewEvidence, type CurriculumOcrReviewGateReport } from "./curriculum-ocr-review-gate";
 import {
   inspectSourceGrounding,
   type CurriculumScope,
   type GroundedContentUnit,
   type SourceGroundingIssue,
   type SourcePage,
-} from "./source-grounding.js";
+} from "./source-grounding";
 
 export type OfficialBookRole = "student" | "activity" | "workbook";
 
