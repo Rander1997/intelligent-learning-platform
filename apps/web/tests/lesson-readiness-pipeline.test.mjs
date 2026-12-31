@@ -111,7 +111,7 @@ test("blocks OCR-backed lesson readiness without the exact confirmed review ledg
     ocrReview: {
       sessionId: session.sessionId,
       sourcePageRef: "student-book-image-12",
-      revision: session.revision,
+      revision: ocrReview.projectPdfOcrReviewSession(session).revision,
       regionIds: ["heading", "paragraph"],
     },
   };
