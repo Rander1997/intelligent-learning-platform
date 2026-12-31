@@ -155,6 +155,43 @@ function isValidCloudWorkspace(value: unknown): value is LearnerWorkspaceCloudPa
   return true;
 }
 
+async function fetchAllSyncRecords(userId: string): Promise<SyncDbRow[]> {
+  const client = getSupabaseBrowserClient();
+  const rows: SyncDbRow[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client.from("learner_sync_records")
+      .select("*")
+      .eq("user_id", userId)
+      .order("record_type", { ascending: true })
+      .order("record_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const batch = (data ?? []) as SyncDbRow[];
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return rows;
+}
+
+async function fetchAllLearnerFiles(userId: string): Promise<LearnerFileRow[]> {
+  const client = getSupabaseBrowserClient();
+  const rows: LearnerFileRow[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client.from("learner_files")
+      .select("*")
+      .eq("user_id", userId)
+      .order("file_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const batch = (data ?? []) as LearnerFileRow[];
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return rows;
+}
+
 async function getProfilePreferences(userId: string): Promise<Record<string, unknown>> {
   const client = getSupabaseBrowserClient();
   const { data, error } = await client.from("learner_profiles")
@@ -485,12 +522,10 @@ async function syncPdfArchives(userId: string): Promise<{
   skipped: number;
 }> {
   const client = getSupabaseBrowserClient();
-  const [localDocuments, remoteResult] = await Promise.all([
+  const [localDocuments, remoteRows] = await Promise.all([
     listLocalPdfs(),
-    client.from("learner_files").select("*").eq("user_id", userId),
+    fetchAllLearnerFiles(userId),
   ]);
-  if (remoteResult.error) throw remoteResult.error;
-  const remoteRows = (remoteResult.data ?? []) as LearnerFileRow[];
   const remoteById = new Map(remoteRows.map((item) => [item.file_id, item]));
   const localById = new Map(localDocuments.map((item) => [item.id, item]));
   let uploaded = 0;
@@ -613,11 +648,7 @@ async function syncLearnerAccountInternal(
   try {
     if (typeof window === "undefined") throw new Error("مزامنة حساب الطالب متاحة داخل المتصفح فقط.");
     assertLocalWorkspaceAccountBinding(window.localStorage, user.id);
-    const { data: recordsData, error: recordsError } = await client.from("learner_sync_records")
-      .select("*")
-      .eq("user_id", user.id);
-    if (recordsError) throw recordsError;
-    const rows = (recordsData ?? []) as SyncDbRow[];
+    const rows = await fetchAllSyncRecords(user.id);
 
     const workspace = await syncWorkspace(user.id, rows);
     const pageResult = await syncNotebookPages(user.id, rows);
