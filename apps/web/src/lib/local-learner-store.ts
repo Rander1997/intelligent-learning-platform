@@ -86,6 +86,11 @@ const WORKSPACE_BACKUP_KEY = "rander.learner-workspace.backup.v1";
 const LEGACY_NOTEBOOKS_KEY = "rander-notebooks-v1";
 const LEGACY_DRAWINGS_KEY = "rander-notes-drawings-v1";
 
+function notifyWorkspaceChanged(): void {
+  if (typeof window === "undefined") return;
+  try { window.dispatchEvent(new Event("rander:workspace-changed")); } catch { /* Storage remains authoritative. */ }
+}
+
 function createId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -433,4 +438,5 @@ export function saveLocalLearnerWorkspace(
   } catch {
     throw new Error("تعذر حفظ مساحة الدراسة بسبب حدّ التخزين. بقيت النسخة السابقة ونسخة الأمان دون استبدال؛ صدّر بياناتك أو حرّر مساحة ثم أعد المحاولة.");
   }
+  notifyWorkspaceChanged();
 }
