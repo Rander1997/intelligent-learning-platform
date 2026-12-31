@@ -133,10 +133,16 @@ export function inspectSourceGrounding(
 
   const pageIndex = new Map<string, SourcePage>();
   const ambiguousPages = new Set<string>();
-  for (const page of reviewedPages) {
-    if (!isRecord(page) || !isText(page.sourceId) || !Number.isSafeInteger(page.pageNumber) ||
-        Number(page.pageNumber) < 1 || typeof page.text !== "string" ||
-        page.text.length === 0 || page.text.length > MAX_PAGE_TEXT_LENGTH) continue;
+  for (const rawPage of reviewedPages as unknown[]) {
+    if (!isRecord(rawPage) || !isText(rawPage.sourceId) || !Number.isSafeInteger(rawPage.pageNumber) ||
+        Number(rawPage.pageNumber) < 1 || typeof rawPage.text !== "string" ||
+        rawPage.text.length === 0 || rawPage.text.length > MAX_PAGE_TEXT_LENGTH) {
+      issues.push({ code: "unknown-page", unitId: "*",
+        ...(isRecord(rawPage) && isText(rawPage.sourceId) ? { sourceId: rawPage.sourceId } : {}),
+        message: "تحتوي صفحات المصدر المقدمة على سجل مفقود أو غير صالح؛ لم يتم تجاهله بصمت." });
+      continue;
+    }
+    const page = rawPage as unknown as SourcePage;
     const key = page.sourceId + "#" + page.pageNumber;
     if (pageIndex.has(key)) {
       ambiguousPages.add(key);
