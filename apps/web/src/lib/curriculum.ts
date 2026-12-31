@@ -4,6 +4,7 @@ export type CurriculumLesson = {
   id: string;
   title: string;
   order: number;
+  contentPath?: string;
 };
 
 export type CurriculumUnit = {
@@ -182,7 +183,7 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
                     current = byId.get(current)?.parentId;
                   }
                   return false;
-                }).map(({ id, title, order }) => ({ id, title, order }));
+                }).map(({ id, title, order, contentPath }) => ({ id, title, order, contentPath }));
                 return items.filter((item) => item.kind !== "lesson" && ["part", "unit", "chapter", "topic", "section"].includes(item.kind))
                   .map((item) => {
                     const path: string[] = [];
@@ -208,7 +209,7 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
                 const rootLessons = book.structureNodes.filter((node) => node.kind === "lesson" &&
                   !node.parentId && node.reviewStatus === "approved" &&
                   node.sourceStartPage !== undefined && node.sourceEndPage !== undefined)
-                  .map(({ id, title, order }) => ({ id, title, order }));
+                  .map(({ id, title, order, contentPath }) => ({ id, title, order, contentPath }));
                 if (rootLessons.length) sections.push({
                   id: book.id + ":root-lessons", title: "دروس الكتاب", order: 0,
                   kind: "section" as const, path: ["دروس الكتاب"], lessons: rootLessons,
@@ -221,7 +222,7 @@ export function toPublishedCurriculumCatalog(registry: import("./curriculum-regi
                 lessons: unit.lessons
                   .filter((lesson) => lesson.reviewStatus === "approved" &&
                     lesson.sourceStartPage !== undefined && lesson.sourceEndPage !== undefined)
-                  .map(({ id, title, order }) => ({ id, title, order })),
+                  .map(({ id, title, order, contentPath }) => ({ id, title, order, contentPath })),
               })).filter((unit) => unit.lessons.length > 0);
             })(),
           }))

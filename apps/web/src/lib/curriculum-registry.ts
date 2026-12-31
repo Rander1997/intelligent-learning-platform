@@ -19,6 +19,7 @@ export type RegistryStructureNode = {
   parentId?: string;
   sourceStartPage?: number;
   sourceEndPage?: number;
+  contentPath?: string;
   reviewStatus: RegistryReviewStatus;
 };
 export type RegistryBook = {
@@ -252,6 +253,13 @@ export function inspectCurriculumRegistry(value: unknown): RegistryIssue[] {
                 }
                 if (!["pending", "reviewed", "approved"].includes(String(candidate.reviewStatus))) {
                   issue(issues, "invalid-review-status", nodePath + ".reviewStatus", "حالة مراجعة عنصر البنية غير صالحة.");
+                }
+                if (candidate.contentPath !== undefined &&
+                    (!isBoundedText(candidate.contentPath, 500) ||
+                     !candidate.contentPath.startsWith("curricula/books/") ||
+                     candidate.contentPath.includes("..") || candidate.contentPath.includes("\\") ||
+                     !candidate.contentPath.endsWith(".json"))) {
+                  issue(issues, "invalid-content-path", nodePath + ".contentPath", "مسار محتوى الدرس المنشور غير آمن أو غير صالح.");
                 }
                 if (!isOptionalPage(candidate.sourceStartPage) || !isOptionalPage(candidate.sourceEndPage) ||
                     (candidate.sourceStartPage !== undefined && Number(candidate.sourceStartPage) > MAX_SOURCE_PAGE) ||

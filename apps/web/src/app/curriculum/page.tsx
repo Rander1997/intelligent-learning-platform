@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/icon";
 import { curriculumCatalog, getLinkedBook, toPublishedCurriculumCatalog } from "@/lib/curriculum";
-import { loadCurriculumRegistry } from "@/lib/curriculum-registry";
+import { inspectCurriculumRegistry, loadCurriculumRegistry, type CurriculumRegistry } from "@/lib/curriculum-registry";
 import "./catalog.css";
 
 const steps = [
@@ -34,18 +34,43 @@ export default function CurriculumPage() {
   const unit = book?.units.find((item) => item.id === unitId) ?? book?.units[0];
   const [lessonId, setLessonId] = useState(unit?.lessons[0]?.id ?? "");
   useEffect(() => {
-    const registry = loadCurriculumRegistry();
-    if (registry.systems.length) {
-      const publishedCatalog = toPublishedCurriculumCatalog(registry);
+    const applyCatalog = (publishedCatalog: typeof curriculumCatalog) => {
+      if (!publishedCatalog.length) return;
+      const firstSubject = publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0];
+      const firstBook = firstSubject?.books[0];
+      const firstUnit = firstBook?.units[0];
       setCatalog(publishedCatalog);
       setManagedRegistryLoaded(true);
       setSystemId(publishedCatalog[0]?.id ?? "");
       setGradeId("");
-      setSubjectId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.id ?? "");
-      setBookId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.books[0]?.id ?? "");
-      setUnitId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.books[0]?.units[0]?.id ?? "");
-      setLessonId(publishedCatalog[0]?.grades.flatMap((item) => item.subjects)[0]?.books[0]?.units[0]?.lessons[0]?.id ?? "");
-    }
+      setSubjectId(firstSubject?.id ?? "");
+      setBookId(firstBook?.id ?? "");
+      setUnitId(firstUnit?.id ?? "");
+      setLessonId(firstUnit?.lessons[0]?.id ?? "");
+    };
+    const localRegistry = loadCurriculumRegistry();
+    const localCatalog = localRegistry.systems.length ? toPublishedCurriculumCatalog(localRegistry) : [];
+    const basePath = window.location.pathname.startsWith("/intelligent-learning-platform/")
+      ? "/intelligent-learning-platform" : "";
+    void (async () => {
+      try {
+        const response = await fetch(basePath + "/curricula/registry.json", { cache: "no-store" });
+        if (response.ok) {
+          const value: unknown = await response.json();
+          const issues = inspectCurriculumRegistry(value);
+          if (!issues.some((item) => item.severity === "error")) {
+            const publishedCatalog = toPublishedCurriculumCatalog(value as CurriculumRegistry);
+            if (publishedCatalog.length) {
+              applyCatalog(publishedCatalog);
+              return;
+            }
+          }
+        }
+      } catch {
+        // A missing static registry is expected until the owner publishes the first curriculum.
+      }
+      applyCatalog(localCatalog);
+    })();
   }, []);
   const lesson = unit?.lessons.find((item) => item.id === lessonId) ?? unit?.lessons[0];
   const linkedBook = useMemo(() => book ? getLinkedBook(book, grade?.subjects ?? []) : undefined, [book, grade]);
@@ -145,6 +170,7 @@ export default function CurriculumPage() {
             <div className="catalog-breadcrumb">{path.map((part, index) => <span key={part + index}>{index > 0 && <Icon name="chevron-left" size={12} />}{part}</span>)}</div>
             <div className="catalog-summary-divider" />
             <div className="catalog-related-book"><span className="catalog-related-icon"><Icon name="book-open" size={17} /></span><div><small>RELATED BOOK</small><strong>{linkedBook?.title ?? "No linked book"}</strong><p>{linkedBook ? "Its exercises will appear after editorial matching and approval." : "No approved companion book is linked to this title."}</p></div></div>
+            {lesson?.contentPath && <Link className="catalog-start-lesson" href={`/curriculum/lesson?path=${encodeURIComponent(lesson.contentPath)}`}><Icon name="book-open" size={16} /> Open generated lesson</Link>}
             <Link className="catalog-start-lesson" href={lesson ? `/notebooks?new=lesson&subject=${encodeURIComponent(subject?.title ?? "Study notes")}&title=${encodeURIComponent(lesson.title)}&grade=${encodeURIComponent(grade?.title ?? "Grade not selected")}` : "/notebooks?new=blank"}><Icon name="plus" size={16} /> Create notebook for this lesson</Link>
             <div className="catalog-summary-foot"><Icon name="shield-check" size={15} /><span>Explanations require review and traceable source references.</span></div>
           </aside>
