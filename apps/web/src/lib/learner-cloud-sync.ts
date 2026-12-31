@@ -18,6 +18,11 @@ import {
   migrateLegacyNotebookPageMaps,
 } from "./notebook-page-store";
 import { getSupabaseBrowserClient } from "./supabase-client";
+import { validateLearningAttempt, type LearningAttempt } from "./learning-attempts";
+import {
+  appendLocalLearningAttempt,
+  bindLocalLearningAttemptsToAccount,
+} from "./local-learning-attempt-store";
 import { assertLocalWorkspaceAccountBinding } from "./learner-cloud-account-binding";
 import {
   mergeLearnerWorkspacePayload,
@@ -58,6 +63,7 @@ export type LearnerCloudSyncResult = {
   status: "synced" | "partial" | "conflict" | "failed";
   workspaceSynced: boolean;
   pagesSynced: number;
+  learningAttemptsSynced: number;
   filesUploaded: number;
   filesDownloaded: number;
   conflicts: number;
@@ -204,7 +210,7 @@ async function getProfilePreferences(userId: string): Promise<Record<string, unk
 
 async function writeSyncRecord(input: {
   userId: string;
-  recordType: "workspace" | "notebook-page";
+  recordType: "workspace" | "notebook-page" | "learning-progress" | "user-preferences";
   recordId: string;
   payload: Record<string, unknown>;
   existing?: SyncDbRow;
@@ -308,6 +314,65 @@ function pageIdentity(entityId: string): { notebookId: string; pageNumber: numbe
   return Number.isSafeInteger(pageNumber) && pageNumber <= 10_000
     ? { notebookId: entityId.slice(0, marker), pageNumber }
     : null;
+}
+
+async function syncLearningAttempts(userId: string, rows: SyncDbRow[]): Promise<{
+  synced: number;
+  conflicts: number;
+}> {
+  const { attempts: localAttempts } = bindLocalLearningAttemptsToAccount(userId);
+  const remoteRows = rows.filter((row) => row.record_type === "learning-progress" && !row.is_deleted);
+  const remoteById = new Map(remoteRows.map((row) => [row.record_id, row]));
+  const localById = new Map(localAttempts.map((attempt) => [attempt.attemptId, attempt]));
+  let synced = 0;
+  let conflicts = 0;
+
+  // Learning attempts are immutable evidence. A divergent reuse of an
+  // attemptId is retained as a conflict and is never overwritten automatically.
+  for (const attempt of localAttempts) {
+    if (!validateLearningAttempt(attempt) || attempt.learnerId !== userId) {
+      conflicts += 1;
+      continue;
+    }
+    const remote = remoteById.get(attempt.attemptId);
+    if (remote) {
+      if (remote.is_deleted || !validateLearningAttempt(remote.payload) ||
+          (remote.payload as unknown as LearningAttempt).attemptId !== attempt.attemptId ||
+          !samePayload(remote.payload, attempt)) {
+        conflicts += 1;
+      }
+      continue;
+    }
+    const write = await writeSyncRecord({
+      userId,
+      recordType: "learning-progress",
+      recordId: attempt.attemptId,
+      payload: attempt as unknown as Record<string, unknown>,
+    });
+    if (write.conflict || !write.row) conflicts += 1;
+    else {
+      remoteById.set(attempt.attemptId, write.row);
+      synced += 1;
+    }
+  }
+
+  for (const remote of remoteRows) {
+    if (localById.has(remote.record_id)) continue;
+    const attempt = remote.payload as unknown as LearningAttempt;
+    if (!validateLearningAttempt(attempt) || attempt.learnerId !== userId ||
+        attempt.attemptId !== remote.record_id) {
+      conflicts += 1;
+      continue;
+    }
+    try {
+      const result = appendLocalLearningAttempt(attempt);
+      if (result.status === "saved") synced += 1;
+    } catch {
+      conflicts += 1;
+    }
+  }
+
+  return { synced, conflicts };
 }
 
 async function syncNotebookPages(userId: string, rows: SyncDbRow[]): Promise<{
@@ -654,12 +719,13 @@ async function syncLearnerAccountInternal(
 
     const workspace = await syncWorkspace(user.id, rows);
     const pageResult = await syncNotebookPages(user.id, rows);
+    const attemptResult = await syncLearningAttempts(user.id, rows);
     let fileResult = { uploaded: 0, downloaded: 0, conflicts: 0, skipped: 0 };
     const preferences = await getProfilePreferences(user.id);
     const pdfBackupEnabled = options.syncPdfs ?? preferences.pdfBackupEnabled === true;
     if (pdfBackupEnabled) fileResult = await syncPdfArchives(user.id);
 
-    const conflicts = workspace.conflicts + pageResult.conflicts + fileResult.conflicts;
+    const conflicts = workspace.conflicts + pageResult.conflicts + attemptResult.conflicts + fileResult.conflicts;
     const skipped = pageResult.skippedLarge + fileResult.skipped;
     const status: LearnerCloudSyncResult["status"] = conflicts
       ? "conflict"
@@ -668,6 +734,7 @@ async function syncLearnerAccountInternal(
       status,
       workspaceSynced: workspace.synced,
       pagesSynced: pageResult.synced,
+      learningAttemptsSynced: attemptResult.synced,
       filesUploaded: fileResult.uploaded,
       filesDownloaded: fileResult.downloaded,
       conflicts,
@@ -677,14 +744,15 @@ async function syncLearnerAccountInternal(
       message: conflicts
         ? "اكتملت المزامنة الآمنة لبعض البيانات، لكن توجد نسخ متعارضة لم نستبدل إحداها تلقائياً."
         : skipped
-          ? "تمت المزامنة جزئياً؛ توجد صفحات أو ملفات كبيرة تحتاج معالجة منفصلة."
-          : "تمت مزامنة مساحة الطالب مع حسابه السحابي.",
+          ? "تمت المزامنة جزئياً؛ توجد بيانات كبيرة أو نسخ متعارضة تحتاج مراجعة."
+          : "تمت مزامنة مساحة الطالب ومحاولات التعلم مع حسابه السحابي.",
     };
   } catch (error) {
     return {
       status: "failed",
       workspaceSynced: false,
       pagesSynced: 0,
+      learningAttemptsSynced: 0,
       filesUploaded: 0,
       filesDownloaded: 0,
       conflicts: 0,
