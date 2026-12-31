@@ -42,6 +42,18 @@ test("never counts a hint-assisted correct answer as independent mastery", () =>
   assert.equal(plan.adaptivePlan.masteryEstablished, false);
   assert.equal(plan.adaptivePlan.action, "independent-recheck");
 });
+
+test("schedules a spaced check instead of blocking when the only approved item is not due yet", () => {
+  const singleItemBase = { ...base, assessmentItems: [items[0]] };
+  const plan = engine.createAdaptiveLearningRuntime({
+    ...singleItemBase,
+    attempts: [attempt({ result: "correct", occurredAt: "2026-12-27T11:00:00.000Z" })],
+  });
+  assert.equal(plan.stepKind, "review-scheduled");
+  assert.deepEqual(plan.selectedAssessmentItemIds, []);
+  assert.equal(plan.practiceSequence?.nextDueAt, "2026-12-28T11:00:00.000Z");
+  assert.deepEqual(plan.issues, []);
+});
 test("rejects an unapproved lesson before creating any learner step", () => {
   const plan = engine.createAdaptiveLearningRuntime({ ...base, lesson: { ...lesson, status: "draft" } });
   assert.equal(plan.stepKind, "teacher-review");
