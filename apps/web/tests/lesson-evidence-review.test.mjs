@@ -79,14 +79,17 @@ test("question evidence must match the exact cited source block", () => {
   assert.equal(report.readyForApproval, false);
 });
 
-test("blocked questions prevent lesson approval", () => {
+test("blocked questions remain in the teacher queue but prevent final approval", () => {
   const [question] = engine.generateCurriculumQuestionCandidates([{
     id: "vocab-bad", type: "vocabulary", term: "word", meaning: "كلمة",
     citations: [{ sourceId: "book", sourceTitle: "Book" }],
   }]);
   const report = review.createLessonReviewReport(lesson(), [question]);
+  assert.equal(report.readyForReview, true);
   assert.equal(report.readyForApproval, false);
   assert.ok(report.issues.some((item) => item.code === "question-blocked"));
+  const submitted = review.submitLessonForReview(lesson({ status: "draft" }), [question]);
+  assert.equal(submitted.status, "needs-review");
 });
 
 test("draft submission requires a complete source-backed lesson", () => {
