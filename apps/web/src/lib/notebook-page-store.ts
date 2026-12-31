@@ -364,6 +364,63 @@ export async function acknowledgeNotebookPageChanges(acknowledgements: NotebookP
   }
 }
 
+
+export type SyncedNotebookPageSnapshot = {
+  entityId: string;
+  notebookId: string;
+  pageNumber: number;
+  drawings: unknown[];
+  annotations: unknown[];
+  revision: number;
+  updatedAt: string;
+  originDeviceId?: string;
+  isDeleted?: boolean;
+};
+
+/**
+ * Applies a page snapshot only after the cloud transport has authenticated the
+ * owner and validated the server revision. It clears the matching local outbox
+ * entry and aligns the local revision with the server revision.
+ */
+export async function applySyncedNotebookPageSnapshot(snapshot: SyncedNotebookPageSnapshot): Promise<void> {
+  if (!snapshot || typeof snapshot.entityId !== "string" || !snapshot.entityId ||
+      !Number.isSafeInteger(snapshot.pageNumber) || snapshot.pageNumber < 1 ||
+      snapshot.pageNumber > MAX_NOTEBOOK_PAGES ||
+      !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 1 ||
+      typeof snapshot.updatedAt !== "string" || !Number.isFinite(Date.parse(snapshot.updatedAt)) ||
+      !Array.isArray(snapshot.drawings) || !Array.isArray(snapshot.annotations)) {
+    throw new Error("لقطة الصفحة السحابية غير صالحة؛ لم يتم تطبيقها.");
+  }
+  const identity = pageIdentity(snapshot.entityId);
+  if (!identity || identity.notebookId !== snapshot.notebookId || identity.pageNumber !== snapshot.pageNumber) {
+    throw new Error("معرّف الصفحة السحابية لا يطابق الدفتر والصفحة؛ لم يتم تطبيقها.");
+  }
+  const db = await openPageDatabase();
+  try {
+    const transaction = db.transaction([STORE_NAME, OUTBOX_STORE_NAME], "readwrite");
+    const pages = transaction.objectStore(STORE_NAME);
+    const outbox = transaction.objectStore(OUTBOX_STORE_NAME);
+    const done = transactionComplete(transaction);
+    pages.put({
+      key: snapshot.entityId,
+      notebookId: snapshot.notebookId,
+      pageNumber: snapshot.pageNumber,
+      drawings: snapshot.drawings,
+      annotations: snapshot.annotations,
+      updatedAt: Date.parse(snapshot.updatedAt),
+      revision: snapshot.revision,
+      originDeviceId: snapshot.originDeviceId || "cloud",
+      schemaVersion: 2,
+      syncState: "synced",
+      isDeleted: Boolean(snapshot.isDeleted),
+    } satisfies StoredPageRecord);
+    outbox.delete(snapshot.entityId);
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
 export async function estimateNotebookPageStorage(): Promise<{ usage?: number; quota?: number }> {
   if (typeof navigator === "undefined" || !navigator.storage?.estimate) return {};
   const estimate = await navigator.storage.estimate();
