@@ -32,7 +32,7 @@ const lesson = {
     },
     {
       id: "exercise-states", type: "exercise", prompt: "حدد الحالة ذات الشكل والحجم الثابتين.",
-      responseType: "choice", skillIds: ["matter-states"],
+      responseType: "choice", choices: ["الصلبة", "الغازية"], skillIds: ["matter-states"],
       evidenceBlockIds: ["explain-states"], learningMode: "retrieval",
       citations: [{ sourceId: "activity-book", sourceTitle: "نشاط العلوم", pageNumber: 12, edition: "2026", bookRole: "activity" }],
     },
