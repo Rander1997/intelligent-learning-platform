@@ -203,7 +203,7 @@ export default function TextbookIngestionPage() {
         canvas.width = 0;
         canvas.height = 0;
         completed += 1;
-        setOcrProgress(Math.round((completed / emptyPages.length) * 100));
+        setOcrProgress(Math.round((completed / pagesNeedingOcr.length) * 100));
       }
       setOcrStatus("done");
       setOcrMessage(`اكتملت محاولة OCR لـ ${completed} صفحة منخفضة التغطية. استُخدم النص الضوئي حيث تحسنت القراءة فقط، واحتُفظ بالنص الأصلي في غير ذلك. راجع صور الصفحات قبل الاعتماد.`);
