@@ -20,7 +20,7 @@ export function getSupabaseBrowserClient(): SupabaseClient {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        detectSessionInUrl: false,
         flowType: "pkce",
         storageKey: "rander.supabase.auth.v1",
       },
