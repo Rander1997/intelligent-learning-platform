@@ -1,7 +1,10 @@
 import type { User } from "@supabase/supabase-js";
 import {
+  acknowledgeLocalPdfDeletionTombstones,
+  deleteLocalPdf,
   exportLocalPdfArchive,
   importLocalPdfArchive,
+  listLocalPdfDeletionTombstones,
   listLocalPdfs,
 } from "./local-pdf-store";
 import {
@@ -45,6 +48,8 @@ type LearnerFileRow = {
   linked_notebook_id: string | null;
   revision: number;
   source_updated_at: string;
+  is_deleted: boolean;
+  deleted_at: string | null;
   updated_at: string;
 };
 
@@ -474,10 +479,59 @@ async function syncPdfArchives(userId: string): Promise<{
   let conflicts = 0;
   let skipped = 0;
 
+  // A deliberate local delete is represented by a tombstone until the remote
+  // metadata and private object are both removed successfully.
+  const acknowledgedDeletes: string[] = [];
+  for (const tombstone of listLocalPdfDeletionTombstones()) {
+    const remote = remoteById.get(tombstone.id);
+    if (!remote || remote.is_deleted) {
+      if (remote?.is_deleted && remote.storage_path) {
+        const { error } = await client.storage.from(FILE_BUCKET).remove([remote.storage_path]);
+        if (error) throw error;
+      }
+      acknowledgedDeletes.push(tombstone.id);
+      continue;
+    }
+    const { data, error } = await client.from("learner_files")
+      .update({ is_deleted: true, deleted_at: tombstone.deletedAt })
+      .eq("user_id", userId)
+      .eq("file_id", tombstone.id)
+      .eq("revision", remote.revision)
+      .select("*")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      conflicts += 1;
+      continue;
+    }
+    const deletedRow = data as LearnerFileRow;
+    const { error: storageError } = await client.storage.from(FILE_BUCKET).remove([deletedRow.storage_path]);
+    if (storageError) throw storageError;
+    remoteById.set(tombstone.id, deletedRow);
+    acknowledgedDeletes.push(tombstone.id);
+  }
+  acknowledgeLocalPdfDeletionTombstones(acknowledgedDeletes);
+
+  for (const document of localDocuments) {
+    const tombstone = remoteById.get(document.id);
+    if (tombstone?.is_deleted) {
+      const localUpdatedAt = Date.parse(document.updatedAt);
+      const deletedAt = Date.parse(tombstone.deleted_at || tombstone.updated_at);
+      if (Number.isFinite(localUpdatedAt) && Number.isFinite(deletedAt) && localUpdatedAt > deletedAt) {
+        conflicts += 1;
+      } else {
+        await deleteLocalPdf(document.id);
+        acknowledgeLocalPdfDeletionTombstones([document.id]);
+        localById.delete(document.id);
+      }
+    }
+  }
+
   for (const document of localDocuments) {
     const archive = await canonicalPdfArchive(document.id, document.updatedAt);
     const digest = hex(await crypto.subtle.digest("SHA-256", await archive.arrayBuffer()));
     const remote = remoteById.get(document.id);
+    if (remote?.is_deleted) continue;
     if (!remote) {
       await uploadPdfArchive(userId, document, archive, digest);
       uploaded += 1;
@@ -498,7 +552,7 @@ async function syncPdfArchives(userId: string): Promise<{
   }
 
   for (const remote of remoteRows) {
-    if (localById.has(remote.file_id)) continue;
+    if (remote.is_deleted || localById.has(remote.file_id)) continue;
     const { data, error } = await client.storage.from(FILE_BUCKET).download(remote.storage_path);
     if (error) throw error;
     if (data.size !== remote.size_bytes) {
