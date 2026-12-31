@@ -35,7 +35,7 @@ function makeDraft(options = {}) {
 function makeLesson() {
   const draft = makeDraft();
   const lesson = factory.convertGeneratedDraftToUniversalLesson(draft, {
-    subjectId: "science", language: "ar",
+    subjectId: "science", subjectTitle: "العلوم", language: "ar",
     learningObjectives: ["تمييز حالات المادة كما وردت في الكتاب."],
     exerciseSectionLinks: { [draft.exerciseItems[0].id]: [draft.sections[0].id] },
     exerciseLearningModes: { [draft.exerciseItems[0].id]: "practice" },
