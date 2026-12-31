@@ -1,19 +1,8 @@
-export type CloudNotebook = {
-  id: string;
-  createdAt?: string;
-  lastActivityAt?: string;
-  date?: string;
-  [key: string]: unknown;
-};
-export type CloudFolder = {
-  id: string;
-  createdAt?: string;
-  [key: string]: unknown;
-};
-export type CloudNotebookProgress = {
-  lastOpenedAt?: string;
-  [key: string]: unknown;
-};
+import type { LocalFolder, LocalNotebook, NotebookProgress } from "./local-learner-store";
+
+export type CloudNotebook = LocalNotebook;
+export type CloudFolder = LocalFolder;
+export type CloudNotebookProgress = NotebookProgress;
 export type LearnerWorkspaceCloudPayload = {
   notebooks: CloudNotebook[];
   folders: CloudFolder[];
