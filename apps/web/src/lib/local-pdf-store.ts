@@ -27,6 +27,10 @@ export function isValidPdfDocument(document: unknown): document is StoredPdf {
     (candidate.lastActivityAt === undefined || (typeof candidate.lastActivityAt === "string" && Number.isFinite(Date.parse(candidate.lastActivityAt))));
 }
 
+function notifyPdfStorageChanged(): void {
+  if (typeof window === "undefined") return;
+  try { window.dispatchEvent(new Event("rander:pdf-storage-changed")); } catch { /* Local storage remains authoritative. */ }
+}
 function storageError(error: unknown, fallback: string): Error {
   const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
   if (name === "QuotaExceededError") return new Error("مساحة تخزين المتصفح غير كافية لحفظ هذا الملف أو التعديل. حرّر مساحة أو صدّر ملفاتك المهمة ثم أعد المحاولة.");
@@ -406,7 +410,7 @@ export async function saveLocalPdf(document: StoredPdf): Promise<void> {
       store.put(document);
     };
     existingRequest.onerror = () => transaction.abort();
-    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.oncomplete = () => { db.close(); notifyPdfStorageChanged(); resolve(); };
     transaction.onerror = () => { db.close(); reject(storageError(transaction.error, "تعذر حفظ ملف PDF.")); };
     transaction.onabort = () => {
       db.close();
@@ -429,7 +433,7 @@ export async function touchLocalPdfActivity(id: string): Promise<void> {
       store.put({ ...document, lastActivityAt: new Date().toISOString() });
     };
     request.onerror = () => transaction.abort();
-    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.oncomplete = () => { db.close(); notifyPdfStorageChanged(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث نشاط ملف PDF.")); };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث نشاط ملف PDF.")); };
   });
@@ -451,7 +455,7 @@ export async function updateLocalPdfFolder(id: string, folderId: string | null):
       store.put({ ...document, folderId, lastActivityAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     };
     request.onerror = () => { abortReason = new Error("تعذرت قراءة ملف PDF قبل نقله."); transaction.abort(); };
-    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.oncomplete = () => { db.close(); notifyPdfStorageChanged(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر نقل ملف PDF.")); };
     transaction.onabort = () => { db.close(); reject(abortReason ?? transaction.error ?? new Error("أُلغيت عملية نقل ملف PDF.")); };
   });
@@ -479,7 +483,7 @@ export async function updateLocalPdfNotebookLink(id: string, linkedNotebookId: s
       if (linkedNotebookId) store.put({ ...document, linkedNotebookId, updatedAt: new Date().toISOString() });
       else { const next = { ...document, updatedAt: new Date().toISOString() }; delete next.linkedNotebookId; store.put(next); }
     };
-    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.oncomplete = () => { db.close(); notifyPdfStorageChanged(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("تعذر تحديث ارتباط الكتاب.")); };
     transaction.onabort = () => {
       db.close();
