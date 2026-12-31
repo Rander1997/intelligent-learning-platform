@@ -9,6 +9,10 @@ import {
   clearUnpinnedOfficialCurriculumCache,
   downloadPublishedLessonBatch,
   getOfficialCurriculumCacheSummary,
+  listOfficialCurriculumCache,
+  removeOfficialCurriculumLessonFromCache,
+  setOfficialCurriculumLessonPinned,
+  type OfficialCurriculumCacheRecord,
   type OfficialCurriculumDownloadTarget,
 } from "@/lib/official-curriculum-cache";
 import "./catalog.css";
@@ -43,12 +47,17 @@ export default function CurriculumPage() {
   const [offlineSummary, setOfflineSummary] = useState({ lessonCount: 0, pinnedCount: 0, bytes: 0, maxBytes: 150 * 1024 * 1024 });
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [offlineStatus, setOfflineStatus] = useState("");
+  const [cachedLessons, setCachedLessons] = useState<OfficialCurriculumCacheRecord[]>([]);
+  const [showOfflineManager, setShowOfflineManager] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void getOfficialCurriculumCacheSummary().then((summary) => {
-      if (active) setOfflineSummary(summary);
-    }).catch(() => undefined);
+    void Promise.all([getOfficialCurriculumCacheSummary(), listOfficialCurriculumCache()])
+      .then(([summary, records]) => {
+        if (!active) return;
+        setOfflineSummary(summary);
+        setCachedLessons(records);
+      }).catch(() => undefined);
     return () => { active = false; };
   }, []);
 
@@ -83,8 +92,9 @@ export default function CurriculumPage() {
       const basePath = window.location.pathname.startsWith("/intelligent-learning-platform/")
         ? "/intelligent-learning-platform" : "";
       const result = await downloadPublishedLessonBatch(targets, { basePath });
-      const summary = await getOfficialCurriculumCacheSummary();
+      const [summary, records] = await Promise.all([getOfficialCurriculumCacheSummary(), listOfficialCurriculumCache()]);
       setOfflineSummary(summary);
+      setCachedLessons(records);
       setOfflineStatus(
         `تم حفظ ${result.downloaded} درساً دون إنترنت${result.failed ? `، وتعذر تنزيل ${result.failed}` : ""} · ${(result.bytes / (1024 * 1024)).toFixed(1)} MB`
       );
@@ -95,13 +105,38 @@ export default function CurriculumPage() {
     }
   };
 
+  const togglePinnedLesson = async (record: OfficialCurriculumCacheRecord) => {
+    try {
+      await setOfficialCurriculumLessonPinned(record.path, !record.pinned);
+      const [summary, records] = await Promise.all([getOfficialCurriculumCacheSummary(), listOfficialCurriculumCache()]);
+      setOfflineSummary(summary);
+      setCachedLessons(records);
+    } catch (error) {
+      setOfflineStatus(error instanceof Error ? error.message : "تعذر تحديث الدرس المحفوظ.");
+    }
+  };
+
+  const removeCachedLesson = async (record: OfficialCurriculumCacheRecord) => {
+    if (!window.confirm(`إزالة "${record.title}" من هذا الجهاز؟ لن يُحذف المنهج الأصلي من السحابة.`)) return;
+    try {
+      await removeOfficialCurriculumLessonFromCache(record.path);
+      const [summary, records] = await Promise.all([getOfficialCurriculumCacheSummary(), listOfficialCurriculumCache()]);
+      setOfflineSummary(summary);
+      setCachedLessons(records);
+      setOfflineStatus("تمت إزالة نسخة الدرس من ذاكرة هذا الجهاز فقط.");
+    } catch (error) {
+      setOfflineStatus(error instanceof Error ? error.message : "تعذر إزالة الدرس المحفوظ.");
+    }
+  };
+
   const clearTemporaryOfflineCache = async () => {
     if (offlineBusy) return;
     setOfflineBusy(true);
     try {
       const removed = await clearUnpinnedOfficialCurriculumCache();
-      const summary = await getOfficialCurriculumCacheSummary();
+      const [summary, records] = await Promise.all([getOfficialCurriculumCacheSummary(), listOfficialCurriculumCache()]);
       setOfflineSummary(summary);
+      setCachedLessons(records);
       setOfflineStatus(`تم حذف ${removed} نسخة مؤقتة. بقيت الدروس التي اخترت الاحتفاظ بها دون إنترنت.`);
     } catch (error) {
       setOfflineStatus(error instanceof Error ? error.message : "تعذر تنظيف ذاكرة المناهج.");
@@ -258,7 +293,21 @@ export default function CurriculumPage() {
               <div className="catalog-offline-meter">
                 <span>{offlineSummary.lessonCount} درساً · {(offlineSummary.bytes / (1024 * 1024)).toFixed(1)} / {(offlineSummary.maxBytes / (1024 * 1024)).toFixed(0)} MB</span>
               </div>
-              <button type="button" className="catalog-offline-clean" onClick={() => void clearTemporaryOfflineCache()} disabled={offlineBusy || offlineSummary.lessonCount <= offlineSummary.pinnedCount}>تنظيف النسخ المؤقتة</button>
+              <div className="catalog-offline-manager-toggle">
+                <button type="button" onClick={() => setShowOfflineManager((value) => !value)}>
+                  {showOfflineManager ? "إخفاء التنزيلات" : "إدارة التنزيلات المحفوظة"}
+                </button>
+                <button type="button" className="catalog-offline-clean" onClick={() => void clearTemporaryOfflineCache()} disabled={offlineBusy || offlineSummary.lessonCount <= offlineSummary.pinnedCount}>تنظيف النسخ المؤقتة</button>
+              </div>
+              {showOfflineManager && <div className="catalog-offline-list">
+                {cachedLessons.length ? cachedLessons.map((record) => (
+                  <article key={record.path}>
+                    <div><strong>{record.title}</strong><small>{record.bookTitle} · {(record.bytes / 1024).toFixed(0)} KB</small></div>
+                    <button type="button" onClick={() => void togglePinnedLesson(record)}>{record.pinned ? "إلغاء التثبيت" : "الاحتفاظ دون إنترنت"}</button>
+                    <button type="button" onClick={() => void removeCachedLesson(record)} aria-label={`إزالة ${record.title}`}>إزالة</button>
+                  </article>
+                )) : <p>لا توجد دروس محفوظة على هذا الجهاز.</p>}
+              </div>}
               {offlineStatus && <p role="status">{offlineStatus}</p>}
             </section>
             <div className="catalog-summary-divider" />
