@@ -704,13 +704,13 @@ export function inspectChoiceQuestionDesign(value: unknown): ChoiceQuestionDesig
       warnings.push({ code: "option-length-outlier", message: "يوجد تفاوت كبير في أطوال البدائل؛ تحقق من عدم كشف الإجابة بطولها." });
     }
   }
-  if (options.some((option) => /\\b(all of the above|none of the above)\\b|جميع ما سبق|كل ما سبق|لا شيء مما سبق/i.test(option))) {
+  if (options.some((option) => /\b(all of the above|none of the above)\b|جميع ما سبق|كل ما سبق|لا شيء مما سبق/i.test(option))) {
     warnings.push({ code: "all-or-none-option", message: "تجنب بدائل «جميع ما سبق» أو «لا شيء مما سبق» لأنها قد تضعف جودة الاستدلال." });
   }
-  if (/\\b(not|except|least|false)\\b|\\bwhich is incorrect\\b|ما عدا|ليس صحيحاً|غير صحيح|الأقل احتمالاً/i.test(value.stem)) {
+  if (/\b(not|except|least|false)\b|\bwhich is incorrect\b|ما عدا|ليس صحيحاً|غير صحيح|الأقل احتمالاً/i.test(value.stem)) {
     warnings.push({ code: "negative-stem", message: "صياغة السؤال تتضمن نفياً أو استثناءً؛ اجعل المطلوب واضحاً وابرز أداة النفي للطالب." });
   }
-  if (options.some((option) => /\\b(always|never|all|none)\\b|دائماً|أبداً|كلها|جميعها/i.test(option))) {
+  if (options.some((option) => /\b(always|never|all|none)\b|دائماً|أبداً|كلها|جميعها/i.test(option))) {
     warnings.push({ code: "absolute-option-wording", message: "راجع الألفاظ المطلقة في البدائل؛ قد تجعل البديل سهلاً للاستبعاد أو غير دقيق." });
   }
   return warnings;
