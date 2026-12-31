@@ -2139,3 +2139,6 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - The lesson factory now loads those legacy lifecycle records through the migration helper rather than discarding a valid saved review workspace.
 - Converted geometry-explanation step labels to ASCII numerals and added a regression test for the full generated explanation, while keeping non-ASCII numeral normalization restricted to inbound OCR/answer text.
 - Tightened question-bank practice blueprint requirements: each item must pin both its approved skill and question version before it can be rendered.
+
+
+- Expanded the lesson-factory local workspace snapshot to restore subject, language, objectives, reviewer and all teacher-authored exercise/question mappings. The JSON backup is now reconstructed from the current state and includes OCR and engine reports, bank projection issues/drafts, linked exercise IDs, skills and review decisions.

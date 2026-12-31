@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../../../components/icon";
 import { compileLessonPresentation, inspectLessonPresentation } from "@/lib/lesson-presentation-engine";
 import LessonPresentationEditor from "../../../components/LessonPresentationEditor";
@@ -31,6 +31,10 @@ type SavedReview = {
   questionDecisions?: Record<string, QuestionDecision>;
   lessonTitle?: string;
   lessonId?: string;
+  subjectId?: string;
+  language?: string;
+  objectivesText?: string;
+  teacherName?: string;
   studentPageRange?: string;
   activityPageRange?: string;
   ocrReviewSessionsText?: string;
@@ -130,6 +134,10 @@ export default function LessonFactoryPage() {
             exerciseIds.has(entry[0]) && ["retrieval", "practice", "transfer"].includes(String(entry[1])))));
           setLessonTitle(typeof saved.lessonTitle === "string" ? saved.lessonTitle : saved.draft.metadata.title);
           setLessonId(typeof saved.lessonId === "string" ? saved.lessonId : "");
+          setSubjectId(typeof saved.subjectId === "string" ? saved.subjectId : saved.draft.metadata.subject ?? "");
+          setLanguage(typeof saved.language === "string" ? saved.language : "ar");
+          setObjectivesText(typeof saved.objectivesText === "string" ? saved.objectivesText : "");
+          setTeacherName(typeof saved.teacherName === "string" ? saved.teacherName : "");
           setStudentPageRange(typeof saved.studentPageRange === "string" ? saved.studentPageRange : saved.draft.metadata.studentPageRange ?? "");
           setActivityPageRange(typeof saved.activityPageRange === "string" ? saved.activityPageRange : saved.draft.metadata.activityPageRange ?? "");
           setOcrReviewSessionsText(typeof saved.ocrReviewSessionsText === "string" ? saved.ocrReviewSessionsText : "");
@@ -160,7 +168,8 @@ export default function LessonFactoryPage() {
       if (draft) {
         const saved: SavedReview = {
           version: 1, savedAt: new Date().toISOString(), draft, decisions, questionDecisions,
-          lessonTitle, lessonId, studentPageRange, activityPageRange, ocrReviewSessionsText,
+          lessonTitle, lessonId, subjectId, language, objectivesText, teacherName,
+          studentPageRange, activityPageRange, ocrReviewSessionsText,
           exerciseSectionLinks, exerciseLearningModes, exerciseSkillIds,
           manualExerciseTargets, manualExerciseSkills, manualExerciseLearningModes, questionBankReviewJson,
         };
@@ -174,7 +183,8 @@ export default function LessonFactoryPage() {
     }
   }, [storageReady, draft, decisions, questionDecisions, exerciseSectionLinks, exerciseLearningModes,
       exerciseSkillIds, manualExerciseTargets, manualExerciseSkills, manualExerciseLearningModes,
-      lessonTitle, lessonId, studentPageRange, activityPageRange, ocrReviewSessionsText, questionBankReviewJson, lifecycle]);
+      lessonTitle, lessonId, subjectId, language, objectivesText, teacherName,
+      studentPageRange, activityPageRange, ocrReviewSessionsText, questionBankReviewJson, lifecycle]);
 
   function parsePageRange(value: string, label: string): LessonPageRange {
     const match = value.trim().match(/^([0-9]+)\s*[-–]\s*([0-9]+)$/);
@@ -239,6 +249,55 @@ export default function LessonFactoryPage() {
     if (!candidates || !lifecycle || !parsedQuestionBankReview.input || parsedQuestionBankReview.error) return null;
     return projectReviewedCurriculumQuestionsToBank(candidates, lifecycle.lesson, parsedQuestionBankReview.input);
   }, [engineInspection, lifecycle, parsedQuestionBankReview]);
+
+  const buildReviewPackage = useCallback((): string => {
+    if (!draft || !lifecycle) return "";
+    return JSON.stringify({
+      ...draft,
+      universalLesson: lifecycle.lesson,
+      lifecycle,
+      lessonTitle,
+      lessonId,
+      subjectId,
+      language,
+      learningObjectives: objectivesText.split("\n").map(value => value.trim()).filter(Boolean),
+      teacherName,
+      studentPageRange,
+      activityPageRange,
+      teacherDecisions: decisions,
+      questionDecisions,
+      exerciseSectionLinks,
+      exerciseLearningModes,
+      exerciseSkillIds,
+      manualExerciseTargets,
+      manualExerciseSkills,
+      manualExerciseLearningModes,
+      ocrReviewSessions: parsedOcrSessions.sessions,
+      ocrReviewSessionsText,
+      ocrReviewError: parsedOcrSessions.error,
+      questionBankReviewJson,
+      questionBankReviewError: parsedQuestionBankReview.error,
+      questionBankProjection,
+      questionBankDrafts: questionBankProjection?.projected.map(item => ({
+        candidateId: item.candidateId,
+        activityExerciseId: item.activityExerciseId,
+        requiresManualScoring: item.requiresManualScoring,
+        item: item.item,
+      })) ?? [],
+      engineInspection,
+    }, null, 2);
+  }, [
+    draft, lifecycle, lessonTitle, lessonId, subjectId, language, objectivesText, teacherName,
+    studentPageRange, activityPageRange, decisions, questionDecisions,
+    exerciseSectionLinks, exerciseLearningModes, exerciseSkillIds,
+    manualExerciseTargets, manualExerciseSkills, manualExerciseLearningModes,
+    parsedOcrSessions, ocrReviewSessionsText, questionBankReviewJson,
+    parsedQuestionBankReview, questionBankProjection, engineInspection,
+  ]);
+
+  useEffect(() => {
+    setOutput(buildReviewPackage());
+  }, [buildReviewPackage]);
 
   function loadLocalOcrReviewSession() {
     try {
@@ -475,8 +534,10 @@ export default function LessonFactoryPage() {
     setOutput(JSON.stringify({ ...draft, universalLesson: next.lesson, lifecycle: next }, null, 2));
   }
   function download() {
-    if (!output) return;
-    const url = URL.createObjectURL(new Blob([output], { type: "application/json;charset=utf-8" }));
+    const packageContent = buildReviewPackage();
+    if (!packageContent) return;
+    setOutput(packageContent);
+    const url = URL.createObjectURL(new Blob([packageContent], { type: "application/json;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "lesson-review-package.json";
