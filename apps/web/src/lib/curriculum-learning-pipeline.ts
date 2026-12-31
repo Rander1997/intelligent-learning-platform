@@ -338,10 +338,15 @@ export function createCurriculumLessonPipelineReport(
 
   // Question candidates are not trusted merely because they carry a citation.
   // Verify their evidence, answer key and provenance against the original lesson blocks.
-  const questionGroundingReports = questions.map((question) =>
+  // Blocked candidates remain visible to the teacher-review queue, but they are
+  // not eligible for source-grounding or answer-key audits until their missing
+  // evidence is supplied and reviewed. A blocked draft must never become a
+  // passing question, nor should it prevent the lesson itself entering review.
+  const auditableQuestions = questions.filter(question => question.reviewState !== "blocked");
+  const questionGroundingReports = auditableQuestions.map((question) =>
     auditCurriculumQuestionGrounding(question, lesson.blocks),
   );
-  const questionEvidenceAudit = auditCurriculumQuestionEvidence(questions, lesson.blocks, {
+  const questionEvidenceAudit = auditCurriculumQuestionEvidence(auditableQuestions, lesson.blocks, {
     minimumOcrConfidence: 0.8,
   });
   for (const item of questionEvidenceAudit.items) {
@@ -469,7 +474,7 @@ export function createCurriculumLessonPipelineReport(
     }
   }
 
-  const questionUnits: GroundedContentUnit[] = questions.map((question) => {
+  const questionUnits: GroundedContentUnit[] = auditableQuestions.map((question) => {
     const citations = question.citations?.length ? question.citations : [question.citation];
     return {
       id: question.id,
