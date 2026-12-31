@@ -328,11 +328,13 @@ export async function setPdfLearningActivityStatus(
     const store = tx.objectStore(LEARNING_ACTIVITY_STORE);
     const request = store.get(id);
     let abortReason: Error | null = null;
+    let changedDocumentId = "";
     request.onsuccess = () => {
       const activity = request.result as StoredPdfLearningActivity | undefined;
       if (!activity || !isValidStoredPdfLearningActivity(activity)) {
         abortReason = new Error("النشاط غير موجود أو بياناته تالفة."); tx.abort(); return;
       }
+      changedDocumentId = activity.documentId;
       if (activity.status !== "proposed") {
         abortReason = new Error("تم اتخاذ قرار نهائي بشأن هذا النشاط مسبقاً؛ لا يمكن تغييره بصمت."); tx.abort(); return;
       }
@@ -928,6 +930,7 @@ export async function restorePdfPageSnapshot(snapshotId: string): Promise<void> 
     const pages = tx.objectStore(INK_STORE);
     const snapshots = tx.objectStore(PAGE_SNAPSHOT_STORE);
     let abortReason: Error | null = null;
+    let restoredDocumentId = "";
     const targetRequest = snapshots.get(snapshotId);
     targetRequest.onsuccess = () => {
       const target = targetRequest.result as PdfPageSnapshot | undefined;
@@ -936,6 +939,7 @@ export async function restorePdfPageSnapshot(snapshotId: string): Promise<void> 
         tx.abort();
         return;
       }
+      restoredDocumentId = target.pageId.slice(0, target.pageId.lastIndexOf(":"));
       const currentRequest = pages.get(target.pageId);
       currentRequest.onsuccess = () => {
         const current = currentRequest.result as PdfPageInk | undefined;
