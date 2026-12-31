@@ -95,7 +95,7 @@ test("converts only explicit activity-to-student teaching links and declared lea
 
 test("rejects page ranges whose extracted source pages are incomplete", () => {
   assert.throws(() => factory.buildLessonDraft(student, undefined, {
-    studentPageRange: { startPage: 1, endPage: 3 },
+    studentPageRange: { startPage: 1, endPage: 5 },
   }), /لا يحتوي صفحات مستخرجة/);
 });
 
