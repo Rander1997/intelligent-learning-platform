@@ -379,18 +379,21 @@ export type SyncedNotebookPageSnapshot = {
   updatedAt: string;
   originDeviceId?: string;
   isDeleted?: boolean;
+  expectedLocalRevision?: number;
 };
 
 /**
- * Applies a page snapshot only after the cloud transport has authenticated the
- * owner and validated the server revision. It clears the matching local outbox
- * entry and aligns the local revision with the server revision.
+ * Applies a validated server snapshot without clobbering edits made while the
+ * request was in flight. A newer local outbox item is rebased onto the server
+ * revision so the next sync can safely continue.
  */
 export async function applySyncedNotebookPageSnapshot(snapshot: SyncedNotebookPageSnapshot): Promise<void> {
   if (!snapshot || typeof snapshot.entityId !== "string" || !snapshot.entityId ||
       !Number.isSafeInteger(snapshot.pageNumber) || snapshot.pageNumber < 1 ||
       snapshot.pageNumber > MAX_NOTEBOOK_PAGES ||
       !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 1 ||
+      (snapshot.expectedLocalRevision !== undefined &&
+        (!Number.isSafeInteger(snapshot.expectedLocalRevision) || snapshot.expectedLocalRevision < 1)) ||
       typeof snapshot.updatedAt !== "string" || !Number.isFinite(Date.parse(snapshot.updatedAt)) ||
       !Array.isArray(snapshot.drawings) || !Array.isArray(snapshot.annotations)) {
     throw new Error("لقطة الصفحة السحابية غير صالحة؛ لم يتم تطبيقها.");
@@ -405,20 +408,49 @@ export async function applySyncedNotebookPageSnapshot(snapshot: SyncedNotebookPa
     const pages = transaction.objectStore(STORE_NAME);
     const outbox = transaction.objectStore(OUTBOX_STORE_NAME);
     const done = transactionComplete(transaction);
-    pages.put({
-      key: snapshot.entityId,
-      notebookId: snapshot.notebookId,
-      pageNumber: snapshot.pageNumber,
-      drawings: snapshot.drawings,
-      annotations: snapshot.annotations,
-      updatedAt: Date.parse(snapshot.updatedAt),
-      revision: snapshot.revision,
-      originDeviceId: snapshot.originDeviceId || "cloud",
-      schemaVersion: 2,
-      syncState: "synced",
-      isDeleted: Boolean(snapshot.isDeleted),
-    } satisfies StoredPageRecord);
-    outbox.delete(snapshot.entityId);
+    const queuedRequest = outbox.get(snapshot.entityId);
+    queuedRequest.onsuccess = () => {
+      const queued = queuedRequest.result as PendingNotebookPageChange | undefined;
+      const pageRequest = pages.get(snapshot.entityId);
+      pageRequest.onsuccess = () => {
+        const current = pageRequest.result as StoredPageRecord | undefined;
+        if (snapshot.expectedLocalRevision === undefined) {
+          // A remote-only hydration must not replace a page edited locally
+          // after the initial outbox snapshot was read.
+          if (queued || current?.syncState === "pending") return;
+        } else {
+          const expected = snapshot.expectedLocalRevision;
+          if (queued && queued.revision > expected) {
+            // The sent revision was accepted, but the user edited again while
+            // it was uploading. Preserve the new content and advance its base.
+            outbox.put({ ...queued, baseRevision: snapshot.revision });
+            return;
+          }
+          if (queued && queued.revision !== expected) return;
+          if (!queued && current && current.revision > expected) return;
+          if (queued?.revision === expected) outbox.delete(snapshot.entityId);
+        }
+        pages.put({
+          key: snapshot.entityId,
+          notebookId: snapshot.notebookId,
+          pageNumber: snapshot.pageNumber,
+          drawings: snapshot.drawings,
+          annotations: snapshot.annotations,
+          updatedAt: Date.parse(snapshot.updatedAt),
+          revision: snapshot.revision,
+          originDeviceId: snapshot.originDeviceId || "cloud",
+          schemaVersion: 2,
+          syncState: "synced",
+          isDeleted: Boolean(snapshot.isDeleted),
+        } satisfies StoredPageRecord);
+      };
+      pageRequest.onerror = () => {
+        try { transaction.abort(); } catch { /* Transaction may already be aborting. */ }
+      };
+    };
+    queuedRequest.onerror = () => {
+      try { transaction.abort(); } catch { /* Transaction may already be aborting. */ }
+    };
     await done;
   } finally {
     db.close();
