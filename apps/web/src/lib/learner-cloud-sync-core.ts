@@ -89,7 +89,7 @@ export function mergeLearnerWorkspacePayload(
       progress,
       activeNotebookId: validActiveNotebook,
       currentPage: Number.isSafeInteger(active.currentPage) && active.currentPage > 0 ? active.currentPage : 1,
-      updatedAt: new Date(Math.max(localTime, remoteTime, Date.now())).toISOString(),
+      updatedAt: new Date(Math.max(localTime, remoteTime)).toISOString(),
     },
     conflicts,
   };
