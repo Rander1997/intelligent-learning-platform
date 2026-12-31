@@ -19,6 +19,7 @@ export default function LearnerSyncBootstrap() {
     let timer: number | null = null;
     let disposed = false;
     let syncing = false;
+    let rerunRequested = false;
 
     const schedule = (user: User | null = activeUser, delay = 900) => {
       if (timer !== null) window.clearTimeout(timer);
@@ -31,13 +32,18 @@ export default function LearnerSyncBootstrap() {
     };
 
     const run = async (user: User) => {
-      if (disposed || syncing || !navigator.onLine || activeUser?.id !== user.id) return;
+      if (disposed || !navigator.onLine || activeUser?.id !== user.id) return;
+      if (syncing) { rerunRequested = true; return; }
       syncing = true;
       try {
         const result = await syncLearnerAccount(user);
         if (!disposed && activeUser?.id === user.id) publishSyncStatus(result);
       } finally {
         syncing = false;
+        if (rerunRequested && !disposed && activeUser) {
+          rerunRequested = false;
+          schedule(activeUser, 200);
+        }
       }
     };
 
