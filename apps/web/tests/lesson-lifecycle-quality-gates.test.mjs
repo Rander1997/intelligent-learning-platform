@@ -106,3 +106,61 @@ test("universal lesson schema rejects incomplete OCR review provenance", () => {
   };
   assert.equal(validation.validateUniversalLesson(lesson), false);
 });
+
+
+test("normalizes new lifecycle drafts and rejects approval state with stale review flags", () => {
+  const created = lifecycle.createLessonLifecycle(makeLesson(0.96), {
+    actor: "author", at: "2026-12-28T11:00:00.000Z", eventId: "created-normalized-1",
+  });
+  assert.equal(created.lesson.review.required, true);
+  assert.equal(created.lesson.review.reviewedBy, undefined);
+  assert.equal(lifecycle.validateLessonLifecycle(created), true);
+
+  const submitted = lifecycle.submitLessonForReview(created, {
+    actor: "author", at: "2026-12-28T11:01:00.000Z", eventId: "submitted-normalized-1",
+  });
+  const approved = lifecycle.approveLesson(submitted, {
+    actor: "teacher", at: "2026-12-28T11:02:00.000Z", eventId: "approved-normalized-1",
+  });
+  assert.equal(approved.lesson.review.required, false);
+  assert.equal(lifecycle.validateLessonLifecycle(approved), true);
+
+  assert.equal(lifecycle.validateLessonLifecycle({
+    ...approved,
+    lesson: { ...approved.lesson, review: { ...approved.lesson.review, required: true } },
+  }), false);
+  assert.equal(lifecycle.validateLessonLifecycle({
+    ...created,
+    lesson: { ...created.lesson, review: { ...created.lesson.review, required: false } },
+  }), false);
+});
+
+
+test("binds lesson approval identity and timestamp to the immutable approval event", () => {
+  const created = lifecycle.createLessonLifecycle(makeLesson(0.96), {
+    actor: "author", at: "2026-12-28T12:00:00.000Z", eventId: "created-event-bound-1",
+  });
+  const submitted = lifecycle.submitLessonForReview(created, {
+    actor: "author", at: "2026-12-28T12:01:00.000Z", eventId: "submitted-event-bound-1",
+  });
+  const approved = lifecycle.approveLesson(submitted, {
+    actor: "teacher", at: "2026-12-28T12:02:00.000Z", eventId: "approved-event-bound-1",
+  });
+  assert.equal(lifecycle.validateLessonLifecycle(approved), true);
+
+  assert.equal(lifecycle.validateLessonLifecycle({
+    ...approved,
+    lesson: {
+      ...approved.lesson,
+      review: { ...approved.lesson.review, reviewedBy: "other-teacher" },
+    },
+  }), false);
+
+  assert.equal(lifecycle.validateLessonLifecycle({
+    ...approved,
+    lesson: {
+      ...approved.lesson,
+      review: { ...approved.lesson.review, reviewedAt: "2026-12-28T12:03:00.000Z" },
+    },
+  }), false);
+});

@@ -2,9 +2,9 @@
 
 An AI-powered learning ecosystem that transforms official textbooks into structured, interactive, personalized learning experiences—starting with Iraq and designed for international curricula.
 
-> **Project status:** Strategic foundation  
-> **Current phase:** Product definition and architecture  
-> **Implementation policy:** Develop incrementally against the approved product direction. Validate locally and through direct code review; do not depend on GitHub Actions.
+> **Project status:** Core application and learning-engine integration  
+> **Current phase:** Source-grounded curriculum ingestion, teacher review, learner practice, progress and adaptive planning. Authenticated cloud synchronization and trusted published-lesson delivery remain open.  
+> **Implementation policy:** Work directly on `main`; verify the application before publishing GitHub Pages. Routine source updates do not depend on GitHub Actions.
 
 ## Vision
 
@@ -309,3 +309,8 @@ single assessment item. Each hint is tied to the item's lesson, skill, source
 block and citation keys; skipped levels and unapproved or mismatched hints are
 rejected. The engine does not generate questions, hints or answers. See
 [Curriculum Hint Ladder Engine](docs/CURRICULUM_HINT_LADDER_ENGINE.md).
+
+
+## Learning engine integration
+
+See [Learning Engine Integration](docs/LEARNING_ENGINE_INTEGRATION.md) for the source-to-lesson gates, OCR and question evidence, question-bank projection, learner assessment pipeline, local practice UI, and production boundaries.

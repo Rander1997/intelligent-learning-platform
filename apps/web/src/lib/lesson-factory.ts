@@ -255,11 +255,17 @@ export type LessonDraftBuildOptions = {
   studentPageRange?: LessonPageRange;
   activityPageRange?: LessonPageRange;
 };
-function validatePageRange(range: LessonPageRange | undefined, label: string, pages: ExtractionPage[]): void {
+function validatePageRange(
+  range: LessonPageRange | undefined,
+  label: string,
+  pages: ExtractionPage[],
+  sourcePageCount?: number,
+): void {
   if (!range) return;
   if (!Number.isSafeInteger(range.startPage) || !Number.isSafeInteger(range.endPage) ||
       range.startPage < 1 || range.endPage < range.startPage || range.endPage > 100000 ||
-      range.endPage - range.startPage > 2000) {
+      range.endPage - range.startPage >= 2000 ||
+      (sourcePageCount !== undefined && range.endPage > sourcePageCount)) {
     throw new Error("نطاق صفحات " + label + " غير صالح أو أكبر من الحد المسموح للدرس الواحد.");
   }
   const available = new Set(pages.map(page => page.pageNumber));
@@ -283,7 +289,7 @@ export function buildLessonDraft(
   if (student.reviewStatus && student.reviewStatus !== "reviewed") {
     throw new Error("يجب مراجعة ملف كتاب الطالب واعتماده قبل بناء مسودة الدرس.");
   }
-  validatePageRange(options.studentPageRange, "كتاب الطالب", student.extraction.pages);
+  validatePageRange(options.studentPageRange, "كتاب الطالب", student.extraction.pages, student.source.pageCount);
   const studentSections = splitIntoBlocks(student, options.studentPageRange);
   if (!studentSections.length) throw new Error("لا توجد نصوص مستخرجة في صفحات كتاب الطالب المحددة.");
   if (new Set(studentSections.map(section => section.id)).size !== studentSections.length) {
@@ -302,7 +308,7 @@ export function buildLessonDraft(
     if (activityBook.reviewStatus && activityBook.reviewStatus !== "reviewed") {
       throw new Error("يجب مراجعة ملف كتاب النشاط واعتماده أولاً.");
     }
-    validatePageRange(options.activityPageRange, "كتاب النشاط", activityBook.extraction.pages);
+    validatePageRange(options.activityPageRange, "كتاب النشاط", activityBook.extraction.pages, activityBook.source.pageCount);
     exercises = splitIntoBlocks(activityBook, options.activityPageRange);
   }
   return {
@@ -508,7 +514,8 @@ export function convertGeneratedDraftToUniversalLesson(
       }
       const skillIds = options.exerciseSkillIds?.[exercise.id];
       if (skillIds !== undefined && (!Array.isArray(skillIds) || !skillIds.length ||
-          skillIds.length > 20 || skillIds.some(skillId => typeof skillId !== "string" || !skillId.trim()) ||
+          skillIds.length > 20 || skillIds.some(skillId =>
+            typeof skillId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(skillId)) ||
           new Set(skillIds).size !== skillIds.length)) {
         throw new Error("يجب أن تكون مهارات التمرين معرفات فريدة وصريحة.");
       }

@@ -360,7 +360,7 @@ export default function LessonFactoryPage() {
         return;
       }
       const skillIds = (manualExerciseSkills[exerciseId] ?? exerciseSkillIds[exerciseId]?.join(",") ?? "")
-        .split(/[\\n,;]+/).map(value => value.trim()).filter(Boolean);
+        .split(/[,;\s]+/).map(value => value.trim()).filter(Boolean);
       if (!skillIds.length || skillIds.length > 20 ||
           skillIds.some(value => !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(value)) ||
           new Set(skillIds).size !== skillIds.length) {
@@ -394,9 +394,9 @@ export default function LessonFactoryPage() {
   }
   function recordQuestionDecision(questionId: string, decision: QuestionDecision) {
     if (!(engineInspection?.curriculum?.questions ?? []).some(question => question.id === questionId)) return;
-    if (decision === "approved" && !questionBankProjection?.projected.some(item => item.candidateId === questionId)) {
+    if (decision === "approved" && !questionBankProjection?.projected.some(item => item.candidateId === questionId && item.activityExerciseId)) {
       const blocked = questionBankProjection?.blocked.find(item => item.candidateId === questionId);
-      setError(blocked?.detail || "أكمل ربط هذا المرشح بمهارة وهدف وعقد بنك الأسئلة قبل اعتماده.");
+      setError(blocked?.detail || "أكمل ربط المرشح بمهارة وهدف وتمرين نشاط محدد قبل اعتماده.");
       return;
     }
     const next = { ...questionDecisions, [questionId]: decision };
@@ -404,7 +404,7 @@ export default function LessonFactoryPage() {
     setOutput(JSON.stringify({
       ...draft, universalLesson: lifecycle?.lesson, questionDecisions: next,
       exerciseSectionLinks, exerciseLearningModes, questionBankReviewJson,
-      questionBankDrafts: questionBankProjection?.projected.map(item => item.item) ?? [],
+      questionBankDrafts: questionBankProjection?.projected.map(item => ({ candidateId: item.candidateId, activityExerciseId: item.activityExerciseId, requiresManualScoring: item.requiresManualScoring, item: item.item })) ?? [],
       ocrReviewSessions: parsedOcrSessions.sessions,
     }, null, 2));
     setError("");
@@ -422,7 +422,7 @@ export default function LessonFactoryPage() {
       }
       const questions = engineInspection?.curriculum?.questions ?? [];
       const acceptedQuestionIds = questions.filter(question => questionDecisions[question.id] === "approved").map(question => question.id);
-      const bankDraftIds = new Set(questionBankProjection?.projected.map(item => item.candidateId) ?? []);
+      const bankDraftIds = new Set(questionBankProjection?.projected.filter(item => item.activityExerciseId).map(item => item.candidateId) ?? []);
       if (action === "approve" && acceptedQuestionIds.some(id => !bankDraftIds.has(id))) {
         setError("تعذر اعتماد الدرس: يوجد سؤال مقبول لا يملك مسودة صالحة في بنك الأسئلة.");
         return;
@@ -460,7 +460,7 @@ export default function LessonFactoryPage() {
         : returnLessonToDraft(lifecycle, input);
       setLifecycle(next);
       setOutput(JSON.stringify({ ...draft, universalLesson: next.lesson, lifecycle: next, questionDecisions, exerciseSectionLinks, exerciseLearningModes,
-        questionBankReviewJson, questionBankDrafts: questionBankProjection?.projected.map(item => item.item) ?? [],
+        questionBankReviewJson, questionBankDrafts: questionBankProjection?.projected.map(item => ({ candidateId: item.candidateId, activityExerciseId: item.activityExerciseId, requiresManualScoring: item.requiresManualScoring, item: item.item })) ?? [],
         ocrReviewSessions: parsedOcrSessions.sessions }, null, 2));
       setReviewNote("");
     } catch (cause) {
@@ -532,18 +532,18 @@ export default function LessonFactoryPage() {
       </div>}
       {engineInspection?.curriculum?.questions?.length ? <div className="factory-question-review">
         <h3>مراجعة مرشحي الأسئلة وربطها ببنك الأسئلة</h3>
-        <p>كل مرشح يحتاج ربطاً صريحاً بمهارة وهدف مسموحين، مع تحديد التفاعل ومفتاح التصحيح. الناتج مسودة بنك بحالة needs-review وليس سؤالاً منشوراً أو متاحاً للطلاب.</p>
+        <p>كل مرشح يحتاج ربطاً صريحاً بمهارة وهدف وتمرين نشاط موجود داخل الدرس، ويجب أن تكون كتلة المصدر من كتل الشرح المرتبطة بهذا التمرين. الناتج مسودة بنك بحالة needs-review وليس سؤالاً منشوراً أو متاحاً للطلاب.</p>
         <label className="factory-question-bank-map">خريطة مراجعة بنك الأسئلة (JSON)
           <textarea value={questionBankReviewJson}
             onChange={event=>{setQuestionBankReviewJson(event.target.value);setQuestionDecisions({});}}
-            placeholder={'{"allowedSkillIds":["skill-id"],"allowedLearningObjectiveIds":["objective-id"],"reviews":[{"candidateId":"candidate-id","skillIds":["skill-id"],"learningObjectiveIds":["objective-id"],"difficulty":"developing","cognitiveDemand":"understand","interaction":"choice","choices":[{"id":"choice-1","text":"Option A"},{"id":"choice-2","text":"Option B"}],"scoring":{"mode":"exact-choice","correctChoiceId":"choice-1"}}]}'}
+            placeholder={'{"allowedSkillIds":["skill-id"],"allowedLearningObjectiveIds":["objective-id"],"reviews":[{"candidateId":"candidate-id","activityExerciseId":"activity-exercise-id","skillIds":["skill-id"],"learningObjectiveIds":["objective-id"],"difficulty":"developing","cognitiveDemand":"understand","interaction":"choice","choices":[{"id":"choice-1","text":"Option A"},{"id":"choice-2","text":"Option B"}],"scoring":{"mode":"exact-choice","correctChoiceId":"choice-1"}}]}'}
           />
         </label>
         {parsedQuestionBankReview.error && <p className="factory-engine-issue">{parsedQuestionBankReview.error}</p>}
         {questionBankProjection && <div className="factory-bank-projection">
           <strong>مسودات بنك الأسئلة: {questionBankProjection.projected.length} · محجوب: {questionBankProjection.blocked.length}</strong>
           <p>العناصر الناتجة لا تزال بانتظار مراجعة بنك الأسئلة؛ لا يمنح هذا الإجراء صلاحية إتاحتها للطلاب.</p>
-          {questionBankProjection.projected.map(item=><p key={item.candidateId}>{item.candidateId} ← {item.item.id} · {item.requiresManualScoring ? "تصحيح يدوي" : "تصحيح آلي مقيّد"}</p>)}
+          {questionBankProjection.projected.map(item=><p key={item.candidateId}>{item.candidateId} ← {item.item.id} · التمرين: {item.activityExerciseId ?? "غير مربوط"} · {item.requiresManualScoring ? "تصحيح يدوي" : "تصحيح آلي مقيّد"}</p>)}
           {questionBankProjection.blocked.map((issue,index)=><p className="factory-engine-issue" key={issue.candidateId+"-"+issue.code+"-"+index}>{issue.candidateId}: {issue.detail}</p>)}
         </div>}
         {engineInspection.curriculum.questions.map(question=><article key={question.id}>
@@ -553,7 +553,7 @@ export default function LessonFactoryPage() {
           <p>مقتطف الدليل: {question.evidenceExcerpt}</p>
           <div className="factory-actions">
             <button type="button" onClick={()=>recordQuestionDecision(question.id,"approved")}
-              disabled={!questionBankProjection?.projected.some(item => item.candidateId === question.id)}
+              disabled={!questionBankProjection?.projected.some(item => item.candidateId === question.id && item.activityExerciseId)}
               aria-pressed={questionDecisions[question.id] === "approved"}>قبول المرشح وإنشاء مسودة بنك</button>
             <button type="button" className="secondary" onClick={()=>recordQuestionDecision(question.id,"rejected")}
               aria-pressed={questionDecisions[question.id] === "rejected"}>رفض السؤال</button>

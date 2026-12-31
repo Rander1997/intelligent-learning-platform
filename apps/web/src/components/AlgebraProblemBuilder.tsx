@@ -16,7 +16,7 @@ export default function AlgebraProblemBuilder() {
   const [mode, setMode] = useState<Mode>("linear");
   const [values, setValues] = useState(["2", "3", "1", "9", "1", "2"]);
   const [wordKind, setWordKind] = useState<"add" | "subtract" | "multiply" | "double-add">("add");
-  const [story, setStory] = useState("عدد إذا أضفنا إليه ٢ أصبح ٣. أوجد العدد.");
+  const [story, setStory] = useState("عدد إذا أضفنا إليه \u0662 أصبح \u0663. أوجد العدد.");
   const [parseFeedback, setParseFeedback] = useState("");
   const [suggestedEquation, setSuggestedEquation] = useState("");
   const [computedResult, setComputedResult] = useState<{equation:string;answer:string;label:string;steps:string[];givens?:string[];unknowns?:string[];equations?:string[]}|null>(null);
@@ -42,8 +42,8 @@ export default function AlgebraProblemBuilder() {
       const scale = Math.max(1, Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
       if (Math.abs(coefficient) < 1e-10 * scale) {
         return Math.abs(constant) < 1e-10 * scale
-          ? { status: "infinite", steps: ["ننقل حدود x إلى طرف والثوابت إلى الطرف الآخر.", "نحصل على ٠ = ٠، وهي مساواة صحيحة دائماً.", "إذن للمعادلة عدد لا نهائي من الحلول."] } as const
-          : { status: "none", steps: ["ننقل حدود x إلى طرف والثوابت إلى الطرف الآخر.", `نحصل على ٠ = ${fmt(constant)}، وهي مساواة غير صحيحة.`, "إذن لا يوجد حل يحقق المعادلة."] } as const;
+          ? { status: "infinite", steps: ["ننقل حدود x إلى طرف والثوابت إلى الطرف الآخر.", "نحصل على \u0660 = \u0660، وهي مساواة صحيحة دائماً.", "إذن للمعادلة عدد لا نهائي من الحلول."] } as const
+          : { status: "none", steps: ["ننقل حدود x إلى طرف والثوابت إلى الطرف الآخر.", `نحصل على \u0660 = ${fmt(constant)}، وهي مساواة غير صحيحة.`, "إذن لا يوجد حل يحقق المعادلة."] } as const;
       }
       const x = constant / coefficient;
       return { status: "unique", answer: `x = ${fmt(x)}`, steps: [
@@ -67,7 +67,7 @@ export default function AlgebraProblemBuilder() {
         const same = coefficientRankZero ? nearZero(c) && nearZero(f) : nearZero(detX) && nearZero(detY);
         return { status: same ? "infinite" : "none", steps: [
           `المحدد الرئيسي D = (${fmt(a)}×${fmt(e)}) − (${fmt(d)}×${fmt(b)}) = ${fmt(det)}.`,
-          "بما أن D = ٠، فلا يمكن استخدام قاعدة كرامر لإيجاد حل وحيد.",
+          "بما أن D = \u0660، فلا يمكن استخدام قاعدة كرامر لإيجاد حل وحيد.",
           same ? "المعادلتان تابعتان لبعضهما؛ يوجد عدد لا نهائي من الحلول." : "المعادلتان متناقضتان؛ لا يوجد زوج (x, y) يحقق المعادلتين معاً.",
         ] } as const;
       }

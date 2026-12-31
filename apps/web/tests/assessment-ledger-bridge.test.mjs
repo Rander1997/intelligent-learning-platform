@@ -15,7 +15,7 @@ const lesson = {
       evidenceBlockIds: ["explain-1"], learningMode: "retrieval",
       citations: [{ sourceId: "book-1", sourceTitle: "كتاب النشاط", pageNumber: 8, bookRole: "activity", edition: "2026" }] }
   ],
-  review: { required: false }
+  review: { required: false, reviewedBy: "teacher-1", reviewedAt: "2019-12-31T00:00:00.000Z" }
 };
 const feedback = overrides => ({
   schemaVersion: "assessment-feedback/1.0", attemptId: "attempt-1", verdict: "correct",
@@ -337,7 +337,7 @@ test("accepts an approved question sourced from the activity page when its exerc
   const { reviewedLesson, links } = approvedQuestionLinksFixture();
   const question = {
     ...links[0].question,
-    sourceRefs: ["activity-book:page:8"],
+    sourceRefs: ["activity-book:page:8", "student-book:page:8"],
   };
   const built = bridge.buildApprovedAssessmentActivityBlueprint(reviewedLesson, [{
     question,
@@ -346,4 +346,66 @@ test("accepts an approved question sourced from the activity page when its exerc
   }]);
   assert.equal(built.ok, true);
   assert.equal(built.blueprint.items[0].sourceBlockId, "exercise-1");
+});
+
+
+test("allows an assessment blueprint to pin a selected subset of lesson exercises", () => {
+  const { reviewedLesson, links } = approvedQuestionLinksFixture();
+  const secondExercise = {
+    id: "exercise-2",
+    type: "exercise",
+    prompt: "A separate exercise not selected for this attempt.",
+    skillIds: ["cell-structure"],
+    learningMode: "practice",
+    evidenceBlockIds: ["explain-1"],
+    citations: [{
+      sourceId: "activity-book",
+      sourceTitle: "كتاب النشاط",
+      pageNumber: 9,
+      edition: "2026",
+      bookRole: "activity",
+    }],
+  };
+  const lessonWithTwo = {
+    ...reviewedLesson,
+    blocks: [...reviewedLesson.blocks, secondExercise],
+  };
+  const built = bridge.buildApprovedAssessmentActivityBlueprint(lessonWithTwo, links);
+  assert.equal(built.ok, true);
+  assert.equal(built.blueprint.items.length, 1);
+  assert.equal(built.blueprint.items[0].sourceBlockId, "exercise-1");
+});
+
+test("rejects source refs that omit the linked student-book teaching citation", () => {
+  const { reviewedLesson, links } = approvedQuestionLinksFixture();
+  const question = { ...links[0].question, sourceRefs: ["activity-book:page:8"] };
+  const built = bridge.buildApprovedAssessmentActivityBlueprint(reviewedLesson, [{
+    question, sourceBlockId: "exercise-1", skillId: "cell-structure",
+  }]);
+  assert.equal(built.ok, false);
+});
+
+
+test("rejects an activity blueprint whose approver or approval time differs from the lesson review", () => {
+  const wrongApprover = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), lesson, emptyLedger(), {
+      ...context,
+      activityBlueprint: {
+        ...context.activityBlueprint,
+        approvedBy: "different-teacher",
+      },
+    },
+  );
+  assert.equal(wrongApprover.accepted, false);
+
+  const wrongApprovalTime = bridge.appendFinalizedAssessmentToLedger(
+    feedback(), lesson, emptyLedger(), {
+      ...context,
+      activityBlueprint: {
+        ...context.activityBlueprint,
+        approvedAt: "2019-12-30T00:00:00.000Z",
+      },
+    },
+  );
+  assert.equal(wrongApprovalTime.accepted, false);
 });

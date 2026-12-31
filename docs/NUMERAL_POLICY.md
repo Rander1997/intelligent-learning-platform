@@ -6,7 +6,7 @@ All newly authored learner-facing numbers use ASCII digits only: `0 1 2 3 4 5 6 
 This applies to Arabic RTL screens, generated lesson text, question prompts, answer keys,
 choices, dates, counters, progress labels, and visible numbering.
 
-Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`) and Eastern Arabic/Persian digits (`۰۱۲۳۴۵۶۷۸۹`)
+Arabic-Indic digits (`\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669`) and Eastern Arabic/Persian digits (`\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9`)
 must not appear in newly authored presentation text.
 
 ## Source fidelity

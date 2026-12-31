@@ -3,7 +3,7 @@
 ## Mandatory numeral policy
 
 - Write every numeric digit with ASCII digits only: `0123456789`.
-- Never emit Arabic-Indic digits `٠١٢٣٤٥٦٧٨٩` or Eastern Arabic/Persian digits `۰۱۲۳۴۵۶۷۸۹` in learner-facing text, generated explanations, summaries, examples, questions, answers, labels, dates, counters, filenames, or ordinary newly authored content. The only permitted source-code occurrences are the explicit conversion map and regression-test fixtures that prove the conversion; policy documentation may name the forbidden forms when explaining the rule.
+- Never emit Arabic-Indic digits `\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669` or Eastern Arabic/Persian digits `\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9` in learner-facing text, generated explanations, summaries, examples, questions, answers, labels, dates, counters, filenames, or ordinary newly authored content. The only permitted source-code occurrences are the explicit conversion map and regression-test fixtures that prove the conversion; policy documentation may name the forbidden forms when explaining the rule.
 - This rule applies even when the surrounding language is Arabic and the layout is RTL. Language direction must never change the digit system.
 - Normalize learner-facing/generated text with `toAsciiDigits` from `apps/web/src/lib/numeral-policy.ts` at the presentation boundary. Validate authored data and add tests when introducing a new content pipeline.
 - Preserve immutable raw source evidence exactly when required for curriculum traceability or legal/audit fidelity. Convert digits only in its learner-facing presentation copy; never rewrite the original source artifact or falsify an evidence quotation.

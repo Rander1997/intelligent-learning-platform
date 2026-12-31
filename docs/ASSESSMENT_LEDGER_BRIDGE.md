@@ -75,3 +75,10 @@ The curriculum-question projection is intentionally a draft-conversion step only
 The new `completeLearnerAssessmentPipeline` orchestrates a finalized immutable attempt, exact approved question-version matching, source-grounded grading, activity mapping, append-only ledger writes and adaptive runtime planning. It is a pure domain operation. The caller must load all trusted records and persist the returned ledger atomically; it does not authenticate the browser or perform a database write.
 
 The local student UI remains a practice surface only. The application is currently statically exported, and the configured Supabase project has no application tables or Edge Functions yet. Do not treat local storage, browser-generated learner IDs or a client-provided approval record as a trusted cross-device learner store or secure exam authority.
+
+
+## Approved question-bank practice projection
+
+`projectApprovedQuestionBankItemsToLearningExercises` validates approved question records against the exact lesson and approved activity blueprint before creating the exercise blocks rendered by `LessonPresentationPlayer`. The blueprint pins the question version, activity block, teacher-selected skill and learning mode. The question source refs must resolve to the exercise source and at least one linked student-book teaching citation. The blueprint reviewer identity and timestamp must exactly match the approved lesson review record.
+
+This is a local practice projection. It does not authenticate its caller, unlock a secure exam or replace the immutable server-authorized attempt pipeline. The player accepts the records only as optional inputs from a trusted loader; the current static app does not yet contain an authenticated published-question delivery endpoint.

@@ -38,7 +38,7 @@ Before changing notebook, PDF, image, editor-shell, or toolbar code, inspect the
 ## Permanent Rule: ASCII Digits
 
 - Use English/ASCII digits only: `0 1 2 3 4 5 6 7 8 9`.
-- Never emit Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`) in UI text, generated lesson content, question numbering, dates, counts, identifiers shown to users, logs intended for product UI, or documentation examples.
+- Never emit Arabic-Indic digits (`\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669`) in UI text, generated lesson content, question numbering, dates, counts, identifiers shown to users, logs intended for product UI, or documentation examples.
 - This applies even when the surrounding interface and content are Arabic RTL.
 - Normalize numeric display at the presentation boundary and add tests that reject Arabic-Indic digits in user-visible strings. Do not alter source-book text when preserving a verbatim quotation; instead retain the original source separately and normalize only the rendered product copy where fidelity rules permit.
 

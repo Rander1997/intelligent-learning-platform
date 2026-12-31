@@ -58,3 +58,10 @@ Still needed:
 - a teacher review queue and benchmark against teacher-labelled real curriculum responses, including dialect and OCR error cases.
 
 Drawing, oral and custom exercises continue to request a dedicated input tool rather than accepting a generic text box and claiming to assess it. Client-side deterministic answer keys are suitable only for practice, not high-stakes examinations.
+
+
+## Approved question-bank projection
+
+The lesson player accepts approved question-bank records and an activity blueprint only when supplied by a trusted content boundary. Before rendering, `question-bank-exercise-adapter.ts` verifies approved status, exact lesson scope, pinned item version, blueprint approval metadata, exercise ID, skill ID, learning mode, edition and student-book evidence. Choice and supported short-text items use the existing practice component. Unit-aware or multi-value numeric questions and manually-scored interactions are withheld from the deterministic grader until a subject-specific input and verifier are available.
+
+The player does not fetch or authorize these records itself. The current static application still needs a trusted authenticated publication loader. Local answer keys remain visible in the browser and must never authorize secure examinations.

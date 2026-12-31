@@ -81,7 +81,9 @@ export function buildApprovedAssessmentActivityBlueprint(
     const issues: string[] = [];
     for (const link of approvedQuestionLinks) {
       const exercise = value.blocks.find(block => block.id === link.sourceBlockId);
-      if (!exercise || exercise.type !== "exercise" || !exercise.learningMode ||
+      if (!exercise || exercise.type !== "exercise" ||
+          !exercise.citations.some(citation => citation.bookRole === "activity" || citation.bookRole === "workbook") ||
+          !exercise.learningMode ||
           !["retrieval", "practice", "transfer"].includes(exercise.learningMode) ||
           !Array.isArray(exercise.skillIds) || !exercise.skillIds.includes(link.skillId)) {
         issues.push("السؤال " + link.question.id + " لا يشير إلى تمرين له نمط تعلم معتمد.");
@@ -105,14 +107,17 @@ export function buildApprovedAssessmentActivityBlueprint(
         value.blocks.find(block => block.id === id)!.citations.map(citationKey)));
       const allowedQuestionRefs = new Set([...exerciseRefs, ...teachingRefs]);
       if (!link.question.sourceRefs.length ||
-          !link.question.sourceRefs.every(reference => allowedQuestionRefs.has(reference))) {
-        issues.push("إحالات السؤال " + link.question.id + " يجب أن تطابق حصراً صفحة تمرين النشاط أو إحدى كتل الشرح المحددة من كتاب الطالب.");
+          !link.question.sourceRefs.every(reference => allowedQuestionRefs.has(reference)) ||
+          !link.question.sourceRefs.some(reference => teachingRefs.has(reference))) {
+        issues.push("إحالات السؤال " + link.question.id + " يجب أن تطابق مصادر التمرين وكتل الشرح المحددة، وأن تتضمن دليلاً من كتاب الطالب.");
         continue;
       }
       const exerciseEditions = new Set(exercise.citations.map(c => c.edition).filter((v): v is string => Boolean(v)));
       const teachingEditions = new Set(linkedEvidence.flatMap(id =>
         value.blocks.find(block => block.id === id)!.citations.map(citation => citation.edition).filter((edition): edition is string => Boolean(edition))));
-      if (exerciseEditions.size !== 1 || teachingEditions.size !== 1 ||
+      if (exercise.citations.some(citation => !citation.edition?.trim()) ||
+          linkedEvidence.some(id => value.blocks.find(block => block.id === id)!.citations.some(citation => !citation.edition?.trim())) ||
+          exerciseEditions.size !== 1 || teachingEditions.size !== 1 ||
           [...teachingEditions][0] !== [...exerciseEditions][0] ||
           link.question.textbookEditionId !== [...exerciseEditions][0]) {
         issues.push("طبعة السؤال " + link.question.id + " لا تطابق طبعة مصدر التمرين.");
@@ -125,10 +130,6 @@ export function buildApprovedAssessmentActivityBlueprint(
         skillId: link.skillId,
         questionVersion: link.question.version,
       });
-    }
-    const coveredExerciseIds = new Set(items.map(item => item.sourceBlockId));
-    for (const exercise of exercises) {
-      if (!coveredExerciseIds.has(exercise.id)) issues.push("التمرين " + exercise.id + " لا يملك سؤال بنك معتمداً مرتبطاً به.");
     }
     if (issues.length) return { ok: false, issues };
     return { ok: true, blueprint: {
@@ -224,8 +225,11 @@ export function appendFinalizedAssessmentToLedger(
     return fail("بنية الدرس غير صالحة.");
   }
   const typedLesson = lesson as UniversalLesson;
-  if (typedLesson.status !== "approved" && typedLesson.status !== "published") {
-    return fail("لا يمكن تسجيل دليل إتقان من درس غير معتمد أو غير منشور.");
+  if ((typedLesson.status !== "approved" && typedLesson.status !== "published") ||
+      typedLesson.review?.required !== false ||
+      typeof typedLesson.review.reviewedBy !== "string" || !typedLesson.review.reviewedBy.trim() ||
+      !Number.isFinite(Date.parse(typedLesson.review.reviewedAt ?? ""))) {
+    return fail("لا يمكن تسجيل دليل إتقان من درس غير معتمد أو ما زالت بوابة مراجعته مفتوحة.");
   }
   const typedFeedback = feedback as AssessmentFeedback;
   if (!context || ![context.learnerId, context.lessonId, context.actorId, context.itemId].every(
@@ -256,6 +260,8 @@ export function appendFinalizedAssessmentToLedger(
       blueprint.status !== "approved" || blueprint.lessonId !== typedLesson.id ||
       typeof blueprint.blueprintId !== "string" || !blueprint.blueprintId.trim() ||
       typeof blueprint.approvedBy !== "string" || !blueprint.approvedBy.trim() ||
+      blueprint.approvedBy !== typedLesson.review.reviewedBy ||
+      blueprint.approvedAt !== typedLesson.review.reviewedAt ||
       !Number.isFinite(Date.parse(blueprint.approvedAt)) ||
       Date.parse(blueprint.approvedAt) > Date.parse(context.recordedAt) ||
       !Array.isArray(blueprint.items) || blueprint.items.length === 0 ||

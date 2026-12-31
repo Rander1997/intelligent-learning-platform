@@ -79,11 +79,11 @@ test("formula and worked-example candidates preserve exact source answers", () =
   assert.equal(formula.kind, "short-answer");
 
   const [worked] = engine.generateCurriculumQuestionCandidates([{
-    id: "worked-1", type: "worked-example", prompt: "٢س = ١٠، أوجد س",
-    steps: ["س = ١٠ ÷ ٢"], answer: "س = ٥", citations: [citation],
+    id: "worked-1", type: "worked-example", prompt: "\u0662س = \u0661\u0660، أوجد س",
+    steps: ["س = \u0661\u0660 ÷ \u0662"], answer: "س = \u0665", citations: [citation],
   }]);
   assert.equal(worked.answerKey, "س = 5");
-  assert.match(worked.evidenceExcerpt, /١٠ ÷ ٢/);
+  assert.match(worked.evidenceExcerpt, /\u0661\u0660 ÷ \u0662/);
 });
 
 test("table questions point to a specific row and column in the source table", () => {
@@ -101,7 +101,7 @@ test("table questions point to a specific row and column in the source table", (
 test("ambiguous duplicate table row labels are blocked", () => {
   const items = engine.generateCurriculumQuestionCandidates([{
     id: "table-ambiguous", type: "table", columns: ["العنصر", "القيمة"],
-    rows: [["العنصر نفسه", "١"], ["العنصر نفسه", "٢"]], citations: [citation],
+    rows: [["العنصر نفسه", "\u0661"], ["العنصر نفسه", "\u0662"]], citations: [citation],
   }]);
   assert.equal(items.length, 2);
   assert.ok(items.every((item) => item.reviewState === "blocked"));
@@ -196,14 +196,14 @@ test("normalizes generated question fields to ASCII while preserving source evid
   const [item] = engine.generateCurriculumQuestionCandidates([{
     id: "arabic-numerals",
     type: "worked-example",
-    prompt: "إذا كان ٢س = ١٠، أوجد س",
-    steps: ["س = ١٠ ÷ ٢"],
-    answer: "س = ٥",
+    prompt: "إذا كان \u0662س = \u0661\u0660، أوجد س",
+    steps: ["س = \u0661\u0660 ÷ \u0662"],
+    answer: "س = \u0665",
     citations: [citation],
   }]);
   assert.equal(item.prompt, "إذا كان 2س = 10، أوجد س");
   assert.equal(item.answerKey, "س = 5");
-  assert.equal(item.evidenceExcerpt, "إذا كان ٢س = ١٠، أوجد س\nس = ١٠ ÷ ٢\nس = ٥");
+  assert.equal(item.evidenceExcerpt, "إذا كان \u0662س = \u0661\u0660، أوجد س\nس = \u0661\u0660 ÷ \u0662\nس = \u0665");
 });
 
 test("blocks OCR confidence outside the normalized zero-to-one range", () => {

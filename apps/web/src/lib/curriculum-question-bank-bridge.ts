@@ -15,6 +15,8 @@ import { validateUniversalLesson as validateLesson } from "./lesson-validation";
 
 export type CurriculumQuestionBankReview = {
   candidateId: string;
+  /** Explicit teacher-selected exercise block that this candidate assesses. */
+  activityExerciseId?: string;
   skillIds: string[];
   learningObjectiveIds: string[];
   difficulty: QuestionDifficulty;
@@ -28,7 +30,7 @@ export type CurriculumQuestionBankReview = {
 export type CurriculumQuestionBankProjectionIssue = {
   candidateId: string;
   code: "candidate-not-reviewable" | "missing-review-map" | "invalid-skill-map" |
-    "invalid-objective-map" | "invalid-curriculum-scope" | "edition-mismatch" |
+    "invalid-objective-map" | "activity-exercise-link-invalid" | "invalid-curriculum-scope" | "edition-mismatch" |
     "source-block-mismatch" | "source-citation-mismatch" | "answer-key-mismatch" |
     "choice-map-mismatch" | "scoring-kind-mismatch" | "invalid-question-bank-item";
   detail: string;
@@ -37,7 +39,7 @@ export type CurriculumQuestionBankProjectionIssue = {
 export type CurriculumQuestionBankProjectionResult = {
   schemaVersion: "rander-curriculum-question-bank-projection/1.0";
   lessonId: string;
-  projected: Array<{ candidateId: string; item: QuestionBankItem; requiresManualScoring: boolean }>;
+  projected: Array<{ candidateId: string; item: QuestionBankItem; requiresManualScoring: boolean; activityExerciseId?: string }>;
   blocked: CurriculumQuestionBankProjectionIssue[];
   approvedForDelivery: false;
 };
@@ -52,6 +54,8 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 const validList = (value: unknown): value is string[] => Array.isArray(value) &&
   value.length > 0 && value.length <= 5000 && value.every(isText) && new Set(value).size === value.length;
+const validIdentifierList = (value: unknown): value is string[] =>
+  validList(value) && value.every(id => /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(id));
 function validCitation(value: unknown): value is LearningCitation {
   return isRecord(value) && isText(value.sourceId) && isText(value.sourceTitle) &&
     (value.pageNumber === undefined || (Number.isSafeInteger(value.pageNumber) && Number(value.pageNumber) > 0)) &&
@@ -59,18 +63,28 @@ function validCitation(value: unknown): value is LearningCitation {
     (value.edition === undefined || typeof value.edition === "string");
 }
 function numericAnswer(value: string): number | null {
-  const normalized = toAsciiDigits(value).trim().replace(/\\s+/g, "");
-  if (!/^[+-]?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$/.test(normalized)) return null;
+  const normalized = toAsciiDigits(value).trim().replace(/\s+/g, "");
+  if (!/^[+-]?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(normalized)) return null;
   const result = Number(normalized);
   return Number.isFinite(result) ? result : null;
+}
+function validCandidateCitation(value: unknown): value is CurriculumQuestionCandidate["citation"] {
+  return isRecord(value) && isText(value.sourceId) && isText(value.sourceTitle) &&
+    (value.pageNumber === undefined || Number.isSafeInteger(value.pageNumber) && Number(value.pageNumber) > 0) &&
+    (value.section === undefined || isText(value.section)) &&
+    ((Number.isSafeInteger(value.pageNumber) && Number(value.pageNumber) > 0) || isText(value.section)) &&
+    (value.edition === undefined || isText(value.edition)) &&
+    (value.bookRole === undefined || ["student", "activity", "workbook", "reference"].includes(String(value.bookRole))) &&
+    (value.extractionMethod === undefined || ["native", "ocr", "manual", "empty"].includes(String(value.extractionMethod)));
 }
 function citationsMatch(candidate: CurriculumQuestionCandidate, block: UniversalLesson["blocks"][number]): boolean {
   const key = (citation: { sourceId: string; pageNumber?: number; section?: string }) =>
     citation.sourceId + ":" + (Number.isInteger(citation.pageNumber)
       ? "page:" + citation.pageNumber : "section:" + (citation.section ?? ""));
   const expected = new Set(block.citations.map(key));
-  return candidate.citations.length > 0 && candidate.citations.every(citation => expected.has(key(citation))) &&
-    (!candidate.citation || expected.has(key(candidate.citation)));
+  return candidate.citations.length > 0 && Boolean(candidate.citation) &&
+    expected.has(key(candidate.citation)) &&
+    candidate.citations.every(citation => expected.has(key(citation)));
 }
 function sourceRefs(candidate: CurriculumQuestionCandidate): string[] {
   return [...new Set(candidate.citations.map(citation => citation.sourceId + ":" +
@@ -84,7 +98,11 @@ function validReview(value: unknown): value is CurriculumQuestionBankReview {
   const interactions: QuestionInteraction[] = ["choice", "numeric", "short-text", "essay", "drawing", "matching", "ordering"];
   const difficulties: QuestionDifficulty[] = ["introductory", "developing", "proficient", "advanced"];
   const demands: CognitiveDemand[] = ["remember", "understand", "apply", "analyze", "evaluate", "create"];
-  return isText(value.candidateId) && validList(value.skillIds) && validList(value.learningObjectiveIds) &&
+  return isText(value.candidateId) &&
+    (value.activityExerciseId === undefined || isText(value.activityExerciseId)) &&
+    (value.activityExerciseId === undefined || /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(value.activityExerciseId)) &&
+    validIdentifierList(value.skillIds) &&
+    validIdentifierList(value.learningObjectiveIds) &&
     difficulties.includes(value.difficulty as QuestionDifficulty) &&
     demands.includes(value.cognitiveDemand as CognitiveDemand) &&
     interactions.includes(value.interaction as QuestionInteraction) &&
@@ -118,7 +136,7 @@ export function projectReviewedCurriculumQuestionsToBank(
   }
   const options = rawOptions as CurriculumQuestionBankProjectionOptions;
   if (!Array.isArray(options.reviews) || options.reviews.length > 500 ||
-      !validList(options.allowedSkillIds) || !validList(options.allowedLearningObjectiveIds) ||
+      !validIdentifierList(options.allowedSkillIds) || !validIdentifierList(options.allowedLearningObjectiveIds) ||
       options.reviews.some(review => !validReview(review))) {
     return empty([makeIssue("*", "missing-review-map", "يلزم توفير قوائم مهارات وأهداف صالحة وقرار مراجعة بنيوي لكل مرشح.")]);
   }
@@ -143,12 +161,18 @@ export function projectReviewedCurriculumQuestionsToBank(
       blocked.push(makeIssue(candidateId || "*", code, detail));
     if (!candidate || !isRecord(candidate) || !isText(candidate.id) ||
         !isText(candidate.prompt) || !isText(candidate.sourceBlockId) ||
-        !validCitation(candidate.citation) || !Array.isArray(candidate.citations) ||
-        candidate.citations.length === 0 || candidate.citations.some(citation => !validCitation(citation)) ||
+        !isText(candidate.kind) || !isText(candidate.evidenceExcerpt) ||
+        !isText(candidate.generationRule) ||
+        !validCandidateCitation(candidate.citation) || !Array.isArray(candidate.citations) ||
+        candidate.citations.length === 0 || !candidate.citations.every(validCandidateCitation) ||
         (candidate.choices !== undefined && (!Array.isArray(candidate.choices) ||
           candidate.choices.length > 30 || candidate.choices.some(choice => !isText(choice)))) ||
+        (candidate.answerKey !== undefined &&
+          !(isText(candidate.answerKey) || Array.isArray(candidate.answerKey) && candidate.answerKey.every(isText))) ||
+        (candidate.explanation !== undefined && typeof candidate.explanation !== "string") ||
         candidate.reviewState !== "review-required" ||
-        !Array.isArray(candidate.issues) || candidate.issues.length > 0) {
+        !Array.isArray(candidate.issues) || candidate.issues.length > 100 ||
+        candidate.issues.some(issue => typeof issue !== "string")) {
       push("candidate-not-reviewable", "مرشح السؤال لا يجتاز فحص المصدر والجودة الأولي.");
       continue;
     }
@@ -182,6 +206,19 @@ export function projectReviewedCurriculumQuestionsToBank(
     if (review.learningObjectiveIds.some(id => !options.allowedLearningObjectiveIds.includes(id))) {
       push("invalid-objective-map", "يجب ربط السؤال بأهداف تعليمية معروفة ومسموح بها.");
       continue;
+    }
+    if (review.activityExerciseId) {
+      const exercise = lesson.blocks.find(item => item.id === review.activityExerciseId);
+      if (!exercise || exercise.type !== "exercise" ||
+          !exercise.citations.some(citation => citation.bookRole === "activity" || citation.bookRole === "workbook") ||
+          !["retrieval", "practice", "transfer"].includes(exercise.learningMode ?? "") ||
+          !exercise.evidenceBlockIds?.includes(candidate.sourceBlockId) ||
+          !Array.isArray(exercise.skillIds) ||
+          review.skillIds.some(skillId => !exercise.skillIds!.includes(skillId))) {
+        push("activity-exercise-link-invalid",
+          "يجب ربط السؤال بتمرين نشاط في هذا الدرس، مرتبط بكتلة المصدر نفسها ويحمل نمط تعلم ومهارات معتمدة متطابقة.");
+        continue;
+      }
     }
     const id = "curriculum-" + candidate.id.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 100);
     if (usedIds.has(id)) {
@@ -262,7 +299,12 @@ export function projectReviewedCurriculumQuestionsToBank(
       continue;
     }
     usedIds.add(id);
-    projected.push({ candidateId: candidate.id, item, requiresManualScoring });
+    projected.push({
+      candidateId: candidate.id,
+      item,
+      requiresManualScoring,
+      ...(review.activityExerciseId ? { activityExerciseId: review.activityExerciseId } : {}),
+    });
   }
 
   return {

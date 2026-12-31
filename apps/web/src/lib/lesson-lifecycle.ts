@@ -73,6 +73,29 @@ function assertRecord(value: LessonLifecycleRecord): void {
   if (!value.events.length || expectedStatus !== value.lesson.status || previousVersion !== value.version) {
     throw new Error("حالة الدرس أو إصداره لا تطابق آخر حدث في سجل المراجعة.");
   }
+  if ((value.lesson.status === "approved" || value.lesson.status === "published") &&
+      (value.lesson.review.required !== false ||
+       typeof value.lesson.review.reviewedBy !== "string" || !value.lesson.review.reviewedBy.trim() ||
+       !Number.isFinite(Date.parse(value.lesson.review.reviewedAt ?? "")))) {
+    throw new Error("حالة الاعتماد أو النشر لا تطابق بيانات اعتماد المعلم أو أن بوابة المراجعة ما زالت مفتوحة.");
+  }
+  if (value.lesson.status === "approved" || value.lesson.status === "published") {
+    let approvalEvent: LessonLifecycleEvent | undefined;
+    for (const event of value.events) {
+      if (event.action === "approved") approvalEvent = event;
+    }
+    if (!approvalEvent ||
+        approvalEvent.actor !== value.lesson.review.reviewedBy ||
+        approvalEvent.at !== value.lesson.review.reviewedAt) {
+      throw new Error("بيانات المراجع وتوقيت الاعتماد يجب أن تطابق حدث الاعتماد المسجل في سجل التدقيق.");
+    }
+  }
+  if ((value.lesson.status === "draft" || value.lesson.status === "needs-review") &&
+      (value.lesson.review.required !== true ||
+       value.lesson.review.reviewedBy !== undefined ||
+       value.lesson.review.reviewedAt !== undefined)) {
+    throw new Error("المسودة أو الدرس قيد المراجعة لا يجوز أن يحتفظا ببيانات اعتماد قديمة أو ببوابة مراجعة مغلقة.");
+  }
 }
 
 function appendEvent(
@@ -113,9 +136,13 @@ export function createLessonLifecycle(
   if (!validateUniversalLesson(lesson) || lesson.status !== "draft") {
     throw new Error("لا يمكن بدء دورة المراجعة إلا لدرس سليم في حالة مسودة.");
   }
+  const initialLesson: UniversalLesson = {
+    ...lesson,
+    review: { ...lesson.review, required: true, reviewedBy: undefined, reviewedAt: undefined },
+  };
   const record: LessonLifecycleRecord = {
     schemaVersion: "lesson-lifecycle/1.0",
-    lesson,
+    lesson: initialLesson,
     version: 1,
     events: [],
   };

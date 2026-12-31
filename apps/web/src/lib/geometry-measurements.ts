@@ -355,12 +355,12 @@ export function analyzePolygon(
   const angleSummary = angles.map((value, index) => `∠${index + 1} = ${Math.round(value)}°`).join("، ");
   const expectedAngleSum = (points.length - 2) * 180;
   const steps = [
-    `الخطوة ١: عدد الأضلاع والرؤوس = ${points.length}.`,
-    `الخطوة ٢: فحص الأطوال: ${sideSummary}.`,
-    `الخطوة ٣: فحص الزوايا: ${angleSummary}.`,
-    `الخطوة ٤: مجموع الزوايا الداخلية المتوقع = (${points.length} − 2) × 180° = ${expectedAngleSum}°.`,
-    `الخطوة ٥: التصنيف الهندسي: ${classification}؛ ${sidePattern}، و${anglePattern}.`,
-    `الخطوة ٦: المحيط = مجموع أطوال الأضلاع = ${length(perimeter)}.`,
+    `الخطوة \u0661: عدد الأضلاع والرؤوس = ${points.length}.`,
+    `الخطوة \u0662: فحص الأطوال: ${sideSummary}.`,
+    `الخطوة \u0663: فحص الزوايا: ${angleSummary}.`,
+    `الخطوة \u0664: مجموع الزوايا الداخلية المتوقع = (${points.length} − 2) × 180° = ${expectedAngleSum}°.`,
+    `الخطوة \u0665: التصنيف الهندسي: ${classification}؛ ${sidePattern}، و${anglePattern}.`,
+    `الخطوة \u0666: المحيط = مجموع أطوال الأضلاع = ${length(perimeter)}.`,
   ];
   if (points.length === 3) {
     const sortedSides = [...sideValues].sort((a, b) => a - b);
@@ -368,21 +368,21 @@ export function analyzePolygon(
     const semiperimeter = perimeter / 2;
     const heronRadicand = semiperimeter * (semiperimeter - sideValues[0]) * (semiperimeter - sideValues[1]) * (semiperimeter - sideValues[2]);
     const heronArea = Math.sqrt(Math.max(0, heronRadicand));
-    steps.push(`الخطوة ٧: نصف المحيط (ن) = المحيط ÷ ٢ = ${formatPolygonMeasure(semiperimeter)} ${unit}.`);
-    steps.push(`الخطوة ٨: مساحة المثلث بقانون هيرون = √[ن × (ن−أ) × (ن−ب) × (ن−ج)] = ${formatPolygonMeasure(heronArea)} ${areaUnit}.`);
+    steps.push(`الخطوة \u0667: نصف المحيط (ن) = المحيط ÷ \u0662 = ${formatPolygonMeasure(semiperimeter)} ${unit}.`);
+    steps.push(`الخطوة \u0668: مساحة المثلث بقانون هيرون = √[ن × (ن−أ) × (ن−ب) × (ن−ج)] = ${formatPolygonMeasure(heronArea)} ${areaUnit}.`);
     const rightAngleIndex = angles.findIndex((angle) => Math.abs(angle - 90) <= 2.5);
     if (rightAngleIndex >= 0) {
       const leftSquared = shortLeg * shortLeg + longLeg * longLeg;
       const hypotenuseSquared = longestSide * longestSide;
-      steps.push(`الخطوة ٩: المثلث قائم تقريباً؛ الوتر هو أطول ضلع = ${length(longestSide)}.`);
-      steps.push(`الخطوة ١٠: اختبار فيثاغورس: (${formatPolygonMeasure(shortLeg)})² + (${formatPolygonMeasure(longLeg)})² = ${formatPolygonMeasure(leftSquared)}، والوتر² = ${formatPolygonMeasure(hypotenuseSquared)} ${areaUnit}.`);
+      steps.push(`الخطوة \u0669: المثلث قائم تقريباً؛ الوتر هو أطول ضلع = ${length(longestSide)}.`);
+      steps.push(`الخطوة \u0661\u0660: اختبار فيثاغورس: (${formatPolygonMeasure(shortLeg)})² + (${formatPolygonMeasure(longLeg)})² = ${formatPolygonMeasure(leftSquared)}، والوتر² = ${formatPolygonMeasure(hypotenuseSquared)} ${areaUnit}.`);
       steps.push(`النتيجة: ${Math.abs(leftSquared - hypotenuseSquared) <= Math.max(hypotenuseSquared * 0.06, 0.01) ? "العلاقة متوافقة تقريباً مع نظرية فيثاغورس." : "القياس الزاوي قريب من القائمة، لكن الأطوال لا تحقق فيثاغورس بدقة؛ راجع الرسم أو المعايرة."}`);
     } else {
-      steps.push(`الخطوة ٩: نتحقق من نوع المثلث من زواياه؛ مجموعها المقاس ${formatPolygonMeasure(angles.reduce((sum, angle) => sum + angle, 0))}°.`);
+      steps.push(`الخطوة \u0669: نتحقق من نوع المثلث من زواياه؛ مجموعها المقاس ${formatPolygonMeasure(angles.reduce((sum, angle) => sum + angle, 0))}°.`);
     }
     steps.push(`المساحة من الإحداثيات = ${formatPolygonMeasure(area)} ${areaUnit} (للمقارنة مع قانون هيرون).`);
   } else {
-    steps.push(`الخطوة ٧: المساحة المحسوبة هندسياً = ${formatPolygonMeasure(area)} ${areaUnit}.`);
+    steps.push(`الخطوة \u0667: المساحة المحسوبة هندسياً = ${formatPolygonMeasure(area)} ${areaUnit}.`);
     const triangles = triangulatePolygon(points, aspectRatio);
     if (triangles) {
       const heron = (a: number, b: number, c: number) => {

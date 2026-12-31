@@ -178,3 +178,28 @@ test("rejects malformed OCR review provenance while loading extracted pages", ()
     studentPageRange: { startPage: 2, endPage: 2 },
   }), /مرجع مراجعة OCR/);
 });
+
+
+test("rejects source page ranges beyond the PDF page count and above the lesson size cap", () => {
+  const bounded = {
+    ...student,
+    source: { ...student.source, pageCount: 3 },
+  };
+  assert.throws(() => factory.buildLessonDraft(bounded, undefined, {
+    studentPageRange: { startPage: 2, endPage: 4 },
+  }), /نطاق صفحات كتاب الطالب غير صالح/);
+
+  const pages = Array.from({ length: 2001 }, (_, index) => ({
+    pageNumber: index + 1,
+    text: "نص الصفحة " + (index + 1),
+    extractionMethod: "native",
+  }));
+  const large = {
+    ...student,
+    source: { ...student.source, pageCount: 2001 },
+    extraction: { pages },
+  };
+  assert.throws(() => factory.buildLessonDraft(large, undefined, {
+    studentPageRange: { startPage: 1, endPage: 2001 },
+  }), /نطاق صفحات كتاب الطالب غير صالح/);
+});

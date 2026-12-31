@@ -32,13 +32,13 @@ The strict activity blueprint binds an approved question version and selected sk
 
 ## Current learner-facing behavior
 
-The reusable `LearningExercise` component is mounted in `LessonPresentationPlayer` and renders beneath explanation scenes. The same exercise section remains available if the visual presentation is absent or fails compilation. It uses the existing local attempt store and device-local learner identity. `LearningProgressPanel` is displayed on the dashboard and reads this local attempt history.
+The reusable `LearningExercise` component is mounted in `LessonPresentationPlayer` and renders beneath explanation scenes. The same exercise section remains available if the visual presentation is absent or fails compilation. The player now has optional inputs for approved question-bank records and the matching activity blueprint. `question-bank-exercise-adapter.ts` checks approval metadata, exact item version, lesson scope, activity citation, student-book evidence, edition and skill mapping before projecting those records into local practice exercises. Unsupported/manual formats remain outside the deterministic grader. The current static curriculum route does not yet load these records through a trusted publication endpoint, so this is a validated delivery hook, not a claim that the approved question bank is already live to students. The player uses the existing local attempt store and device-local learner identity. `LearningProgressPanel` is displayed on the dashboard and reads this local attempt history.
 
 The interface says when a practice result is stored only on the current device. It does not claim account synchronization.
 
 ## Production boundaries still open
 
-The project uses Next.js static export for GitHub Pages. The configured Supabase project is active, but has no application tables, migrations or Edge Functions. The APP does not yet provide authenticated sign-in, a trusted published-lesson delivery endpoint, a server-side question selection/grading endpoint, or transactional learner-progress persistence.
+The project uses Next.js static export for GitHub Pages. The configured `rander-production` Supabase project is active and healthy, but its public schema currently has no application tables, its migration list is empty, and no Edge Functions are deployed. The APP does not yet provide authenticated sign-in, a trusted published-lesson delivery endpoint, a server-side question selection/grading endpoint, or transactional learner-progress persistence.
 
 Therefore:
 - browser-saved attempts are device-local practice data, not a trusted cross-device ledger;

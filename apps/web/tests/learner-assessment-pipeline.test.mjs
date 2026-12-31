@@ -167,3 +167,26 @@ test("rejects a question skill that is not mapped onto the linked activity exerc
   assert.equal(result.status, "teacher-review");
   assert.ok(result.issues.some(issue => issue.code === "activity-blueprint-invalid"));
 });
+
+
+test("requires the approved bank batch to match the exact pinned question set", () => {
+  const extraQuestion = question({ id: "question-not-in-attempt", version: 1 });
+  const extraLink = {
+    questionId: extraQuestion.id,
+    sourceBlockId: "exercise-states",
+    skillId: "matter-states",
+  };
+  const withExtra = pipeline.completeLearnerAssessmentPipeline(input(submittedRuntime(), {
+    approvedQuestions: [approvedQuestion, extraQuestion],
+    questionLinks: [...links, extraLink],
+  }));
+  assert.equal(withExtra.status, "needs-review");
+  assert.equal(withExtra.issues[0].code, "invalid-approved-question-batch");
+
+  const missingPinned = pipeline.completeLearnerAssessmentPipeline(input(submittedRuntime(), {
+    approvedQuestions: [],
+    questionLinks: [],
+  }));
+  assert.equal(missingPinned.status, "needs-review");
+  assert.equal(missingPinned.issues[0].code, "invalid-approved-question-batch");
+});

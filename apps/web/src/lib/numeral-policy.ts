@@ -5,16 +5,16 @@
  * never rewritten; normalize presentation copies only.
  */
 const DIGITS: Readonly<Record<string, string>> = Object.freeze({
-  "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
-  "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+  "\u0660":"0","\u0661":"1","\u0662":"2","\u0663":"3","\u0664":"4","\u0665":"5","\u0666":"6","\u0667":"7","\u0668":"8","\u0669":"9",
+  "\u06F0":"0","\u06F1":"1","\u06F2":"2","\u06F3":"3","\u06F4":"4","\u06F5":"5","\u06F6":"6","\u06F7":"7","\u06F8":"8","\u06F9":"9",
 });
 
 export function toAsciiDigits(value: string): string {
-  return value.replace(/[٠-٩۰-۹]/gu, (digit) => DIGITS[digit] ?? digit);
+  return value.replace(/[\u0660-\u0669\u06F0-\u06F9]/gu, (digit) => DIGITS[digit] ?? digit);
 }
 
 export function containsNonAsciiDigits(value: string): boolean {
-  return /[٠-٩۰-۹]/u.test(value);
+  return /[\u0660-\u0669\u06F0-\u06F9]/u.test(value);
 }
 
 export function normalizeDisplayText(value: unknown): string {

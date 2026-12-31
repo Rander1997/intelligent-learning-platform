@@ -13,6 +13,7 @@ import {
 } from "../lib/lesson-presentation-engine";
 import type { UniversalLesson } from "../lib/learning-content";
 import LearningExercise from "./LearningExercise";
+import { projectApprovedQuestionBankItemsToLearningExercises } from "../lib/question-bank-exercise-adapter";
 import { getOrCreateLocalLearnerId } from "../lib/local-learner-store";
 import { toAsciiDigits } from "../lib/numeral-policy";
 import { compileGeometryConstruction, getGeometryConstructionState, type GeometryPrimitive } from "../lib/lesson-visual-construction-engine";
@@ -24,6 +25,10 @@ type Props = {
   /** Trusted asset resolver output. Asset IDs in lesson data are never treated as URLs. */
   assetUrls?: Record<string, string>;
   className?: string;
+  /** Approved bank items loaded by a trusted delivery boundary, never by browser-authored approval JSON. */
+  approvedQuestionBankItems?: unknown[];
+  /** The matching teacher-approved activity blueprint loaded from the same trusted boundary. */
+  approvedActivityBlueprint?: unknown;
   /** Admin/editor-only preview switch; server authorization is still required. */
   allowDraftPreview?: boolean;
 };
@@ -335,6 +340,8 @@ export default function LessonPresentationPlayer({
   presentation = lesson.presentation,
   assetUrls = {},
   className,
+  approvedQuestionBankItems,
+  approvedActivityBlueprint,
   allowDraftPreview = false,
 }: Props) {
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -392,6 +399,12 @@ export default function LessonPresentationPlayer({
       block.type === "exercise"),
     [lesson.blocks],
   );
+  const approvedQuestionPractice = useMemo(() => {
+    if (!approvedQuestionBankItems || !approvedActivityBlueprint) return null;
+    return projectApprovedQuestionBankItemsToLearningExercises(
+      lesson, approvedQuestionBankItems, approvedActivityBlueprint,
+    );
+  }, [lesson, approvedQuestionBankItems, approvedActivityBlueprint]);
   const textbookEditions = useMemo(
     () => [...new Set(lesson.blocks.flatMap(block => block.citations
       .map(citation => citation.edition).filter((edition): edition is string => typeof edition === "string" && edition.trim().length > 0)))],
@@ -406,18 +419,30 @@ export default function LessonPresentationPlayer({
     ...(lesson.curriculum.curriculumId ? { curriculumId: lesson.curriculum.curriculumId } : {}),
     ...(textbookEditions.length === 1 ? { textbookEditionId: textbookEditions[0] } : {}),
   } : null;
-  const exerciseSection = exercises.length > 0 ? (
+  const bankExercises = approvedQuestionPractice?.ready ? approvedQuestionPractice.exercises : [];
+  const totalExerciseCount = exercises.length + bankExercises.length;
+  const exerciseSection = totalExerciseCount > 0 || Boolean(approvedQuestionPractice?.issues.length) ? (
     <section className={styles.exerciseSection} aria-labelledby="lesson-exercises-title" dir="rtl">
       <div className={styles.exerciseHeading}>
         <div><span>تطبيق ما تعلمته</span><h2 id="lesson-exercises-title">تمارين الدرس</h2></div>
-        <small>{toAsciiDigits(String(exercises.length))} تمارين</small>
+        <small>{toAsciiDigits(String(totalExerciseCount))} تمارين</small>
       </div>
-      {exerciseContext ? exercises.map(exercise =>
-        <LearningExercise key={exercise.id} exercise={exercise} context={exerciseContext} />
-      ) : (
+      {exerciseContext ? <>
+        {exercises.map(exercise =>
+          <LearningExercise key={exercise.id} exercise={exercise} context={exerciseContext} />
+        )}
+        {bankExercises.map(exercise =>
+          <LearningExercise key={exercise.id} exercise={exercise} context={exerciseContext} />
+        )}
+      </> : (
         <p className={styles.exerciseNotice}>تتوفر المحاولات في وضع الطالب للدرس المعتمد فقط، وتُحفظ محلياً على هذا الجهاز.</p>
       )}
-      <p className={styles.exercisePrivacy}>سجل المحاولات محلي على هذا الجهاز حالياً، وليس مزامنة مع حساب سحابي.</p>
+      {approvedQuestionPractice?.issues.map((issue, index) =>
+        <p className={styles.exerciseNotice} role="status" key={issue.code + "-" + (issue.questionId ?? index)}>
+          تعذر إتاحة سؤال معتمد للتدريب: {issue.detail}
+        </p>
+      )}
+      <p className={styles.exercisePrivacy}>سجل المحاولات محلي على هذا الجهاز حالياً، وليس مزامنة مع حساب سحابي. هذه وصلة تدريب محلي وليست تسليماً آمناً لاختبار أو إثباتاً سحابياً للإجابة.</p>
     </section>
   ) : null;
 

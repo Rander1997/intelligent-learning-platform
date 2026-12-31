@@ -430,7 +430,7 @@ A detailed specification was added at `docs/BOOK_LIBRARY_AND_STUDY_WORKSPACE.md`
 - The parser and solver run locally in the browser without external AI calls or uploading student text.
 
 ### Three-unknown ratio problems
-- Added an additional explicit Arabic pattern for a three-part ratio written numerically (for example: "النسبة ٢ إلى ٣ إلى ٤ ومجموعها ٩٠").
+- Added an additional explicit Arabic pattern for a three-part ratio written numerically (for example: "النسبة \u0662 إلى \u0663 إلى \u0664 ومجموعها \u0669\u0660").
 - The parser extracts all three ratio parts and the total, calculates the unit share, derives each of the three unknown values, and verifies their sum.
 - The result panel identifies three unknowns and displays the ratio and total equations before the worked arithmetic.
 - The accepted format is deliberately explicit; other wordings are not silently interpreted.
@@ -2116,3 +2116,18 @@ Added exact objective quotas and optional difficulty quotas to the persisted sna
 - Created focused regression suites for page ranges, stable source IDs, OCR review, question-bank projection, strict activity mappings, lifecycle gates, provisional grades and the end-to-end learner assessment pipeline.
 
 **Verification boundary:** the edits and test sources were reviewed through the GitHub repository interface, but Node tests, TypeScript typecheck, lint and production build were not executed in this environment. The app remains a Next.js static export. There is no authenticated learner API, cloud attempt table or Edge Function in the configured Supabase project, so cross-device synchronization and secure exam delivery are not complete. No deployment was triggered.
+
+
+## Follow-up learning engine integration
+
+- Added a question-bank exercise adapter that projects only approved and version-pinned bank items into local learner practice. Blueprint reviewer and approval timestamp must match the lesson record; source, edition, activity and skill links are revalidated.
+- Extended the lesson player with optional trusted question-bank and activity-blueprint inputs; unsupported manual/unit-aware interactions are not coerced into deterministic local grading.
+- Enforced exact equality between the assessment's approved question batch and the immutable question IDs pinned in the submitted attempt.
+- Hardened lifecycle record validation so draft/review states and approved/published states cannot disagree with reviewer identity or the pending-review flag.
+- Hardened progress append so the activity blueprint reviewer and timestamp must match the approved lesson review exactly.
+- Added regression coverage for the above mappings, subset assessment selection, page count limits, non-ASCII identifier rejection, and lifecycle consistency.
+- Replaced literal Arabic-Indic and Eastern Arabic digits in the affected source, test and policy files with Unicode escapes while preserving input normalization.
+
+**Environment verification:** Supabase project `rander-production` is active and healthy, but has zero application tables, zero migrations and zero Edge Functions. The project health/security/performance checks returned complete with no warning findings. No database schema was changed and no Edge Function was deployed.
+
+**Execution verification:** GitHub currently reports no CI status checks or push workflow runs for the integration commit. Node tests, TypeScript typecheck, lint and production build have not been executed in this environment. GitHub Pages deployment was not triggered.

@@ -138,12 +138,19 @@ function validateInput(input: LearnerAssessmentPipelineInput): LearnerAssessment
   if (!validDate(input.recordedAt) || !["official-curriculum", "learner-upload"].includes(input.contentScope)) {
     issues.push({ stage: "attempt", code: "invalid-server-clock-or-scope", message: "ساعة الخادم أو نطاق المحتوى غير صالح." });
   }
+  const pinnedItems = Array.isArray(input.runtime?.snapshot?.items) ? input.runtime.snapshot.items : [];
+  const pinnedIds = pinnedItems.map(item => isRecord(item) ? item.questionId : null);
+  const approvedIds = Array.isArray(input.approvedQuestions) ? input.approvedQuestions.map(question => question?.id) : [];
   if (!Array.isArray(input.approvedQuestions) || !input.approvedQuestions.length ||
       input.approvedQuestions.length > 500 || !Array.isArray(input.questionLinks) ||
       input.questionLinks.length !== input.approvedQuestions.length ||
-      input.questionLinks.length > 500 || !Array.isArray(input.ocrReviewSessions ?? []) ||
+      input.questionLinks.length > 500 || pinnedItems.length !== input.approvedQuestions.length ||
+      new Set(pinnedIds).size !== pinnedIds.length || new Set(approvedIds).size !== approvedIds.length ||
+      pinnedIds.some(id => !isText(id) || !approvedIds.includes(id)) ||
+      approvedIds.some(id => !isText(id) || !pinnedIds.includes(id)) ||
+      !Array.isArray(input.ocrReviewSessions ?? []) ||
       (input.ocrReviewSessions?.length ?? 0) > 100) {
-    issues.push({ stage: "question", code: "invalid-approved-question-batch", message: "دفعة الأسئلة المعتمدة أو روابطها أو سجلات OCR غير صالحة." });
+    issues.push({ stage: "question", code: "invalid-approved-question-batch", message: "يجب أن تطابق دفعة الأسئلة المعتمدة وروابطها الأسئلة المثبتة داخل المحاولة تماماً، مع سجلات OCR صالحة." });
   }
   if (input.assistanceByQuestion !== undefined && (!isRecord(input.assistanceByQuestion) ||
       Object.values(input.assistanceByQuestion).some(value => !["none", "hint", "guided"].includes(String(value))))) {
@@ -193,7 +200,11 @@ export function completeLearnerAssessmentPipeline(
       Date.parse(input.runtime.submittedAt) > Date.parse(input.recordedAt)) {
     return fail("needs-review", "attempt", "attempt-not-finalized-or-future", "يجب تثبيت تسليم المحاولة قبل تسجيلها، ولا يجوز أن يسبق وقتها ساعة الخادم.", input.runtime?.attemptId);
   }
-  if (!input.lesson || input.lesson.status !== "approved" && input.lesson.status !== "published") {
+  if (!validateUniversalLesson(input.lesson) ||
+      (input.lesson.status !== "approved" && input.lesson.status !== "published") ||
+      input.lesson.review.required !== false ||
+      !isText(input.lesson.review.reviewedBy) ||
+      !validDate(input.lesson.review.reviewedAt)) {
     return fail("needs-review", "lesson", "lesson-not-approved", "لا يمكن تسجيل تقدم الطالب من درس غير معتمد.", input.runtime.attemptId);
   }
 
