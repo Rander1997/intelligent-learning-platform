@@ -104,7 +104,7 @@ test("keeps a mastered learner mastered when no item is due yet", () => {
 test("classifies due spaced retrieval separately from new learning after mastery", () => {
   const attempts = [
     attempt({ id: "master-1", itemId: "q1", result: "correct", occurredAt: "2026-12-20T11:00:00.000Z" }),
-    attempt({ id: "master-2", itemId: "q2", result: "correct", occurredAt: "2026-12-20T11:30:00.000Z" }),
+    attempt({ id: "master-2", itemId: "q2", result: "correct", occurredAt: "2026-12-21T11:30:00.000Z" }),
   ];
   const plan = engine.createAdaptiveLearningRuntime({ ...base, attempts });
   assert.equal(plan.adaptivePlan.masteryEstablished, true);
