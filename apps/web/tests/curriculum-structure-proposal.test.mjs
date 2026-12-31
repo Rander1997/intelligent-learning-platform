@@ -82,3 +82,23 @@ test("recognizes numbered Arabic chapter and topic labels",()=>{
  const r=engine.proposeCurriculumStructure([{pageNumber:1,text:"١. الفصل الأول\n٢. الموضوع الثاني"}]);
  assert.deepEqual(r.candidates.map(x=>x.kind),["chapter","topic"]);
 });
+
+test("merges a repeated lesson title on the following page into one two-page lesson",()=>{
+ const r=engine.proposeCurriculumStructure([
+  {pageNumber:1,text:"Unit 1: Our world\\nLesson 1: My family\\nFirst page content"},
+  {pageNumber:2,text:"Lesson 1: My family\\nSecond page continuation"},
+  {pageNumber:3,text:"Lesson 2: Our school\\nNext lesson content"}
+ ]);
+ const lessons=r.candidates.filter(x=>x.kind==="lesson");
+ assert.deepEqual(lessons.map(x=>x.title),["My family","Our school"]);
+ assert.equal(lessons[0].endPage,2);
+ assert.equal(lessons[1].startPage,3);
+});
+test("accepts a layout-derived top-of-page heading hint without marking body sentences as titles",()=>{
+ const r=engine.proposeCurriculumStructure([{pageNumber:1,text:"My family\\nThis is an ordinary sentence in the body.\\nAnother body sentence.",
+  headingHints:[{lineNumber:1,kind:"lesson",title:"My family",confidence:.68}]}]);
+ assert.equal(r.candidates.length,1);
+ assert.equal(r.candidates[0].title,"My family");
+ assert.ok(r.candidates[0].reviewReasons.includes("layout-based-title-candidate"));
+ assert.equal(r.candidates[0].confidenceBand,"medium");
+});

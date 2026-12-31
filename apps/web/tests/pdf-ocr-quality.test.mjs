@@ -44,3 +44,14 @@ test("normalizes OCR text while preserving Arabic, mixed direction and line brea
   assert.equal(api.normalizeOcrText(null), "");
   assert.equal(api.normalizeOcrText(42), "");
 });
+
+test("detects sparse text-layer pages as OCR candidates", () => {
+  assert.equal(api.shouldAttemptOcr("Page 8"), true);
+  assert.equal(api.shouldAttemptOcr(""), true);
+  assert.equal(api.shouldAttemptOcr("A complete paragraph containing enough meaningful words to represent most of a lesson page."), false);
+});
+test("uses OCR only when it materially improves coverage", () => {
+  assert.equal(api.preferRecognizedText("Page 8", "This is a longer recognized paragraph with enough words to restore the missing page content."), true);
+  assert.equal(api.preferRecognizedText("A complete native paragraph with many words already extracted from the document.", "A few words"), false);
+  assert.equal(api.preferRecognizedText("A few words from the text layer", ""), false);
+});

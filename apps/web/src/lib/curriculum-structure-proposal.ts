@@ -6,6 +6,7 @@ export type StructurePage = {
   pageNumber: number; text: string;
   extractionMethod?: "native" | "ocr" | "manual" | "empty" | "failed" | "unknown";
   ocrConfidence?: number; reviewed?: boolean;
+  headingHints?: Array<{ lineNumber: number; kind?: StructureKind; title: string; confidence?: number }>;
 };
 export type StructureKind = "part" | "unit" | "chapter" | "topic" | "lesson" | "section" | "exercise" | "review";
 export type StructureEvidence = {
@@ -69,15 +70,20 @@ export function proposeCurriculumStructure(input:StructurePage[],options:{minimu
   pageMap.set(p.pageNumber,p);
  }
  const threshold=options.minimumOcrConfidence??.82,limit=Math.max(1,Math.min(1000,options.maximumCandidates??500));
- const candidates:StructureCandidate[]=[];const seen=new Set<string>();
+ const candidates:StructureCandidate[]=[];const seen=new Set<string>();const previousPageHeading=new Map<string,number>();
  const pages=[...pageMap.values()].sort((a,b)=>a.pageNumber-b.pageNumber);
  for(const page of pages){
   if(page.reviewed===false)issues.push({code:"unreviewed-page",pageNumber:page.pageNumber,detail:"نص الصفحة لم يراجع مقابل صورة المصدر."});
   if(page.extractionMethod==="ocr"&&(typeof page.ocrConfidence!=="number"||page.ocrConfidence<threshold))
    issues.push({code:"low-ocr-confidence",pageNumber:page.pageNumber,detail:"ثقة OCR منخفضة أو غير متاحة؛ يلزم تصحيح النص."});
   page.text.split(/\r?\n/).forEach((raw,lineIndex)=>{
-   const c=classify(raw);if(!c)return;const key=page.pageNumber+"|"+c.kind+"|"+clean(c.title).toLocaleLowerCase();
-   if(seen.has(key)){issues.push({code:"duplicate-heading",pageNumber:page.pageNumber,detail:"تكرر العنوان: "+c.title});return;}seen.add(key);
+   const hinted=page.headingHints?.find(item=>item.lineNumber===lineIndex+1&&clean(item.title));
+   const c=classify(raw)||(hinted?{kind:hinted.kind||"lesson",title:clean(hinted.title),confidence:clamp(hinted.confidence??.68),reasons:["layout-based-title-candidate"]}:null);
+   if(!c)return;
+   const normalized=clean(c.title).toLocaleLowerCase(),identity=c.kind+"|"+normalized,key=page.pageNumber+"|"+identity;
+   if(seen.has(key)){issues.push({code:"duplicate-heading",pageNumber:page.pageNumber,detail:"تكرر العنوان: "+c.title});return;}
+   if(previousPageHeading.get(identity)===page.pageNumber-1)return;
+   seen.add(key);previousPageHeading.set(identity,page.pageNumber);
    const method=page.extractionMethod??"unknown";const reasons=[...c.reasons];let confidence=c.confidence;
    if(method==="ocr"){confidence*=typeof page.ocrConfidence==="number"?clamp(page.ocrConfidence):.5;if(typeof page.ocrConfidence!=="number"||page.ocrConfidence<threshold)reasons.push("ocr-quality-below-threshold");}
    if(page.reviewed===false){confidence*=.8;reasons.push("source-page-not-reviewed");}

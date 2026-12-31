@@ -5,10 +5,11 @@ import { Icon } from "../../../components/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";
+import { preferRecognizedText, shouldAttemptOcr } from "../../../lib/pdf-ocr-quality";
 import { proposeCurriculumStructure } from "../../../lib/curriculum-structure-proposal";
 import "./ingest.css";
 
-type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number };
+type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number; needsOcr?: boolean; ocrAttempted?: boolean; headingHints?: Array<{ lineNumber: number; kind: "lesson"; title: string; confidence: number }> };
 type CandidateHeading = { pageNumber: number; text: string };
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
@@ -37,24 +38,15 @@ export default function TextbookIngestionPage() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [previewStatus, setPreviewStatus] = useState("جارٍ تجهيز معاينة الصفحة…");
 
-  const headings = useMemo<CandidateHeading[]>(() => {
-    const result: CandidateHeading[] = [];
-    const pattern = /^(?:(?:unit|lesson|chapter|exercise|review)\b|(?:الوحدة|الدرس|الفصل|تمارين|مراجعة)(?:\s|$)|(?:\d+(?:\.\d+)?\s*[-.:：]))/i;
-    for (const page of pages) {
-      for (const rawLine of page.text.split("\n")) {
-        const line = rawLine.trim().replace(/\s+/g, " ");
-        if (line.length >= 3 && line.length <= 100 && pattern.test(line)) {
-          result.push({ pageNumber: page.pageNumber, text: line });
-        }
-      }
-    }
-    return result.slice(0, 250);
-  }, [pages]);
-
   const structureProposal = useMemo(() => proposeCurriculumStructure(pages.map((page) => ({
     pageNumber: page.pageNumber, text: page.text, extractionMethod: page.extractionMethod,
-    ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}), reviewed: false,
+    ...(typeof page.ocrConfidence === "number" ? { ocrConfidence: page.ocrConfidence } : {}),
+    ...(page.headingHints?.length ? { headingHints: page.headingHints } : {}), reviewed: false,
   })), { maximumCandidates: 500 }), [pages]);
+
+  const headings = useMemo<CandidateHeading[]>(() => structureProposal.candidates
+    .map((candidate) => ({ pageNumber: candidate.startPage, text: candidate.title }))
+    .slice(0, 250), [structureProposal]);
 
   const totalCharacters = useMemo(() => pages.reduce((sum, page) => sum + page.characterCount, 0), [pages]);
   const activePage = pages.find((page) => page.pageNumber === selectedPage);
@@ -122,17 +114,36 @@ export default function TextbookIngestionPage() {
         const content = await page.getTextContent();
         const items = content.items
           .filter((item) => "str" in item && typeof item.str === "string")
-          .map((item) => ({ text: "str" in item ? item.str : "", y: "transform" in item ? item.transform[5] : 0, x: "transform" in item ? item.transform[4] : 0 }))
+          .map((item) => ({ text: "str" in item ? item.str : "", y: "transform" in item ? item.transform[5] : 0, x: "transform" in item ? item.transform[4] : 0, fontSize: "transform" in item ? Math.max(5, Math.hypot(item.transform[2], item.transform[3]) || 10) : 10 }))
           .sort((a, b) => Math.abs(b.y - a.y) > 2 ? b.y - a.y : a.x - b.x);
-        const lines: string[] = [];
-        let previousY: number | null = null;
+        const rows: Array<{ y: number; parts: string[]; sizes: number[] }> = [];
         for (const item of items) {
-          if (previousY !== null && Math.abs(previousY - item.y) > 3) lines.push("\n");
-          lines.push(item.text);
-          previousY = item.y;
+          let row = rows.find((candidate) => Math.abs(candidate.y - item.y) <= 3);
+          if (!row) { row = { y: item.y, parts: [], sizes: [] }; rows.push(row); }
+          row.parts.push(item.text.trim());
+          row.sizes.push(item.fontSize);
         }
-        const text = lines.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-        extracted.push({ pageNumber, text, characterCount: text.length, extractionMethod: text ? "native" : "empty" });
+        const lineRecords = rows.map((row) => ({
+          text: row.parts.filter(Boolean).join(" ").replace(/\\s+([،؛:.!?؟])/g, "$1").replace(/\\s+/g, " ").trim(),
+          y: row.y,
+          fontSize: row.sizes.reduce((sum, value) => sum + value, 0) / Math.max(1, row.sizes.length),
+        })).filter((row) => row.text);
+        const text = lineRecords.map((row) => row.text).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+        const orderedSizes = lineRecords.map((row) => row.fontSize).sort((a, b) => a - b);
+        const medianFont = orderedSizes.length ? orderedSizes[Math.floor(orderedSizes.length / 2)] : 10;
+        const pageHeight = Math.max(1, page.view[3] - page.view[1]);
+        const headingHints = lineRecords.flatMap((row, index) => {
+          const line = row.text;
+          const topRatio = Math.max(0, Math.min(1, (page.view[3] - row.y) / pageHeight));
+          const words = line.match(/\\S+/g) ?? [];
+          const explicit = /^(?:unit|lesson|chapter|part|topic|section)\\b|^(?:الوحدة|الدرس|الفصل|الجزء|الموضوع|القسم)(?:\\s|$)/i.test(line);
+          const shortTitle = line.length >= 3 && line.length <= 100 && words.length <= 14 && !/[.!?؟؛。]$/.test(line);
+          return !explicit && shortTitle && topRatio <= 0.4 && row.fontSize >= medianFont * 1.12
+            ? [{ lineNumber: index + 1, kind: "lesson" as const, title: line, confidence: 0.68 }]
+            : [];
+        }).slice(0, 2);
+        extracted.push({ pageNumber, text, characterCount: text.length, extractionMethod: text ? "native" : "empty",
+          needsOcr: shouldAttemptOcr(text), ocrAttempted: false, ...(headingHints.length ? { headingHints } : {}) });
         setPages([...extracted]);
         setProgress(Math.round((pageNumber / pdf.numPages) * 100));
       }
@@ -146,10 +157,10 @@ export default function TextbookIngestionPage() {
 
   async function runOcr() {
     if (!pdfData || status !== "done") return;
-    const emptyPages = pages.filter((page) => !page.text.trim());
-    if (!emptyPages.length) {
+    const pagesNeedingOcr = pages.filter((page) => page.needsOcr && !page.ocrAttempted);
+    if (!pagesNeedingOcr.length) {
       setOcrStatus("done");
-      setOcrMessage("لا توجد صفحات فارغة تحتاج إلى OCR.");
+      setOcrMessage("لا توجد صفحات منخفضة التغطية تحتاج إلى محاولة OCR جديدة. راجع صور الصفحات عند الشك.");
       return;
     }
     setOcrStatus("loading");
@@ -170,7 +181,7 @@ export default function TextbookIngestionPage() {
       });
       const pdf = await pdfjs.getDocument({ data: pdfData.slice() }).promise;
       let completed = 0;
-      for (const target of emptyPages) {
+      for (const target of pagesNeedingOcr) {
         const page = await pdf.getPage(target.pageNumber);
         const viewport = page.getViewport({ scale: 1.6 });
         const canvas = document.createElement("canvas");
@@ -181,18 +192,21 @@ export default function TextbookIngestionPage() {
         await page.render({ canvasContext: context, viewport }).promise;
         const result = await worker.recognize(canvas);
         const recognized = result.data.text.trim();
-        setPages((current) => current.map((item) =>
-          item.pageNumber === target.pageNumber && !item.text.trim()
-            ? { ...item, text: recognized, characterCount: recognized.length, extractionMethod: "ocr", ocrConfidence: normalizeOcrConfidence(result.data.confidence) }
-            : item
-        ));
+        setPages((current) => current.map((item) => {
+          if (item.pageNumber !== target.pageNumber) return item;
+          const improved = preferRecognizedText(item.text, recognized);
+          return improved
+            ? { ...item, text: recognized, characterCount: recognized.length, extractionMethod: "ocr",
+                ocrConfidence: normalizeOcrConfidence(result.data.confidence), needsOcr: false, ocrAttempted: true }
+            : { ...item, needsOcr: false, ocrAttempted: true };
+        }));
         canvas.width = 0;
         canvas.height = 0;
         completed += 1;
         setOcrProgress(Math.round((completed / emptyPages.length) * 100));
       }
       setOcrStatus("done");
-      setOcrMessage(`اكتمل OCR لـ ${completed} صفحة. راجع النصوص قبل اعتمادها.`);
+      setOcrMessage(`اكتملت محاولة OCR لـ ${completed} صفحة منخفضة التغطية. استُخدم النص الضوئي حيث تحسنت القراءة فقط، واحتُفظ بالنص الأصلي في غير ذلك. راجع صور الصفحات قبل الاعتماد.`);
     } catch (cause) {
       setOcrStatus("error");
       setOcrMessage(cause instanceof Error ? cause.message : "تعذر تشغيل OCR.");
@@ -263,8 +277,8 @@ export default function TextbookIngestionPage() {
         <div className="ingest-card">
           <div className="ingest-card-title"><div><strong>مراجعة النص المستخرج</strong><small>اختر صفحة للتحقق من دقة الاستخراج</small></div><span>02</span></div>
           <div className="ingest-review">
-            <nav className="ingest-page-list" aria-label="صفحات الكتاب">{pages.map((page) => <button type="button" key={page.pageNumber} className={selectedPage === page.pageNumber ? "active" : ""} onClick={() => setSelectedPage(page.pageNumber)}>صفحة {page.pageNumber}<small>{page.characterCount} حرف</small></button>)}</nav>
-            <div className="ingest-review-workspace"><section className="ingest-page-image"><div className="ingest-preview-top">صورة الصفحة الأصلية · {selectedPage}</div><div className="ingest-page-image-inner"><canvas ref={previewCanvasRef} />{previewStatus && <small>{previewStatus}</small>}</div></section><section className="ingest-text-preview"><div className="ingest-preview-top">النص المستخرج والقابل للتصحيح · الصفحة {selectedPage}</div><div className="ingest-review-meta"><span>طريقة الاستخراج: {activePage?.extractionMethod === "native" ? "نص PDF" : activePage?.extractionMethod === "ocr" ? "OCR" : activePage?.extractionMethod === "manual" ? "مراجعة يدوية" : "لا يوجد نص"}</span>{typeof activePage?.ocrConfidence === "number" && <span>ثقة OCR التقريبية: {Math.round(activePage.ocrConfidence * 100)}% · {activePage.ocrConfidence < 0.85 ? "منخفضة — يلزم تصحيح النص يدوياً" : "مؤشر آلي فقط — يلزم التحقق من الصفحة الأصلية"}</span>}{activePage?.extractionMethod === "ocr" && typeof activePage.ocrConfidence !== "number" && <span>درجة الثقة غير متاحة — لا تعتمد النص قبل مراجعته يدوياً.</span>}</div><textarea aria-label="مراجعة النص المستخرج" value={activePage?.text ?? ""} onChange={(event) => updateActivePageText(event.target.value)} placeholder="لا يوجد نص بعد. شغّل OCR للصفحات المصوّرة أو أدخل النص يدوياً." /></section></div>
+            <nav className="ingest-page-list" aria-label="صفحات الكتاب">{pages.map((page) => <button type="button" key={page.pageNumber} className={selectedPage === page.pageNumber ? "active" : ""} onClick={() => setSelectedPage(page.pageNumber)}>صفحة {page.pageNumber}<small>{page.characterCount} حرف{page.needsOcr ? " · تغطية منخفضة — تحتاج OCR/فحصاً بصرياً" : page.ocrAttempted ? " · تمت محاولة OCR" : ""}</small></button>)}</nav>
+            <div className="ingest-review-workspace"><section className="ingest-page-image"><div className="ingest-preview-top">صورة الصفحة الأصلية · {selectedPage}</div><div className="ingest-page-image-inner"><canvas ref={previewCanvasRef} />{previewStatus && <small>{previewStatus}</small>}</div></section><section className="ingest-text-preview"><div className="ingest-preview-top">النص المستخرج والقابل للتصحيح · الصفحة {selectedPage}</div><div className="ingest-review-meta"><span>طريقة الاستخراج: {activePage?.extractionMethod === "native" ? "نص PDF" : activePage?.extractionMethod === "ocr" ? "OCR" : activePage?.extractionMethod === "manual" ? "مراجعة يدوية" : "لا يوجد نص قابل للتحديد"}</span>{activePage?.needsOcr && <span>هذه الصفحة ليست بالضرورة فارغة؛ التقط محرك PDF نصاً قليلاً فقط. افحص الصورة الأصلية وشغّل OCR.</span>}{activePage?.ocrAttempted && activePage?.extractionMethod !== "ocr" && <span>حاول OCR ولم يقدم نصاً أفضل؛ احتُفظ بالنص الأصلي وتبقى مراجعة الصورة مهمة.</span>}{typeof activePage?.ocrConfidence === "number" && <span>ثقة OCR التقريبية: {Math.round(activePage.ocrConfidence * 100)}% · {activePage.ocrConfidence < 0.85 ? "منخفضة — يلزم تصحيح النص يدوياً" : "مؤشر آلي فقط — يلزم التحقق من الصفحة الأصلية"}</span>}{activePage?.extractionMethod === "ocr" && typeof activePage.ocrConfidence !== "number" && <span>درجة الثقة غير متاحة — لا تعتمد النص قبل مراجعته يدوياً.</span>}</div><textarea aria-label="مراجعة النص المستخرج" value={activePage?.text ?? ""} onChange={(event) => updateActivePageText(event.target.value)} placeholder="لا يوجد نص بعد. شغّل OCR للصفحات المصوّرة أو أدخل النص يدوياً." /></section></div>
           </div>
         </div>
         <div className="ingest-card">
@@ -292,7 +306,7 @@ export default function TextbookIngestionPage() {
           <div className="ingest-card-title"><div><strong>عناوين مرشحة للوحدات والدروس</strong><small>اقتراحات آلية أولية وليست فهرساً معتمداً</small></div><span>03</span></div>
           {headings.length ? <ul className="ingest-heading-list">{headings.map((heading, index) => <li key={`${heading.pageNumber}-${index}`}><span>ص. {heading.pageNumber}</span><div className="ingest-heading-edit"><input aria-label={`تعديل العنوان ${index + 1}`} value={headingEdits[index] ?? heading.text} onChange={(event) => setHeadingEdits((current) => ({ ...current, [index]: event.target.value }))} /><label><input type="checkbox" checked={confirmedHeadings[index] ?? false} onChange={(event) => setConfirmedHeadings((current) => ({ ...current, [index]: event.target.checked }))} /> تم التحقق من العنوان</label></div></li>)}</ul> : <p className="ingest-empty">لم تُكتشف عناوين واضحة تلقائياً. يجب مراجعة الفهرس يدوياً أو إضافة مرحلة OCR وتحليل بصري.</p>}
         </div>
-        <div className="ingest-actions">{pages.some((page) => !page.text.trim()) && <button type="button" onClick={() => void runOcr()} disabled={ocrStatus === "loading"}>{ocrStatus === "loading" ? `جارٍ تشغيل OCR ${ocrProgress}%` : "تشغيل OCR للصفحات المصوّرة"}</button>}<button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><span>التنزيل يحفظ النص والصفحات والعناوين المرشحة للمراجعة اللاحقة.</span></div>{ocrMessage && <p className={ocrStatus === "error" ? "ingest-error" : "ingest-ocr-status"}>{ocrMessage}</p>}
+        <div className="ingest-actions">{pages.some((page) => page.needsOcr && !page.ocrAttempted) && <button type="button" onClick={() => void runOcr()} disabled={ocrStatus === "loading"}>{ocrStatus === "loading" ? `جارٍ تشغيل OCR ${ocrProgress}%` : "تشغيل OCR للصفحات المصوّرة"}</button>}<button type="button" onClick={downloadExtraction}>تنزيل ملف الاستخراج JSON</button><span>التنزيل يحفظ النص والصفحات والعناوين المرشحة للمراجعة اللاحقة.</span></div>{ocrMessage && <p className={ocrStatus === "error" ? "ingest-error" : "ingest-ocr-status"}>{ocrMessage}</p>}
       </section>}
 
       <aside className="ingest-notice"><strong>حدود هذه النسخة التجريبية</strong><p>لا يُرفع الكتاب إلى خادم ولا يُحفظ بعد إغلاق الصفحة. استخراج النص يعمل مع النص الموجود فعلياً داخل PDF؛ يمكن تشغيل OCR تجريبي للصفحات المصوّرة بالعربية والإنجليزية؛ نتائجه آلية وتحتاج مراجعة بشرية. التعرّف على الوحدات والدروس ما زال اقتراحاً أولياً. لا يُنشر أي محتوى ولا يُنشأ درس تلقائياً قبل المراجعة والتحقق من حقوق الكتاب.</p></aside>

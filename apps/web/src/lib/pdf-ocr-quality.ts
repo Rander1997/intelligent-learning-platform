@@ -43,3 +43,23 @@ export function normalizeOcrText(value: unknown): string {
     .normalize("NFC")
     .trim();
 }
+
+/** A short selectable text layer may still be mostly scanned imagery. */
+export function shouldAttemptOcr(text: string): boolean {
+  const normalized = typeof text === "string" ? text.trim() : "";
+  const words = normalized.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}'’-]*/gu) ?? [];
+  return normalized.length < 90 || words.length < 10;
+}
+
+/** Never replace better native PDF text with a weaker OCR guess. */
+export function preferRecognizedText(nativeText: string, recognizedText: string): boolean {
+  const native = typeof nativeText === "string" ? nativeText.trim() : "";
+  const recognized = typeof recognizedText === "string" ? recognizedText.trim() : "";
+  if (!recognized) return false;
+  if (!native) return true;
+  const countWords = (value: string) => value.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}'’-]*/gu)?.length ?? 0;
+  const nativeWords = countWords(native);
+  const recognizedWords = countWords(recognized);
+  return recognized.length >= Math.max(40, native.length * 1.25) &&
+    recognizedWords >= Math.max(6, nativeWords + 3);
+}
