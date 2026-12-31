@@ -91,7 +91,6 @@ export function validateLearningBlock(value: unknown): value is LearningBlock {
         (value.skillIds === undefined || (isTextArray(value.skillIds) && new Set(value.skillIds).size === value.skillIds.length)) &&
         (value.evidenceBlockIds === undefined || (isTextArray(value.evidenceBlockIds) && value.evidenceBlockIds.length > 0 && new Set(value.evidenceBlockIds).size === value.evidenceBlockIds.length)) &&
         (value.learningMode === undefined || ["retrieval", "practice", "transfer"].includes(String(value.learningMode))) &&
-        ((value.evidenceBlockIds === undefined) === (value.learningMode === undefined)) &&
         (value.responseType !== "choice" || (Array.isArray(value.choices) && value.choices.length >= 2));
     case "media":
       return ["image", "audio", "video", "document"].includes(String(value.mediaType)) &&
