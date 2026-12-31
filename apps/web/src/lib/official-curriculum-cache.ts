@@ -302,6 +302,7 @@ export async function downloadPublishedLessonBatch(
         pin: true,
         basePath: options.basePath,
       });
+      await setOfficialCurriculumLessonPinned(target.path, true);
       const bytes = new TextEncoder().encode(JSON.stringify(payload)).byteLength;
       downloaded += 1;
       summary.bytes += bytes;
@@ -348,15 +349,19 @@ export async function loadPublishedLessonWithCache(
     if (!response.ok) throw new Error("لم يتم العثور على محتوى هذا الدرس المنشور.");
     const payload: unknown = await response.json();
     if (!validatePayload(payload)) throw new Error("ملف الدرس المنشور لا يطابق المخطط المطلوب.");
-    await savePublishedLessonToCache({
-      path,
-      bookId: path,
-      unitId: path,
-      bookTitle: payload.bookTitle,
-      title: payload.lessonTitle,
-      subject: payload.subject,
-      grade: payload.grade,
-    }, payload);
+    try {
+      await savePublishedLessonToCache({
+        path,
+        bookId: path,
+        unitId: path,
+        bookTitle: payload.bookTitle,
+        title: payload.lessonTitle,
+        subject: payload.subject,
+        grade: payload.grade,
+      }, payload);
+    } catch {
+      // Online lesson reading must not fail because the optional offline cache is full.
+    }
     return { payload, fromCache: false };
   } catch (error) {
     if (cached) return { payload: cached, fromCache: true };
