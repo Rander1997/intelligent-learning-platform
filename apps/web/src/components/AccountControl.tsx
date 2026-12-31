@@ -241,7 +241,7 @@ export default function AccountControl() {
           </label>
           {message && <p className="rander-account-message" role="status">{message}</p>}
           {syncResult && <p className="rander-account-sync-detail">
-            الصفحات: {syncResult.pagesSynced} · ملفات رُفعت: {syncResult.filesUploaded} · ملفات استُعيدت: {syncResult.filesDownloaded}
+            الصفحات: {syncResult.pagesSynced} · المحاولات: {syncResult.learningAttemptsSynced} · ملفات رُفعت: {syncResult.filesUploaded} · ملفات استُعيدت: {syncResult.filesDownloaded}
           </p>}
           <button className="rander-account-signout" type="button" onClick={signOut} disabled={busy}>تسجيل الخروج</button>
         </div>
