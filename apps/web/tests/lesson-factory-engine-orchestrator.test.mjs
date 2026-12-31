@@ -86,7 +86,7 @@ test("uses stable source IDs consistently in lesson citations and the textbook s
 test("connects official-page scope, source evidence, question generation and lesson readiness", () => {
   const { draft, lesson } = makeLesson();
   const report = orchestrator.inspectLessonFactoryEngines(draft, lesson);
-  assert.equal(report.readyForTeacherReview, true);
+  assert.equal(report.readyForTeacherReview, true, JSON.stringify({ issues: report.issues, curriculum: report.curriculum?.issues, grounding: report.curriculum?.groundingIssues, readiness: report.readiness?.issues }));
   assert.equal(report.curriculum.readyForReview, true);
   assert.equal(report.readiness.readyForTeacherReview, true);
   assert.deepEqual(report.issues, []);
@@ -112,7 +112,7 @@ test("blocks OCR extraction until the citation carries a matching immutable teac
   });
   const blocked = orchestrator.inspectLessonFactoryEngines(draft, lesson);
   assert.equal(blocked.readyForTeacherReview, false);
-  assert.ok(blocked.issues.some(issue => issue.code === "missing-review-reference" || issue.code === "ocr-review-failed"));
+  assert.ok(blocked.issues.some(issue => issue.code === "missing-review-reference" || issue.code === "ocr-review-failed"), JSON.stringify(blocked.issues));
 });
 
 test("accepts OCR only when the exact confirmed ledger and citation reference are both present", () => {
@@ -126,7 +126,7 @@ test("accepts OCR only when the exact confirmed ledger and citation reference ar
     subjectId: "science", language: "ar", learningObjectives: ["تمييز حالات المادة."],
   });
   const report = orchestrator.inspectLessonFactoryEngines(draft, lesson, { ocrReviewSessions: [session] });
-  assert.equal(report.readyForTeacherReview, true);
+  assert.equal(report.readyForTeacherReview, true, JSON.stringify({ issues: report.issues, curriculum: report.curriculum?.issues, grounding: report.curriculum?.groundingIssues, readiness: report.readiness?.issues }));
   assert.equal(report.readiness.ocrReview.verifiedCitationCount, 1);
   assert.equal(report.curriculum.ocrReview.verifiedCitationCount, 1);
 });
@@ -144,7 +144,7 @@ test("rejects an OCR reference whose source-page image differs from the reviewed
   });
   const report = orchestrator.inspectLessonFactoryEngines(draft, lesson, { ocrReviewSessions: [session] });
   assert.equal(report.readyForTeacherReview, false);
-  assert.ok(report.issues.some(issue => issue.code === "review-page-mismatch"));
+  assert.ok(report.issues.some(issue => issue.code === "review-page-mismatch"), JSON.stringify(report.issues));
 });
 
 test("blocks activity-book exercises until a teacher-confirmed student lesson link exists", () => {
@@ -155,7 +155,7 @@ test("blocks activity-book exercises until a teacher-confirmed student lesson li
   });
   const report = orchestrator.inspectLessonFactoryEngines(draft, lesson);
   assert.equal(report.readyForTeacherReview, false);
-  assert.ok(report.issues.some(issue => issue.code === "activity-exercise-unlinked"));
+  assert.ok(report.issues.some(issue => issue.code === "activity-exercise-unlinked"), JSON.stringify(report.issues));
 });
 
 test("accepts only explicit links to student-book content blocks", () => {
@@ -176,7 +176,7 @@ test("accepts only explicit links to student-book content blocks", () => {
   });
   const modeReport = orchestrator.inspectLessonFactoryEngines(draft, missingMode);
   assert.equal(modeReport.readyForTeacherReview, false);
-  assert.ok(modeReport.issues.some(issue => issue.code === "activity-exercise-learning-mode-missing"));
+  assert.ok(modeReport.issues.some(issue => issue.code === "activity-exercise-learning-mode-missing"), JSON.stringify(modeReport.issues));
 });
 
 
@@ -189,6 +189,6 @@ test("a teacher-rejected question candidate is removed from the readiness gate",
   const reviewed = orchestrator.inspectLessonFactoryEngines(draft, lesson, {
     questionDecisions: { [questionId]: "rejected" },
   });
-  assert.equal(reviewed.readyForTeacherReview, true);
+  assert.equal(reviewed.readyForTeacherReview, true, JSON.stringify({ issues: reviewed.issues, curriculum: reviewed.curriculum?.issues, grounding: reviewed.curriculum?.groundingIssues, readiness: reviewed.readiness?.issues }));
   assert.equal(reviewed.curriculum.questions.length, 0);
 });
