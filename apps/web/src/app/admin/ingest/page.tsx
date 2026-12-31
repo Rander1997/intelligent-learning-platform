@@ -7,6 +7,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { normalizeOcrConfidence } from "../../../lib/ocr-confidence";
 import { preferRecognizedText, shouldAttemptOcr } from "../../../lib/pdf-ocr-quality";
 import { proposeCurriculumStructure } from "../../../lib/curriculum-structure-proposal";
+import { countPdfLineWords, createLayoutBasedLessonHint, normalizePdfTextLine } from "../../../lib/curriculum-pdf-text";
 import "./ingest.css";
 
 type ExtractedPage = { pageNumber: number; text: string; characterCount: number; extractionMethod: "native" | "ocr" | "manual" | "empty"; ocrConfidence?: number; needsOcr?: boolean; ocrAttempted?: boolean; headingHints?: Array<{ lineNumber: number; kind: "lesson"; title: string; confidence: number }> };
@@ -124,7 +125,7 @@ export default function TextbookIngestionPage() {
           row.sizes.push(item.fontSize);
         }
         const lineRecords = rows.map((row) => ({
-          text: row.parts.filter(Boolean).join(" ").replace(/\\s+([،؛:.!?؟])/g, "$1").replace(/\\s+/g, " ").trim(),
+          text: normalizePdfTextLine(row.parts),
           y: row.y,
           fontSize: row.sizes.reduce((sum, value) => sum + value, 0) / Math.max(1, row.sizes.length),
         })).filter((row) => row.text);
@@ -135,12 +136,8 @@ export default function TextbookIngestionPage() {
         const headingHints = lineRecords.flatMap((row, index) => {
           const line = row.text;
           const topRatio = Math.max(0, Math.min(1, (page.view[3] - row.y) / pageHeight));
-          const words = line.match(/\\S+/g) ?? [];
-          const explicit = /^(?:unit|lesson|chapter|part|topic|section)\\b|^(?:الوحدة|الدرس|الفصل|الجزء|الموضوع|القسم)(?:\\s|$)/i.test(line);
-          const shortTitle = line.length >= 3 && line.length <= 100 && words.length <= 14 && !/[.!?؟؛。]$/.test(line);
-          return !explicit && shortTitle && topRatio <= 0.4 && row.fontSize >= medianFont * 1.12
-            ? [{ lineNumber: index + 1, kind: "lesson" as const, title: line, confidence: 0.68 }]
-            : [];
+          const hint = createLayoutBasedLessonHint(line, index + 1, topRatio, row.fontSize, medianFont);
+          return hint ? [hint] : [];
         }).slice(0, 2);
         extracted.push({ pageNumber, text, characterCount: text.length, extractionMethod: text ? "native" : "empty",
           needsOcr: shouldAttemptOcr(text), ocrAttempted: false, ...(headingHints.length ? { headingHints } : {}) });
@@ -255,7 +252,7 @@ export default function TextbookIngestionPage() {
           <label>المنهج الدراسي<input value={curriculum} onChange={(event) => setCurriculum(event.target.value)} placeholder="اسم المنهج أو النظام التعليمي" /></label>
           <label>الطبعة / سنة الإصدار<input value={edition} onChange={(event) => setEdition(event.target.value)} placeholder="اختياري — مثال: 2026" /></label>
           <label>المادة الدراسية<input value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="اكتب اسم أي مادة دراسية" list="curriculum-subject-suggestions" /><datalist id="curriculum-subject-suggestions"><option value="اللغة الإنجليزية" /><option value="الرياضيات" /><option value="اللغة العربية" /><option value="الفيزياء" /><option value="الكيمياء" /><option value="الأحياء" /><option value="التاريخ" /><option value="الجغرافيا" /><option value="الحاسوب" /><option value="التربية الإسلامية" /><option value="الاقتصاد" /></datalist></label>
-          <label>نوع الكتاب<select value={bookRole} onChange={(event) => setBookRole(event.target.value)}><option value="student">كتاب الطالب</option><option value="activity">كتاب النشاط</option><option value="workbook">كتاب التمارين</option><option value="reference">مصدر إضافي</option></select></label>
+          <label>نوع الكتاب<select value={bookRole} onChange={(event) => setBookRole(event.target.value)}><option value="student">كتاب الطالب</option><option value="activity">كتاب النشاط</option><option value="workbook">كتاب التمارين</option></select></label>
         </div>
         <label className="ingest-drop">
           <input type="file" accept="application/pdf,.pdf" onChange={(event) => { const file = event.target.files?.[0]; if (file) void extractPdf(file); event.currentTarget.value = ""; }} />
@@ -278,7 +275,7 @@ export default function TextbookIngestionPage() {
           <div className="ingest-card-title"><div><strong>مراجعة النص المستخرج</strong><small>اختر صفحة للتحقق من دقة الاستخراج</small></div><span>02</span></div>
           <div className="ingest-review">
             <nav className="ingest-page-list" aria-label="صفحات الكتاب">{pages.map((page) => <button type="button" key={page.pageNumber} className={selectedPage === page.pageNumber ? "active" : ""} onClick={() => setSelectedPage(page.pageNumber)}>صفحة {page.pageNumber}<small>{page.characterCount} حرف{page.needsOcr ? " · تغطية منخفضة — تحتاج OCR/فحصاً بصرياً" : page.ocrAttempted ? " · تمت محاولة OCR" : ""}</small></button>)}</nav>
-            <div className="ingest-review-workspace"><section className="ingest-page-image"><div className="ingest-preview-top">صورة الصفحة الأصلية · {selectedPage}</div><div className="ingest-page-image-inner"><canvas ref={previewCanvasRef} />{previewStatus && <small>{previewStatus}</small>}</div></section><section className="ingest-text-preview"><div className="ingest-preview-top">النص المستخرج والقابل للتصحيح · الصفحة {selectedPage}</div><div className="ingest-review-meta"><span>طريقة الاستخراج: {activePage?.extractionMethod === "native" ? "نص PDF" : activePage?.extractionMethod === "ocr" ? "OCR" : activePage?.extractionMethod === "manual" ? "مراجعة يدوية" : "لا يوجد نص قابل للتحديد"}</span>{activePage?.needsOcr && <span>هذه الصفحة ليست بالضرورة فارغة؛ التقط محرك PDF نصاً قليلاً فقط. افحص الصورة الأصلية وشغّل OCR.</span>}{activePage?.ocrAttempted && activePage?.extractionMethod !== "ocr" && <span>حاول OCR ولم يقدم نصاً أفضل؛ احتُفظ بالنص الأصلي وتبقى مراجعة الصورة مهمة.</span>}{typeof activePage?.ocrConfidence === "number" && <span>ثقة OCR التقريبية: {Math.round(activePage.ocrConfidence * 100)}% · {activePage.ocrConfidence < 0.85 ? "منخفضة — يلزم تصحيح النص يدوياً" : "مؤشر آلي فقط — يلزم التحقق من الصفحة الأصلية"}</span>}{activePage?.extractionMethod === "ocr" && typeof activePage.ocrConfidence !== "number" && <span>درجة الثقة غير متاحة — لا تعتمد النص قبل مراجعته يدوياً.</span>}</div><textarea aria-label="مراجعة النص المستخرج" value={activePage?.text ?? ""} onChange={(event) => updateActivePageText(event.target.value)} placeholder="لا يوجد نص بعد. شغّل OCR للصفحات المصوّرة أو أدخل النص يدوياً." /></section></div>
+            <div className="ingest-review-workspace"><section className="ingest-page-image"><div className="ingest-preview-top">صورة الصفحة الأصلية · {selectedPage}</div><div className="ingest-page-image-inner"><canvas ref={previewCanvasRef} />{previewStatus && <small>{previewStatus}</small>}</div></section><section className="ingest-text-preview"><div className="ingest-preview-top">النص المستخرج والقابل للتصحيح · الصفحة {selectedPage}</div><div className="ingest-review-meta"><span>طريقة الاستخراج: {activePage?.extractionMethod === "native" ? "نص PDF" : activePage?.extractionMethod === "ocr" ? "OCR" : activePage?.extractionMethod === "manual" ? "مراجعة يدوية" : "لم يُستخرج نص بعد"}</span>{activePage?.extractionMethod === "empty" && <span>لم يُستخرج نص قابل للتحديد من هذه الصفحة؛ هذا لا يعني أنها فارغة. افحص صورتها الأصلية وشغّل OCR أو صحح النص يدوياً.</span>}{activePage?.needsOcr && activePage?.extractionMethod !== "empty" && <span>التقط محرك PDF نصاً قليلاً فقط؛ افحص الصورة الأصلية وشغّل OCR.</span>}{activePage?.ocrAttempted && activePage?.extractionMethod !== "ocr" && <span>حاول OCR ولم يقدم نصاً أفضل؛ احتُفظ بالنص الأصلي وتبقى مراجعة الصورة مهمة.</span>}{typeof activePage?.ocrConfidence === "number" && <span>ثقة OCR التقريبية: {Math.round(activePage.ocrConfidence * 100)}% · {activePage.ocrConfidence < 0.85 ? "منخفضة — يلزم تصحيح النص يدوياً" : "مؤشر آلي فقط — يلزم التحقق من الصفحة الأصلية"}</span>}{activePage?.extractionMethod === "ocr" && typeof activePage.ocrConfidence !== "number" && <span>درجة الثقة غير متاحة — لا تعتمد النص قبل مراجعته يدوياً.</span>}</div><textarea aria-label="مراجعة النص المستخرج" value={activePage?.text ?? ""} onChange={(event) => updateActivePageText(event.target.value)} placeholder="لا يوجد نص بعد. شغّل OCR للصفحات المصوّرة أو أدخل النص يدوياً." /></section></div>
           </div>
         </div>
         <div className="ingest-card">
