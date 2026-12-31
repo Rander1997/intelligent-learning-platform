@@ -104,7 +104,7 @@ function input(runtime, extras = {}) {
 
 test("connects pinned question grading to activity mapping, progress ledger and adaptive learning", () => {
   const result = pipeline.completeLearnerAssessmentPipeline(input(submittedRuntime()));
-  assert.equal(result.status, "completed");
+  assert.equal(result.status, "completed", JSON.stringify({ issues: result.issues, adaptiveIssues: result.adaptivePlan?.issues, adaptiveAction: result.adaptivePlan?.adaptivePlan?.action }));
   assert.equal(result.grade.status, "final");
   assert.equal(result.feedback.length, 1);
   assert.equal(result.ledger.events.length, 1);
