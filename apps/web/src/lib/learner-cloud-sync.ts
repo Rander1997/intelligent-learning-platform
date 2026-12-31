@@ -18,6 +18,7 @@ import {
   migrateLegacyNotebookPageMaps,
 } from "./notebook-page-store";
 import { getSupabaseBrowserClient } from "./supabase-client";
+import { assertLocalWorkspaceAccountBinding } from "./learner-cloud-account-binding";
 import {
   mergeLearnerWorkspacePayload,
   type LearnerWorkspaceCloudPayload,
@@ -421,7 +422,10 @@ async function uploadPdfArchive(
   if (archive.size <= 0 || archive.size > 100 * 1024 * 1024) {
     throw new Error("حجم النسخة الاحتياطية لهذا الكتاب يتجاوز الحد السحابي البالغ 100 MB.");
   }
-  const storagePath = existing?.storage_path ?? `${userId}/${encodeURIComponent(document.id)}/archive.json`;
+
+  // Content-addressed immutable storage paths prevent overwriting the previous
+  // remote archive before its metadata revision has passed compare-and-swap.
+  const storagePath = `${userId}/${encodeURIComponent(document.id)}/${sha256}/archive.json`;
   const { error: uploadError } = await client.storage.from(FILE_BUCKET).upload(storagePath, archive, {
     contentType: "application/vnd.rander.editable-pdf-backup+json",
     upsert: true,
@@ -441,6 +445,8 @@ async function uploadPdfArchive(
     folder_id: document.folderId ?? null,
     linked_notebook_id: document.linkedNotebookId ?? null,
     source_updated_at: document.updatedAt,
+    is_deleted: false,
+    deleted_at: null,
   };
 
   if (existing) {
@@ -449,13 +455,26 @@ async function uploadPdfArchive(
       .eq("user_id", userId)
       .eq("file_id", document.id)
       .eq("revision", existing.revision)
-      .select("file_id")
+      .select("file_id, storage_path")
       .maybeSingle();
     if (error) throw error;
-    if (!data) throw new Error("تغيرت نسخة الكتاب السحابية أثناء المزامنة؛ احتفظنا بالنسخة المحلية ولم نستبدل نسخة الخادم.");
+    if (!data) {
+      if (storagePath !== existing.storage_path) {
+        await client.storage.from(FILE_BUCKET).remove([storagePath]);
+      }
+      throw new Error("تغيرت نسخة الكتاب السحابية أثناء المزامنة؛ احتفظنا بالنسخة المحلية والنسخة السابقة على الخادم.");
+    }
+    if (existing.storage_path && existing.storage_path !== storagePath) {
+      // Metadata now points to the new immutable object. A failed cleanup only
+      // leaves an orphaned old object; it cannot corrupt the current archive.
+      await client.storage.from(FILE_BUCKET).remove([existing.storage_path]).catch(() => undefined);
+    }
   } else {
     const { error } = await client.from("learner_files").insert(values);
-    if (error) throw error;
+    if (error) {
+      await client.storage.from(FILE_BUCKET).remove([storagePath]).catch(() => undefined);
+      throw error;
+    }
   }
 }
 
@@ -592,6 +611,8 @@ async function syncLearnerAccountInternal(
 ): Promise<LearnerCloudSyncResult> {
   const client = getSupabaseBrowserClient();
   try {
+    if (typeof window === "undefined") throw new Error("مزامنة حساب الطالب متاحة داخل المتصفح فقط.");
+    assertLocalWorkspaceAccountBinding(window.localStorage, user.id);
     const { data: recordsData, error: recordsError } = await client.from("learner_sync_records")
       .select("*")
       .eq("user_id", user.id);
