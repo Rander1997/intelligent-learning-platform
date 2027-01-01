@@ -115,7 +115,7 @@ function bind(c,p){let o,before,mode,start,last,held,timer,rest,replaced,links,g
 const unhold=()=>{clearTimeout(timer);rest=null};
 const snapNow=()=>{if(!o||!FREE.includes(mode))return;const arrow=arrowFrom(p,o);if(arrow){replaced=arrow.last;o=arrow.item;pages[p]=pages[p].filter(s=>s!==replaced)}else{const s=SmartShapes.snapStroke(o.q,o.t=='hl'?[]:anchorsOf(p));if(!s||o.t=='hl'&&s.shape!='line')return;const g=PDF?0:/math|رياض/i.test(P)?33:/physic|فيزياء/i.test(P)?10:0;if(g&&['rectangle','square'].includes(s.shape))s.q=s.q.map(([a,b])=>[Math.round(a/g)*g,Math.round(b/g)*g]);o={...o,q:s.q,poly:true,shape:s.shape}}held=true;draw(p,o)};
 const watch=e=>{if(rest&&Math.hypot(e.clientX-rest[0],e.clientY-rest[1])<6)return;unhold();rest=[e.clientX,e.clientY];timer=setTimeout(snapNow,550)};const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.width,e.pressure||.5]};
-const stop=e=>{const pen=[...e.changedTouches].some(t=>t.touchType=='stylus');if(pen||(S.fw&&e.touches.length<2&&!['hand','text','sticky','image'].includes(S.tool)))e.preventDefault()};c.addEventListener('touchstart',stop,{passive:false});c.addEventListener('touchmove',stop,{passive:false});
+const stop=e=>{const pen=[...e.changedTouches].some(t=>t.touchType=='stylus');if(pen||(S.fw&&e.touches.length<2&&(!['hand','text','sticky','image'].includes(S.tool)||S.tool=='text'&&S.quick!==false)))e.preventDefault()};c.addEventListener('touchstart',stop,{passive:false});c.addEventListener('touchmove',stop,{passive:false});
 c.onpointerdown=e=>{if(e.pointerType=='pen'&&!S.chose&&S.fw){S.fw=false;save();fl()}const txt=S.tool=='text'||S.tool=='sticky';if(e.pointerType=='touch'&&!S.fw&&!txt)return;e.preventDefault();touches.set(e.pointerId,e.clientY);c.setPointerCapture(e.pointerId);pop.style.display='none';
 unhold();if(touches.size>1&&o){if(replaced)pages[p]=JSON.parse(before);o=null}held=false;replaced=null;links=null;
 const t=S.tool,k=cfg(t),m=P(e);start=last=m;before=snap(p);o=null;
@@ -131,13 +131,14 @@ o={t,layer:S.layer,blend:S.blend&&FREE.includes(t),c:t=='laser'?'#ff2d2d':k.c,s:
 c.onpointermove=e=>{if(!touches.has(e.pointerId))return;const y=touches.get(e.pointerId);touches.set(e.pointerId,e.clientY);if(mode=='pan'){view.scrollTop-=(e.clientY-y)/touches.size;return}if(!mode||held)return;const m=P(e);
 if(mode=='edit'){SmartShapes.dragShape(grab.s,grab.q,grab.i,m,start);links.forEach(l=>shift(l.s,l.idx,m[0]-last[0],m[1]-last[1]));last=m;draw(p);return}
 if(e.pointerType=='pen'&&FREE.includes(mode)){const tilt=Math.max(Math.abs(e.tiltX||0),Math.abs(e.tiltY||0));m[2]=Math.min(1,m[2]+Math.max(0,Math.min(1,(tilt-30)/50))*.3)}
+if(mode=='text'&&S.quick!==false&&!ed){const[a,b]=start,[c,d]=m;draw(p,{t:'dashed',poly:true,c:'#1c6fd0',s:2,a:1,q:[[a,b],[c,b],[c,d],[a,d],[a,b]]})}
 if(['text','sticky','image'].includes(mode))return;if(mode=='eraser')rub(m);else if(mode=='move'){const dx=m[0]-last[0],dy=m[1]-last[1];links??=linksOf(p,sel);links.forEach(l=>shift(l.s,l.idx,dx,dy));sel.forEach(s=>s.q.forEach(a=>{a[0]+=dx;a[1]+=dy}));draw(p)}else if(o){if(['line','arrow','rect','ellipse','tri','axes','ruler','tape'].includes(mode)){let z=m;if(mode=='ruler'||mode=='tape'){const g=Math.round(Math.atan2(m[1]-start[1],m[0]-start[0])/(Math.PI/12))*Math.PI/12,l=Math.hypot(m[0]-start[0],m[1]-start[1]);z=[start[0]+l*Math.cos(g),start[1]+l*Math.sin(g)]}o.q=[start,z]}else{o.q.push(m);if(FREE.includes(mode))watch(e)}const n=o.q.length;let tip=o;if(FREE.includes(mode)&&n>2){const a=o.q[n-3],b=o.q[n-1],dx=(b[0]-a[0])/2,dy=(b[1]-a[1])/2,k=Math.min(.8,10/(Math.hypot(dx,dy)||1));tip={...o,q:[...o.q,[b[0]+dx*k,b[1]+dy*k,b[2]]]}}draw(p,tip)}last=m};
 c.onpointerup=c.onpointercancel=e=>{unhold();touches.delete(e.pointerId);const md=mode;mode=null;if(!md||md=='pan')return;
 if(md=='edit'){snap(p)!=before?commit(p,before):draw(p);selectionMenu(p);return}
 const tap=o&&FREE.includes(md)&&md!='hl'&&o.q.every(a=>Math.hypot(a[0]-start[0],a[1]-start[1])<4*unit());
 if(tap||md=='image'){const hit=[...visible(pages[p]||[])].reverse().find(s=>layerOf(s)==S.layer&&(s.shape||['line','arrow','rect','ellipse','tri','image'].includes(s.t))&&(s.t=='image'?SmartShapes.hitShape(s,start,unit())!=null:near(s,start,12*unit())));if(hit){sel=[hit];o=null;draw(p);selectionMenu(p);return}}
 if(md=='image'){if(e.type=='pointerup')pick(p,start);return}
-if(md=='text'||md=='sticky'){if(e.type=='pointerup'&&Math.hypot(P(e)[0]-start[0],P(e)[1]-start[1])<15)write(e,p,start,md,cfg(md));return}
+if(md=='text'||md=='sticky'){if(e.type=='pointerup'){const z=P(e),w=Math.abs(z[0]-start[0]),h=Math.abs(z[1]-start[1]);if(Math.hypot(w,h)<15)write(e,p,start,md,cfg(md));else if(md=='text'&&S.quick!==false&&!ed&&w>40)write(e,p,[Math.min(start[0],z[0]),Math.min(start[1],z[1])],md,cfg(md),{w,h})}draw(p);return}
 if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before)}else if(md=='lasso'){if(o)sel=visible(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){if(!held&&FREE.includes(md)){const arrow=arrowFrom(p,o);if(arrow){pages[p]=pages[p].filter(s=>s!==arrow.last);o=arrow.item}}(pages[p]||=[]).push(o);commit(p,before);if(o.shape&&o.shape!='line'||['arrow','rect','ellipse','tri'].includes(o.t)){sel=[o];draw(p);selectionMenu(p)}}o=null;if(md=='lasso'&&sel.length)selectionMenu(p)};
 function unit(){return 1000/c.getBoundingClientRect().width}
 function rub(m){const r=cfg('eraser').s;pages[p]=(pages[p]||[]).filter(s=>layerOf(s)!=S.layer||!near(s,m,r));draw(p)}}
@@ -194,7 +195,8 @@ view.addEventListener('touchstart',e=>{if(e.touches.length==e.changedTouches.len
 view.addEventListener('touchmove',e=>{for(const f of e.changedTouches){const a=tap?.from[f.identifier];if(a&&Math.hypot(f.clientX-a[0],f.clientY-a[1])>12)tap.ok=false}},{passive:true});
 view.addEventListener('touchend',e=>{if(e.touches.length||!tap?.ok||e.timeStamp-tap.at>300)return;if(tap.n==2)step(un,re,'before');else if(tap.n==3)step(re,un,'after');tap=null});
 view.addEventListener('touchcancel',()=>tap=null);
-const ex=document.createElement('script');ex.src='editor-extras.js';document.body.append(ex);
+const ex=document.createElement('script');ex.src='editor-extras.js';ex.async=false;document.body.append(ex);
+const tx=document.createElement('script');tx.src='text-tools.js';tx.async=false;document.body.append(tx);
 const q=indexedDB.open('nb2030',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');
 q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;if(PDF)loadPdf();else{layout();thumb()}};g.onerror=()=>note('تعذر فتح الدفتر')};
 q.onerror=()=>{layout();note('تعذر فتح التخزين، لن يُحفظ شيء')};
