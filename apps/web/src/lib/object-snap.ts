@@ -40,3 +40,15 @@ export function alignBox<T extends SnapBox>(box: T, others: SnapBox[], tolerance
   }
   return next;
 }
+
+/** Put a box's edges on the paper grid. Box values are page percentages; the cell is in pixels. */
+export function snapBoxToGrid(box: SnapBox, pageWidth: number, pageHeight: number, cell: number): SnapBox {
+  const axis = (centre: number, size: number, page: number) => {
+    const start = Math.round(((centre - size / 2) / 100 * page) / cell) * cell;
+    const length = Math.max(1, Math.round((size / 100 * page) / cell)) * cell;
+    return [(start + length / 2) / page * 100, length / page * 100];
+  };
+  const [x, width] = axis(box.x, box.width, pageWidth);
+  const [y, height] = axis(box.y, box.height, pageHeight);
+  return { x, y, width, height };
+}

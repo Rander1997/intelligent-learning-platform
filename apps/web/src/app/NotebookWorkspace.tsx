@@ -20,7 +20,7 @@ import { drawPressureSmoothStroke, drawSmoothStroke } from "../lib/smooth-stroke
 import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-processing";
 import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPressureStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
 import { applyTilt, predictTip, HOLD_RADIUS_PX, HOLD_TO_SNAP_MS } from "../lib/ink-engine";
-import { alignBox, boxAnchors, connectEnds } from "../lib/object-snap";
+import { alignBox, boxAnchors, connectEnds, snapBoxToGrid } from "../lib/object-snap";
 import { useTapGestures } from "../lib/use-tap-gestures";
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
@@ -328,7 +328,13 @@ export default function HomePage() {
         context.lineWidth = stroke.width;
         context.lineCap = "round";
         context.lineJoin = "round";
-        if (stroke.points.some((point) => typeof point.pressure === "number")) {
+        // The highlighter blends with the ink under it and is one path, so it does not bead.
+        const highlight = !stroke.erase && stroke.color.toLowerCase() === "#fff59d";
+        if (highlight) {
+          context.globalAlpha = 0.52;
+          context.globalCompositeOperation = "multiply";
+        }
+        if (!highlight && stroke.points.some((point) => typeof point.pressure === "number")) {
           context.fillStyle = stroke.color;
           drawPressureSmoothStroke(context, stroke.points, stroke.width, strokeSmoothing);
         } else {
@@ -952,7 +958,11 @@ export default function HomePage() {
       rotation: recognized.rotation,
       ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
     };
-    const placed = item.type === "shape" && item.shape !== "line" && item.shape !== "arrow" ? alignBox(item, boxes) : item;
+    let placed = item.type === "shape" && item.shape !== "line" && item.shape !== "arrow" ? alignBox(item, boxes) : item;
+    if (notebookTemplate === "grid" && placed.type === "shape" && placed.shape !== "line" && placed.shape !== "arrow") {
+      const cell = window.innerWidth <= 760 ? 20 : 24;
+      placed = { ...placed, ...snapBoxToGrid(placed, paperBounds.width, paperBounds.height, cell) };
+    }
     if (liveFrameRef.current !== null) window.cancelAnimationFrame(liveFrameRef.current);
     liveFrameRef.current = null;
     livePendingPointsRef.current = [];
