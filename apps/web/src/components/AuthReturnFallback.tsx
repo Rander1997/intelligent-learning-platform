@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   getRanderAuthCallbackParams,
   getRanderAuthErrorMessage,
+  getRanderCanonicalAppUrl,
   isRanderAuthCallbackPath,
+  isRanderLegacyAppOrigin,
 } from "../lib/auth-messages";
 import {
   getRanderPostAuthUrl,
@@ -33,10 +35,10 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
 }
 
 /**
- * The Supabase Site URL is the allowed GitHub Pages app root. When Auth
- * returns a PKCE code there, complete the exchange before opening the app.
- * This component deliberately renders a visible status instead of returning
- * a blank page while the exchange is pending.
+ * The old GitHub Pages hostname is not attached to the current repository.
+ * Move ordinary app visits to the canonical host before the user starts OAuth,
+ * so PKCE verifier and session storage remain on the same origin throughout
+ * the complete Google sign-in flow.
  */
 export default function AuthReturnFallback() {
   const [status, setStatus] = useState<"idle" | "processing" | "failed">("idle");
@@ -45,13 +47,31 @@ export default function AuthReturnFallback() {
   const completionRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
-    const pathname = window.location.pathname;
-    if (isRanderAuthCallbackPath(pathname)) return;
-
     const callbackParams = getRanderAuthCallbackParams(
       window.location.search,
       window.location.hash,
     );
+
+    // Do not move an already-returned OAuth code across origins: the PKCE
+    // verifier is stored by the origin that initiated that authorization.
+    // Normal app visits are redirected before a new sign-in can begin.
+    if (
+      isRanderLegacyAppOrigin(window.location.origin) &&
+      !callbackParams.code &&
+      !callbackParams.error
+    ) {
+      const canonicalUrl = getRanderCanonicalAppUrl(
+        window.location.origin,
+        window.location.pathname,
+        window.location.search,
+        window.location.hash,
+      );
+      window.location.replace(canonicalUrl);
+      return;
+    }
+
+    const pathname = window.location.pathname;
+    if (isRanderAuthCallbackPath(pathname)) return;
     if (!callbackParams.code && !callbackParams.error) return;
 
     let active = true;
