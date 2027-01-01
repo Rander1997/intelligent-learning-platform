@@ -65,7 +65,7 @@ export default function DashboardScreen({ visit }: { visit: number }) {
       id: pdf.id,
       title: pdf.name,
       detail: `PDF · ${pdf.pageCount} pages`,
-      href: `/reader?document=${encodeURIComponent(pdf.id)}`,
+      href: `/editor?pdf=${encodeURIComponent(pdf.id)}`,
       stamp: pdf.lastActivityAt ?? pdf.updatedAt,
       type: "pdf" as const,
     }));

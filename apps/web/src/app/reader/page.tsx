@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { InkBar, PENS } from "@/components/notes/InkBar";
 import WritingSwipeMenu from "@/components/notes/WritingSwipeMenu";
 import Link from "next/link";
@@ -30,6 +31,7 @@ import PdfLearningGraphReview from "../../components/PdfLearningGraphReview";
 const MAX_PDF_BYTES = 100 * 1024 * 1024;
 
 export default function PdfReaderPage() {
+  const router = useRouter();
   const [documents, setDocuments] = useState<LocalPdfDocument[]>([]);
   const [notebooks, setNotebooks] = useState<Array<{ id: string; title: string }>>([]);
   const [activeId, setActiveId] = useState("");
@@ -171,26 +173,16 @@ export default function PdfReaderPage() {
     } catch { setNotebooks([]); }
   }, [refreshDocuments]);
 
+  // Books open in the editor route, so this page is never shown on the way to a file.
   const openDocument = useCallback(async (id: string) => {
-    setBusy(true); setStatus("Opening book…");
-    try {
-      const stored = await readLocalPdf(id);
-      if (!stored) throw new Error("The saved file could not be found.");
-      const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-      const loaded = await pdfjs.getDocument({ data: new Uint8Array(stored.data), isEvalSupported: false }).promise;
-      setPdf(loaded); setActiveId(id); setPageCount(loaded.numPages); setPageNumber(1); setInkTool("off"); setStatus("");
-      void touchLocalPdfActivity(id).then(refreshDocuments).catch(() => undefined);
-    } catch (error) { setStatus(error instanceof Error ? error.message : "Could not open the book."); }
-    finally { setBusy(false); }
-  }, [refreshDocuments]);
+    router.push(`/editor?pdf=${encodeURIComponent(id)}`);
+  }, [router]);
 
   useEffect(() => {
+    // Old /reader?document= links: replace, so that Back does not return here.
     const requested = new URLSearchParams(window.location.search).get("document");
-    if (requested && documents.some((item) => item.id === requested) && activeId !== requested && !busy) {
-      void openDocument(requested);
-    }
-  }, [documents, activeId, busy, openDocument]);
+    if (requested) router.replace(`/editor?pdf=${encodeURIComponent(requested)}`);
+  }, [router]);
 
   async function exportEditableBackup() {
     if (!activeId || busy) return;
@@ -1070,7 +1062,6 @@ export default function PdfReaderPage() {
   const ocrTableCandidates = useMemo(() => ocrLayoutIsCurrent ? detectPdfOcrTableCandidates(ocrWordLayout) : [], [ocrLayoutIsCurrent, ocrWordLayout]);
   return (
     <main className="pdf-reader" dir="rtl">
-      {activeDocument && <iframe key={activeDocument.id} title="محرر الكتاب" src={`../notebook-editor.html?pdf=${activeDocument.id}&id=pdf-${activeDocument.id}&back=library/`} style={{ position: "fixed", inset: 0, width: "100%", height: "100%", border: 0, zIndex: 1000 }} />}
       <header className="pdf-reader-header">
         <Link href="/dashboard" className="pdf-reader-brand"><span className="pdf-reader-brand-mark"><Icon name="brand" size={22} /></span><span>Rander<small>Intelligent Learning Platform</small></span></Link>
         <nav className="pdf-reader-nav" aria-label="Main navigation">
