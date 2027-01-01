@@ -36,6 +36,11 @@ export function getRanderAppRootUrl(origin: string, pathname: string): string {
   return getRanderAppOrigin(origin) + getRanderAppBasePath(pathname) + "/";
 }
 
+/** Build the explicit static callback route while preserving the Pages base path. */
+export function getRanderAuthCallbackRouteUrl(origin: string, pathname: string): string {
+  return getRanderAppRootUrl(origin, pathname) + "auth/callback/";
+}
+
 export function getRanderCanonicalAppUrl(
   origin: string,
   pathname: string,
