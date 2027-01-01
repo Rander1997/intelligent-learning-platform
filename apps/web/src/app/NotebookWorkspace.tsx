@@ -21,6 +21,7 @@ import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-pro
 import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPressureStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
 import { applyTilt, predictTip, HOLD_RADIUS_PX, HOLD_TO_SNAP_MS } from "../lib/ink-engine";
 import { alignBox, boxAnchors, connectEnds, snapBoxToGrid } from "../lib/object-snap";
+import { followConnectors } from "../lib/connectors";
 import { renderLayers } from "../lib/ink-layers";
 import LayerSwitch from "@/components/notes/LayerSwitch";
 import { useTapGestures } from "../lib/use-tap-gestures";
@@ -79,7 +80,16 @@ export default function HomePage() {
   const [highlighterColor, setHighlighterColor] = useState("rgba(255, 220, 74, 0.38)");
   const [highlighterWidth, setHighlighterWidth] = useState(18);
   const [activeLayer, setActiveLayer] = useState(1);
-  const [hiddenLayers, setHiddenLayers] = useState<number[]>([]);
+  const [hiddenLayers, setHiddenLayers] = useState<number[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved: unknown = JSON.parse(window.localStorage.getItem("rander-hidden-layers") ?? "[]");
+      return Array.isArray(saved) ? saved.filter((entry) => entry === 2 || entry === 3) : [];
+    } catch { return []; }
+  });
+  useEffect(() => {
+    try { window.localStorage.setItem("rander-hidden-layers", JSON.stringify(hiddenLayers)); } catch { /* storage unavailable */ }
+  }, [hiddenLayers]);
   const [smartShapes, setSmartShapes] = useState(true);
   const [strokeSmoothing, setStrokeSmoothing] = useState(0.25);
   const [ignoreTouchWhileDrawing, setIgnoreTouchWhileDrawing] = useState(false);
@@ -142,7 +152,7 @@ export default function HomePage() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const paperRef = useRef<HTMLElement>(null);
   const resizingAnnotationId = useRef<string | null>(null);
-  const annotationGroupDrag = useRef<{ pointerId: number; startX: number; startY: number; origins: Array<{ id: string; x: number; y: number }> } | null>(null);
+  const annotationGroupDrag = useRef<{ pointerId: number; startX: number; startY: number; origins: Array<{ id: string; x: number; y: number }>; links?: Map<string, { x: number; y: number }[]> } | null>(null);
   const resizeStart = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const shapePointDrag = useRef<{ annotationId: string; pointIndex: number; pointerId: number } | null>(null);
   const shapeRotationDrag = useRef<{ annotationId: string; pointerId: number; centerX: number; centerY: number; startAngle: number; startRotation: number } | null>(null);
@@ -647,7 +657,7 @@ export default function HomePage() {
     const origins = new Map(drag.origins.map((origin) => [origin.id, origin]));
     setAnnotations((items) => ({
       ...items,
-      [activeKey]: (items[activeKey] ?? []).map((item) => {
+      [activeKey]: followConnectors(items[activeKey] ?? [], origins, dx, dy, drag.links ??= new Map()).map((item) => {
         const origin = origins.get(item.id);
         return origin ? { ...item, x: Math.max(0, Math.min(100, origin.x + dx)), y: Math.max(0, Math.min(100, origin.y + dy)) } : item;
       }),
@@ -959,7 +969,8 @@ export default function HomePage() {
       height: Math.max(1.5, (recognized.height / paperBounds.height) * 100),
       color: stroke.color,
       strokeWidth: Math.max(1.5, stroke.width),
-      rotation: recognized.rotation,
+      // A line's end points already carry its direction; rotating again would tilt it twice.
+      rotation: recognized.shape === "line" ? 0 : recognized.rotation,
       ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
     };
     let placed = item.type === "shape" && item.shape !== "line" && item.shape !== "arrow" ? alignBox(item, boxes) : item;
