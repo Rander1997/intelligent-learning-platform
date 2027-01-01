@@ -1,4 +1,4 @@
-import { getRanderAppRootUrl } from "./auth-messages";
+import { getRanderAppRootUrl, getRanderAuthCallbackRouteUrl } from "./auth-messages";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL =
@@ -41,7 +41,7 @@ export function getSupabaseBrowserClient(): SupabaseClient {
  */
 export function getRanderAuthCallbackUrl(): string {
   if (typeof window === "undefined") throw new Error("Auth redirect URL is only available in the browser.");
-  return getRanderAppRootUrl(window.location.origin, window.location.pathname);
+  return getRanderAuthCallbackRouteUrl(window.location.origin, window.location.pathname);
 }
 
 /**
