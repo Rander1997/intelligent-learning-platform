@@ -18,12 +18,27 @@ export default function AuthCallbackPage() {
           window.location.search,
           window.location.hash,
         );
+        // Capture callback data once, then remove one-time OAuth values from
+        // the visible URL before exchanging the authorization code.
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("code");
+        cleanUrl.searchParams.delete("error");
+        cleanUrl.searchParams.delete("error_description");
+        cleanUrl.searchParams.delete("error_code");
+        cleanUrl.hash = "";
+        window.history.replaceState(
+          window.history.state,
+          "",
+          cleanUrl.pathname + cleanUrl.search,
+        );
+
         if (callbackParams.error) throw new Error(callbackParams.error);
-        const supabase = getSupabaseBrowserClient();
-        if (callbackParams.code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(callbackParams.code);
-          if (error) throw error;
+        if (!callbackParams.code) {
+          throw new Error("لم يصل رمز تسجيل الدخول من مزوّد الحساب.");
         }
+        const supabase = getSupabaseBrowserClient();
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(callbackParams.code);
+        if (exchangeError) throw exchangeError;
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
         if (!data.session) throw new Error("لم تصل جلسة حساب صالحة من مزود تسجيل الدخول.");
