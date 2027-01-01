@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Icon } from "./icon";
 import { syncLearnerAccount, type LearnerCloudSyncResult } from "../lib/learner-cloud-sync";
@@ -8,7 +8,7 @@ import {
   getRanderAuthCallbackUrl,
   getSupabaseBrowserClient,
 } from "../lib/supabase-client";
-import { getRanderAuthErrorMessage } from "../lib/auth-messages";
+import { getRanderAuthErrorMessage, getRanderCanonicalAppUrl } from "../lib/auth-messages";
 
 function friendlyName(user: User): string {
   const metadata = user.user_metadata ?? {};
@@ -27,6 +27,7 @@ export default function AccountControl() {
   const [preferencesLoading, setPreferencesLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [syncResult, setSyncResult] = useState<LearnerCloudSyncResult | null>(null);
+  const googleResumeStartedRef = useRef(false);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -94,7 +95,24 @@ export default function AccountControl() {
     };
   }, []);
 
-  async function signInWithGoogle() {
+  const signInWithGoogle = useCallback(async () => {
+    // PKCE verifier storage belongs to the current origin. Never start OAuth
+    // on the retired Pages hostname and then return to the canonical hostname.
+    const canonicalUrl = getRanderCanonicalAppUrl(
+      window.location.origin,
+      window.location.pathname,
+      window.location.search,
+      window.location.hash,
+    );
+    const currentUrl = window.location.origin + window.location.pathname +
+      window.location.search + window.location.hash;
+    if (canonicalUrl !== currentUrl) {
+      const continueUrl = new URL(canonicalUrl);
+      continueUrl.searchParams.set("rander_google_login", "1");
+      window.location.replace(continueUrl.toString());
+      return;
+    }
+
     setBusy(true);
     setMessage("");
     try {
@@ -110,7 +128,28 @@ export default function AccountControl() {
       setMessage(getRanderAuthErrorMessage(error));
       setBusy(false);
     }
-  }
+  }, []);
+
+  // When a sign-in was requested on the retired hostname, resume it only after
+  // the browser has loaded the canonical origin and can store the PKCE verifier
+  // there. The query flag survives the origin change; no cross-origin storage
+  // or OAuth code is carried between the two hosts.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (
+      url.searchParams.get("rander_google_login") !== "1" ||
+      googleResumeStartedRef.current
+    ) return;
+
+    googleResumeStartedRef.current = true;
+    url.searchParams.delete("rander_google_login");
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash,
+    );
+    window.setTimeout(() => { void signInWithGoogle(); }, 0);
+  }, [signInWithGoogle]);
 
   async function signOut() {
     if (!window.confirm("هل تريد تسجيل الخروج؟ ستبقى نسختك المحلية على هذا الجهاز كما هي.")) return;
