@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "build:shapes": "npx --yes esbuild@0.25.0 src/lib/editor-shapes.ts --bundle --format=iife --global-name=SmartShapes --target=safari15 --banner:js=/*eslint-disable*/ --outfile=public/smart-shapes.js",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

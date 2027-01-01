@@ -121,11 +121,129 @@ function detectArrowHeadFirst(points: ShapePoint[], diagonal: number): { tip: Sh
   return { tip, start, firstWing, secondWing, confidence: clamp(0.78 + ratio * 0.18, 0.78, 0.96) };
 }
 
+/** Builds an editable arrow from its four absolute points. */
+function arrowGeometry(start: ShapePoint, tip: ShapePoint, first: ShapePoint, second: ShapePoint, confidence: number): RecognizedGeometry {
+  const all = [start, tip, first, second];
+  const xs = all.map((p) => p.x);
+  const ys = all.map((p) => p.y);
+  const width = Math.max(24, Math.max(...xs) - Math.min(...xs));
+  const height = Math.max(14, Math.max(...ys) - Math.min(...ys));
+  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const controlPoints = all.map((p) => ({ x: ((p.x - centerX) / width) * 100 + 50, y: ((p.y - centerY) / height) * 100 + 50 }));
+  return { shape: "arrow", controlPoints, centerX, centerY, width, height, rotation: 0, confidence };
+}
+
+/** Symmetric head for a shaft, sized from what the user drew. */
+function headedArrow(start: ShapePoint, tip: ShapePoint, headLength: number, confidence: number): RecognizedGeometry {
+  const back = Math.atan2(start.y - tip.y, start.x - tip.x);
+  const wing = (side: number) => ({ x: tip.x + Math.cos(back + side) * headLength, y: tip.y + Math.sin(back + side) * headLength });
+  return arrowGeometry(start, tip, wing(Math.PI / 5.5), wing(-Math.PI / 5.5), confidence);
+}
+
+/** One-stroke arrows the strict detectors miss: a single barb or a closed triangular head. */
+function detectLooseArrow(points: ShapePoint[]): RecognizedGeometry | null {
+  const start = points[0];
+  let tipIndex = 0;
+  points.forEach((p, i) => { if (distance(start, p) > distance(start, points[tipIndex])) tipIndex = i; });
+  const length = distance(start, points[tipIndex]);
+  if (length < 40) return null;
+  // The shaft ends at the first sample that reaches the tip area.
+  const shaftEnd = points.findIndex((p) => distance(p, points[tipIndex]) <= length * 0.04);
+  const tip = points[shaftEnd];
+  const head = points.slice(shaftEnd + 1);
+  if (shaftEnd < 2 || !head.length) return null;
+  let travelled = 0;
+  for (let i = 1; i <= shaftEnd; i += 1) travelled += distance(points[i - 1], points[i]);
+  if (distance(start, tip) / Math.max(1, travelled) < 0.93) return null;
+  const axis = Math.atan2(start.y - tip.y, start.x - tip.x);
+  let headLength = 0;
+  for (const p of head) {
+    const size = distance(tip, p);
+    if (size > length * 0.45) return null;
+    if (size < length * 0.06) continue;
+    const angle = Math.atan2(p.y - tip.y, p.x - tip.x) - axis;
+    if (Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) > Math.PI * 0.39) return null;
+    headLength = Math.max(headLength, size);
+  }
+  if (headLength < length * 0.08) return null;
+  const offAxis = head.some((p) => Math.abs((p.x - tip.x) * Math.sin(axis) - (p.y - tip.y) * Math.cos(axis)) > length * 0.05);
+  return offAxis ? headedArrow(start, tip, headLength, 0.84) : null;
+}
+
+/** A separate "V" drawn at one end of an existing straight line turns it into an arrow. */
+export function recognizeArrowHead(shaftStart: ShapePoint, shaftEnd: ShapePoint, head: ShapePoint[]): RecognizedGeometry | null {
+  const length = distance(shaftStart, shaftEnd);
+  if (length < 40 || head.length < 3) return null;
+  for (const [start, tip] of [[shaftStart, shaftEnd], [shaftEnd, shaftStart]]) {
+    const first = head[0];
+    const last = head[head.length - 1];
+    let apex = first;
+    let far = 0;
+    const chord = Math.max(1, distance(first, last));
+    for (const p of head) {
+      const off = Math.abs((last.x - first.x) * (p.y - first.y) - (last.y - first.y) * (p.x - first.x)) / chord;
+      if (off > far) { far = off; apex = p; }
+    }
+    const a = distance(apex, first);
+    const b = distance(apex, last);
+    if (distance(apex, tip) > Math.max(14, length * 0.16) || far < 5) continue;
+    if (Math.min(a, b) < 8 || Math.max(a, b) > length * 0.45 || Math.min(a, b) / Math.max(a, b) < 0.35) continue;
+    const ux = (start.x - tip.x) / length;
+    const uy = (start.y - tip.y) / length;
+    const side = (p: ShapePoint) => (p.x - apex.x) * uy - (p.y - apex.y) * ux;
+    const behind = (p: ShapePoint) => ((p.x - apex.x) * ux + (p.y - apex.y) * uy) / Math.max(1, distance(p, apex));
+    if (side(first) * side(last) >= 0 || behind(first) < 0.3 || behind(last) < 0.3) continue;
+    // Both halves of the V must be straight strokes, not curves or letters.
+    let travelled = 0;
+    for (let i = 1; i < head.length; i += 1) travelled += distance(head[i - 1], head[i]);
+    if (travelled > (a + b) * 1.25) continue;
+    return headedArrow(start, tip, (a + b) / 2, 0.9);
+  }
+  return null;
+}
+
+/** Total direction change of a closed outline: one full turn for simple shapes, two for stars. */
+function totalTurning(points: ShapePoint[]): number {
+  return points.reduce((sum, point, i) => sum + turnAngle(points[(i - 1 + points.length) % points.length], point, points[(i + 1) % points.length]), 0);
+}
+
+/** True when the raw stroke follows the ellipse more closely than its simplified polygon. */
+function isRounder(raw: ShapePoint[], polygon: ShapePoint[], cx: number, cy: number, rx: number, ry: number): boolean {
+  let round = 0;
+  let straight = 0;
+  for (const p of raw) {
+    const radius = Math.hypot((p.x - cx) / rx, (p.y - cy) / ry) || 1;
+    round += Math.abs(1 - 1 / radius) * Math.hypot(p.x - cx, p.y - cy);
+    straight += Math.min(...polygon.map((a, i) => {
+      const b = polygon[(i + 1) % polygon.length];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      return distance(p, { x: a.x + dx * t, y: a.y + dy * t });
+    }));
+  }
+  return round < straight * 0.85;
+}
+
+/** Levels a line that is within 3 degrees of horizontal, vertical or 45 degrees. */
+function straightenLine(first: ShapePoint, last: ShapePoint): [ShapePoint, ShapePoint] {
+  const angle = Math.atan2(last.y - first.y, last.x - first.x);
+  const target = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+  if (Math.abs(angle - target) > Math.PI / 60) return [first, last];
+  const half = distance(first, last) / 2;
+  const mx = (first.x + last.x) / 2;
+  const my = (first.y + last.y) / 2;
+  const dx = Math.cos(target) * half;
+  const dy = Math.sin(target) * half;
+  return [{ x: mx - dx, y: my - dy }, { x: mx + dx, y: my + dy }];
+}
+
 /**
  * Fast, offline geometric recognition for a single freehand stroke.
  * It deliberately returns null for ambiguous scribbles instead of guessing.
  */
-export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | null {
+export function recognizeGeometry(input: ShapePoint[], options: { straighten?: boolean } = {}): RecognizedGeometry | null {
   // Pointer streams can contain invalid samples after interrupted gestures or device transitions.
   const finiteInput = input.filter((point) =>
     Number.isFinite(point.x) && Number.isFinite(point.y) &&
@@ -176,20 +294,23 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
         confidence: arrow.confidence,
       };
     }
+    const loose = detectLooseArrow(sampled) ?? detectLooseArrow([...sampled].reverse());
+    if (loose) return loose;
     const directDistance = distance(first, last);
     const pathLength = points.slice(1).reduce((sum, point, index) => sum + distance(points[index], point), 0);
     const straightness = directDistance / Math.max(1, pathLength);
     if (straightness >= 0.91) {
-      const dx = last.x - first.x;
-      const dy = last.y - first.y;
+      const [from, to] = options.straighten === false ? [first, last] : straightenLine(first, last);
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
       return {
         shape: "line",
         controlPoints: [
-          { x: ((first.x - ((first.x + last.x) / 2 - Math.max(24, width) / 2)) / Math.max(24, width)) * 100, y: ((first.y - ((first.y + last.y) / 2 - Math.max(14, height) / 2)) / Math.max(14, height)) * 100 },
-          { x: ((last.x - ((first.x + last.x) / 2 - Math.max(24, width) / 2)) / Math.max(24, width)) * 100, y: ((last.y - ((first.y + last.y) / 2 - Math.max(14, height) / 2)) / Math.max(14, height)) * 100 },
+          { x: ((from.x - ((from.x + to.x) / 2 - Math.max(24, width) / 2)) / Math.max(24, width)) * 100, y: ((from.y - ((from.y + to.y) / 2 - Math.max(14, height) / 2)) / Math.max(14, height)) * 100 },
+          { x: ((to.x - ((from.x + to.x) / 2 - Math.max(24, width) / 2)) / Math.max(24, width)) * 100, y: ((to.y - ((from.y + to.y) / 2 - Math.max(14, height) / 2)) / Math.max(14, height)) * 100 },
         ],
-        centerX: (first.x + last.x) / 2,
-        centerY: (first.y + last.y) / 2,
+        centerX: (from.x + to.x) / 2,
+        centerY: (from.y + to.y) / 2,
         width: Math.max(24, width),
         height: Math.max(14, height),
         rotation: Math.atan2(dy, dx) * 180 / Math.PI,
@@ -262,7 +383,11 @@ export function recognizeGeometry(input: ShapePoint[]): RecognizedGeometry | nul
   })();
   let shape: RecognizedGeometry["shape"] | null = null;
   let confidence = 0.76;
-  if (corners === 3) {
+  if (corners >= 4 && totalTurning(openPoints) > Math.PI * 2.8) return null; // stars and scribbles stay as drawn
+  if ((corners === 5 || corners === 6) && isRounder(sampled, openPoints, centerX, centerY, Math.max(1, width / 2), Math.max(1, height / 2))) {
+    shape = ratio < 1.16 ? "circle" : "ellipse";
+    confidence = 0.86;
+  } else if (corners === 3) {
     const validTriangle = angles.every((angle) => angle > 0.12 && angle < Math.PI - 0.12);
     if (validTriangle) {
       shape = "triangle";
