@@ -14,7 +14,7 @@ export function getRanderAppOrigin(origin: string): string {
     }
     return parsed.origin;
   } catch {
-    return origin.replace(/\\/+$/, "");
+    return origin.endsWith("/") ? origin.slice(0, -1) : origin;
   }
 }
 
@@ -47,7 +47,7 @@ export function getRanderCanonicalAppUrl(
 }
 
 export function isRanderAuthCallbackPath(pathname: string): boolean {
-  const normalized = pathname.replace(/\\/+$/, "") || "/";
+  const normalized = (pathname.endsWith("/") ? pathname.slice(0, -1) : pathname) || "/";
   return normalized === "/auth/callback" ||
     normalized === GITHUB_PAGES_BASE_PATH + "/auth/callback";
 }
