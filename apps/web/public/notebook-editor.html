@@ -70,7 +70,7 @@ for(let p=a;p<=b;p++)if(!live[p]){const c=document.createElement('canvas'),d=Mat
 cur=Math.min(N-1,Math.max(0,Math.round((view.scrollTop)/(H+G))));if(!PDF&&db&&N<MAX&&b>=N-1&&view.scrollTop>(N-2)*(H+G))grow(N+50);$('#pn').textContent=(cur+1)+' / '+N}
 function draw(p,extra){const c=live[p];if(!c)return;const x=c.getContext('2d'),k=c.width/1000;x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,1000,1414);
 paper(x,p);
-for(const o of[...(pages[p]||[]).filter(o=>!ed||o!==ed.old),...(extra?[extra]:[])])item(x,o,p);x.globalAlpha=1;x.setLineDash([])}
+for(const o of[...visible(pages[p]||[]).filter(o=>!ed||o!==ed.old),...(extra?[extra]:[])])item(x,o,p);x.globalAlpha=1;x.setLineDash([])}
 const imgs={},Q=new URLSearchParams(location.search),PDF=Q.get('pdf'),P=Q.get('paper')||ID,bgs={};let doc;
 // Show the saved cover at once while the PDF is still loading.
 let cover=null;
@@ -92,8 +92,8 @@ s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=u+'.worker.min.js';const o=
 
 function item(x,o,p){const q=o.q,[x0,y0]=q[0],[x1,y1]=q[q.length-1];x.globalAlpha=o.a;x.strokeStyle=x.fillStyle=o.c;x.lineWidth=o.s;x.lineCap=x.lineJoin='round';x.setLineDash(o.t=='dashed'?[o.s*3,o.s*3]:[]);
 if(o.t=='image'){let m=imgs[o.src];if(!m){m=imgs[o.src]=new Image;m.onload=()=>draw(p);m.src=o.src}x.drawImage(m,x0,y0,x1-x0,y1-y0)}
-else if(o.t=='text'||o.t=='sticky'){x.font=o.s*1.5+'px system-ui';const L=o.v.split('\n').flatMap(l=>{const out=[''];for(const w of l.split(' ')){const n=out.at(-1)?out.at(-1)+' '+w:w;o.w&&out.at(-1)&&x.measureText(n).width>o.w-20?out.push(w):out[out.length-1]=n}return out});if(o.t=='sticky'){x.fillStyle='#ffe98a';x.fillRect(x0-12,y0-12,Math.max(220,...L.map(l=>x.measureText(l).width+24)),L.length*o.s*2+30);x.fillStyle='#222'}x.textBaseline='top';x.direction=/[\u0600-\u06ff]/.test(o.v)?'rtl':'ltr';const R=o.w&&x.direction=='rtl';x.textAlign=R?'right':'left';L.forEach((l,i)=>x.fillText(l,R?x0+o.w-10:x0+(o.w?10:0),y0+6+i*o.s*2.03))}
-else{x.beginPath();if(o.t=='hl')x.globalCompositeOperation='multiply';
+else if(o.t=='text'||o.t=='sticky'){if(o.f&&!document.fonts.check('20px "'+o.f+'"')){SmartShapes.loadNoteFont(o.f);document.fonts.load('20px "'+o.f+'"',o.v).then(r=>r.length&&draw(p))}x.font=o.s*1.5+'px '+(o.f?'"'+o.f+'",':'')+'system-ui';const L=o.v.split('\n').flatMap(l=>{const out=[''];for(const w of l.split(' ')){const n=out.at(-1)?out.at(-1)+' '+w:w;o.w&&out.at(-1)&&x.measureText(n).width>o.w-20?out.push(w):out[out.length-1]=n}return out});if(o.t=='sticky'){x.fillStyle='#ffe98a';x.fillRect(x0-12,y0-12,Math.max(220,...L.map(l=>x.measureText(l).width+24)),L.length*o.s*2+30);x.fillStyle='#222'}x.textBaseline='top';x.direction=/[\u0600-\u06ff]/.test(o.v)?'rtl':'ltr';const R=o.w&&x.direction=='rtl';x.textAlign=R?'right':'left';L.forEach((l,i)=>x.fillText(l,R?x0+o.w-10:x0+(o.w?10:0),y0+6+i*o.s*2.03))}
+else{x.beginPath();if(o.t=='hl'||o.blend)x.globalCompositeOperation='multiply';
 if(o.poly){if(o.t=='pencil')x.globalAlpha=o.a*.65;x.moveTo(x0,y0);for(const[a,b]of q)x.lineTo(a,b)}
 else if(o.t=='axes'){x.moveTo(x0,y0);x.lineTo(x0,y1);x.lineTo(x1,y1);const sx=Math.sign(x1-x0)||1,sy=Math.sign(y1-y0)||1;x.moveTo(x0-9,y0+14*sy);x.lineTo(x0,y0);x.lineTo(x0+9,y0+14*sy);x.moveTo(x1-14*sx,y1-9);x.lineTo(x1,y1);x.lineTo(x1-14*sx,y1+9)}
 else if(o.t=='rect')x.rect(x0,y0,x1-x0,y1-y0);else if(o.t=='ellipse')x.ellipse((x0+x1)/2,(y0+y1)/2,Math.abs(x1-x0)/2,Math.abs(y1-y0)/2,0,0,7);else if(o.t=='tri'){x.moveTo((x0+x1)/2,y0);x.lineTo(x1,y1);x.lineTo(x0,y1);x.closePath()}
@@ -111,13 +111,13 @@ const FREE=['fountain','ball','pencil','marker','brush','calli','hl','dashed'];
 const anchorsOf=p=>(pages[p]||[]).filter(s=>s.shape&&!['line','arrow','arc','curve'].includes(s.shape)||['rect','ellipse'].includes(s.t)).flatMap(s=>{const X=s.q.map(a=>a[0]),Y=s.q.map(a=>a[1]),l=Math.min(...X),r=Math.max(...X),u=Math.min(...Y),d=Math.max(...Y),mx=(l+r)/2,my=(u+d)/2;return[[mx,u],[r,my],[mx,d],[l,my]].map(([x,y])=>({x,y}))});
 // A "V" after a straight stroke of the same colour replaces both with one arrow.
 function arrowFrom(p,o){const a=pages[p]||[],last=a.at(-1);if(!last||o.t=='hl'||last.c!=o.c||!(FREE.includes(last.t)&&last.t!='hl'||last.t=='line'))return null;const s=SmartShapes.snapArrowHead(last.q,o.q);return s&&{last,item:{...o,q:s.q,poly:true,shape:s.shape}}}
-function bind(c,p){let o,before,mode,start,last,held,timer,rest,replaced;
+function bind(c,p){let o,before,mode,start,last,held,timer,rest,replaced,links;
 const unhold=()=>{clearTimeout(timer);rest=null};
-const snapNow=()=>{if(!o||!FREE.includes(mode))return;const arrow=arrowFrom(p,o);if(arrow){replaced=arrow.last;o=arrow.item;pages[p]=pages[p].filter(s=>s!==replaced)}else{const s=SmartShapes.snapStroke(o.q,o.t=='hl'?[]:anchorsOf(p));if(!s||o.t=='hl'&&s.shape!='line')return;o={...o,q:s.q,poly:true,shape:s.shape}}held=true;draw(p,o)};
+const snapNow=()=>{if(!o||!FREE.includes(mode))return;const arrow=arrowFrom(p,o);if(arrow){replaced=arrow.last;o=arrow.item;pages[p]=pages[p].filter(s=>s!==replaced)}else{const s=SmartShapes.snapStroke(o.q,o.t=='hl'?[]:anchorsOf(p));if(!s||o.t=='hl'&&s.shape!='line')return;const g=PDF?0:/math|رياض/i.test(P)?33:/physic|فيزياء/i.test(P)?10:0;if(g&&['rectangle','square'].includes(s.shape))s.q=s.q.map(([a,b])=>[Math.round(a/g)*g,Math.round(b/g)*g]);o={...o,q:s.q,poly:true,shape:s.shape}}held=true;draw(p,o)};
 const watch=e=>{if(rest&&Math.hypot(e.clientX-rest[0],e.clientY-rest[1])<6)return;unhold();rest=[e.clientX,e.clientY];timer=setTimeout(snapNow,550)};const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.width,e.pressure||.5]};
 const stop=e=>{const pen=[...e.changedTouches].some(t=>t.touchType=='stylus');if(pen||(S.fw&&e.touches.length<2&&!['hand','text','sticky','image'].includes(S.tool)))e.preventDefault()};c.addEventListener('touchstart',stop,{passive:false});c.addEventListener('touchmove',stop,{passive:false});
 c.onpointerdown=e=>{if(e.pointerType=='pen'&&!S.chose&&S.fw){S.fw=false;save();fl()}const txt=S.tool=='text'||S.tool=='sticky';if(e.pointerType=='touch'&&!S.fw&&!txt)return;e.preventDefault();touches.set(e.pointerId,e.clientY);c.setPointerCapture(e.pointerId);pop.style.display='none';
-unhold();if(touches.size>1&&o){if(replaced)pages[p]=JSON.parse(before);o=null}held=false;replaced=null;
+unhold();if(touches.size>1&&o){if(replaced)pages[p]=JSON.parse(before);o=null}held=false;replaced=null;links=null;
 const t=S.tool,k=cfg(t),m=P(e);start=last=m;before=snap(p);o=null;
 if(touches.size>1||t=='hand'){mode='pan';draw(p);return}
 mode=t;if(t=='eraser'){rub(m);return}
@@ -125,15 +125,15 @@ if(t=='text'||t=='sticky')return;
 if(t=='image')return;
 if(t=='lasso'){if(sel.length&&sel.some(s=>(pages[p]||[]).includes(s)&&s.q.some(a=>Math.hypot(a[0]-m[0],a[1]-m[1])<80)))mode='move';else{sel=[];o={t:'dashed',c:'#1c6fd0',s:2,a:1,q:[m]}}return}
 const tp=(pages[p]||[]).find(s=>s.t=='tape'&&near(s,m,s.s/2));if(tp&&t=='tape'){tp.open=!tp.open;mode=null;commit(p,before);return}
-o={t,c:t=='laser'?'#ff2d2d':k.c,s:t=='laser'?6:k.s,a:k.a,q:[m]};if(FREE.includes(t))watch(e)};
+o={t,layer:S.layer,blend:S.blend&&FREE.includes(t),c:t=='laser'?'#ff2d2d':k.c,s:t=='laser'?6:k.s,a:k.a,q:[m]};if(FREE.includes(t))watch(e)};
 c.onpointermove=e=>{if(!touches.has(e.pointerId))return;const y=touches.get(e.pointerId);touches.set(e.pointerId,e.clientY);if(mode=='pan'){view.scrollTop-=(e.clientY-y)/touches.size;return}if(!mode||held)return;const m=P(e);
 if(e.pointerType=='pen'&&FREE.includes(mode)){const tilt=Math.max(Math.abs(e.tiltX||0),Math.abs(e.tiltY||0));m[2]=Math.min(1,m[2]+Math.max(0,Math.min(1,(tilt-30)/50))*.3)}
-if(['text','sticky','image'].includes(mode))return;if(mode=='eraser')rub(m);else if(mode=='move'){const dx=m[0]-last[0],dy=m[1]-last[1];sel.forEach(s=>s.q.forEach(a=>{a[0]+=dx;a[1]+=dy}));draw(p)}else if(o){if(['line','arrow','rect','ellipse','tri','axes','ruler','tape'].includes(mode)){let z=m;if(mode=='ruler'||mode=='tape'){const g=Math.round(Math.atan2(m[1]-start[1],m[0]-start[0])/(Math.PI/12))*Math.PI/12,l=Math.hypot(m[0]-start[0],m[1]-start[1]);z=[start[0]+l*Math.cos(g),start[1]+l*Math.sin(g)]}o.q=[start,z]}else{o.q.push(m);if(FREE.includes(mode))watch(e)}draw(p,o)}last=m};
+if(['text','sticky','image'].includes(mode))return;if(mode=='eraser')rub(m);else if(mode=='move'){const dx=m[0]-last[0],dy=m[1]-last[1];links??=linksOf(p,sel);links.forEach(l=>shift(l.s,l.idx,dx,dy));sel.forEach(s=>s.q.forEach(a=>{a[0]+=dx;a[1]+=dy}));draw(p)}else if(o){if(['line','arrow','rect','ellipse','tri','axes','ruler','tape'].includes(mode)){let z=m;if(mode=='ruler'||mode=='tape'){const g=Math.round(Math.atan2(m[1]-start[1],m[0]-start[0])/(Math.PI/12))*Math.PI/12,l=Math.hypot(m[0]-start[0],m[1]-start[1]);z=[start[0]+l*Math.cos(g),start[1]+l*Math.sin(g)]}o.q=[start,z]}else{o.q.push(m);if(FREE.includes(mode))watch(e)}const n=o.q.length;let tip=o;if(FREE.includes(mode)&&n>2){const a=o.q[n-3],b=o.q[n-1],dx=(b[0]-a[0])/2,dy=(b[1]-a[1])/2,k=Math.min(.8,10/(Math.hypot(dx,dy)||1));tip={...o,q:[...o.q,[b[0]+dx*k,b[1]+dy*k,b[2]]]}}draw(p,tip)}last=m};
 c.onpointerup=c.onpointercancel=e=>{unhold();touches.delete(e.pointerId);const md=mode;mode=null;if(!md||md=='pan')return;
 if(md=='image'){if(e.type=='pointerup')pick(p,start);return}
 if(md=='text'||md=='sticky'){if(e.type=='pointerup'&&Math.hypot(P(e)[0]-start[0],P(e)[1]-start[1])<15)write(e,p,start,md,cfg(md));return}
-if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before)}else if(md=='lasso'){if(o)sel=(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){if(!held&&FREE.includes(md)){const arrow=arrowFrom(p,o);if(arrow){pages[p]=pages[p].filter(s=>s!==arrow.last);o=arrow.item}}(pages[p]||=[]).push(o);commit(p,before)}o=null;if(md=='lasso'&&sel.length)selectionMenu(p)};
-function rub(m){const r=cfg('eraser').s;pages[p]=(pages[p]||[]).filter(s=>!near(s,m,r));draw(p)}}
+if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before)}else if(md=='lasso'){if(o)sel=visible(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){if(!held&&FREE.includes(md)){const arrow=arrowFrom(p,o);if(arrow){pages[p]=pages[p].filter(s=>s!==arrow.last);o=arrow.item}}(pages[p]||=[]).push(o);commit(p,before)}o=null;if(md=='lasso'&&sel.length)selectionMenu(p)};
+function rub(m){const r=cfg('eraser').s;pages[p]=(pages[p]||[]).filter(s=>layerOf(s)!=S.layer||!near(s,m,r));draw(p)}}
 // Resize, rotate, copy or delete whatever the lasso picked.
 function selectionMenu(p){pop.className='sw';pop.style.display='block';pop.innerHTML='';const row=document.createElement('div');row.className='row';pop.append(row);
 const change=fn=>{const before=snap(p);fn();commit(p,before)};
@@ -149,18 +149,19 @@ function near(s,m,r){const q=!s.poly&&['rect','ellipse','tri'].includes(s.t)?(([
 const inside=(a,q)=>q.reduce((n,b,i)=>{const c=q[(i+1)%q.length];return(b[1]>a[1])!=(c[1]>a[1])&&a[0]<(c[0]-b[0])*(a[1]-b[1])/(c[1]-b[1])+b[0]?!n:n},false);
 function write(e,p,m,t,k){if(ed)return ed.done();
 const old=[...(pages[p]||[])].reverse().find(o=>o.v&&m[0]>=o.q[0][0]-20&&m[0]<=o.q[0][0]+(o.w||400)&&m[1]>=o.q[0][1]-20&&m[1]<=o.q[0][1]+(o.h||80));
-const o=old?{...old,q:[[...old.q[0]]]}:{t,v:'',c:k.c,s:k.s,a:1,w:Math.min(560,980-m[0]),q:[[m[0],m[1]]]},before=snap(p),sc=W/1000,d=document.createElement('div');
+const o=old?{...old,q:[[...old.q[0]]]}:{t,layer:S.layer,v:'',c:k.c,s:k.s,a:1,w:Math.min(560,980-m[0]),q:[[m[0],m[1]]]},before=snap(p),sc=W/1000,d=document.createElement('div');
 d.id='box';d.innerHTML='<div id="tb"></div><div id="grip">≡</div><div class="ta" contenteditable="true" dir="auto"></div>';const ta=d.lastChild;ta.innerText=o.v;
-const place=()=>{d.style.left=o.q[0][0]*sc+'px';d.style.top=top0()+p*(H+G)+o.q[0][1]*sc+'px';d.style.width=(o.w||400)*sc+'px';ta.style.fontSize=o.s*1.5*sc+'px';ta.style.color=o.c};
+const place=()=>{d.style.left=o.q[0][0]*sc+'px';d.style.top=top0()+p*(H+G)+o.q[0][1]*sc+'px';d.style.width=(o.w||400)*sc+'px';ta.style.fontSize=o.s*1.5*sc+'px';ta.style.color=o.c;SmartShapes.loadNoteFont(o.f);ta.style.fontFamily=o.f?'"'+o.f+'"':''};
 const drag=(el,fn)=>{let l;el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);l=[e.clientX,e.clientY]};el.onpointermove=e=>{if(!l)return;fn((e.clientX-l[0])/sc,(e.clientY-l[1])/sc);l=[e.clientX,e.clientY];place()};el.onpointerup=el.onpointercancel=()=>l=null};
 drag(d.children[1],(x,y)=>{o.q[0][0]=Math.max(0,Math.min(900,o.q[0][0]+x));o.q[0][1]=Math.max(0,Math.min(1360,o.q[0][1]+y))});
 for(const[x,y]of[[0,0],[1,0],[0,1],[1,1]]){const h=document.createElement('i');h.style.cssText=`left:calc(${x*100}% - 9px);top:calc(${y*100}% - 9px)`;d.append(h);drag(h,dx=>{const w=o.w||400,n=Math.max(120,w+(x?dx:-dx));if(!x)o.q[0][0]+=w-n;o.w=n})}
 const close=keep=>{o.v=ta.innerText.trim();o.h=ta.offsetHeight/sc;d.remove();ed=null;const a=pages[p]||=[],i=a.indexOf(old);if(keep&&o.v){i<0?a.push(o):a.splice(i,1,o)}else if(i>=0)a.splice(i,1);snap(p)!=before?commit(p,before):draw(p)};
 const tool=(label,fn)=>{const b=btn(label,fn);b.onpointerdown=e=>e.preventDefault();d.firstChild.append(b)};
 tool('اللون',()=>{o.c=COL[(COL.indexOf(o.c)+1)%COL.length];place()});tool('أ−',()=>{o.s=Math.max(10,o.s-3);place()});tool('أ+',()=>{o.s=Math.min(60,o.s+3);place()});
+const fonts=document.createElement('select');fonts.innerHTML='<option value="">الخط</option>'+[...SmartShapes.ARABIC_FONTS,...SmartShapes.ENGLISH_FONTS].map(f=>`<option>${f}</option>`).join('');fonts.value=o.f||'';fonts.onchange=()=>{o.f=fonts.value;place();ta.focus()};d.firstChild.append(fonts);
 tool('نسخ',()=>{(pages[p]||=[]).push({...o,v:ta.innerText.trim(),h:o.h||80,q:[[o.q[0][0]+30,o.q[0][1]+60]]});draw(p);save()});tool('حذف',()=>close(false));tool('تم',()=>close(true));
 ed={old,done:()=>close(true)};space.append(d);place();draw(p);ta.focus()}
-function pick(p,m){const f=$('#file');f.onchange=()=>{const r=new FileReader;r.onload=()=>{const i=new Image;i.onload=()=>{const c=document.createElement('canvas'),w=Math.min(700,i.width);c.width=w;c.height=i.height*w/i.width;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const b=snap(p);(pages[p]||=[]).push({t:'image',src:c.toDataURL('image/jpeg',.7),a:1,q:[m,[m[0]+400,m[1]+400*c.height/w]]});commit(p,b)};i.src=r.result};r.readAsDataURL(f.files[0]);f.value=''};f.click()}
+function pick(p,m){const f=$('#file');f.onchange=()=>{const r=new FileReader;r.onload=()=>{const i=new Image;i.onload=()=>{const c=document.createElement('canvas'),w=Math.min(700,i.width);c.width=w;c.height=i.height*w/i.width;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const b=snap(p);(pages[p]||=[]).push({t:'image',layer:S.layer,src:c.toDataURL('image/jpeg',.7),a:1,q:[m,[m[0]+400,m[1]+400*c.height/w]]});commit(p,b)};i.src=r.result};r.readAsDataURL(f.files[0]);f.value=''};f.click()}
 const btn=(html,fn,cls='',label='')=>{const b=document.createElement('button');b.innerHTML=html;b.onclick=fn;b.className=cls;b.ariaLabel=label;return b};
 function bar(){const s=$('#strip'),x=s.scrollLeft;s.innerHTML='';const mk=t=>s.append(btn(ico(t),()=>choose(t),S.tool==t?'on':'',names[t]));S.pins.forEach(mk);if(S.pins.length)s.insertAdjacentHTML('beforeend','<span class="sep"></span>');Object.keys(names).filter(t=>!S.pins.includes(t)).forEach(mk);s.scrollLeft=x}
 function choose(t){ed?.done();if(S.tool==t&&pop.style.display!='block')return options(t);S.tool=t;sel=[];pop.style.display='none';for(const k in live)draw(k);save();bar()}
@@ -186,6 +187,7 @@ view.addEventListener('touchstart',e=>{if(e.touches.length==e.changedTouches.len
 view.addEventListener('touchmove',e=>{for(const f of e.changedTouches){const a=tap?.from[f.identifier];if(a&&Math.hypot(f.clientX-a[0],f.clientY-a[1])>12)tap.ok=false}},{passive:true});
 view.addEventListener('touchend',e=>{if(e.touches.length||!tap?.ok||e.timeStamp-tap.at>300)return;if(tap.n==2)step(un,re,'before');else if(tap.n==3)step(re,un,'after');tap=null});
 view.addEventListener('touchcancel',()=>tap=null);
+const ex=document.createElement('script');ex.src='editor-extras.js';document.body.append(ex);
 const q=indexedDB.open('nb2030',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');
 q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;if(PDF)loadPdf();else{layout();thumb()}};g.onerror=()=>note('تعذر فتح الدفتر')};
 q.onerror=()=>{layout();note('تعذر فتح التخزين، لن يُحفظ شيء')};

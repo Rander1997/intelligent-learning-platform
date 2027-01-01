@@ -56,3 +56,7 @@ export function snapArrowHead(shaft: Pt[], head: Pt[]): Snapped | null {
   const g = recognizeArrowHead(ends[0], ends[1], toPoints(head));
   return g ? { shape: "arrow", q: arrowPath(absolute(g)) } : null;
 }
+
+export { autoCorrect, suggestWords, completeWord, learnWords } from "./text-assist";
+export { normalizeForSearch } from "./note-search";
+export { ARABIC_FONTS, ENGLISH_FONTS, loadNoteFont } from "./note-fonts";
