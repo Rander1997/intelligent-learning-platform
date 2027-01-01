@@ -1,4 +1,30 @@
 const GITHUB_PAGES_BASE_PATH = "/intelligent-learning-platform";
+const RENDER_CANONICAL_ORIGIN = "https://ran97der-dev.github.io";
+const LEGACY_GITHUB_PAGES_HOSTNAME = "ran97der.github.io";
+const CANONICAL_GITHUB_PAGES_HOSTNAME = "ran97der-dev.github.io";
+
+export function getRanderAppOrigin(origin: string): string {
+  try {
+    const parsed = new URL(origin);
+    if (
+      parsed.hostname.toLowerCase() === LEGACY_GITHUB_PAGES_HOSTNAME ||
+      parsed.hostname.toLowerCase() === CANONICAL_GITHUB_PAGES_HOSTNAME
+    ) {
+      return RENDER_CANONICAL_ORIGIN;
+    }
+    return parsed.origin;
+  } catch {
+    return origin.replace(/\\/+$/, "");
+  }
+}
+
+export function isRanderLegacyAppOrigin(origin: string): boolean {
+  try {
+    return new URL(origin).hostname.toLowerCase() === LEGACY_GITHUB_PAGES_HOSTNAME;
+  } catch {
+    return false;
+  }
+}
 
 export function getRanderAppBasePath(pathname: string): string {
   return pathname === GITHUB_PAGES_BASE_PATH || pathname.startsWith(GITHUB_PAGES_BASE_PATH + "/")
@@ -7,11 +33,21 @@ export function getRanderAppBasePath(pathname: string): string {
 }
 
 export function getRanderAppRootUrl(origin: string, pathname: string): string {
-  return origin.replace(/\/+$/, "") + getRanderAppBasePath(pathname) + "/";
+  return getRanderAppOrigin(origin) + getRanderAppBasePath(pathname) + "/";
+}
+
+export function getRanderCanonicalAppUrl(
+  origin: string,
+  pathname: string,
+  search = "",
+  hash = "",
+): string {
+  const normalizedPath = pathname.startsWith("/") ? pathname : "/" + pathname;
+  return getRanderAppOrigin(origin) + normalizedPath + search + hash;
 }
 
 export function isRanderAuthCallbackPath(pathname: string): boolean {
-  const normalized = pathname.replace(/\/+$/, "") || "/";
+  const normalized = pathname.replace(/\\/+$/, "") || "/";
   return normalized === "/auth/callback" ||
     normalized === GITHUB_PAGES_BASE_PATH + "/auth/callback";
 }
