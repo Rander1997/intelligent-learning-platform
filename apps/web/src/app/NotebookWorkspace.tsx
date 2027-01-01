@@ -21,6 +21,8 @@ import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-pro
 import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPressureStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
 import { applyTilt, predictTip, HOLD_RADIUS_PX, HOLD_TO_SNAP_MS } from "../lib/ink-engine";
 import { alignBox, boxAnchors, connectEnds, snapBoxToGrid } from "../lib/object-snap";
+import { renderLayers } from "../lib/ink-layers";
+import LayerSwitch from "@/components/notes/LayerSwitch";
 import { useTapGestures } from "../lib/use-tap-gestures";
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
@@ -55,7 +57,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 };
 
 type Point = { x: number; y: number; pressure?: number };
-type Stroke = { points: Point[]; color: string; width: number; erase?: boolean };
+type Stroke = { points: Point[]; color: string; width: number; erase?: boolean; layer?: number };
 type DrawingMap = Record<string, Stroke[]>;
 type Notebook = { id: string; title: string; subject: string; meta: string; date: string; createdAt?: string; lastActivityAt?: string; template?: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
@@ -76,6 +78,8 @@ export default function HomePage() {
   const [penWidth, setPenWidth] = useState(2.6);
   const [highlighterColor, setHighlighterColor] = useState("rgba(255, 220, 74, 0.38)");
   const [highlighterWidth, setHighlighterWidth] = useState(18);
+  const [activeLayer, setActiveLayer] = useState(1);
+  const [hiddenLayers, setHiddenLayers] = useState<number[]>([]);
   const [smartShapes, setSmartShapes] = useState(true);
   const [strokeSmoothing, setStrokeSmoothing] = useState(0.25);
   const [ignoreTouchWhileDrawing, setIgnoreTouchWhileDrawing] = useState(false);
@@ -320,7 +324,7 @@ export default function HomePage() {
       }
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, rect.width, rect.height);
-      strokes.forEach((stroke) => {
+      renderLayers(context, strokes, hiddenLayers, (context, stroke) => {
         if (!stroke.points.length) return;
         context.save();
         context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
@@ -348,7 +352,7 @@ export default function HomePage() {
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [strokes, strokeSmoothing]);
+  }, [strokes, strokeSmoothing, hiddenLayers]);
 
   useEffect(() => () => {
     if (liveFrameRef.current !== null) window.cancelAnimationFrame(liveFrameRef.current);
@@ -990,7 +994,7 @@ export default function HomePage() {
     const rect = event.currentTarget.getBoundingClientRect();
     const points = collectPointerPoints(event.nativeEvent, rect);
     const first = points[0] ?? { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    activeStrokeRef.current = { points: [first], color, width, erase: activeTool === "eraser" };
+    activeStrokeRef.current = { points: [first], color, width, erase: activeTool === "eraser", layer: activeLayer };
     clearLiveCanvas();
     livePendingPointsRef.current = [first];
     scheduleLiveInk();
@@ -1513,6 +1517,9 @@ export default function HomePage() {
               <button type="button" className="annotation-context-close" onClick={() => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); }} aria-label="Close item tools"><Icon name="x" size={15} /></button>
             </div>}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="Drawing and handwriting area" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
+            {isDrawing && <LayerSwitch active={activeLayer} hidden={hiddenLayers}
+              onSelect={(layer) => { setActiveLayer(layer); setHiddenLayers((list) => list.filter((entry) => entry !== layer)); }}
+              onToggle={(layer) => setHiddenLayers((list) => list.includes(layer) ? list.filter((entry) => entry !== layer) : [...list, layer])} />}
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             <canvas ref={predictCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
