@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import NoteSearch from "@/components/notes/NoteSearch";
 import { TextBox } from "@/components/notes/editor/TextBox";
 import { ShapeObject } from "@/components/notes/editor/ShapeObject";
 import { appendStrokeSamples, prepareStrokePoints, normalizeStrokeSmoothing } from "@/lib/stroke-processing";
@@ -697,6 +698,11 @@ export default function NotebookEditorPage() {
 
   return (
     <main className={styles.editorShell}>
+      <NoteSearch pages={document.pages} onOpen={(pageId, elementId) => {
+        setDocument((current) => current ? { ...current, activePageId: pageId } : current);
+        setSelectedId(elementId);
+        setSelectedIds([elementId]);
+      }} />
       <div className={styles.floatingBar} dir="ltr">
         <div className={styles.chromePill}>
           <Link href="/notes" className={styles.chromeButton} aria-label="Back to notebooks"><BackIcon /></Link>

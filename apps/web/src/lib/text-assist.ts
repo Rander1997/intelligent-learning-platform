@@ -1,9 +1,12 @@
 const FIXES: Record<string, string> = {
   "الى": "إلى", "اذا": "إذا", "لاكن": "لكن", "هاذا": "هذا", "هاذه": "هذه", "ذالك": "ذلك", "انشاءالله": "إن شاء الله",
+  "انشالله": "إن شاء الله", "اللذي": "الذي", "اللتي": "التي", "لذالك": "لذلك",
   teh: "the", recieve: "receive", becuase: "because",
 };
 const LETTERS = /[\p{L}\p{M}]+/gu;
-const learned = new Map<string, number>();
+const learned = new Map<string, number>(
+  ["المعادلة", "المسألة", "التعريف", "القانون", "النتيجة", "الملاحظة", "المثال", "السؤال", "الجواب", "الفصل", "الدرس", "المطلوب", "المعطيات", "البرهان", "الاستنتاج", "الرياضيات", "الفيزياء", "الكيمياء", "الأحياء"].map((word) => [word, 0]),
+);
 
 /** Learn words from the person's own notes; kept in memory only. */
 export function learnWords(text: string): void {
