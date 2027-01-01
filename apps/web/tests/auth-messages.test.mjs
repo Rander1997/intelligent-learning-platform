@@ -7,25 +7,57 @@ const authMessages = await loadTypeScriptModule(
 );
 const {
   getRanderAppBasePath,
+  getRanderAppOrigin,
   getRanderAppRootUrl,
+  getRanderCanonicalAppUrl,
   isRanderAuthCallbackPath,
+  isRanderLegacyAppOrigin,
   getRanderAuthCallbackParams,
   getRanderAuthErrorMessage,
 } = authMessages;
 
-test("GitHub Pages root redirect keeps the repository base path", () => {
+test("legacy GitHub Pages hostname is permanently normalized to the repository owner hostname", () => {
+  assert.equal(getRanderAppOrigin("https://ran97der.github.io"), "https://ran97der-dev.github.io");
   assert.equal(
     getRanderAppRootUrl(
       "https://ran97der.github.io",
       "/intelligent-learning-platform/",
     ),
-    "https://ran97der.github.io/intelligent-learning-platform/",
+    "https://ran97der-dev.github.io/intelligent-learning-platform/",
+  );
+  assert.equal(isRanderLegacyAppOrigin("https://ran97der.github.io"), true);
+});
+
+test("canonical GitHub Pages hostname remains unchanged", () => {
+  assert.equal(
+    getRanderAppRootUrl(
+      "https://ran97der-dev.github.io",
+      "/intelligent-learning-platform/",
+    ),
+    "https://ran97der-dev.github.io/intelligent-learning-platform/",
+  );
+  assert.equal(isRanderLegacyAppOrigin("https://ran97der-dev.github.io"), false);
+});
+
+test("legacy hostname normalization preserves deep links, query strings and fragments", () => {
+  assert.equal(
+    getRanderCanonicalAppUrl(
+      "https://ran97der.github.io",
+      "/intelligent-learning-platform/dashboard/",
+      "?source=home",
+      "#section",
+    ),
+    "https://ran97der-dev.github.io/intelligent-learning-platform/dashboard/?source=home#section",
   );
 });
 
-test("local and root deployments use the origin root for OAuth return", () => {
+test("local and unrelated custom origins are preserved", () => {
+  assert.equal(getRanderAppOrigin("http://localhost:3000"), "http://localhost:3000");
+  assert.equal(
+    getRanderCanonicalAppUrl("https://study.example.com", "/dashboard/", "?tab=1"),
+    "https://study.example.com/dashboard/?tab=1",
+  );
   assert.equal(getRanderAppRootUrl("http://localhost:3000", "/"), "http://localhost:3000/");
-  assert.equal(getRanderAppRootUrl("https://example.com", "/dashboard/"), "https://example.com/");
 });
 
 test("GitHub Pages base path is preserved for post-auth navigation", () => {
@@ -33,7 +65,7 @@ test("GitHub Pages base path is preserved for post-auth navigation", () => {
   assert.equal(getRanderAppBasePath("/intelligent-learning-platform"), "/intelligent-learning-platform");
 });
 
-test("local development and root deployments do not receive the GitHub Pages base path", () => {
+test("local and root deployments do not receive the GitHub Pages base path", () => {
   assert.equal(getRanderAppBasePath("/dashboard/"), "");
   assert.equal(getRanderAppBasePath("/"), "");
 });
