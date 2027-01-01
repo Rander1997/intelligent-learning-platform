@@ -61,8 +61,12 @@ export function drawPressureSmoothStroke(
     const to = points[index];
     context.lineWidth = widthFor(((from.pressure ?? 0.5) + (to.pressure ?? 0.5)) / 2);
     context.beginPath();
-    context.moveTo(from.x, from.y);
-    context.lineTo(to.x, to.y);
+    // Midpoint-to-midpoint curves keep variable-width ink free of visible facets.
+    const first = index === 1;
+    const last = index === points.length - 1;
+    const before = points[index - 2] ?? from;
+    context.moveTo(first ? from.x : (before.x + from.x) / 2, first ? from.y : (before.y + from.y) / 2);
+    context.quadraticCurveTo(from.x, from.y, last ? to.x : (from.x + to.x) / 2, last ? to.y : (from.y + to.y) / 2);
     context.stroke();
   }
 }

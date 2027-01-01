@@ -19,6 +19,8 @@ import LinkedPdfPage from "./LinkedPdfPage";
 import { drawPressureSmoothStroke, drawSmoothStroke } from "../lib/smooth-stroke";
 import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-processing";
 import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPressureStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
+import { applyTilt, predictTip, HOLD_RADIUS_PX, HOLD_TO_SNAP_MS } from "../lib/ink-engine";
+import { useTapGestures } from "../lib/use-tap-gestures";
 import { useEditHistory } from "../lib/use-edit-history";
 import { deleteNotebookPage, deletePageTitle, duplicateNotebookPage, moveNotebookPage, movePageTitles } from "../lib/notebook-pages";
 
@@ -873,6 +875,80 @@ export default function HomePage() {
     liveFrameRef.current = window.requestAnimationFrame(flushLiveInk);
   };
 
+  const predictCanvasRef = useRef<HTMLCanvasElement>(null);
+  const holdRef = useRef<{ x: number; y: number; timer: number } | null>(null);
+  useTapGestures(paperRef, history.undo, history.redo, () => activeStrokeRef.current !== null);
+
+  const clearPrediction = () => {
+    const canvas = predictCanvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  const drawPrediction = (stroke: Stroke) => {
+    clearPrediction();
+    const live = liveCanvasRef.current;
+    const canvas = predictCanvasRef.current;
+    const tip = stroke.erase ? null : predictTip(stroke.points);
+    if (!live || !canvas || !tip) return;
+    if (canvas.width !== live.width || canvas.height !== live.height) { canvas.width = live.width; canvas.height = live.height; }
+    const context = canvas.getContext("2d");
+    const base = live.getContext("2d");
+    if (!context || !base) return;
+    context.setTransform(base.getTransform());
+    context.strokeStyle = stroke.color;
+    context.globalAlpha = stroke.color.toLowerCase() === "#fff59d" ? 0.52 : 1;
+    context.lineWidth = stroke.width;
+    context.lineCap = "round";
+    drawPressureStrokeSamples(context, stroke.points[stroke.points.length - 1], [tip], stroke.width);
+  };
+
+  const stopHold = () => {
+    if (holdRef.current) window.clearTimeout(holdRef.current.timer);
+    holdRef.current = null;
+    clearPrediction();
+  };
+
+  /** Restart the pause timer only when the pen really moves, so hand jitter still counts as holding. */
+  const armHold = (point: Point) => {
+    const held = holdRef.current;
+    if (held && Math.hypot(point.x - held.x, point.y - held.y) < HOLD_RADIUS_PX) return;
+    if (held) window.clearTimeout(held.timer);
+    holdRef.current = { x: point.x, y: point.y, timer: window.setTimeout(snapHeldStroke, HOLD_TO_SNAP_MS) };
+  };
+
+  const snapHeldStroke = () => {
+    const stroke = activeStrokeRef.current;
+    if (!stroke || stroke.erase || !smartShapes || activeTool === "highlighter" || activeTool === "yellow-highlight") return;
+    const recognized = recognizeGeometry(stroke.points);
+    const canvasBounds = canvasRef.current?.getBoundingClientRect();
+    const paperBounds = paperRef.current?.getBoundingClientRect();
+    if (!recognized || recognized.confidence < 0.82 || !canvasBounds || !paperBounds?.width || !paperBounds.height) return;
+    const item: LocalAnnotation = {
+      id: crypto.randomUUID(),
+      type: "shape",
+      shape: recognized.shape,
+      x: ((canvasBounds.left - paperBounds.left + recognized.centerX) / paperBounds.width) * 100,
+      y: ((canvasBounds.top - paperBounds.top + recognized.centerY) / paperBounds.height) * 100,
+      width: Math.max(2, (recognized.width / paperBounds.width) * 100),
+      height: Math.max(1.5, (recognized.height / paperBounds.height) * 100),
+      color: stroke.color,
+      strokeWidth: Math.max(1.5, stroke.width),
+      rotation: recognized.rotation,
+      ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
+    };
+    if (liveFrameRef.current !== null) window.cancelAnimationFrame(liveFrameRef.current);
+    liveFrameRef.current = null;
+    livePendingPointsRef.current = [];
+    activeStrokeRef.current = null;
+    stopHold();
+    clearLiveCanvas();
+    setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
+    setSaveStatus("Shape snapped. Use undo to remove it, or the cursor tool to edit it.");
+  };
+
   const startDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawing || !hydrated || event.pointerType === "touch" || !shouldAcceptDrawingPointer(event.pointerType, ignoreTouchWhileDrawing)) return;
     if (activePointerIdRef.current !== null && activePointerIdRef.current !== event.pointerId) return;
@@ -894,23 +970,28 @@ export default function HomePage() {
     clearLiveCanvas();
     livePendingPointsRef.current = [first];
     scheduleLiveInk();
+    stopHold();
+    armHold(first);
   };
 
   const continueDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
     const stroke = activeStrokeRef.current;
     if (!stroke || !isActiveDrawingPointer(activePointerIdRef.current, event.pointerId)) return;
-    const points = collectPointerPoints(event.nativeEvent, event.currentTarget.getBoundingClientRect());
+    const points = applyTilt(collectPointerPoints(event.nativeEvent, event.currentTarget.getBoundingClientRect()), event);
     const appended = appendStrokeSamples([stroke.points[stroke.points.length - 1]], points);
     if (appended.length < 2) return;
     const freshPoints = appended.slice(1);
     stroke.points.push(...freshPoints);
     livePendingPointsRef.current.push(...freshPoints);
     scheduleLiveInk();
+    drawPrediction(stroke);
+    armHold(freshPoints[freshPoints.length - 1]);
   };
 
   const cancelDrawing = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!isActiveDrawingPointer(activePointerIdRef.current, event.pointerId)) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    stopHold();
     activeStrokeRef.current = null;
     activePointerIdRef.current = null;
     clearLiveCanvas();
@@ -935,42 +1016,12 @@ export default function HomePage() {
       }
       flushLiveInk();
       const committedStroke = { ...completedStroke, points: [...completedStroke.points] };
-      const canRecognize = false;
-      const recognized = canRecognize ? recognizeGeometry(committedStroke.points) : null;
-      const canvasBounds = canvasRef.current?.getBoundingClientRect();
-      const paperBounds = paperRef.current?.getBoundingClientRect();
-      if (recognized && recognized.confidence >= 0.82 && canvasBounds && paperBounds && paperBounds.width > 0 && paperBounds.height > 0) {
-        const item: LocalAnnotation = {
-          id: crypto.randomUUID(),
-          type: "shape",
-          shape: recognized.shape,
-          x: ((canvasBounds.left - paperBounds.left + recognized.centerX) / paperBounds.width) * 100,
-          y: ((canvasBounds.top - paperBounds.top + recognized.centerY) / paperBounds.height) * 100,
-          width: Math.max(2, (recognized.width / paperBounds.width) * 100),
-          height: Math.max(1.5, (recognized.height / paperBounds.height) * 100),
-          color: committedStroke.color,
-          strokeWidth: Math.max(1.5, committedStroke.width),
-          rotation: recognized.rotation,
-          ...(recognized.controlPoints ? { controlPoints: recognized.controlPoints } : {}),
-        };
-        const shapeNames: Record<string, string> = {
-          line: "Line", arrow: "Arrow", arc: "Arc", curve: "Curve",
-          ellipse: "Ellipse", circle: "Circle", rectangle: "Rectangle",
-          square: "Square", triangle: "Triangle", diamond: "Diamond",
-          pentagon: "Pentagon", hexagon: "Hexagon",
-        };
-        setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), item] }));
-        setSelectedAnnotationId(item.id);
-        setActiveTool("cursor");
-        setSaveStatus(`Smart recognition converted the drawing into ${shapeNames[recognized.shape] ?? "geometric shape"} that can be edited.`);
-        clearLiveCanvas();
-      } else {
-        setDrawings((existing) => ({
-          ...existing,
-          [activeKey]: [...(existing[activeKey] ?? []), committedStroke],
-        }));
-      }
+      setDrawings((existing) => ({
+        ...existing,
+        [activeKey]: [...(existing[activeKey] ?? []), committedStroke],
+      }));
     }
+    stopHold();
     activeStrokeRef.current = null;
     activePointerIdRef.current = null;
   };
@@ -1439,6 +1490,7 @@ export default function HomePage() {
             </div>}
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="Drawing and handwriting area" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
+            <canvas ref={predictCanvasRef} className="live-ink-layer" aria-hidden="true" />
             {(!linkedPdf || isSplitView) && <>
               <div className="paper-topline"><span>Rander · {activeNotebook?.subject ?? "Personal notebook"}</span><span>{String(page).padStart(2, "0")} / {String(notebookPageCount).padStart(2, "0")}</span></div>
               <div className="lesson-tag">{activeNotebook?.subject ?? lesson.subtitle}</div>
