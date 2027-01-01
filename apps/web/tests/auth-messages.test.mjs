@@ -7,12 +7,28 @@ const authMessages = await loadTypeScriptModule(
 );
 const {
   getRanderAppBasePath,
+  getRanderAppRootUrl,
   isRanderAuthCallbackPath,
   getRanderAuthCallbackParams,
   getRanderAuthErrorMessage,
 } = authMessages;
 
-test("GitHub Pages base path is preserved for callback and post-auth navigation", () => {
+test("GitHub Pages root redirect keeps the repository base path", () => {
+  assert.equal(
+    getRanderAppRootUrl(
+      "https://ran97der.github.io",
+      "/intelligent-learning-platform/",
+    ),
+    "https://ran97der.github.io/intelligent-learning-platform/",
+  );
+});
+
+test("local and root deployments use the origin root for OAuth return", () => {
+  assert.equal(getRanderAppRootUrl("http://localhost:3000", "/"), "http://localhost:3000/");
+  assert.equal(getRanderAppRootUrl("https://example.com", "/dashboard/"), "https://example.com/");
+});
+
+test("GitHub Pages base path is preserved for post-auth navigation", () => {
   assert.equal(getRanderAppBasePath("/intelligent-learning-platform/dashboard/"), "/intelligent-learning-platform");
   assert.equal(getRanderAppBasePath("/intelligent-learning-platform"), "/intelligent-learning-platform");
 });
@@ -40,6 +56,20 @@ test("callback parser reads provider errors returned in the URL fragment", () =>
   assert.deepEqual(
     getRanderAuthCallbackParams("", "#error=access_denied&error_description=User%20cancelled"),
     { code: null, error: "User cancelled" },
+  );
+});
+
+test("missing PKCE verifier errors receive a clear recovery instruction", () => {
+  assert.match(
+    getRanderAuthErrorMessage(new Error("PKCE code verifier not found")),
+    /هذا المتصفح نفسه/,
+  );
+});
+
+test("callback timeout errors receive a useful message", () => {
+  assert.match(
+    getRanderAuthErrorMessage(new Error("auth_callback_timeout")),
+    /وقتاً أطول/,
   );
 });
 
