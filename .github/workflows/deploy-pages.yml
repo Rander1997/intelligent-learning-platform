@@ -49,7 +49,9 @@ jobs:
           GITHUB_PAGES: "true"
 
       - name: Verify static export output
-        run: test -s apps/web/out/index.html
+        run: |
+          test -s apps/web/out/index.html
+          test -s apps/web/out/auth/callback/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

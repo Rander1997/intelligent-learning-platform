@@ -3,6 +3,7 @@ import "./globals.css";
 import NetworkStatusBanner from "../components/NetworkStatusBanner";
 import KeepAliveScreens from "../components/KeepAliveScreens";
 import LearnerSyncBootstrap from "../components/LearnerSyncBootstrap";
+import AuthReturnFallback from "../components/AuthReturnFallback";
 
 export const metadata: Metadata = {
   title: { default: "Rander | Learning Workspace", template: "%s | Rander" },
@@ -19,7 +20,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl">
-      <body><LearnerSyncBootstrap /><NetworkStatusBanner /><KeepAliveScreens />{children}</body>
+      <body>
+        <AuthReturnFallback />
+        <LearnerSyncBootstrap />
+        <NetworkStatusBanner />
+        <KeepAliveScreens />
+        {children}
+      </body>
     </html>
   );
 }

@@ -6,6 +6,12 @@ export function getRanderAppBasePath(pathname: string): string {
     : "";
 }
 
+export function isRanderAuthCallbackPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\\/+$/, "") || "/";
+  return normalized === "/auth/callback" ||
+    normalized === GITHUB_PAGES_BASE_PATH + "/auth/callback";
+}
+
 export function getRanderAuthCallbackParams(search: string, hash: string): {
   code: string | null;
   error: string | null;

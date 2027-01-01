@@ -7,6 +7,7 @@ const authMessages = await loadTypeScriptModule(
 );
 const {
   getRanderAppBasePath,
+  isRanderAuthCallbackPath,
   getRanderAuthCallbackParams,
   getRanderAuthErrorMessage,
 } = authMessages;
@@ -19,6 +20,13 @@ test("GitHub Pages base path is preserved for callback and post-auth navigation"
 test("local development and root deployments do not receive the GitHub Pages base path", () => {
   assert.equal(getRanderAppBasePath("/dashboard/"), "");
   assert.equal(getRanderAppBasePath("/"), "");
+});
+
+test("callback route detection supports local and GitHub Pages paths with trailing slashes", () => {
+  assert.equal(isRanderAuthCallbackPath("/auth/callback/"), true);
+  assert.equal(isRanderAuthCallbackPath("/intelligent-learning-platform/auth/callback/"), true);
+  assert.equal(isRanderAuthCallbackPath("/intelligent-learning-platform/"), false);
+  assert.equal(isRanderAuthCallbackPath("/dashboard/"), false);
 });
 
 test("callback parser reads PKCE code from the query string", () => {
