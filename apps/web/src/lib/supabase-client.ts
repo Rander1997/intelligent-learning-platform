@@ -46,5 +46,5 @@ export function getRanderAuthCallbackUrl(): string {
 
 export function getRanderPostAuthUrl(): string {
   if (typeof window === "undefined") throw new Error("Post-auth URL is only available in the browser.");
-  return \`\${window.location.origin}\${getRanderAppBasePath(window.location.pathname)}/dashboard/\`;
+  return window.location.origin + getRanderAppBasePath(window.location.pathname) + "/dashboard/";
 }
