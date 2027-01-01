@@ -1,4 +1,4 @@
-import { getRanderAppBasePath, getRanderAppRootUrl } from "./auth-messages";
+import { getRanderAppRootUrl } from "./auth-messages";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL =
@@ -34,17 +34,21 @@ export function getSupabaseBrowserClient(): SupabaseClient {
 }
 
 /**
- * GitHub Pages is hosted below a repository path. The production Supabase
- * Site URL is that app root, and Supabase has already been observed falling
- * back to this allowed URL when a callback sub-path is rejected. Return to
- * that known-allowed root and exchange the PKCE code in AuthReturnFallback.
+ * Always send production OAuth callbacks to the canonical GitHub Pages
+ * hostname. The old ran97der.github.io hostname is no longer attached to this
+ * repository; deriving redirectTo from window.location.origin would send
+ * users back to a host that returns GitHub's Pages 404 page.
  */
 export function getRanderAuthCallbackUrl(): string {
   if (typeof window === "undefined") throw new Error("Auth redirect URL is only available in the browser.");
   return getRanderAppRootUrl(window.location.origin, window.location.pathname);
 }
 
+/**
+ * Complete sign-in on the same canonical origin used for the PKCE callback.
+ * This preserves Supabase's origin-scoped verifier/session storage.
+ */
 export function getRanderPostAuthUrl(): string {
   if (typeof window === "undefined") throw new Error("Post-auth URL is only available in the browser.");
-  return window.location.origin + getRanderAppBasePath(window.location.pathname) + "/dashboard/";
+  return getRanderAppRootUrl(window.location.origin, window.location.pathname) + "dashboard/";
 }
