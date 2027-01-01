@@ -278,9 +278,21 @@ export function recognizeGeometry(input: ShapePoint[], options: { straighten?: b
     // A learner may draw the shaft first or start at the arrowhead; test both stroke directions.
     const arrow = detectArrowHeadFirst(points, diagonal) ?? detectArrow(points, diagonal) ?? detectArrow([...points].reverse(), diagonal);
     if (arrow) {
-      const head = (distance(arrow.tip, arrow.firstWing) + distance(arrow.tip, arrow.secondWing)) / 2;
       const [from, to] = options.straighten === false ? [arrow.start, arrow.tip] : straightenLine(arrow.start, arrow.tip);
-      return headedArrow(from, to, Math.min(head, distance(from, to) * 0.45), arrow.confidence);
+      // Preserve the learner's actual head-wing vectors. If the shaft is
+      // straightened, rotate both wings by the same angular adjustment.
+      const originalAngle = Math.atan2(arrow.tip.y - arrow.start.y, arrow.tip.x - arrow.start.x);
+      const adjustedAngle = Math.atan2(to.y - from.y, to.x - from.x);
+      const rotation = adjustedAngle - originalAngle;
+      const rotateWing = (wing: ShapePoint): ShapePoint => {
+        const dx = wing.x - arrow.tip.x;
+        const dy = wing.y - arrow.tip.y;
+        return {
+          x: to.x + dx * Math.cos(rotation) - dy * Math.sin(rotation),
+          y: to.y + dx * Math.sin(rotation) + dy * Math.cos(rotation),
+        };
+      };
+      return arrowGeometry(from, to, rotateWing(arrow.firstWing), rotateWing(arrow.secondWing), arrow.confidence);
     }
     const loose = detectLooseArrow(sampled) ?? detectLooseArrow([...sampled].reverse());
     if (loose) return loose;
