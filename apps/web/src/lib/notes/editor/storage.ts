@@ -97,6 +97,7 @@ export function normalizeDocument(value: unknown, subjectId: string): NoteDocume
           text: safeText,
           fontSize: normalizeNotebookFontSize(item.fontSize),
           lineHeight: normalizeNotebookLineHeight(item.lineHeight),
+          ...(typeof item.fontFamily === "string" && /^[A-Za-z0-9 ]{2,40}$/.test(item.fontFamily) ? { fontFamily: item.fontFamily } : {}),
           fontWeight: item.fontWeight === 600 || item.fontWeight === 700 ? item.fontWeight : item.bold === true ? 700 : 400,
           stylePreset: item.stylePreset === "title" || item.stylePreset === "heading" || item.stylePreset === "caption" || item.stylePreset === "custom" ? item.stylePreset : "body",
           color: typeof item.color === "string" && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : "#17243b",

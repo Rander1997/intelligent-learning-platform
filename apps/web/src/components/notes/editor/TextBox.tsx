@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import type { TextElement } from "@/lib/notes/editor/types";
 import { moveTextElement, normalizeMeasuredHeight, resizeTextElement } from "@/lib/notes/editor/geometry";
 import { autoCorrect, completeWord, learnWords, suggestWords } from "@/lib/text-assist";
+import { ARABIC_FONTS, ENGLISH_FONTS, loadNoteFont } from "@/lib/note-fonts";
 import styles from "./editor.module.css";
 
 type Props = {
@@ -34,6 +35,7 @@ export function TextBox({ element, selected, pageRef, onSelect, onChange, onDele
   useEffect(() => {
     if (!selected) learnWords(element.text);
   }, [selected, element.text]);
+  useEffect(() => loadNoteFont(element.fontFamily), [element.fontFamily]);
   const suggestions = selected ? suggestWords(element.text) : [];
 
   useLayoutEffect(() => {
@@ -56,7 +58,7 @@ export function TextBox({ element, selected, pageRef, onSelect, onChange, onDele
     const observer = new ResizeObserver(measure);
     observer.observe(page);
     return () => observer.disconnect();
-  }, [element.text, element.width, element.height, element.y, element.fontSize, element.lineHeight, element.fontWeight, element.italic, element.underline, onChange, pageRef]);
+  }, [element.text, element.width, element.height, element.y, element.fontSize, element.lineHeight, element.fontWeight, element.italic, element.underline, element.fontFamily, onChange, pageRef]);
 
   const beginPointer = (event: ReactPointerEvent<HTMLElement>, mode: "move" | "resize", handle?: "nw" | "ne" | "sw" | "se") => {
     if (event.button !== 0 && event.pointerType === "mouse") return;
@@ -135,11 +137,21 @@ export function TextBox({ element, selected, pageRef, onSelect, onChange, onDele
           fontSize: `${element.fontSize}px`,
           lineHeight: String(element.lineHeight),
           fontWeight: element.fontWeight,
+          ...(element.fontFamily ? { fontFamily: `"${element.fontFamily}", sans-serif` } : {}),
           fontStyle: element.italic ? "italic" : "normal",
           textDecoration: element.underline ? "underline" : "none",
           textAlign: element.align,
         }}
       />
+      {selected && (
+        <select aria-label="نوع الخط" value={element.fontFamily ?? ""} onPointerDown={(event) => event.stopPropagation()}
+          onChange={(event) => onChange({ ...element, fontFamily: event.target.value || undefined })}
+          style={{ position: "absolute", bottom: "calc(100% + 8px)", insetInlineStart: 0, zIndex: 20, fontSize: 16, maxWidth: 220, padding: 6, borderRadius: 10, border: "1px solid #d5d9e2", background: "#fff", color: "#242832" }}>
+          <option value="">الخط الافتراضي</option>
+          <optgroup label="خطوط عربية">{ARABIC_FONTS.map((name) => <option key={name} value={name}>{name}</option>)}</optgroup>
+          <optgroup label="English fonts">{ENGLISH_FONTS.map((name) => <option key={name} value={name}>{name}</option>)}</optgroup>
+        </select>
+      )}
       {suggestions.length > 0 && (
         <div dir="auto" style={{ position: "absolute", top: "100%", insetInlineStart: 0, display: "flex", gap: 6, paddingTop: 6, zIndex: 20 }}>
           {suggestions.map((word) => (

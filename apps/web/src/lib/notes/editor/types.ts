@@ -11,6 +11,7 @@ export type TextElement = {
   height: number;
   text: string;
   fontSize: number;
+  fontFamily?: string;
   lineHeight: number;
   fontWeight: 400 | 600 | 700;
   stylePreset: NotebookTextPreset;

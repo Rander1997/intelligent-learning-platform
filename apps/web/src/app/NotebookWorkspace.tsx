@@ -23,6 +23,7 @@ import { applyTilt, predictTip, HOLD_RADIUS_PX, HOLD_TO_SNAP_MS } from "../lib/i
 import { alignBox, boxAnchors, connectEnds, snapBoxToGrid } from "../lib/object-snap";
 import { organizeDiagram } from "../lib/organize-diagram";
 import { followConnectors } from "../lib/connectors";
+import { pencilGrain } from "../lib/pencil";
 import { renderLayers } from "../lib/ink-layers";
 import LayerSwitch from "@/components/notes/LayerSwitch";
 import { useTapGestures } from "../lib/use-tap-gestures";
@@ -59,7 +60,7 @@ const lessonContent: Record<string, { title: string; subtitle: string; heading: 
 };
 
 type Point = { x: number; y: number; pressure?: number };
-type Stroke = { points: Point[]; color: string; width: number; erase?: boolean; layer?: number; blend?: boolean };
+type Stroke = { points: Point[]; color: string; width: number; erase?: boolean; layer?: number; blend?: boolean; pencil?: boolean };
 type DrawingMap = Record<string, Stroke[]>;
 type Notebook = { id: string; title: string; subject: string; meta: string; date: string; createdAt?: string; lastActivityAt?: string; template?: string; pageCount?: number; pageTitles?: Record<string, string>; folderId?: string | null; isFavorite?: boolean; bookmarkedPages?: number[]; curriculumLink?: NotebookCurriculumLink };
 const drawingKey = (noteId: string, page: number) => `${noteId}:page:${page}`;
@@ -80,6 +81,7 @@ export default function HomePage() {
   const [penWidth, setPenWidth] = useState(2.6);
   const [highlighterColor, setHighlighterColor] = useState("rgba(255, 220, 74, 0.38)");
   const [highlighterWidth, setHighlighterWidth] = useState(18);
+  const [pencilInk, setPencilInk] = useState(false);
   const [blendInk, setBlendInk] = useState(false);
   const [activeLayer, setActiveLayer] = useState(1);
   const [hiddenLayers, setHiddenLayers] = useState<number[]>(() => {
@@ -314,6 +316,8 @@ export default function HomePage() {
         context.lineWidth = stroke.width;
         context.lineCap = "round";
         context.lineJoin = "round";
+        const grain = stroke.pencil && !stroke.erase ? pencilGrain(context, stroke.color) : null;
+        if (grain) context.strokeStyle = grain;
         // The highlighter blends with the ink under it and is one path, so it does not bead.
         const highlight = !stroke.erase && stroke.color.toLowerCase() === "#fff59d";
         const blended = highlight || Boolean(stroke.blend && !stroke.erase);
@@ -322,7 +326,7 @@ export default function HomePage() {
           context.globalCompositeOperation = "multiply";
         }
         if (!blended && stroke.points.some((point) => typeof point.pressure === "number")) {
-          context.fillStyle = stroke.color;
+          context.fillStyle = grain ?? stroke.color;
           drawPressureSmoothStroke(context, stroke.points, stroke.width, strokeSmoothing);
         } else {
           drawSmoothStroke(context, stroke.points, strokeSmoothing);
@@ -1008,7 +1012,7 @@ export default function HomePage() {
     const rect = event.currentTarget.getBoundingClientRect();
     const points = collectPointerPoints(event.nativeEvent, rect);
     const first = points[0] ?? { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    activeStrokeRef.current = { points: [first], color, width, erase: activeTool === "eraser", layer: activeLayer, blend: blendInk };
+    activeStrokeRef.current = { points: [first], color, width, erase: activeTool === "eraser", layer: activeLayer, blend: blendInk, pencil: pencilInk };
     clearLiveCanvas();
     livePendingPointsRef.current = [first];
     scheduleLiveInk();
@@ -1536,6 +1540,14 @@ export default function HomePage() {
               onSelect={(layer) => { setActiveLayer(layer); setHiddenLayers((list) => list.filter((entry) => entry !== layer)); }}
               onToggle={(layer) => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); setHiddenLayers((list) => list.includes(layer) ? list.filter((entry) => entry !== layer) : [...list, layer]); }}
               blend={blendInk} onBlend={() => setBlendInk((on) => !on)}
+              pencil={pencilInk} onPencil={() => setPencilInk((on) => !on)}
+              onAxes={() => {
+                const axis = { type: "shape" as const, shape: "arrow" as const, color: penColor, strokeWidth: penWidth, layer: activeLayer };
+                setAnnotations((all) => ({ ...all, [activeKey]: [...(all[activeKey] ?? []),
+                  { ...axis, id: crypto.randomUUID(), x: 50, y: 70, width: 60, height: 4, controlPoints: [{ x: 0, y: 50 }, { x: 100, y: 50 }, { x: 95, y: 20 }, { x: 95, y: 80 }] },
+                  { ...axis, id: crypto.randomUUID(), x: 20, y: 50, width: 4, height: 40, controlPoints: [{ x: 50, y: 100 }, { x: 50, y: 0 }, { x: 20, y: 6 }, { x: 80, y: 6 }] },
+                ] }));
+              }}
               onOrganize={() => setAnnotations((all) => ({ ...all, [activeKey]: organizeDiagram(all[activeKey] ?? []) }))} />}
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
             <canvas ref={predictCanvasRef} className="live-ink-layer" aria-hidden="true" />
