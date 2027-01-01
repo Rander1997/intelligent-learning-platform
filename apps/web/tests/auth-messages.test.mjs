@@ -9,6 +9,7 @@ const {
   getRanderAppBasePath,
   getRanderAppOrigin,
   getRanderAppRootUrl,
+  getRanderAuthCallbackRouteUrl,
   getRanderCanonicalAppUrl,
   isRanderAuthCallbackPath,
   isRanderLegacyAppOrigin,
@@ -37,6 +38,20 @@ test("canonical GitHub Pages hostname remains unchanged", () => {
     "https://ran97der-dev.github.io/intelligent-learning-platform/",
   );
   assert.equal(isRanderLegacyAppOrigin("https://ran97der-dev.github.io"), false);
+});
+
+test("OAuth callback URL targets the explicit callback route on the canonical Pages origin", () => {
+  assert.equal(
+    getRanderAuthCallbackRouteUrl(
+      "https://ran97der.github.io",
+      "/intelligent-learning-platform/",
+    ),
+    "https://ran97der-dev.github.io/intelligent-learning-platform/auth/callback/",
+  );
+  assert.equal(
+    getRanderAuthCallbackRouteUrl("http://localhost:3000", "/"),
+    "http://localhost:3000/auth/callback/",
+  );
 });
 
 test("legacy hostname normalization preserves deep links, query strings and fragments", () => {
