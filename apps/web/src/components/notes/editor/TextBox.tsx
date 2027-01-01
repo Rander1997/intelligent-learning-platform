@@ -1,9 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import type { TextElement } from "@/lib/notes/editor/types";
 import { moveTextElement, normalizeMeasuredHeight, resizeTextElement } from "@/lib/notes/editor/geometry";
+import { autoCorrect, completeWord, learnWords, suggestWords } from "@/lib/text-assist";
 import styles from "./editor.module.css";
 
 type Props = {
@@ -28,6 +29,12 @@ export function TextBox({ element, selected, pageRef, onSelect, onChange, onDele
     mode: "move" | "resize";
     handle?: "nw" | "ne" | "sw" | "se";
   } | null>(null);
+
+  // Learn only from settled text, so half-typed words are not suggested.
+  useEffect(() => {
+    if (!selected) learnWords(element.text);
+  }, [selected, element.text]);
+  const suggestions = selected ? suggestWords(element.text) : [];
 
   useLayoutEffect(() => {
     const textarea = textareaRef.current;
@@ -123,7 +130,7 @@ export function TextBox({ element, selected, pageRef, onSelect, onChange, onDele
         placeholder="اكتب هنا"
         onFocus={onSelect}
         maxLength={maxLength}
-        onChange={(event) => onChange({ ...element, text: event.target.value.slice(0, maxLength) })}
+        onChange={(event) => onChange({ ...element, text: autoCorrect(element.text, event.target.value).slice(0, maxLength) })}
         style={{
           fontSize: `${element.fontSize}px`,
           lineHeight: String(element.lineHeight),
@@ -133,6 +140,17 @@ export function TextBox({ element, selected, pageRef, onSelect, onChange, onDele
           textAlign: element.align,
         }}
       />
+      {suggestions.length > 0 && (
+        <div dir="auto" style={{ position: "absolute", top: "100%", insetInlineStart: 0, display: "flex", gap: 6, paddingTop: 6, zIndex: 20 }}>
+          {suggestions.map((word) => (
+            <button key={word} type="button" style={{ padding: "6px 12px", borderRadius: 999, border: "1px solid #d5d9e2", background: "#fff", color: "#242832", whiteSpace: "nowrap" }}
+              onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+              onClick={() => onChange({ ...element, text: completeWord(element.text, word).slice(0, maxLength) })}>
+              {word}
+            </button>
+          ))}
+        </div>
+      )}
       {selected && (
         <>
           {(["nw", "ne", "sw", "se"] as const).map((handle) => (
