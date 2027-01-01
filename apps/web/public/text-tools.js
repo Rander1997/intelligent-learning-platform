@@ -80,7 +80,7 @@ write=function(e,p,m,t,k,size){
   const fbar=document.createElement('div');fbar.id='fbar';
 
   const state=()=>JSON.stringify({...o,v:ta.value});
-  const tu=[],tr=[];let saved=state();
+  const tu=[],tr=[];let saved=state();const opened=saved;
   const mark=()=>{const now=state();if(now!=saved){tu.push(saved);tr.length=0;saved=now}};
   const travel=(from,to)=>{const s=from.pop();if(!s)return;to.push(state());const n=JSON.parse(s);for(const key in o)delete o[key];Object.assign(o,n);ta.value=last=o.v;saved=s;refresh()};
 
@@ -199,10 +199,13 @@ write=function(e,p,m,t,k,size){
   function dock(){const v=viewport();let h=innerHeight;try{h=top.innerHeight}catch(err){}
     fbar.style.bottom=Math.max(0,h-v.height-v.offsetTop)+'px';
     const over=d.getBoundingClientRect().bottom-fbar.getBoundingClientRect().top+12;if(over>0)view.scrollTop+=over}
+  // The box as it is now, saved while typing rather than only when it is closed.
+  const draft=()=>{const a=[...(pages[p]||[])],i=a.indexOf(old),v=ta.value.replace(/\s+$/,'');if(v){const now={...o,v,h:ta.offsetHeight/sc};i<0?a.push(now):a.splice(i,1,now)}else if(i>=0)a.splice(i,1);return{...pages,[p]:a}};
+  const autosave=()=>{if(ed?.draft!=draft)return;if(state()!=opened)stamp();put()};
   function refresh(){ta.readOnly=!!o.lock;grip.style.display=o.lock?'none':'';d.querySelectorAll('i').forEach(h=>h.style.display=o.lock?'none':'');fbar.style.display=o.lock?'none':'';
-    objectBar();formatBar();place()}
+    objectBar();formatBar();place();autosave()}
 
-  ta.oninput=()=>{const fixed=SmartShapes.autoCorrect(last,ta.value);if(fixed!=ta.value)ta.value=fixed;last=o.v=ta.value;mark();formatBar();place()};
+  ta.oninput=()=>{const fixed=SmartShapes.autoCorrect(last,ta.value);if(fixed!=ta.value)ta.value=fixed;last=o.v=ta.value;mark();formatBar();place();autosave()};
   // Enter continues the current list; Enter on an empty list item ends it.
   ta.onkeydown=ev=>{if(ev.key!='Enter'||ev.isComposing)return;const a=ta.value.lastIndexOf('\n',ta.selectionStart-1)+1,line=ta.value.slice(a,ta.selectionStart),hit=line.match(MARK);
     if(!hit[2])return;ev.preventDefault();
@@ -220,9 +223,9 @@ write=function(e,p,m,t,k,size){
     closeMenu();document.getElementById('fontsheet')?.remove();fbar.remove();d.remove();ed=null;
     const a=pages[p]||=[],i=a.indexOf(old);
     if(keep&&o.v.trim()){if(i>=0)a.splice(i,1);z=='front'?a.push(o):z=='back'?a.unshift(o):a.splice(i<0?a.length:i,0,o)}else if(i>=0)a.splice(i,1);
-    snap(p)!=before?commit(p,before):draw(p)}
+    snap(p)!=before?commit(p,before):(put(),draw(p))}
 
-  ed={old,done:()=>close(true)};space.append(d);document.body.append(fbar);draw(p);refresh();
+  ed={old,done:()=>close(true),draft};space.append(d);document.body.append(fbar);draw(p);refresh();
   if(!o.lock)ta.focus();   // must stay inside the tap, or iPad will not open the keyboard
   for(const key of['resize','scroll'])viewport().addEventListener(key,dock);dock();
 };

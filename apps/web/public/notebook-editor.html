@@ -52,7 +52,7 @@ let S={tool:'fountain',pins:['fountain','eraser','hl'],cfg:{},dir:/^(ar|fa|he|ur
 const ID=new URLSearchParams(location.search).get('id')||'default';let db=null,timer;
 try{S={...S,...JSON.parse(localStorage.nbS||'{}')}}catch(e){}
 const cfg=t=>S.cfg[t]||(S.cfg[t]={c:t=='hl'?'#ffd60a':t=='tape'?'#8a8d93':'#111111',s:base[t]||3,a:t=='hl'?.35:1});
-const flush=()=>new Promise(done=>{clearTimeout(timer);if(!db)return done();try{const t=db.transaction('p','readwrite');t.objectStore('p').put(pages,ID);t.oncomplete=()=>thumb().then(done);t.onerror=t.onabort=()=>{note('تعذر الحفظ، تحقق من مساحة الجهاز');done()}}catch(e){note('تعذر الحفظ');done()}});
+const flush=()=>new Promise(done=>{clearTimeout(timer);if(!db)return done();try{const t=db.transaction('p','readwrite');t.objectStore('p').put(data(),ID);t.oncomplete=()=>thumb().then(done);t.onerror=t.onabort=()=>{note('تعذر الحفظ، تحقق من مساحة الجهاز');done()}}catch(e){note('تعذر الحفظ');done()}});
 // Cover image of page 1, shown on the library and home cards.
 async function thumb(){try{if(!db||(PDF&&!bgs[0]))return;
 await Promise.all((pages[0]||[]).filter(o=>o.t=='image').map(o=>{const m=imgs[o.src]||(imgs[o.src]=Object.assign(new Image,{src:o.src}));return m.decode().catch(()=>{})}));
@@ -60,7 +60,12 @@ if(PDF&&!bgs[0])return;const c=document.createElement('canvas');c.width=240;c.he
 const keep=sel;sel=[];paper(x,0);for(const o of pages[0]||[])item(x,o,0);sel=keep;
 const url=c.toDataURL('image/jpeg',.75);
 await new Promise(done=>{const r=indexedDB.open('rander-thumbs',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onerror=done;r.onsuccess=()=>{const t=r.result.transaction('t','readwrite');t.objectStore('t').put(url,ID);t.oncomplete=t.onabort=()=>{r.result.close();done()}}})}catch(e){}}
-const save=()=>{try{localStorage.nbS=JSON.stringify(S)}catch(e){}clearTimeout(timer);timer=setTimeout(flush,400)};
+// What is on screen, including a text box that is still being typed in.
+const data=()=>ed?.draft?ed.draft():pages;
+// Written at once, so leaving the page cannot lose it. The cover image follows shortly after.
+const put=()=>{if(!db)return;try{const t=db.transaction('p','readwrite');t.objectStore('p').put(data(),ID);t.onerror=t.onabort=()=>note('تعذر الحفظ، تحقق من مساحة الجهاز');t.commit?.()}catch(e){note('تعذر الحفظ')}};
+const stamp=()=>{try{localStorage['nbT'+ID]=new Date().toISOString()}catch(e){}};
+const save=()=>{try{localStorage.nbS=JSON.stringify(S)}catch(e){}put();clearTimeout(timer);timer=setTimeout(flush,400)};
 addEventListener('pagehide',()=>{ed?.done();flush()});document.addEventListener('visibilitychange',()=>document.hidden&&flush());
 let N=100,ed=null,W,H,G=14,live={},un=[],re=[],sel=[],cur=0;
 function layout(){W=view.clientWidth;H=W*1.414;space.style.width=W+'px';space.style.height=N*(H+G)+140+'px';for(const k in live)drop(k);render()}
@@ -106,8 +111,8 @@ x.stroke()}
 x.globalCompositeOperation='source-over';
 if(sel.includes(o)&&!(sel.length==1&&SmartShapes.drawHandles(x,o,1000*Math.min(devicePixelRatio,2)/x.canvas.width))){x.globalAlpha=1;x.strokeStyle='#1c6fd0';x.lineWidth=2;x.setLineDash([8,6]);const X=q.map(a=>a[0]),Y=q.map(a=>a[1]);x.strokeRect(Math.min(...X)-8,Math.min(...Y)-8,Math.max(...X)-Math.min(...X)+16,Math.max(...Y)-Math.min(...Y)+16)}}
 const snap=p=>JSON.stringify(pages[p]||[]);
-function commit(p,before){un.push({p,before,after:snap(p)});re=[];save();hist();draw(p)}
-function step(f,t,key){ed?.done();const h=f.pop();if(!h)return;t.push(h);pages[h.p]=JSON.parse(h[key]);sel=[];save();hist();view.scrollTop=h.p*(H+G);draw(h.p)}
+function commit(p,before){un.push({p,before,after:snap(p)});re=[];stamp();save();hist();draw(p)}
+function step(f,t,key){ed?.done();const h=f.pop();if(!h)return;t.push(h);pages[h.p]=JSON.parse(h[key]);sel=[];stamp();save();hist();view.scrollTop=h.p*(H+G);draw(h.p)}
 const touches=new Map();
 const FREE=['fountain','ball','pencil','marker','brush','calli','hl','dashed'];
 const anchorsOf=p=>(pages[p]||[]).filter(s=>s.shape&&!['line','arrow','arc','curve'].includes(s.shape)||['rect','ellipse'].includes(s.t)).flatMap(s=>{const X=s.q.map(a=>a[0]),Y=s.q.map(a=>a[1]),l=Math.min(...X),r=Math.max(...X),u=Math.min(...Y),d=Math.max(...Y),mx=(l+r)/2,my=(u+d)/2;return[[mx,u],[r,my],[mx,d],[l,my]].map(([x,y])=>({x,y}))});

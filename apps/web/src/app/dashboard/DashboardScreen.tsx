@@ -10,6 +10,7 @@ import { pickPdf } from "../../lib/pick-pdf";
 import LearningProgressPanel from "../../components/LearningProgressPanel";
 import AccountControl from "../../components/AccountControl";
 import { Thumb } from "../../components/Thumb";
+import { editorId, syncEditorNotebooks } from "../../lib/editor-library";
 import "./dashboard.css";
 
 const nav = [
@@ -40,7 +41,7 @@ export default function DashboardScreen({ visit }: { visit: number }) {
   const [folderOpen, setFolderOpen] = useState(true);
   const [pdfs, setPdfs] = useState<LocalPdfDocument[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
-  useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } void listLocalPdfs().then(setPdfs).catch(() => undefined); }, [visit]);
+  useEffect(() => { try { setWorkspace(loadLocalLearnerWorkspace([])); } catch { /* Keep the home screen usable. */ } void syncEditorNotebooks().then(() => setWorkspace(loadLocalLearnerWorkspace([]))).catch(() => undefined); void listLocalPdfs().then(setPdfs).catch(() => undefined); }, [visit]);
   useEffect(() => { setActiveFolderId(new URLSearchParams(window.location.search).get("folder")); }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPickerOpen(false); };
@@ -106,10 +107,10 @@ export default function DashboardScreen({ visit }: { visit: number }) {
           <div className="rander-actions"><button onClick={()=>router.push("/reader")}><Icon name="book-open" size={20}/> سبورة</button><button onClick={()=>router.push("/reader")}><Icon name="sparkles" size={20}/> تسجيل</button><button onClick={()=>pickPdf(router.push)}><Icon name="upload" size={20}/> استيراد</button><button onClick={()=>router.push("/curriculum")}><Icon name="book-open" size={20}/> إضافة المنهج</button></div>
           <div className="rander-welcome"><span>{activeFolderId ? folders.find((f)=>f.id===activeFolderId)?.title ?? "المجلد" : "مساحة التعلّم الخاصة بك"}</span><h1>{dateLabel.format(new Date())}</h1><p>كل ما تحتاجه لتبدأ جلسة دراسة مركّزة.</p><button className="rander-new-button" onClick={()=>setPickerOpen(true)}><Icon name="plus" size={18}/> جديد</button></div>
           <section className="rander-resume"><div className="rander-section-title"><h2>أكمل من حيث توقفت</h2>{last&&<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`}>فتح الدفاتر <Icon name="arrow-up-right" size={15}/></Link>}</div>
-            {last?<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="rander-last-card"><span className="rander-last-cover"><Icon name="book-open" size={27}/><Thumb id={`nb-${last.id}`} /></span><span className="rander-last-copy"><small>آخر ما فتحته</small><strong>{last.subject} · {last.title}</strong><span>{last.meta}</span></span><span className="rander-last-page">الصفحة {workspace?.currentPage ?? 1}</span><Icon name="arrow-left" size={19}/></Link>:<div className="rander-empty"><strong>مساحة دراستك جاهزة</strong><p>أنشئ دفتراً جديداً لتبدأ.</p><button onClick={()=>setPickerOpen(true)}>إنشاء أول دفتر</button></div>}
+            {last?<Link href={`/notebooks?notebook=${encodeURIComponent(last.id)}`} className="rander-last-card"><span className="rander-last-cover"><Icon name="book-open" size={27}/><Thumb id={editorId(last.id)} /></span><span className="rander-last-copy"><small>آخر ما فتحته</small><strong>{last.subject} · {last.title}</strong><span>{last.meta}</span></span><span className="rander-last-page">الصفحة {workspace?.currentPage ?? 1}</span><Icon name="arrow-left" size={19}/></Link>:<div className="rander-empty"><strong>مساحة دراستك جاهزة</strong><p>أنشئ دفتراً جديداً لتبدأ.</p><button onClick={()=>setPickerOpen(true)}>إنشاء أول دفتر</button></div>}
           </section>
           <section className="rander-recent"><div className="rander-section-title"><h2>آخر ما فتحته</h2><Link href="/library">عرض الكل <Icon name="arrow-left" size={15}/></Link></div>
-            {recentItems.length > 0 ? <div className="rander-recent-list">{recentItems.map((item, index) => <Link key={`${item.type}-${item.id}`} href={item.href}><span className={`rander-recent-icon tone-${index % 4}`}><Icon name={item.type === "pdf" ? "file" : "file-text"} size={18} /><Thumb id={item.type === "pdf" ? `pdf-${item.id}` : `nb-${item.id}`} pdfId={item.type === "pdf" ? item.id : undefined} /></span><span><strong>{item.title}</strong><small>{item.detail}</small></span><Icon name="chevron-left" size={16} /></Link>)}</div> : <p className="rander-no-results">ستظهر دفاترك وملفات PDF هنا بعد فتحها أو إضافتها.</p>}
+            {recentItems.length > 0 ? <div className="rander-recent-list">{recentItems.map((item, index) => <Link key={`${item.type}-${item.id}`} href={item.href}><span className={`rander-recent-icon tone-${index % 4}`}><Icon name={item.type === "pdf" ? "file" : "file-text"} size={18} /><Thumb id={item.type === "pdf" ? `pdf-${item.id}` : editorId(item.id)} pdfId={item.type === "pdf" ? item.id : undefined} /></span><span><strong>{item.title}</strong><small>{item.detail}</small></span><Icon name="chevron-left" size={16} /></Link>)}</div> : <p className="rander-no-results">ستظهر دفاترك وملفات PDF هنا بعد فتحها أو إضافتها.</p>}
           </section>
           <section className="rander-progress-section" aria-label="تقدّمك الدراسي">
             <LearningProgressPanel />
