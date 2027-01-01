@@ -6,6 +6,10 @@ export function getRanderAppBasePath(pathname: string): string {
     : "";
 }
 
+export function getRanderAppRootUrl(origin: string, pathname: string): string {
+  return origin.replace(/\/+$/, "") + getRanderAppBasePath(pathname) + "/";
+}
+
 export function isRanderAuthCallbackPath(pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, "") || "/";
   return normalized === "/auth/callback" ||
@@ -40,6 +44,17 @@ export function getRanderAuthErrorMessage(error: unknown): string {
       : "";
   const normalized = (code + " " + message).toLowerCase();
 
+  if (normalized.includes("auth_callback_timeout")) {
+    return "استغرق إكمال تسجيل الدخول وقتاً أطول من المتوقع. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
+  }
+  if (
+    normalized.includes("code verifier") ||
+    normalized.includes("code_verifier") ||
+    normalized.includes("flow_state_not_found") ||
+    normalized.includes("pkce")
+  ) {
+    return "تعذر استعادة مفتاح التحقق الخاص بمحاولة تسجيل الدخول. ابدأ تسجيل الدخول مجدداً من هذا المتصفح نفسه، ولا تفتح رابط العودة في نافذة أو متصفح مختلف.";
+  }
   if (normalized.includes("provider is not enabled") || normalized.includes("unsupported provider")) {
     return "تسجيل الدخول باستخدام Google غير مفعّل في إعدادات المصادقة بعد. يلزم تفعيل مزوّد Google في Supabase وإضافة بيانات OAuth الخاصة بالمشروع.";
   }
@@ -48,7 +63,7 @@ export function getRanderAuthErrorMessage(error: unknown): string {
     (normalized.includes("not allowed") || normalized.includes("allow list") ||
       normalized.includes("allowlist") || normalized.includes("uri_mismatch"))
   ) {
-    return "عنوان الرجوع بعد تسجيل الدخول غير مضاف إلى قائمة العناوين المسموح بها في Supabase. أضف رابط /auth/callback/ الخاص ببيئة التشغيل ثم أعد المحاولة.";
+    return "عنوان الرجوع بعد تسجيل الدخول غير مضاف إلى قائمة العناوين المسموح بها في Supabase. أضف رابط التطبيق الرئيسي وجرّب مجدداً.";
   }
   if (normalized.includes("access_denied") || normalized.includes("user_cancelled")) {
     return "تم إلغاء تسجيل الدخول عبر Google. يمكنك المحاولة مجدداً متى شئت.";
