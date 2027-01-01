@@ -58,7 +58,8 @@ export type LocalImageAnnotation = {
   id: string; type: "image"; x: number; y: number; width: number; height: number;
   dataUrl: string; alt: string;
 };
-export type LocalAnnotation = LocalTextAnnotation | LocalShapeAnnotation | LocalImageAnnotation;
+export type LocalAnnotation = { layer?: number } & ( LocalTextAnnotation | LocalShapeAnnotation | LocalImageAnnotation);
+
 export type LocalAnnotationMap = Record<string, LocalAnnotation[]>;
 
 export type NotebookProgress = {

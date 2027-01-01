@@ -18,7 +18,7 @@ import { validatePolygon, analyzePolygon, createAngleShape, isClosedPolygonShape
 import LinkedPdfPage from "./LinkedPdfPage";
 import { drawPressureSmoothStroke, drawSmoothStroke } from "../lib/smooth-stroke";
 import { appendStrokeSamples, normalizeStrokeSmoothing } from "../lib/stroke-processing";
-import { collectPointerPoints, drawEraserPreview, drawLiveStrokeSamples, drawPressureStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
+import { collectPointerPoints, drawLiveStrokeSamples, drawPressureStrokeSamples, isActiveDrawingPointer, shouldAcceptDrawingPointer } from "../lib/drawing-input";
 import { applyTilt, predictTip, HOLD_RADIUS_PX, HOLD_TO_SNAP_MS } from "../lib/ink-engine";
 import { alignBox, boxAnchors, connectEnds, snapBoxToGrid } from "../lib/object-snap";
 import { organizeDiagram } from "../lib/organize-diagram";
@@ -306,6 +306,30 @@ export default function HomePage() {
     return () => { cancelled = true; };
   }, [selected, hydrated, notebooks]);
 
+  const paintStroke = (context: CanvasRenderingContext2D, stroke: Stroke) => {
+        if (!stroke.points.length) return;
+        context.save();
+        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
+        context.strokeStyle = stroke.color;
+        context.lineWidth = stroke.width;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        // The highlighter blends with the ink under it and is one path, so it does not bead.
+        const highlight = !stroke.erase && stroke.color.toLowerCase() === "#fff59d";
+        const blended = highlight || Boolean(stroke.blend && !stroke.erase);
+        if (blended) {
+          context.globalAlpha = highlight ? 0.52 : 0.65;
+          context.globalCompositeOperation = "multiply";
+        }
+        if (!blended && stroke.points.some((point) => typeof point.pressure === "number")) {
+          context.fillStyle = stroke.color;
+          drawPressureSmoothStroke(context, stroke.points, stroke.width, strokeSmoothing);
+        } else {
+          drawSmoothStroke(context, stroke.points, strokeSmoothing);
+        }
+        context.restore();
+  };
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const liveCanvas = liveCanvasRef.current;
@@ -336,29 +360,8 @@ export default function HomePage() {
       }
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, rect.width, rect.height);
-      renderLayers(context, strokes, hiddenLayers, (context, stroke) => {
-        if (!stroke.points.length) return;
-        context.save();
-        context.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
-        context.strokeStyle = stroke.color;
-        context.lineWidth = stroke.width;
-        context.lineCap = "round";
-        context.lineJoin = "round";
-        // The highlighter blends with the ink under it and is one path, so it does not bead.
-        const highlight = !stroke.erase && stroke.color.toLowerCase() === "#fff59d";
-        const blended = highlight || Boolean(stroke.blend && !stroke.erase);
-        if (blended) {
-          context.globalAlpha = highlight ? 0.52 : 0.65;
-          context.globalCompositeOperation = "multiply";
-        }
-        if (!blended && stroke.points.some((point) => typeof point.pressure === "number")) {
-          context.fillStyle = stroke.color;
-          drawPressureSmoothStroke(context, stroke.points, stroke.width, strokeSmoothing);
-        } else {
-          drawSmoothStroke(context, stroke.points, strokeSmoothing);
-        }
-        context.restore();
-      });
+      renderLayers(context, strokes, hiddenLayers, paintStroke);
+      canvas.style.opacity = "";
       syncLiveCanvas();
     };
     draw();
@@ -462,7 +465,7 @@ export default function HomePage() {
         x: angle.x, y: angle.y, width: angle.width, height: angle.height,
         controlPoints: angle.controlPoints, color: penColor, strokeWidth: penWidth,
       };
-      setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+      setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), { ...item, layer: activeLayer }] }));
       setSelectedAnnotationId(item.id);
       setActiveTool("cursor");
       setSaveStatus(`Angle measured: ${Math.round(angle.degrees)}°`);
@@ -477,14 +480,14 @@ export default function HomePage() {
       const text = window.prompt("Enter the text to add:");
       if (!text?.trim()) return;
       const item: LocalAnnotation = { id: crypto.randomUUID(), type: "text", x, y, text: text.trim(), color: "#26334d", ...getNotebookTextStylePatch("body") };
-      setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+      setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), { ...item, layer: activeLayer }] }));
       setSelectedAnnotationId(item.id);
       return;
     }
     const choice = window.prompt("Choose a shape: rectangle, ellipse, or line", "rectangle");
     const shape = choice === "ellipse" || choice === "line" ? choice : "rectangle";
     const item: LocalAnnotation = { id: crypto.randomUUID(), type: "shape", shape, x, y, width: shape === "line" ? 22 : 18, height: shape === "line" ? 0 : 10, color: "#536fe4", strokeWidth: 2 };
-    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), { ...item, layer: activeLayer }] }));
     setSelectedAnnotationId(item.id);
   };
 
@@ -583,7 +586,7 @@ export default function HomePage() {
       const diameter = radius * 2;
       item = { id: crypto.randomUUID(), type: "shape", shape: "circle", x: start.x, y: start.y, width: diameter / bounds.width * 100, height: diameter / bounds.height * 100, color: penColor, strokeWidth: penWidth };
     }
-    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+    setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), { ...item, layer: activeLayer }] }));
     setSelectedAnnotationId(item.id);
     setGeometryPlacement(null);
     setSaveStatus(mode.kind === "line" ? "The line was drawn at the selected position." : mode.kind === "polygon" ? "The geometric shape was created." : "The circle was drawn from the selected center.");
@@ -607,7 +610,7 @@ export default function HomePage() {
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
         const item: LocalAnnotation = { id: crypto.randomUUID(), type: "image", x: 50, y: 50, width: Math.min(42, (canvas.width / canvas.height) * 28), height: 28, dataUrl, alt: file.name };
-        setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), item] }));
+        setAnnotations((items) => ({ ...items, [activeKey]: [...(items[activeKey] ?? []), { ...item, layer: activeLayer }] }));
         setSelectedAnnotationId(item.id); setActiveTool("cursor");
       };
       image.onerror = () => window.alert("Could not read the image.");
@@ -870,14 +873,11 @@ export default function HomePage() {
     const points = livePendingPointsRef.current;
     if (!points.length) return;
     if (stroke.erase) {
-      drawEraserPreview(
-        context,
-        canvasRef.current,
-        stroke.points,
-        stroke.width,
-        rect.width,
-        rect.height,
-      );
+      // Show the real result: only the active layer is erased.
+      const committed = canvasRef.current;
+      context.clearRect(0, 0, rect.width, rect.height);
+      renderLayers(context, [...strokes, stroke], hiddenLayers, paintStroke);
+      if (committed) committed.style.opacity = "0";
     } else {
       context.save();
       context.globalCompositeOperation = "source-over";
@@ -987,7 +987,7 @@ export default function HomePage() {
     activeStrokeRef.current = null;
     stopHold();
     clearLiveCanvas();
-    setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), placed] }));
+    setAnnotations((existing) => ({ ...existing, [activeKey]: [...(existing[activeKey] ?? []), { ...placed, layer: activeLayer }] }));
     setSaveStatus("Shape snapped. Use undo to remove it, or the cursor tool to edit it.");
   };
 
@@ -1037,6 +1037,7 @@ export default function HomePage() {
     activeStrokeRef.current = null;
     activePointerIdRef.current = null;
     clearLiveCanvas();
+    if (canvasRef.current) canvasRef.current.style.opacity = "";
     setSaveStatus("Incomplete drawing cancelled.");
   };
 
@@ -1500,7 +1501,7 @@ export default function HomePage() {
             <div className={isSplitView ? "split-study-layout" : "single-study-layout"}>
           <article ref={paperRef} className={linkedPdf && !isSplitView ? "paper-page pdf-paper-page" : `paper-page notebook-paper-page template-${notebookTemplate}`} style={{ ...(linkedPdf && !isSplitView ? { aspectRatio: pdfAspectRatio } : {}), ...(geometryPlacement ? { cursor: "crosshair", touchAction: "none" as const } : {}) }} onClick={addAnnotationAt} onPointerDown={startGeometryPlacement} onPointerUp={finishGeometryPlacement} onPointerCancel={cancelGeometryPlacement}>
             {linkedPdf && !isSplitView && <LinkedPdfPage documentId={linkedPdf.id} pageNumber={page} onPageCount={setPdfPageCount} onAspectRatio={setPdfAspectRatio} />}
-            {pageAnnotations.map((item) => item.type === "text" ? (
+            {pageAnnotations.filter((entry) => !hiddenLayers.includes(entry.layer ?? 1)).map((item) => item.type === "text" ? (
               <button key={item.id} type="button" className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? "annotation-object text-annotation selected" : "annotation-object text-annotation"} style={{ left: `${item.x}%`, top: `${item.y}%`, color: item.color, fontSize: normalizeNotebookFontSize(item.fontSize), lineHeight: normalizeNotebookLineHeight(item.lineHeight), fontWeight: item.fontWeight ?? 400 }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={moveAnnotation} onPointerUp={() => { annotationGroupDrag.current = null; }} onPointerCancel={() => { annotationGroupDrag.current = null; }} onClick={(event) => { event.stopPropagation(); if (!event.shiftKey && !multiSelectMode) { setSelectedAnnotationId(item.id); setSelectedAnnotationIds([item.id]); } }} title="Hold Shift to add items to the selection">{item.text}</button>
             ) : item.type === "shape" ? (
               <button key={item.id} type="button" aria-label={item.shape} className={(selectedAnnotationIds.length ? selectedAnnotationIds.includes(item.id) : selectedAnnotationId === item.id) ? `annotation-object shape-annotation ${item.shape} selected` : `annotation-object shape-annotation ${item.shape}`} style={{ left: `${item.x}%`, top: `${item.y}%`, width: `${item.width}%`, height: `${item.height}%`, color: item.color, transform: `translate(-50%, -50%) rotate(${item.rotation ?? 0}deg)` }} onPointerDown={(event) => startAnnotationDrag(event, item.id)} onPointerMove={(event) => { if (resizingAnnotationId.current === item.id) resizeAnnotation(event, item.id); else moveAnnotation(event); }} onPointerUp={(event) => finishAnnotationResize(event, item.id)} onPointerCancel={(event) => finishAnnotationResize(event, item.id)} onClick={(event) => { event.stopPropagation(); setSelectedAnnotationId(item.id); if (!event.shiftKey && !multiSelectMode) setSelectedAnnotationIds([item.id]); }}><svg className="recognized-shape-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ strokeWidth: item.strokeWidth ?? 2.8 }}>
@@ -1533,7 +1534,7 @@ export default function HomePage() {
             <canvas ref={canvasRef} className={isDrawing ? "drawing-layer drawing-enabled" : "drawing-layer"} aria-label="Drawing and handwriting area" onPointerDown={startDrawing} onPointerMove={continueDrawing} onPointerUp={finishDrawing} onPointerCancel={cancelDrawing} />
             {isDrawing && <LayerSwitch active={activeLayer} hidden={hiddenLayers}
               onSelect={(layer) => { setActiveLayer(layer); setHiddenLayers((list) => list.filter((entry) => entry !== layer)); }}
-              onToggle={(layer) => setHiddenLayers((list) => list.includes(layer) ? list.filter((entry) => entry !== layer) : [...list, layer])}
+              onToggle={(layer) => { setSelectedAnnotationId(null); setSelectedAnnotationIds([]); setHiddenLayers((list) => list.includes(layer) ? list.filter((entry) => entry !== layer) : [...list, layer]); }}
               blend={blendInk} onBlend={() => setBlendInk((on) => !on)}
               onOrganize={() => setAnnotations((all) => ({ ...all, [activeKey]: organizeDiagram(all[activeKey] ?? []) }))} />}
             <canvas ref={liveCanvasRef} className="live-ink-layer" aria-hidden="true" />
