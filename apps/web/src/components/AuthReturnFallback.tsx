@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   getRanderAuthCallbackParams,
@@ -12,12 +11,36 @@ import {
   getSupabaseBrowserClient,
 } from "../lib/supabase-client";
 
+const AUTH_RETURN_TIMEOUT_MS = 20_000;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timeoutId = window.setTimeout(
+      () => reject(new Error("auth_callback_timeout")),
+      timeoutMs,
+    );
+    promise.then(
+      (value) => {
+        window.clearTimeout(timeoutId);
+        resolve(value);
+      },
+      (error: unknown) => {
+        window.clearTimeout(timeoutId);
+        reject(error);
+      },
+    );
+  });
+}
+
 /**
- * Supabase can fall back to the configured Site URL when an OAuth redirect
- * target is not accepted. Handle a returned PKCE code on any app route so
- * that this fallback does not strand the user on the home page.
+ * The Supabase Site URL is the allowed GitHub Pages app root. When Auth
+ * returns a PKCE code there, complete the exchange before opening the app.
+ * This component deliberately renders a visible status instead of returning
+ * a blank page while the exchange is pending.
  */
 export default function AuthReturnFallback() {
+  const [status, setStatus] = useState<"idle" | "processing" | "failed">("idle");
+  const [message, setMessage] = useState("جارٍ إكمال تسجيل الدخول والتحقق من حسابك...");
   const [failureMessage, setFailureMessage] = useState("");
   const completionRef = useRef<Promise<void> | null>(null);
 
@@ -32,21 +55,25 @@ export default function AuthReturnFallback() {
     if (!callbackParams.code && !callbackParams.error) return;
 
     let active = true;
-    const clearOAuthResponseFromAddressBar = () => {
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete("code");
-      cleanUrl.searchParams.delete("error");
-      cleanUrl.searchParams.delete("error_description");
-      cleanUrl.hash = "";
-      window.history.replaceState(
-        window.history.state,
-        "",
-        cleanUrl.pathname + cleanUrl.search,
-      );
-    };
+    setStatus("processing");
+    setMessage("جارٍ إكمال تسجيل الدخول والتحقق من حسابك...");
+
+    // Preserve the code in memory for the exchange, but remove it from browser
+    // history immediately so it cannot be copied, revisited, or leaked.
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("code");
+    cleanUrl.searchParams.delete("error");
+    cleanUrl.searchParams.delete("error_description");
+    cleanUrl.searchParams.delete("error_code");
+    cleanUrl.hash = "";
+    window.history.replaceState(
+      window.history.state,
+      "",
+      cleanUrl.pathname + cleanUrl.search,
+    );
 
     if (!completionRef.current) {
-      completionRef.current = (async () => {
+      const exchange = (async () => {
         if (callbackParams.error) throw new Error(callbackParams.error);
         if (!callbackParams.code) {
           throw new Error("لم يصل رمز تسجيل الدخول من مزوّد الحساب.");
@@ -64,16 +91,17 @@ export default function AuthReturnFallback() {
           throw new Error("لم تصل جلسة حساب صالحة من مزوّد تسجيل الدخول.");
         }
       })();
+      completionRef.current = withTimeout(exchange, AUTH_RETURN_TIMEOUT_MS);
     }
 
     void completionRef.current.then(() => {
       if (!active) return;
-      clearOAuthResponseFromAddressBar();
+      setMessage("تم التحقق من حسابك بنجاح. جارٍ فتح مساحة الدراسة...");
       window.location.replace(getRanderPostAuthUrl());
     }).catch((error: unknown) => {
       if (!active) return;
-      clearOAuthResponseFromAddressBar();
       setFailureMessage(getRanderAuthErrorMessage(error));
+      setStatus("failed");
     });
 
     return () => {
@@ -81,7 +109,7 @@ export default function AuthReturnFallback() {
     };
   }, []);
 
-  if (!failureMessage) return null;
+  if (status === "idle") return null;
 
   return (
     <main
@@ -97,7 +125,8 @@ export default function AuthReturnFallback() {
       }}
     >
       <section
-        role="alert"
+        role={status === "failed" ? "alert" : "status"}
+        aria-live="polite"
         style={{
           width: "min(100%, 440px)",
           padding: 28,
@@ -109,9 +138,46 @@ export default function AuthReturnFallback() {
           boxShadow: "0 18px 55px rgba(20, 30, 50, 0.08)",
         }}
       >
-        <h1 style={{ margin: "0 0 12px", fontSize: 22 }}>لم يكتمل تسجيل الدخول</h1>
-        <p style={{ margin: "0 0 20px", lineHeight: 1.8 }}>{failureMessage}</p>
-        <Link href="/dashboard/">العودة إلى راندر</Link>
+        <div
+          aria-hidden="true"
+          style={{
+            width: 42,
+            height: 42,
+            display: "grid",
+            placeItems: "center",
+            margin: "0 auto 16px",
+            borderRadius: 14,
+            background: status === "failed" ? "#fff0ee" : "#edf2ff",
+            color: status === "failed" ? "#b42318" : "#315bd2",
+            fontSize: 22,
+            fontWeight: 700,
+          }}
+        >
+          {status === "failed" ? "!" : "R"}
+        </div>
+        <h1 style={{ margin: "0 0 12px", fontSize: 22 }}>
+          {status === "failed" ? "لم يكتمل تسجيل الدخول" : "جارٍ إكمال تسجيل الدخول"}
+        </h1>
+        <p style={{ margin: "0 0 20px", lineHeight: 1.8 }}>
+          {status === "failed" ? failureMessage : message}
+        </p>
+        {status === "failed" && (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            style={{
+              minHeight: 42,
+              padding: "0 18px",
+              border: 0,
+              borderRadius: 10,
+              background: "#315bd2",
+              color: "#fff",
+              fontWeight: 600,
+            }}
+          >
+            إعادة المحاولة
+          </button>
+        )}
       </section>
     </main>
   );
