@@ -5,27 +5,29 @@
 @media(prefers-color-scheme:dark){:root{--bg:#17181a;--g:rgba(80,82,88,.75);--pop:rgba(38,39,43,.95);--tx:#eee;color-scheme:dark}}
 *{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px -apple-system,system-ui,sans-serif}
-#bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:10px;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0;flex-wrap:nowrap}
-#bar>.cap:not(#tools){flex:none}
-.cap{display:flex;align-items:center;height:50px;padding:3px;border-radius:30px;background:var(--g);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.6),inset 0 -1px 1px rgba(255,255,255,.25),0 6px 20px var(--sh);color:var(--i)}
-#tools{flex:1;min-width:0;max-width:640px}
+#bar{position:fixed;top:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,550px) minmax(max-content,1fr);gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;pointer-events:none}
+#bar>.cap{pointer-events:auto;justify-self:start}#bar>#tools{justify-self:stretch}#bar>#hist{justify-self:end}#bar button{width:40px;height:40px}#bar svg{width:23px;height:23px}#strip .on{transform:none}
+.cap{display:flex;align-items:center;height:44px;padding:2px;border-radius:30px;background:var(--g);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 1px rgba(255,255,255,.6),inset 0 -1px 1px rgba(255,255,255,.25),0 6px 20px var(--sh);color:var(--i)}
+#tools{min-width:0}#hist{min-width:210px;justify-content:space-around}
 #strip{display:flex;overflow-x:auto;flex:1;scrollbar-width:none;align-items:center}
 button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;display:grid;place-items:center;transition:transform .18s,background .18s}
 button:active{transform:scale(.88)}button:disabled{opacity:.35}
 svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .on{background:rgba(255,255,255,.95);color:#1c6fd0;box-shadow:0 2px 10px var(--sh);transform:translateY(-1px) scale(1.04)}
 .sep{width:1px;height:26px;background:currentColor;opacity:.45;flex:none;margin:0 4px}
-@media(max-width:700px){#bar{gap:5px;padding-left:5px;padding-right:5px}.cap{height:42px;padding:2px}#bar button{width:34px;height:36px}#bar svg{width:22px;height:22px}#bar .sep{margin:0 2px}}
+@media(max-width:700px){#bar{gap:5px;padding-left:5px;padding-right:5px}#hist{min-width:0}#bar .cap{height:42px}#bar button{width:34px;height:36px}#bar svg{width:22px;height:22px}#bar .sep{margin:0 2px}}
 #view{position:absolute;inset:0;overflow:auto}#space{position:relative;margin:auto}
 canvas{position:absolute;left:0;background:#fff;box-shadow:0 1px 8px var(--sh);touch-action:pan-y;-webkit-touch-callout:none}
-#pop{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 68px);left:50%;translate:-50% 0;width:min(340px,94vw);max-height:65%;overflow:auto;padding:14px;border-radius:24px;background:var(--pop);box-shadow:0 12px 40px var(--sh);display:none}
+#pop{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;translate:-50% 0;width:min(340px,94vw);max-height:65%;overflow:auto;padding:14px;border-radius:24px;background:var(--pop);box-shadow:0 12px 40px var(--sh);display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
 .dot{width:30px;height:30px;border:2px solid #9996}.dot.sel{outline:2px solid #1c6fd0;outline-offset:2px}
 input[type=range]{width:100%}
 .wide{width:auto;height:36px;border-radius:18px;padding:0 14px;background:#8883;display:block}
 .cell{width:72px;text-align:center;font-size:11px}.cell button{margin:auto;background:#8882}
-#num{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);right:10px;z-index:4;display:flex;gap:2px}
-#num button{width:auto;min-width:40px;padding:0 8px;font-size:13px}
+#num{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 44px);right:11px;z-index:4;display:flex;flex-direction:column;width:42px;height:auto;padding:4px 0;border-radius:18px;background:rgba(72,72,76,.93);color:#ddd;direction:ltr;transition:opacity .35s,visibility .35s}
+#num.idle{opacity:0;visibility:hidden}
+#num button{width:40px;height:38px;border-radius:12px}#num svg{width:22px;height:22px}
+#num #pn{height:auto;padding:6px 0;font-size:13px;line-height:1}#pn span{display:block;min-width:24px;padding:4px 2px}#pn span+span{border-top:1.5px solid #aaa8}
 #edit{position:fixed;z-index:7;min-width:150px;padding:6px;border:1px dashed #1c6fd0;background:#fff;color:#111;outline:0;user-select:text;-webkit-user-select:text;white-space:pre-wrap}
 #box{position:absolute;z-index:3;border:1.5px solid #6aa8f0}#box .ta{min-height:2.4em;padding:6px 10px;outline:0;white-space:pre-wrap;overflow-wrap:break-word;line-height:1.35;-webkit-user-select:text;user-select:text}
 #box i{position:absolute;width:18px;height:18px;border-radius:50%;background:#6aa8f0;border:2px solid #111;touch-action:none}
@@ -36,7 +38,7 @@ input[type=range]{width:100%}
 </style></head><body>
 <div id="view"><div id="space"></div></div>
 <div id="bar"><div class="cap"><button id="back" aria-label="رجوع"></button></div><div class="cap" id="tools"><div id="strip"></div><span class="sep"></span><button id="add" aria-label="كل الأدوات"></button></div><div class="cap" id="hist"></div></div>
-<div id="pop" dir="rtl"></div><div class="cap" id="num"></div><input type="file" id="file" accept="image/*" hidden>
+<div id="pop" dir="rtl"></div><div id="num"></div><input type="file" id="file" accept="image/*" hidden>
 <script src="smart-shapes.js"></script>
 <script>
 const $=s=>document.querySelector(s),MAX=10000,view=$('#view'),space=$('#space'),pop=$('#pop');
@@ -61,20 +63,20 @@ await new Promise(done=>{const r=indexedDB.open('rander-thumbs',1);r.onupgradene
 const save=()=>{try{localStorage.nbS=JSON.stringify(S)}catch(e){}clearTimeout(timer);timer=setTimeout(flush,400)};
 addEventListener('pagehide',()=>{ed?.done();flush()});document.addEventListener('visibilitychange',()=>document.hidden&&flush());
 let N=100,ed=null,W,H,G=14,live={},un=[],re=[],sel=[],cur=0;
-function layout(){W=Math.min(view.clientWidth-12,820);H=W*1.414;space.style.width=W+'px';space.style.height=N*(H+G)+140+'px';for(const k in live)drop(k);render()}
-const top0=()=>74;
+function layout(){W=view.clientWidth;H=W*1.414;space.style.width=W+'px';space.style.height=N*(H+G)+140+'px';for(const k in live)drop(k);render()}
+const top0=()=>0;
 const drop=k=>{live[k].width=live[k].height=0;live[k].remove();delete live[k]};
 const grow=n=>{N=Math.min(MAX,n);try{localStorage['nbN'+ID]=N}catch(e){}space.style.height=N*(H+G)+140+'px'};
 function render(){const a=Math.max(0,Math.floor((view.scrollTop-top0())/(H+G))-1),b=Math.min(N-1,a+3);for(const k in live)if(k<a||k>b)drop(k)
 for(let p=a;p<=b;p++)if(!live[p]){const c=document.createElement('canvas'),d=Math.min(devicePixelRatio,2);c.width=W*d;c.height=H*d;c.style.cssText=`width:${W}px;height:${H}px;top:${top0()+p*(H+G)}px`;c.dataset.p=p;bind(c,p);space.append(c);live[p]=c;draw(p)}
-cur=Math.min(N-1,Math.max(0,Math.round((view.scrollTop)/(H+G))));if(!PDF&&db&&N<MAX&&b>=N-1&&view.scrollTop>(N-2)*(H+G))grow(N+50);$('#pn').textContent=(cur+1)+' / '+N}
+cur=Math.min(N-1,Math.max(0,Math.round((view.scrollTop)/(H+G))));if(!PDF&&db&&N<MAX&&b>=N-1&&view.scrollTop>(N-2)*(H+G))grow(N+50);$('#pn').innerHTML=`<span>${cur+1}</span><span>${N}</span>`}
 function draw(p,extra){const c=live[p];if(!c)return;const x=c.getContext('2d'),k=c.width/1000;x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,1000,1414);
 paper(x,p);
 for(const o of[...visible(pages[p]||[]).filter(o=>!ed||o!==ed.old),...(extra?[extra]:[])])item(x,o,p);x.globalAlpha=1;x.setLineDash([])}
 const imgs={},Q=new URLSearchParams(location.search),PDF=Q.get('pdf'),P=Q.get('paper')||ID,bgs={};let doc;
 // Show the saved cover at once while the PDF is still loading.
 let cover=null;
-if(PDF){const r=indexedDB.open('rander-thumbs',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>{const g=r.result.transaction('t').objectStore('t').get(ID);g.onsuccess=()=>{r.result.close();if(!g.result||bgs[0])return;const m=new Image;m.onload=()=>{if(bgs[0])return;cover=m;if(live[0])draw(0);else{const w=Math.min(view.clientWidth-12,820);m.id='cover';m.alt='';m.style.cssText=`position:absolute;top:${top0()}px;left:50%;translate:-50% 0;width:${w}px;height:${w*1.414}px;object-fit:contain;background:#fff`;view.append(m)}};m.src=g.result}}}
+if(PDF){const r=indexedDB.open('rander-thumbs',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>{const g=r.result.transaction('t').objectStore('t').get(ID);g.onsuccess=()=>{r.result.close();if(!g.result||bgs[0])return;const m=new Image;m.onload=()=>{if(bgs[0])return;cover=m;if(live[0])draw(0);else{const w=view.clientWidth;m.id='cover';m.alt='';m.style.cssText=`position:absolute;top:${top0()}px;left:50%;translate:-50% 0;width:${w}px;height:${w*1.414}px;object-fit:contain;background:#fff`;view.append(m)}};m.src=g.result}}}
 function paper(x,p){x.globalAlpha=1;x.setLineDash([]);
 if(PDF){const b=bgs[p];if(!b&&p==0&&cover)x.drawImage(cover,0,0,1000,1414);if(b){const f=Math.min(1000/b.width,1414/b.height);x.drawImage(b,(1000-b.width*f)/2,0,b.width*f,b.height*f)}else if(doc)page(p);return}
 const L=(a,b,c,d,col='#d5dbe6',w=1.2)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()},rows=(from,to,g)=>{for(let y=from;y<to;y+=g)L(50,y,950,y)},grid=(g,col)=>{for(let v=0;v<=1000;v+=g)L(v,0,v,1414,col,1);for(let v=0;v<=1414;v+=g)L(0,v,1000,v,col,1)};
@@ -181,15 +183,19 @@ row.append(btn(S.pins.includes(t)?'📍':'📌',()=>{pin(t);options(t)},'','تث
 function all(){pop.className='';pop.style.display='block';pop.innerHTML='<b>كل الأدوات</b><p>اضغط ＋ أو ✓ للتثبيت</p>';const r=document.createElement('div');r.className='row';pop.append(r);for(const t in names){const d=document.createElement('div');d.className='cell';d.append(btn(ico(t),()=>{S.tool=t;pop.style.display='none';save();bar()},'',names[t]),names[t],btn(S.pins.includes(t)?'✓':'＋',()=>{pin(t);all()},'',"تثبيت"));r.append(d)}}
 function hist(){u.disabled=!un.length;r.disabled=!re.length}
 const u=btn(ico('undo'),()=>step(un,re,'before'),'','تراجع'),r=btn(ico('redo'),()=>step(re,un,'after'),'','إعادة');
-$('#hist').append(u,r,btn(ico('share'),()=>{live[cur]?.toBlob(async b=>{const f=new File([b],'page.png',{type:'image/png'});try{await navigator.share({files:[f]})}catch(e){note('المشاركة غير متاحة في المعاينة')}})},'','مشاركة'),btn(ico('more'),()=>{pop.className='';pop.style.display='block';pop.innerHTML='';pop.append(btn('تبديل اتجاه الواجهة (يمين / يسار)',()=>{S.dir=S.dir=='ltr'?'rtl':'ltr';document.documentElement.dir=S.dir;save()},'wide'))},'','المزيد'));
+$('#hist').append(u,r,btn(ico('share'),()=>{live[cur]?.toBlob(async b=>{const f=new File([b],'page.png',{type:'image/png'});try{await navigator.share({files:[f]})}catch(e){note('المشاركة غير متاحة في المعاينة')}})},'','مشاركة'),btn(ico('more'),()=>{pop.className='';pop.style.display='block';pop.innerHTML='';pop.append(btn('تبديل اتجاه الواجهة (يمين / يسار)',()=>{S.dir=S.dir=='ltr'?'rtl':'ltr';document.documentElement.dir=S.dir;save()},'wide'),fg)},'','المزيد'));
 function note(t){pop.className='';pop.style.display='block';pop.textContent=t}
 $('#back').innerHTML=ico('back');$('#back').onclick=async()=>{ed?.done();await Promise.race([flush(),new Promise(r=>setTimeout(r,1500))]);if(parent!==window)parent.postMessage({type:'rander:editor-back'},location.origin);else location.href=new URL(Q.get('back')||'notes/',location.href)};
 $('#add').innerHTML=ico('add');$('#add').onclick=()=>pop.style.display=='block'?pop.style.display='none':all();
 const go=p=>view.scrollTop=Math.max(0,Math.min(N-1,p))*(H+G);
 const pn=btn('',()=>{note('اذهب إلى صفحة:');const i=document.createElement('input');i.type='number';i.style.cssText='width:100%;font-size:18px;margin-top:8px';i.onchange=()=>{go(i.value-1);pop.style.display='none'};pop.append(i)});pn.id='pn';
-const fg=btn('',()=>{S.fw=!S.fw;S.chose=1;save();fl()},'','الكتابة بالإصبع');const fl=()=>fg.textContent=S.fw?'الإصبع: يكتب':'الإصبع: يمرر';fl();
-$('#num').append(fg,btn('▲',()=>go(cur-1)),pn,btn('▼',()=>go(cur+1)));
-document.documentElement.dir=S.dir;view.onscroll=render;onresize=()=>{if(Math.min(view.clientWidth-12,820)!=W){ed?.done();layout()}};bar();hist();
+const fg=btn('',()=>{S.fw=!S.fw;S.chose=1;save();fl()},'wide','الكتابة بالإصبع');const fl=()=>fg.textContent=S.fw?'الإصبع: يكتب':'الإصبع: يمرر';fl();
+const chevron=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+$('#num').append(btn(chevron('M5 15l7-7 7 7'),()=>go(cur-1),'','الصفحة السابقة'),pn,btn(chevron('M5 9l7 7 7-7'),()=>go(cur+1),'','الصفحة التالية'));
+// Shown while the screen is being used; hidden 3 seconds after the last touch.
+let idle;const wake=e=>{$('#num').classList.remove('idle');clearTimeout(idle);if(!e?.touches?.length)idle=setTimeout(()=>$('#num').classList.add('idle'),3000)};
+for(const n of['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','wheel','scroll'])addEventListener(n,e=>{if(!(e.pointerType=='touch'))wake(e)},{capture:true,passive:true});wake();
+document.documentElement.dir=S.dir;view.onscroll=render;onresize=()=>{if(view.clientWidth!=W){ed?.done();const at=view.scrollTop/(H+G);layout();view.scrollTop=at*(H+G)}};bar();hist();
 let tap=null;
 view.addEventListener('touchstart',e=>{if(e.touches.length==e.changedTouches.length)tap={at:e.timeStamp,n:0,ok:true,from:{}};if(!tap)return;for(const f of e.changedTouches){if(f.touchType=='stylus')tap.ok=false;tap.from[f.identifier]=[f.clientX,f.clientY]}tap.n=Math.max(tap.n,e.touches.length)},{passive:true});
 view.addEventListener('touchmove',e=>{for(const f of e.changedTouches){const a=tap?.from[f.identifier];if(a&&Math.hypot(f.clientX-a[0],f.clientY-a[1])>12)tap.ok=false}},{passive:true});
@@ -197,7 +203,10 @@ view.addEventListener('touchend',e=>{if(e.touches.length||!tap?.ok||e.timeStamp-
 view.addEventListener('touchcancel',()=>tap=null);
 const ex=document.createElement('script');ex.src='editor-extras.js';ex.async=false;document.body.append(ex);
 const tx=document.createElement('script');tx.src='text-tools.js';tx.async=false;document.body.append(tx);
+// Open the notebook only once the add-on scripts are ready, so the first draw can use them.
+tx.onload=tx.onerror=()=>{
 const q=indexedDB.open('nb2030',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');
 q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;if(PDF)loadPdf();else{layout();thumb()}};g.onerror=()=>note('تعذر فتح الدفتر')};
 q.onerror=()=>{layout();note('تعذر فتح التخزين، لن يُحفظ شيء')};
+};
 </script></body></html>
