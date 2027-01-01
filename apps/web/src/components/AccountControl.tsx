@@ -8,6 +8,7 @@ import {
   getRanderAuthCallbackUrl,
   getSupabaseBrowserClient,
 } from "../lib/supabase-client";
+import { getRanderAuthErrorMessage } from "../lib/auth-messages";
 
 function friendlyName(user: User): string {
   const metadata = user.user_metadata ?? {};
@@ -106,9 +107,7 @@ export default function AccountControl() {
       });
       if (error) throw error;
     } catch (error) {
-      setMessage(error instanceof Error
-        ? error.message
-        : "تعذر بدء تسجيل الدخول عبر Google.");
+      setMessage(getRanderAuthErrorMessage(error));
       setBusy(false);
     }
   }

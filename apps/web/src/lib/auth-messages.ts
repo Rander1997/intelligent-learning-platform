@@ -1,0 +1,55 @@
+const GITHUB_PAGES_BASE_PATH = "/intelligent-learning-platform";
+
+export function getRanderAppBasePath(pathname: string): string {
+  return pathname === GITHUB_PAGES_BASE_PATH || pathname.startsWith(GITHUB_PAGES_BASE_PATH + "/")
+    ? GITHUB_PAGES_BASE_PATH
+    : "";
+}
+
+export function getRanderAuthCallbackParams(search: string, hash: string): {
+  code: string | null;
+  error: string | null;
+} {
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+  return {
+    code: query.get("code") ?? fragment.get("code"),
+    error:
+      query.get("error_description") ??
+      query.get("error") ??
+      fragment.get("error_description") ??
+      fragment.get("error"),
+  };
+}
+
+export function getRanderAuthErrorMessage(error: unknown): string {
+  const details = error && typeof error === "object"
+    ? error as { code?: unknown; message?: unknown }
+    : null;
+  const code = typeof details?.code === "string" ? details.code : "";
+  const message = typeof details?.message === "string"
+    ? details.message
+    : typeof error === "string"
+      ? error
+      : "";
+  const normalized = (code + " " + message).toLowerCase();
+
+  if (normalized.includes("provider is not enabled") || normalized.includes("unsupported provider")) {
+    return "تسجيل الدخول باستخدام Google غير مفعّل في إعدادات المصادقة بعد. يلزم تفعيل مزوّد Google في Supabase وإضافة بيانات OAuth الخاصة بالمشروع.";
+  }
+  if (
+    normalized.includes("redirect") &&
+    (normalized.includes("not allowed") || normalized.includes("allow list") ||
+      normalized.includes("allowlist") || normalized.includes("uri_mismatch"))
+  ) {
+    return "عنوان الرجوع بعد تسجيل الدخول غير مضاف إلى قائمة العناوين المسموح بها في Supabase. أضف رابط /auth/callback/ الخاص ببيئة التشغيل ثم أعد المحاولة.";
+  }
+  if (normalized.includes("access_denied") || normalized.includes("user_cancelled")) {
+    return "تم إلغاء تسجيل الدخول عبر Google. يمكنك المحاولة مجدداً متى شئت.";
+  }
+  if (normalized.includes("failed to fetch") || normalized.includes("networkerror") ||
+      normalized.includes("network request failed")) {
+    return "تعذر الاتصال بخدمة الحسابات. تحقق من اتصال الإنترنت ثم أعد المحاولة.";
+  }
+  return message.trim() || "تعذر إكمال تسجيل الدخول. حاول مرة أخرى.";
+}

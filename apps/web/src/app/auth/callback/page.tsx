@@ -1,37 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getRanderPostAuthUrl, getSupabaseBrowserClient } from "../../../lib/supabase-client";
+import { getRanderAuthErrorMessage, getRanderAuthCallbackParams } from "../../../lib/auth-messages";
 
 export default function AuthCallbackPage() {
   const [message, setMessage] = useState("جارٍ إكمال تسجيل الدخول والتحقق من حسابك...");
   const [failed, setFailed] = useState(false);
+  const completionRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     let active = true;
-    const finish = async () => {
-      const params = new URLSearchParams(window.location.search);
-      const providerError = params.get("error_description") || params.get("error");
-      if (providerError) throw new Error(providerError);
-      const code = params.get("code");
-      const supabase = getSupabaseBrowserClient();
-      if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!completionRef.current) {
+      completionRef.current = (async () => {
+        const callbackParams = getRanderAuthCallbackParams(
+          window.location.search,
+          window.location.hash,
+        );
+        if (callbackParams.error) throw new Error(callbackParams.error);
+        const supabase = getSupabaseBrowserClient();
+        if (callbackParams.code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(callbackParams.code);
+          if (error) throw error;
+        }
+        const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
-      }
-      const { data, error } = await supabase.auth.getSession();
-      if (error) throw error;
-      if (!data.session) throw new Error("لم تصل جلسة حساب صالحة من مزود تسجيل الدخول.");
-      if (active) {
-        setMessage("تم تسجيل الدخول بنجاح. جارٍ فتح مساحة الدراسة...");
-        window.location.replace(getRanderPostAuthUrl());
-      }
-    };
-    void finish().catch((error: unknown) => {
+        if (!data.session) throw new Error("لم تصل جلسة حساب صالحة من مزود تسجيل الدخول.");
+      })();
+    }
+
+    void completionRef.current.then(() => {
+      if (!active) return;
+      setMessage("تم تسجيل الدخول بنجاح. جارٍ فتح مساحة الدراسة...");
+      window.location.replace(getRanderPostAuthUrl());
+    }).catch((error: unknown) => {
       if (!active) return;
       setFailed(true);
-      setMessage(error instanceof Error ? error.message : "تعذر إكمال تسجيل الدخول.");
+      setMessage(getRanderAuthErrorMessage(error));
     });
     return () => { active = false; };
   }, []);

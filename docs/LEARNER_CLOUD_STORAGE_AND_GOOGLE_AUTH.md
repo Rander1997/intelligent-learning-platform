@@ -66,18 +66,27 @@ Security properties:
 
 ## Google OAuth activation requirement
 
-The app uses Supabase Auth with Google OAuth and the PKCE authorization-code flow. The callback route exchanges the code for a Supabase session. Supabase's Google provider must still be enabled with a Google OAuth Web Client ID and Client Secret created by the project owner.
+The app uses Supabase Auth with Google OAuth and the PKCE authorization-code flow. The browser starts `signInWithOAuth`, Supabase redirects through Google, and the static callback page exchanges the returned PKCE code for a Supabase session.
 
-Configure directly in Google Cloud and Supabase Dashboard (never paste the client secret into GitHub or a chat):
+**Production verification on 1 January 2027:** the linked Supabase project `ijibdmlikfstsjtzavkr` returned `400 validation_failed` with `provider is not enabled` for `/authorize`. This is a Supabase Auth provider configuration blocker, not a client-side Google button issue. The app repository does not contain the Google OAuth Client Secret, and it must not be committed or pasted into source control or chat.
 
-1. In Google Cloud Console, create an OAuth 2.0 Web application client. Add the deployed Pages origin as an authorized JavaScript origin and add the Supabase callback below as an authorized redirect URI:
-   https://ijibdmlikfstsjtzavkr.supabase.co/auth/v1/callback
-2. In Supabase Dashboard → Authentication → Sign In / Providers → Google, enable Google and enter that Web Client ID and Client Secret.
-3. In Supabase Dashboard → Authentication → URL Configuration, set the deployed app URL and allow the app callback:
-   https://ran97der-dev.github.io/intelligent-learning-platform/auth/callback/
-   Add the matching local development callback if local testing is used.
+Complete the provider setup directly in Google Cloud and Supabase Dashboard:
 
-The exact production URL/redirect allowlist must match the Pages domain and base path actually configured for the app. Google sign-in cannot succeed until the provider credentials and redirect allowlist are configured.
+1. In Google Auth Platform, create an OAuth 2.0 client of type **Web application**. Add these authorized JavaScript origins:
+   - `https://ran97der-dev.github.io`
+   - `http://localhost:3000` (only while developing locally)
+2. In the same Google OAuth client, add this Supabase callback as an **Authorized redirect URI**:
+   - `https://ijibdmlikfstsjtzavkr.supabase.co/auth/v1/callback`
+3. In Supabase Dashboard → Authentication → Sign In / Providers → Google, turn Google on and enter the Google Web Client ID and Client Secret. Save the provider configuration.
+4. In Supabase Dashboard → Authentication → URL Configuration, set the production Site URL to:
+   - `https://ran97der-dev.github.io/intelligent-learning-platform/`
+5. Add these exact Additional Redirect URLs:
+   - `https://ran97der-dev.github.io/intelligent-learning-platform/auth/callback/`
+   - `http://localhost:3000/auth/callback/` (for local development only)
+
+The Google Console redirect URI is the **Supabase Auth callback**; the Supabase Additional Redirect URL is the **Rander app callback**. They are different URLs and both are required. Do not put the Google Client Secret in GitHub, the frontend environment, or a browser bundle.
+
+The app now translates the known disabled-provider response into an actionable Arabic message, handles OAuth callback errors in either the query string or URL fragment, and deduplicates the PKCE code exchange when React replays the callback effect in development.
 
 ## Local verification
 

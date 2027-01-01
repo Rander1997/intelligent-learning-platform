@@ -32,18 +32,14 @@ export function getSupabaseBrowserClient(): SupabaseClient {
   return browserClient;
 }
 
+import { getRanderAppBasePath } from "./auth-messages";
+
 export function getRanderAuthCallbackUrl(): string {
   if (typeof window === "undefined") throw new Error("Auth redirect URL is only available in the browser.");
-  const basePath = window.location.pathname.startsWith("/intelligent-learning-platform/")
-    ? "/intelligent-learning-platform"
-    : "";
-  return `${window.location.origin}${basePath}/auth/callback/`;
+  return `${window.location.origin}${getRanderAppBasePath(window.location.pathname)}/auth/callback/`;
 }
 
 export function getRanderPostAuthUrl(): string {
   if (typeof window === "undefined") throw new Error("Post-auth URL is only available in the browser.");
-  const basePath = window.location.pathname.startsWith("/intelligent-learning-platform/")
-    ? "/intelligent-learning-platform"
-    : "";
-  return `${window.location.origin}${basePath}/dashboard/`;
+  return `${window.location.origin}${getRanderAppBasePath(window.location.pathname)}/dashboard/`;
 }
