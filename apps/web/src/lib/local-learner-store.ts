@@ -37,7 +37,7 @@ export type LocalStroke = {
   points: Array<{ x: number; y: number }>;
   color: string;
   width: number;
-  erase?: boolean; layer?: number;
+  erase?: boolean; layer?: number; blend?: boolean;
 };
 
 export type LocalDrawingMap = Record<string, LocalStroke[]>;
