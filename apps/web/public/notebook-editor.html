@@ -102,7 +102,7 @@ else if(o.t=='fountain'||o.t=='brush'||o.t=='calli'){for(let i=1;i<q.length;i++)
 else{if(o.t=='pencil')x.globalAlpha=o.a*.65;if(o.t=='marker')x.lineCap='square';x.moveTo(x0,y0);for(let i=1;i<q.length;i++){const[a,b]=q[i-1],[c,d]=q[i];x.quadraticCurveTo(a,b,(a+c)/2,(b+d)/2)}x.lineTo(x1,y1)}
 x.stroke()}
 x.globalCompositeOperation='source-over';
-if(sel.includes(o)){x.globalAlpha=1;x.strokeStyle='#1c6fd0';x.lineWidth=2;x.setLineDash([8,6]);const X=q.map(a=>a[0]),Y=q.map(a=>a[1]);x.strokeRect(Math.min(...X)-8,Math.min(...Y)-8,Math.max(...X)-Math.min(...X)+16,Math.max(...Y)-Math.min(...Y)+16)}}
+if(sel.includes(o)&&!(sel.length==1&&SmartShapes.drawHandles(x,o,1000*Math.min(devicePixelRatio,2)/x.canvas.width))){x.globalAlpha=1;x.strokeStyle='#1c6fd0';x.lineWidth=2;x.setLineDash([8,6]);const X=q.map(a=>a[0]),Y=q.map(a=>a[1]);x.strokeRect(Math.min(...X)-8,Math.min(...Y)-8,Math.max(...X)-Math.min(...X)+16,Math.max(...Y)-Math.min(...Y)+16)}}
 const snap=p=>JSON.stringify(pages[p]||[]);
 function commit(p,before){un.push({p,before,after:snap(p)});re=[];save();hist();draw(p)}
 function step(f,t,key){ed?.done();const h=f.pop();if(!h)return;t.push(h);pages[h.p]=JSON.parse(h[key]);sel=[];save();hist();view.scrollTop=h.p*(H+G);draw(h.p)}
@@ -111,7 +111,7 @@ const FREE=['fountain','ball','pencil','marker','brush','calli','hl','dashed'];
 const anchorsOf=p=>(pages[p]||[]).filter(s=>s.shape&&!['line','arrow','arc','curve'].includes(s.shape)||['rect','ellipse'].includes(s.t)).flatMap(s=>{const X=s.q.map(a=>a[0]),Y=s.q.map(a=>a[1]),l=Math.min(...X),r=Math.max(...X),u=Math.min(...Y),d=Math.max(...Y),mx=(l+r)/2,my=(u+d)/2;return[[mx,u],[r,my],[mx,d],[l,my]].map(([x,y])=>({x,y}))});
 // A "V" after a straight stroke of the same colour replaces both with one arrow.
 function arrowFrom(p,o){const a=pages[p]||[],last=a.at(-1);if(!last||o.t=='hl'||last.c!=o.c||!(FREE.includes(last.t)&&last.t!='hl'||last.t=='line'))return null;const s=SmartShapes.snapArrowHead(last.q,o.q);return s&&{last,item:{...o,q:s.q,poly:true,shape:s.shape}}}
-function bind(c,p){let o,before,mode,start,last,held,timer,rest,replaced,links;
+function bind(c,p){let o,before,mode,start,last,held,timer,rest,replaced,links,grab;
 const unhold=()=>{clearTimeout(timer);rest=null};
 const snapNow=()=>{if(!o||!FREE.includes(mode))return;const arrow=arrowFrom(p,o);if(arrow){replaced=arrow.last;o=arrow.item;pages[p]=pages[p].filter(s=>s!==replaced)}else{const s=SmartShapes.snapStroke(o.q,o.t=='hl'?[]:anchorsOf(p));if(!s||o.t=='hl'&&s.shape!='line')return;const g=PDF?0:/math|رياض/i.test(P)?33:/physic|فيزياء/i.test(P)?10:0;if(g&&['rectangle','square'].includes(s.shape))s.q=s.q.map(([a,b])=>[Math.round(a/g)*g,Math.round(b/g)*g]);o={...o,q:s.q,poly:true,shape:s.shape}}held=true;draw(p,o)};
 const watch=e=>{if(rest&&Math.hypot(e.clientX-rest[0],e.clientY-rest[1])<6)return;unhold();rest=[e.clientX,e.clientY];timer=setTimeout(snapNow,550)};const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.width,e.pressure||.5]};
@@ -120,6 +120,8 @@ c.onpointerdown=e=>{if(e.pointerType=='pen'&&!S.chose&&S.fw){S.fw=false;save();f
 unhold();if(touches.size>1&&o){if(replaced)pages[p]=JSON.parse(before);o=null}held=false;replaced=null;links=null;
 const t=S.tool,k=cfg(t),m=P(e);start=last=m;before=snap(p);o=null;
 if(touches.size>1||t=='hand'){mode='pan';draw(p);return}
+if(sel.length==1&&(pages[p]||[]).includes(sel[0])&&(FREE.includes(t)||['line','arrow','rect','ellipse','tri','lasso','image'].includes(t))){const i=SmartShapes.hitShape(sel[0],m,unit());if(i!=null){mode='edit';grab={s:sel[0],i,q:sel[0].q.map(a=>[...a])};links=i=='move'?linksOf(p,sel):[];return}}
+if(sel.length&&t!='lasso'){sel=[];for(const n in live)draw(+n)}
 mode=t;if(t=='eraser'){rub(m);return}
 if(t=='text'||t=='sticky')return;
 if(t=='image')return;
@@ -127,19 +129,24 @@ if(t=='lasso'){if(sel.length&&sel.some(s=>(pages[p]||[]).includes(s)&&s.q.some(a
 const tp=(pages[p]||[]).find(s=>s.t=='tape'&&near(s,m,s.s/2));if(tp&&t=='tape'){tp.open=!tp.open;mode=null;commit(p,before);return}
 o={t,layer:S.layer,blend:S.blend&&FREE.includes(t),c:t=='laser'?'#ff2d2d':k.c,s:t=='laser'?6:k.s,a:k.a,q:[m]};if(FREE.includes(t))watch(e)};
 c.onpointermove=e=>{if(!touches.has(e.pointerId))return;const y=touches.get(e.pointerId);touches.set(e.pointerId,e.clientY);if(mode=='pan'){view.scrollTop-=(e.clientY-y)/touches.size;return}if(!mode||held)return;const m=P(e);
+if(mode=='edit'){SmartShapes.dragShape(grab.s,grab.q,grab.i,m,start);links.forEach(l=>shift(l.s,l.idx,m[0]-last[0],m[1]-last[1]));last=m;draw(p);return}
 if(e.pointerType=='pen'&&FREE.includes(mode)){const tilt=Math.max(Math.abs(e.tiltX||0),Math.abs(e.tiltY||0));m[2]=Math.min(1,m[2]+Math.max(0,Math.min(1,(tilt-30)/50))*.3)}
 if(['text','sticky','image'].includes(mode))return;if(mode=='eraser')rub(m);else if(mode=='move'){const dx=m[0]-last[0],dy=m[1]-last[1];links??=linksOf(p,sel);links.forEach(l=>shift(l.s,l.idx,dx,dy));sel.forEach(s=>s.q.forEach(a=>{a[0]+=dx;a[1]+=dy}));draw(p)}else if(o){if(['line','arrow','rect','ellipse','tri','axes','ruler','tape'].includes(mode)){let z=m;if(mode=='ruler'||mode=='tape'){const g=Math.round(Math.atan2(m[1]-start[1],m[0]-start[0])/(Math.PI/12))*Math.PI/12,l=Math.hypot(m[0]-start[0],m[1]-start[1]);z=[start[0]+l*Math.cos(g),start[1]+l*Math.sin(g)]}o.q=[start,z]}else{o.q.push(m);if(FREE.includes(mode))watch(e)}const n=o.q.length;let tip=o;if(FREE.includes(mode)&&n>2){const a=o.q[n-3],b=o.q[n-1],dx=(b[0]-a[0])/2,dy=(b[1]-a[1])/2,k=Math.min(.8,10/(Math.hypot(dx,dy)||1));tip={...o,q:[...o.q,[b[0]+dx*k,b[1]+dy*k,b[2]]]}}draw(p,tip)}last=m};
 c.onpointerup=c.onpointercancel=e=>{unhold();touches.delete(e.pointerId);const md=mode;mode=null;if(!md||md=='pan')return;
+if(md=='edit'){snap(p)!=before?commit(p,before):draw(p);selectionMenu(p);return}
+const tap=o&&FREE.includes(md)&&md!='hl'&&o.q.every(a=>Math.hypot(a[0]-start[0],a[1]-start[1])<4*unit());
+if(tap||md=='image'){const hit=[...visible(pages[p]||[])].reverse().find(s=>layerOf(s)==S.layer&&(s.shape||['line','arrow','rect','ellipse','tri','image'].includes(s.t))&&(s.t=='image'?SmartShapes.hitShape(s,start,unit())!=null:near(s,start,12*unit())));if(hit){sel=[hit];o=null;draw(p);selectionMenu(p);return}}
 if(md=='image'){if(e.type=='pointerup')pick(p,start);return}
 if(md=='text'||md=='sticky'){if(e.type=='pointerup'&&Math.hypot(P(e)[0]-start[0],P(e)[1]-start[1])<15)write(e,p,start,md,cfg(md));return}
-if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before)}else if(md=='lasso'){if(o)sel=visible(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){if(!held&&FREE.includes(md)){const arrow=arrowFrom(p,o);if(arrow){pages[p]=pages[p].filter(s=>s!==arrow.last);o=arrow.item}}(pages[p]||=[]).push(o);commit(p,before)}o=null;if(md=='lasso'&&sel.length)selectionMenu(p)};
+if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before)}else if(md=='lasso'){if(o)sel=visible(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){if(!held&&FREE.includes(md)){const arrow=arrowFrom(p,o);if(arrow){pages[p]=pages[p].filter(s=>s!==arrow.last);o=arrow.item}}(pages[p]||=[]).push(o);commit(p,before);if(o.shape&&o.shape!='line'||['arrow','rect','ellipse','tri'].includes(o.t)){sel=[o];draw(p);selectionMenu(p)}}o=null;if(md=='lasso'&&sel.length)selectionMenu(p)};
+function unit(){return 1000/c.getBoundingClientRect().width}
 function rub(m){const r=cfg('eraser').s;pages[p]=(pages[p]||[]).filter(s=>layerOf(s)!=S.layer||!near(s,m,r));draw(p)}}
 // Resize, rotate, copy or delete whatever the lasso picked.
 function selectionMenu(p){pop.className='sw';pop.style.display='block';pop.innerHTML='';const row=document.createElement('div');row.className='row';pop.append(row);
 const change=fn=>{const before=snap(p);fn();commit(p,before)};
 const transform=(scale,angle)=>change(()=>{const all=sel.flatMap(s=>s.q),X=all.map(a=>a[0]),Y=all.map(a=>a[1]),cx=(Math.min(...X)+Math.max(...X))/2,cy=(Math.min(...Y)+Math.max(...Y))/2,cos=Math.cos(angle),sin=Math.sin(angle);
 for(const s of sel){if(s.t=='image'||s.v){if(!angle){s.q=s.q.map(([a,b])=>[cx+(a-cx)*scale,cy+(b-cy)*scale]);if(s.v){s.s*=scale;if(s.w)s.w*=scale}}continue}
-if(angle&&!s.poly&&['rect','ellipse','tri','axes'].includes(s.t)){const[[a,b],[c,d]]=[s.q[0],s.q.at(-1)];s.q=s.t=='rect'?[[a,b],[c,b],[c,d],[a,d],[a,b]]:s.t=='tri'?[[(a+c)/2,b],[c,d],[a,d],[(a+c)/2,b]]:s.t=='axes'?[[a,b],[a,d],[c,d]]:Array.from({length:73},(_,i)=>[(a+c)/2+Math.abs(c-a)/2*Math.cos(i/36*Math.PI),(b+d)/2+Math.abs(d-b)/2*Math.sin(i/36*Math.PI)]);s.t='ball';s.poly=true}
+if(angle&&!s.poly&&['rect','ellipse','tri','axes'].includes(s.t)){const[[a,b],[c,d]]=[s.q[0],s.q.at(-1)];s.q=s.t=='rect'?[[a,b],[c,b],[c,d],[a,d],[a,b]]:s.t=='tri'?[[(a+c)/2,b],[c,d],[a,d],[(a+c)/2,b]]:s.t=='axes'?[[a,b],[a,d],[c,d]]:Array.from({length:73},(_,i)=>[(a+c)/2+Math.abs(c-a)/2*Math.cos(i/36*Math.PI),(b+d)/2+Math.abs(d-b)/2*Math.sin(i/36*Math.PI)]);s.shape??={rect:'rectangle',ellipse:'ellipse',tri:'triangle'}[s.t];s.t='ball';s.poly=true}
 s.q=s.q.map(([a,b,r])=>{const dx=(a-cx)*scale,dy=(b-cy)*scale;return[cx+dx*cos-dy*sin,cy+dx*sin+dy*cos,r]})}});
 const add=(label,fn)=>row.append(btn(label,fn,'',label));
 add('تكبير',()=>transform(1.15,0));add('تصغير',()=>transform(1/1.15,0));add('تدوير',()=>transform(1,Math.PI/12));

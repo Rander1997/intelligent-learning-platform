@@ -57,6 +57,7 @@ export function snapArrowHead(shaft: Pt[], head: Pt[]): Snapped | null {
   return g ? { shape: "arrow", q: arrowPath(absolute(g)) } : null;
 }
 
+export { drawHandles, hitShape, dragShape } from "./shape-edit";
 export { autoCorrect, suggestWords, completeWord, learnWords } from "./text-assist";
 export { normalizeForSearch } from "./note-search";
 export { ARABIC_FONTS, ENGLISH_FONTS, loadNoteFont } from "./note-fonts";

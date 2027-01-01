@@ -278,21 +278,9 @@ export function recognizeGeometry(input: ShapePoint[], options: { straighten?: b
     // A learner may draw the shaft first or start at the arrowhead; test both stroke directions.
     const arrow = detectArrowHeadFirst(points, diagonal) ?? detectArrow(points, diagonal) ?? detectArrow([...points].reverse(), diagonal);
     if (arrow) {
-      const normalize = (point: ShapePoint) => ({
-        x: ((point.x - minX) / Math.max(1, width)) * 100,
-        y: ((point.y - minY) / Math.max(1, height)) * 100,
-      });
-      return {
-        shape: "arrow",
-        controlPoints: [arrow.start, arrow.tip, arrow.firstWing, arrow.secondWing].map(normalize),
-        centerX,
-        centerY,
-        width: Math.max(24, width),
-        height: Math.max(14, height),
-        // The control points already retain the stroke's actual orientation in its local box.
-        rotation: 0,
-        confidence: arrow.confidence,
-      };
+      const head = (distance(arrow.tip, arrow.firstWing) + distance(arrow.tip, arrow.secondWing)) / 2;
+      const [from, to] = options.straighten === false ? [arrow.start, arrow.tip] : straightenLine(arrow.start, arrow.tip);
+      return headedArrow(from, to, Math.min(head, distance(from, to) * 0.45), arrow.confidence);
     }
     const loose = detectLooseArrow(sampled) ?? detectLooseArrow([...sampled].reverse());
     if (loose) return loose;
