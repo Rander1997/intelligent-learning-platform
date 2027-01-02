@@ -90,10 +90,11 @@ for(const n of['pointerdown','pointerleave'])view.addEventListener(n,()=>ring.st
 
 /* Rendering whole pages away from the screen */
 const lastUsed=()=>Math.max(0,...Object.keys(pages).filter(k=>pages[k]?.length).map(Number));
+window.renderPage=(...args)=>renderPage(...args);
 const ready=async list=>Promise.all(list.map(o=>{if(o.t=='image'){const m=imgs[o.src]||(imgs[o.src]=Object.assign(new Image,{src:o.src}));return m.decode().catch(()=>{})}
   if(o.f){SmartShapes.loadNoteFont(o.f);return document.fonts.load('20px "'+o.f+'"',o.v).catch(()=>{})}}));
-async function renderPage(p,width){
-  const list=visible(pages[p]||[]);await ready(list);
+async function renderPage(p,width,change){
+  const list=change?change(visible(pages[p]||[])):visible(pages[p]||[]);await ready(list);
   let back=null;
   if(PDF&&!bgs[p]&&doc){const g=await doc.getPage(p+1),v=g.getViewport({scale:width/g.getViewport({scale:1}).width});back=document.createElement('canvas');back.width=v.width;back.height=v.height;await g.render({canvasContext:back.getContext('2d'),viewport:v}).promise}
   const c=document.createElement('canvas');c.width=width;c.height=Math.round(width*1.414);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(width/1000,width/1000);

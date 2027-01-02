@@ -22,6 +22,12 @@ Rander uses local-first storage with an authenticated cloud account as the cross
 - Each user owns records through auth.uid() Row Level Security. Page and workspace updates use revision/base-revision checks. Concurrent changes are reported as conflicts instead of silently replacing newer data.
 - Local page stores remain the immediate source of truth while offline. Cloud synchronization is retried when the browser becomes online or the document becomes visible.
 
+### Handwriting editor notebooks
+
+- public/notebook-editor.html keeps its pages in IndexedDB "nb2030". After sign-in each page syncs as a notebook-page record with an "ink:" record id (src/lib/ink-sync.ts); no new migration is needed.
+- When two devices wrote on the same page, both sets of objects are kept. A notebook that is open in an editor is not overwritten.
+- Annotations on personal PDFs sync only when PDF backup is enabled. Audio recordings, bookmarks and saved elements stay on the device.
+
 ### Learning history
 
 - Validated learning attempts are stored locally first in the append-only attempt history.

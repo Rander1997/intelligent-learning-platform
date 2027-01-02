@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>عرض جنباً إلى جنب</title>
+<style>
+:root{--bg:#e9eaec;--pane:#fff;--tx:#222;color-scheme:light}@media(prefers-color-scheme:dark){:root{--bg:#17181a;--pane:#26272b;--tx:#eee;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px -apple-system,system-ui,sans-serif}
+body{display:flex;gap:4px;direction:ltr}@media(orientation:portrait){body{flex-direction:column}}
+.pane{flex:1;min-width:0;min-height:0;position:relative;background:var(--pane)}iframe{width:100%;height:100%;border:0}
+#list{height:100%;overflow:auto;padding:24px 16px;direction:rtl}#list button{display:block;width:100%;min-height:48px;margin-top:8px;border:0;border-radius:14px;background:#8882;color:inherit;font-size:16px;text-align:start;padding:8px 14px}
+</style></head><body><div class="pane" id="first"></div><div class="pane" id="second"><div id="list"><b>اختر ما تريد فتحه بجانب الدفتر</b></div></div>
+<script>
+const first=new URLSearchParams(location.search).get('a')||'';
+const frame=query=>{const f=document.createElement('iframe');f.title='محرر';f.dataset.query=query;f.src='notebook-editor.html?'+query;return f};
+const one=frame(first);document.getElementById('first').append(one);
+let two=null;
+const leave=query=>location.replace('notebook-editor.html?'+query);
+addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='rander:editor-back')return;
+  leave(two&&e.source===two.contentWindow?first:two?two.dataset.query:first)});
+const list=document.getElementById('list'),current=new URLSearchParams(first).get('id');
+const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;list.append(b)};
+const choose=query=>{two=frame(query);document.getElementById('second').replaceChildren(two)};
+add('إغلاق العرض المزدوج',()=>leave(first));
+// PDF files and notebooks saved on this device.
+const read=(name,store,make)=>new Promise(done=>{const r=indexedDB.open(name);r.onerror=()=>done([]);r.onsuccess=()=>{const db=r.result;
+  if(!db.objectStoreNames.contains(store)){db.close();return done([])}const q=make(db.transaction(store).objectStore(store));q.onsuccess=()=>{db.close();done(q.result)};q.onerror=()=>{db.close();done([])}}});
+(async()=>{
+  let titles={};try{for(const n of JSON.parse(localStorage['rander.learner-workspace.v1']).notebooks)titles['nb-'+n.id]=n.title;}catch(e){}
+  for(const d of await read('rander-local-pdfs','documents',s=>s.getAll()))if('pdf-'+d.id!==current)add('📄 '+d.name,()=>choose(`pdf=${encodeURIComponent(d.id)}&id=${encodeURIComponent('pdf-'+d.id)}`));
+  let n=0;for(const key of await read('nb2030','p',s=>s.getAllKeys())){if(key===current||String(key).startsWith('pdf-'))continue;add('📓 '+(titles[key]||'دفتر '+ ++n),()=>choose('id='+encodeURIComponent(key)))}
+  add('📓 دفتر ملاحظات جديد',()=>choose('id='+encodeURIComponent('nb-side-'+current)));
+})();
+</script></body></html>

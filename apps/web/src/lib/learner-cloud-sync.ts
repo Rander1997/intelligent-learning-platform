@@ -28,6 +28,8 @@ import {
   mergeLearnerWorkspacePayload,
   type LearnerWorkspaceCloudPayload,
 } from "./learner-cloud-sync-core";
+import { syncInkNotebooks } from "./ink-sync";
+import { INK_PREFIX } from "./ink-sync-core";
 
 type SyncDbRow = {
   user_id: string;
@@ -387,7 +389,7 @@ async function syncNotebookPages(userId: string, rows: SyncDbRow[]): Promise<{
   );
   const localChanges = await listPendingNotebookPageChanges(500);
   const localById = new Map(localChanges.map((change) => [change.entityId, change]));
-  const remoteRows = rows.filter((row) => row.record_type === "notebook-page");
+  const remoteRows = rows.filter((row) => row.record_type === "notebook-page" && !row.record_id.startsWith(INK_PREFIX));
   const remoteById = new Map(remoteRows.map((row) => [row.record_id, row]));
   const appliedRemoteIds = new Set<string>();
   let synced = 0;
@@ -724,21 +726,29 @@ async function syncLearnerAccountInternal(
     const preferences = await getProfilePreferences(user.id);
     const pdfBackupEnabled = options.syncPdfs ?? preferences.pdfBackupEnabled === true;
     if (pdfBackupEnabled) fileResult = await syncPdfArchives(user.id);
+    // Handwriting notebooks of the editor, one record per page.
+    const inkResult = await syncInkNotebooks(
+      user.id,
+      rows.filter((row) => row.record_type === "notebook-page"),
+      (recordId, payload, existing) => writeSyncRecord({ userId: user.id, recordType: "notebook-page", recordId, payload, existing }),
+      // Lower than for library pages: the database measures spaced JSON, which is larger.
+      { includePdfs: pdfBackupEnabled, maxBytes: 750_000 },
+    );
 
-    const conflicts = workspace.conflicts + pageResult.conflicts + attemptResult.conflicts + fileResult.conflicts;
-    const skipped = pageResult.skippedLarge + fileResult.skipped;
+    const conflicts = workspace.conflicts + inkResult.conflicts + pageResult.conflicts + attemptResult.conflicts + fileResult.conflicts;
+    const skipped = inkResult.skippedLarge + pageResult.skippedLarge + fileResult.skipped;
     const status: LearnerCloudSyncResult["status"] = conflicts
       ? "conflict"
       : skipped ? "partial" : "synced";
     return {
       status,
       workspaceSynced: workspace.synced,
-      pagesSynced: pageResult.synced,
+      pagesSynced: pageResult.synced + inkResult.synced,
       learningAttemptsSynced: attemptResult.synced,
       filesUploaded: fileResult.uploaded,
       filesDownloaded: fileResult.downloaded,
       conflicts,
-      skippedLargePages: pageResult.skippedLarge,
+      skippedLargePages: pageResult.skippedLarge + inkResult.skippedLarge,
       skippedFiles: fileResult.skipped,
       pdfBackupEnabled,
       message: conflicts

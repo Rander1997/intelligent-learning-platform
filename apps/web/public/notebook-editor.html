@@ -52,7 +52,7 @@ let S={tool:'fountain',pins:['fountain','eraser','hl'],cfg:{},dir:/^(ar|fa|he|ur
 const ID=new URLSearchParams(location.search).get('id')||'default';let db=null,timer;
 try{S={...S,...JSON.parse(localStorage.nbS||'{}')}}catch(e){}
 const cfg=t=>S.cfg[t]||(S.cfg[t]={c:t=='hl'?'#ffd60a':t=='tape'?'#8a8d93':'#111111',s:base[t]||3,a:t=='hl'?.35:1});
-const flush=()=>new Promise(done=>{clearTimeout(timer);if(!db)return done();try{const t=db.transaction('p','readwrite');t.objectStore('p').put(data(),ID);t.oncomplete=()=>thumb().then(done);t.onerror=t.onabort=()=>{note('تعذر الحفظ، تحقق من مساحة الجهاز');done()}}catch(e){note('تعذر الحفظ');done()}});
+const flush=()=>new Promise(done=>{clearTimeout(timer);if(!db)return done();try{const t=db.transaction('p','readwrite');t.objectStore('p').put(data(),ID);t.oncomplete=()=>{try{top.dispatchEvent(new Event('rander:notebook-pages-changed'))}catch(e){}thumb().then(done)};t.onerror=t.onabort=()=>{note('تعذر الحفظ، تحقق من مساحة الجهاز');done()}}catch(e){note('تعذر الحفظ');done()}});
 // Cover image of page 1, shown on the library and home cards.
 async function thumb(){try{if(!db||(PDF&&!bgs[0]))return;
 await Promise.all((pages[0]||[]).filter(o=>o.t=='image').map(o=>{const m=imgs[o.src]||(imgs[o.src]=Object.assign(new Image,{src:o.src}));return m.decode().catch(()=>{})}));
@@ -104,7 +104,7 @@ else if(/arabic|عربي/i.test(P)){rows(110,1380,56);L(890,0,890,1414,'#e3a1a1'
 else rows(100,1400,44)}
 const busy={};
 async function page(p){if(busy[p])return;busy[p]=1;const g=await doc.getPage(p+1),v=g.getViewport({scale:1}),V=g.getViewport({scale:1400/v.width}),c=document.createElement('canvas');c.width=V.width;c.height=V.height;await g.render({canvasContext:c.getContext('2d'),viewport:V}).promise;bgs[p]=c;for(const k in bgs)if(Math.abs(k-p)>4){bgs[k].width=0;delete bgs[k]}busy[p]=0;draw(p);if(p==0){$('#cover')?.remove();thumb()}}
-function loadPdf(){const s=document.createElement('script'),u='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf';s.src=u+'.min.js';s.onerror=()=>note('تعذر تحميل قارئ PDF، تحقق من الإنترنت');
+function loadPdf(){const s=document.createElement('script'),u='vendor/pdfjs/pdf';s.src=u+'.min.js';s.onerror=()=>note('تعذر تحميل قارئ PDF، تحقق من الإنترنت');
 s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=u+'.worker.min.js';const o=indexedDB.open('rander-local-pdfs');o.onsuccess=()=>{const g=o.result.transaction('documents').objectStore('documents').get(PDF);g.onsuccess=async()=>{o.result.close();if(!g.result)return note('لم يُعثر على الملف');try{doc=await pdfjsLib.getDocument({data:new Uint8Array(g.result.data.slice(0)),isEvalSupported:false}).promise;N=doc.numPages;layout()}catch(e){note('تعذر فتح ملف PDF')}}}};document.head.append(s)}
 
 function item(x,o,p){const q=o.q,[x0,y0]=q[0],[x1,y1]=q[q.length-1];x.globalAlpha=o.a;x.strokeStyle=x.fillStyle=o.c;x.lineWidth=o.s;x.lineCap=x.lineJoin='round';x.setLineDash(o.t=='dashed'?[o.s*3,o.s*3]:[]);
@@ -228,7 +228,10 @@ const tx=document.createElement('script');tx.src='text-tools.js';tx.async=false;
 // Open the notebook only once the add-on scripts are ready, so the first draw can use them.
 const bx=document.createElement('script');bx.src='boards.js';bx.async=false;document.body.append(bx);
 const px=document.createElement('script');px.src='pro-tools.js';px.async=false;document.body.append(px);
-px.onload=px.onerror=()=>{
+let last=px;for(const name of['writing-window.js','study-tools.js','creative-tools.js']){const s=document.createElement('script');s.src=name;s.async=false;document.body.append(s);last=s}
+last.onload=last.onerror=()=>{
+// Tells cloud sync this notebook is open, so it is not rewritten underneath the editor.
+navigator.locks?.request('rander-nb:'+ID,()=>new Promise(()=>{}));
 const q=indexedDB.open('nb2030',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');
 q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;if(PDF)loadPdf();else{layout();thumb()}};g.onerror=()=>note('تعذر فتح الدفتر')};
 q.onerror=()=>{layout();note('تعذر فتح التخزين، لن يُحفظ شيء')};

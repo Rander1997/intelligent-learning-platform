@@ -3,6 +3,7 @@ import "./globals.css";
 import NetworkStatusBanner from "../components/NetworkStatusBanner";
 import KeepAliveScreens from "../components/KeepAliveScreens";
 import LearnerSyncBootstrap from "../components/LearnerSyncBootstrap";
+import OfflineSupport from "../components/OfflineSupport";
 import AuthReturnFallback from "../components/AuthReturnFallback";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <body>
+        <OfflineSupport />
         <AuthReturnFallback />
         <LearnerSyncBootstrap />
         <NetworkStatusBanner />
