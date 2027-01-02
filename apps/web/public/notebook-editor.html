@@ -209,7 +209,8 @@ view.addEventListener('touchcancel',()=>tap=null);
 const ex=document.createElement('script');ex.src='editor-extras.js';ex.async=false;document.body.append(ex);
 const tx=document.createElement('script');tx.src='text-tools.js';tx.async=false;document.body.append(tx);
 // Open the notebook only once the add-on scripts are ready, so the first draw can use them.
-tx.onload=tx.onerror=()=>{
+const bx=document.createElement('script');bx.src='boards.js';bx.async=false;document.body.append(bx);
+bx.onload=bx.onerror=()=>{
 const q=indexedDB.open('nb2030',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');
 q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;if(PDF)loadPdf();else{layout();thumb()}};g.onerror=()=>note('تعذر فتح الدفتر')};
 q.onerror=()=>{layout();note('تعذر فتح التخزين، لن يُحفظ شيء')};
