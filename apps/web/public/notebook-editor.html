@@ -67,15 +67,25 @@ const put=()=>{if(!db)return;try{const t=db.transaction('p','readwrite');t.objec
 const stamp=()=>{try{localStorage['nbT'+ID]=new Date().toISOString()}catch(e){}};
 const save=()=>{try{localStorage.nbS=JSON.stringify(S)}catch(e){}put();clearTimeout(timer);timer=setTimeout(flush,400)};
 addEventListener('pagehide',()=>{ed?.done();flush()});document.addEventListener('visibilitychange',()=>document.hidden&&flush());
-let N=100,ed=null,W,H,G=14,live={},un=[],re=[],sel=[],cur=0;
-function layout(){W=view.clientWidth;H=W*1.414;space.style.width=W+'px';space.style.height=N*(H+G)+140+'px';for(const k in live)drop(k);render()}
+let N=100,ed=null,Z=1,W,H,G=14,live={},un=[],re=[],sel=[],cur=0;
+function layout(){W=view.clientWidth*Z;H=W*1.414;space.style.width=W+'px';space.style.height=N*(H+G)+140+'px';for(const k in live)drop(k);render()}
 const top0=()=>0;
 const drop=k=>{live[k].width=live[k].height=0;live[k].remove();delete live[k]};
 const grow=n=>{N=Math.min(MAX,n);try{localStorage['nbN'+ID]=N}catch(e){}space.style.height=N*(H+G)+140+'px'};
+// Put the canvas of page p where it is needed, creating or redrawing it only when required.
+function place(p){const top=p*(H+G),x0=view.scrollLeft,y0=view.scrollTop-top,vw=view.clientWidth,vh=view.clientHeight;let c=live[p];
+const box=(mx,my)=>{const l=Math.max(0,x0-mx),t=Math.max(0,y0-my);return{l,t,w:Math.min(W,x0+vw+mx)-l,h:Math.min(H,y0+vh+my)-t}};
+const need=box(0,0),full=Z==1;
+if(!full&&(need.w<=0||need.h<=0)){if(c)drop(p);return}
+if(c&&c.full==full&&(full||need.l>=c.ox&&need.t>=c.oy&&need.l+need.w<=c.ox+c.cw+1&&need.t+need.h<=c.oy+c.ch+1))return;
+const r=full?{l:0,t:0,w:W,h:H}:box(vw*.3,vh*.3);
+if(!c){c=document.createElement('canvas');c.dataset.p=p;bind(c,p);space.append(c);live[p]=c}
+const d=Math.min(devicePixelRatio,2);Object.assign(c,{full,ox:r.l,oy:r.t,cw:r.w,ch:r.h,d,width:Math.round(r.w*d),height:Math.round(r.h*d)});
+c.style.cssText=`left:${r.l}px;width:${r.w}px;height:${r.h}px;top:${top0()+top+r.t}px;touch-action:${full?'pan-y':'pan-x pan-y'}`;draw(p)}
 function render(){const a=Math.max(0,Math.floor((view.scrollTop-top0())/(H+G))-1),b=Math.min(N-1,a+3);for(const k in live)if(k<a||k>b)drop(k)
-for(let p=a;p<=b;p++)if(!live[p]){const c=document.createElement('canvas'),d=Math.min(devicePixelRatio,2);c.width=W*d;c.height=H*d;c.style.cssText=`width:${W}px;height:${H}px;top:${top0()+p*(H+G)}px`;c.dataset.p=p;bind(c,p);space.append(c);live[p]=c;draw(p)}
+for(let p=a;p<=b;p++)place(p);
 cur=Math.min(N-1,Math.max(0,Math.round((view.scrollTop)/(H+G))));if(!PDF&&db&&N<MAX&&b>=N-1&&view.scrollTop>(N-2)*(H+G))grow(N+50);$('#pn').innerHTML=`<span>${cur+1}</span><span>${N}</span>`}
-function draw(p,extra){const c=live[p];if(!c)return;const x=c.getContext('2d'),k=c.width/1000;x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,1000,1414);
+function draw(p,extra){const c=live[p];if(!c)return;const x=c.getContext('2d'),k=W*c.d/1000;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k,0,0,k,-c.ox*c.d,-c.oy*c.d);
 paper(x,p);
 for(const o of[...visible(pages[p]||[]).filter(o=>!ed||o!==ed.old),...(extra?[extra]:[])])item(x,o,p);x.globalAlpha=1;x.setLineDash([])}
 const imgs={},Q=new URLSearchParams(location.search),PDF=Q.get('pdf'),P=Q.get('paper')||ID,bgs={};let doc;
@@ -109,11 +119,15 @@ else if(o.t=='fountain'||o.t=='brush'||o.t=='calli'){for(let i=1;i<q.length;i++)
 else{if(o.t=='pencil')x.globalAlpha=o.a*.65;if(o.t=='marker')x.lineCap='square';x.moveTo(x0,y0);for(let i=1;i<q.length;i++){const[a,b]=q[i-1],[c,d]=q[i];x.quadraticCurveTo(a,b,(a+c)/2,(b+d)/2)}x.lineTo(x1,y1)}
 x.stroke()}
 x.globalCompositeOperation='source-over';
-if(sel.includes(o)&&!(sel.length==1&&SmartShapes.drawHandles(x,o,1000*Math.min(devicePixelRatio,2)/x.canvas.width))){x.globalAlpha=1;x.strokeStyle='#1c6fd0';x.lineWidth=2;x.setLineDash([8,6]);const X=q.map(a=>a[0]),Y=q.map(a=>a[1]);x.strokeRect(Math.min(...X)-8,Math.min(...Y)-8,Math.max(...X)-Math.min(...X)+16,Math.max(...Y)-Math.min(...Y)+16)}}
+if(sel.includes(o)&&!(sel.length==1&&SmartShapes.drawHandles(x,o,1000/W))){x.globalAlpha=1;x.strokeStyle='#1c6fd0';x.lineWidth=2;x.setLineDash([8,6]);const X=q.map(a=>a[0]),Y=q.map(a=>a[1]);x.strokeRect(Math.min(...X)-8,Math.min(...Y)-8,Math.max(...X)-Math.min(...X)+16,Math.max(...Y)-Math.min(...Y)+16)}}
 const snap=p=>JSON.stringify(pages[p]||[]);
 function commit(p,before){un.push({p,before,after:snap(p)});re=[];stamp();save();hist();draw(p)}
 function step(f,t,key){ed?.done();const h=f.pop();if(!h)return;t.push(h);pages[h.p]=JSON.parse(h[key]);sel=[];stamp();save();hist();view.scrollTop=h.p*(H+G);draw(h.p)}
 const touches=new Map();
+let penDown=false,penAt=0;const penBusy=()=>penDown||Date.now()-penAt<600;
+for(const n of['pointerdown','pointermove','pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerType!='pen')return;if(n=='pointerdown')penDown=true;else if(n!='pointermove')penDown=false;if(e.buttons||n!='pointermove')penAt=Date.now()},true);
+// Replaced by pro-tools.js.
+let rubOut=(list,m,r,near)=>list.filter(s=>layerOf(s)!=S.layer||!near(s,m,r)),afterErase=()=>{};
 const FREE=['fountain','ball','pencil','marker','brush','calli','hl','dashed'];
 const anchorsOf=p=>(pages[p]||[]).filter(s=>s.shape&&!['line','arrow','arc','curve'].includes(s.shape)||['rect','ellipse'].includes(s.t)).flatMap(s=>{const X=s.q.map(a=>a[0]),Y=s.q.map(a=>a[1]),l=Math.min(...X),r=Math.max(...X),u=Math.min(...Y),d=Math.max(...Y),mx=(l+r)/2,my=(u+d)/2;return[[mx,u],[r,my],[mx,d],[l,my]].map(([x,y])=>({x,y}))});
 // A "V" after a straight stroke of the same colour replaces both with one arrow.
@@ -121,9 +135,11 @@ function arrowFrom(p,o){const a=pages[p]||[],last=a.at(-1);if(!last||o.t=='hl'||
 function bind(c,p){let o,before,mode,start,last,held,timer,rest,replaced,links,grab;
 const unhold=()=>{clearTimeout(timer);rest=null};
 const snapNow=()=>{if(!o||!FREE.includes(mode))return;const arrow=arrowFrom(p,o);if(arrow){replaced=arrow.last;o=arrow.item;pages[p]=pages[p].filter(s=>s!==replaced)}else{const s=SmartShapes.snapStroke(o.q,o.t=='hl'?[]:anchorsOf(p));if(!s||o.t=='hl'&&s.shape!='line')return;const g=PDF?0:/math|رياض/i.test(P)?33:/physic|فيزياء/i.test(P)?10:0;if(g&&['rectangle','square'].includes(s.shape))s.q=s.q.map(([a,b])=>[Math.round(a/g)*g,Math.round(b/g)*g]);o={...o,q:s.q,poly:true,shape:s.shape}}held=true;draw(p,o)};
-const watch=e=>{if(rest&&Math.hypot(e.clientX-rest[0],e.clientY-rest[1])<6)return;unhold();rest=[e.clientX,e.clientY];timer=setTimeout(snapNow,550)};const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*1000/r.width,e.pressure||.5]};
+const watch=e=>{if(rest&&Math.hypot(e.clientX-rest[0],e.clientY-rest[1])<6)return;unhold();rest=[e.clientX,e.clientY];timer=setTimeout(snapNow,550)};const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left+c.ox)*1000/W,(e.clientY-r.top+c.oy)*1000/W,e.pressure||.5]};
 const stop=e=>{const pen=[...e.changedTouches].some(t=>t.touchType=='stylus');if(pen||(S.fw&&e.touches.length<2&&(!['hand','text','sticky','image'].includes(S.tool)||S.tool=='text'&&S.quick!==false)))e.preventDefault()};c.addEventListener('touchstart',stop,{passive:false});c.addEventListener('touchmove',stop,{passive:false});
-c.onpointerdown=e=>{if(e.pointerType=='pen'&&!S.chose&&S.fw){S.fw=false;save();fl()}const txt=S.tool=='text'||S.tool=='sticky';if(e.pointerType=='touch'&&!S.fw&&!txt)return;e.preventDefault();touches.set(e.pointerId,e.clientY);c.setPointerCapture(e.pointerId);pop.style.display='none';
+c.onpointerdown=e=>{if(e.pointerType=='pen'&&!S.chose&&S.fw){S.fw=false;save();fl()}const txt=S.tool=='text'||S.tool=='sticky';if(e.pointerType=='touch'&&!S.fw&&!txt)return;if(e.pointerType=='touch'&&penBusy())return;
+if(e.pointerType=='pen'&&touches.size){touches.clear();if(mode&&o){o=null;draw(p)}}
+e.preventDefault();touches.set(e.pointerId,[e.clientX,e.clientY]);c.setPointerCapture(e.pointerId);pop.style.display='none';
 unhold();if(touches.size>1&&o){if(replaced)pages[p]=JSON.parse(before);o=null}held=false;replaced=null;links=null;
 const t=S.tool,k=cfg(t),m=P(e);start=last=m;before=snap(p);o=null;
 if(touches.size>1||t=='hand'){mode='pan';draw(p);return}
@@ -135,20 +151,21 @@ if(t=='image')return;
 if(t=='lasso'){if(sel.length&&sel.some(s=>(pages[p]||[]).includes(s)&&s.q.some(a=>Math.hypot(a[0]-m[0],a[1]-m[1])<80)))mode='move';else{sel=[];o={t:'dashed',c:'#1c6fd0',s:2,a:1,q:[m]}}return}
 const tp=(pages[p]||[]).find(s=>s.t=='tape'&&near(s,m,s.s/2));if(tp&&t=='tape'){tp.open=!tp.open;mode=null;commit(p,before);return}
 o={t,layer:S.layer,blend:S.blend&&FREE.includes(t),c:t=='laser'?'#ff2d2d':k.c,s:t=='laser'?6:k.s,a:k.a,q:[m]};if(FREE.includes(t))watch(e)};
-c.onpointermove=e=>{if(!touches.has(e.pointerId))return;const y=touches.get(e.pointerId);touches.set(e.pointerId,e.clientY);if(mode=='pan'){view.scrollTop-=(e.clientY-y)/touches.size;return}if(!mode||held)return;const m=P(e);
+c.onpointermove=e=>{if(!touches.has(e.pointerId))return;const[x0,y0]=touches.get(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);if(mode=='pan'){if(touches.size<2){view.scrollTop-=e.clientY-y0;view.scrollLeft-=e.clientX-x0}return}if(!mode||held)return;const m=P(e);
 if(mode=='edit'){SmartShapes.dragShape(grab.s,grab.q,grab.i,m,start);links.forEach(l=>shift(l.s,l.idx,m[0]-last[0],m[1]-last[1]));last=m;draw(p);return}
 if(e.pointerType=='pen'&&FREE.includes(mode)){const tilt=Math.max(Math.abs(e.tiltX||0),Math.abs(e.tiltY||0));m[2]=Math.min(1,m[2]+Math.max(0,Math.min(1,(tilt-30)/50))*.3)}
 if(mode=='text'&&S.quick!==false&&!ed){const[a,b]=start,[c,d]=m;draw(p,{t:'dashed',poly:true,c:'#1c6fd0',s:2,a:1,q:[[a,b],[c,b],[c,d],[a,d],[a,b]]})}
-if(['text','sticky','image'].includes(mode))return;if(mode=='eraser')rub(m);else if(mode=='move'){const dx=m[0]-last[0],dy=m[1]-last[1];links??=linksOf(p,sel);links.forEach(l=>shift(l.s,l.idx,dx,dy));sel.forEach(s=>s.q.forEach(a=>{a[0]+=dx;a[1]+=dy}));draw(p)}else if(o){if(['line','arrow','rect','ellipse','tri','axes','ruler','tape'].includes(mode)){let z=m;if(mode=='ruler'||mode=='tape'){const g=Math.round(Math.atan2(m[1]-start[1],m[0]-start[0])/(Math.PI/12))*Math.PI/12,l=Math.hypot(m[0]-start[0],m[1]-start[1]);z=[start[0]+l*Math.cos(g),start[1]+l*Math.sin(g)]}o.q=[start,z]}else{o.q.push(m);if(FREE.includes(mode))watch(e)}const n=o.q.length;let tip=o;if(FREE.includes(mode)&&n>2){const a=o.q[n-3],b=o.q[n-1],dx=(b[0]-a[0])/2,dy=(b[1]-a[1])/2,k=Math.min(.8,10/(Math.hypot(dx,dy)||1));tip={...o,q:[...o.q,[b[0]+dx*k,b[1]+dy*k,b[2]]]}}draw(p,tip)}last=m};
+if(['text','sticky','image'].includes(mode))return;if(mode=='eraser')rub(m);else if(mode=='move'){const dx=m[0]-last[0],dy=m[1]-last[1];links??=linksOf(p,sel);links.forEach(l=>shift(l.s,l.idx,dx,dy));sel.forEach(s=>s.q.forEach(a=>{a[0]+=dx;a[1]+=dy}));draw(p)}else if(o){if(['line','arrow','rect','ellipse','tri','axes','ruler','tape'].includes(mode)){let z=m;if(mode=='ruler'||mode=='tape'){const g=Math.round(Math.atan2(m[1]-start[1],m[0]-start[0])/(Math.PI/12))*Math.PI/12,l=Math.hypot(m[0]-start[0],m[1]-start[1]);z=[start[0]+l*Math.cos(g),start[1]+l*Math.sin(g)]}o.q=[start,z]}else if(FREE.includes(mode)){const more=e.getCoalescedEvents?.()||[],pull=1-(S.stab||0)/12;
+for(const ev of more.length?more:[e]){const n=P(ev);n[2]=m[2];const a=o.q.at(-1);o.q.push(pull<1?[a[0]+(n[0]-a[0])*pull,a[1]+(n[1]-a[1])*pull,n[2]]:n)}watch(e)}else o.q.push(m);const n=o.q.length;let tip=o;if(FREE.includes(mode)&&n>2){const a=o.q[n-3],b=o.q[n-1],dx=(b[0]-a[0])/2,dy=(b[1]-a[1])/2,k=Math.min(.8,10/(Math.hypot(dx,dy)||1));tip={...o,q:[...o.q,[b[0]+dx*k,b[1]+dy*k,b[2]]]}}draw(p,tip)}last=m};
 c.onpointerup=c.onpointercancel=e=>{unhold();touches.delete(e.pointerId);const md=mode;mode=null;if(!md||md=='pan')return;
 if(md=='edit'){snap(p)!=before?commit(p,before):draw(p);selectionMenu(p);return}
 const tap=o&&FREE.includes(md)&&md!='hl'&&o.q.every(a=>Math.hypot(a[0]-start[0],a[1]-start[1])<4*unit());
 if(tap||md=='image'){const hit=[...visible(pages[p]||[])].reverse().find(s=>layerOf(s)==S.layer&&(s.shape||['line','arrow','rect','ellipse','tri','image'].includes(s.t))&&(s.t=='image'?SmartShapes.hitShape(s,start,unit())!=null:near(s,start,12*unit())));if(hit){sel=[hit];o=null;draw(p);selectionMenu(p);return}}
 if(md=='image'){if(e.type=='pointerup')pick(p,start);return}
 if(md=='text'||md=='sticky'){if(e.type=='pointerup'){const z=P(e),w=Math.abs(z[0]-start[0]),h=Math.abs(z[1]-start[1]);if(Math.hypot(w,h)<15)write(e,p,start,md,cfg(md));else if(md=='text'&&S.quick!==false&&!ed&&w>40)write(e,p,[Math.min(start[0],z[0]),Math.min(start[1],z[1])],md,cfg(md),{w,h})}draw(p);return}
-if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before)}else if(md=='lasso'){if(o)sel=visible(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){if(!held&&FREE.includes(md)){const arrow=arrowFrom(p,o);if(arrow){pages[p]=pages[p].filter(s=>s!==arrow.last);o=arrow.item}}(pages[p]||=[]).push(o);commit(p,before);if(o.shape&&o.shape!='line'||['arrow','rect','ellipse','tri'].includes(o.t)){sel=[o];draw(p);selectionMenu(p)}}o=null;if(md=='lasso'&&sel.length)selectionMenu(p)};
-function unit(){return 1000/c.getBoundingClientRect().width}
-function rub(m){const r=cfg('eraser').s;pages[p]=(pages[p]||[]).filter(s=>layerOf(s)!=S.layer||!near(s,m,r));draw(p)}}
+if(md=='eraser'||md=='move'){if(snap(p)!=before)commit(p,before);if(md=='eraser')afterErase()}else if(md=='lasso'){if(o)sel=visible(pages[p]||[]).filter(s=>s.q.some(a=>inside(a,o.q)));draw(p)}else if(md=='laser')setTimeout(()=>draw(p),900);else if(o&&o.q.length>1){if(!held&&FREE.includes(md)){const arrow=arrowFrom(p,o);if(arrow){pages[p]=pages[p].filter(s=>s!==arrow.last);o=arrow.item}}if(S.stab&&!held&&FREE.includes(md)&&e.type=='pointerup')o.q.push(P(e));(pages[p]||=[]).push(o);commit(p,before);if(o.shape&&o.shape!='line'||['arrow','rect','ellipse','tri'].includes(o.t)){sel=[o];draw(p);selectionMenu(p)}}o=null;if(md=='lasso'&&sel.length)selectionMenu(p)};
+function unit(){return 1000/W}
+function rub(m){pages[p]=rubOut(pages[p]||[],m,cfg('eraser').s,near);draw(p)}}
 // Resize, rotate, copy or delete whatever the lasso picked.
 function selectionMenu(p){pop.className='sw';pop.style.display='block';pop.innerHTML='';const row=document.createElement('div');row.className='row';pop.append(row);
 const change=fn=>{const before=snap(p);fn();commit(p,before)};
@@ -200,7 +217,7 @@ $('#num').append(btn(chevron('M5 15l7-7 7 7'),()=>go(cur-1),'','الصفحة ا�
 // Shown while the screen is being used; hidden 3 seconds after the last touch.
 let idle;const wake=e=>{$('#num').classList.remove('idle');clearTimeout(idle);if(!e?.touches?.length)idle=setTimeout(()=>$('#num').classList.add('idle'),3000)};
 for(const n of['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','wheel','scroll'])addEventListener(n,e=>{if(!(e.pointerType=='touch'))wake(e)},{capture:true,passive:true});wake();
-document.documentElement.dir=S.dir;view.onscroll=render;onresize=()=>{if(view.clientWidth!=W){ed?.done();const at=view.scrollTop/(H+G);layout();view.scrollTop=at*(H+G)}};bar();hist();
+document.documentElement.dir=S.dir;view.onscroll=render;onresize=()=>{if(view.clientWidth*Z!=W){ed?.done();const at=view.scrollTop/(H+G);layout();view.scrollTop=at*(H+G)}};bar();hist();
 let tap=null;
 view.addEventListener('touchstart',e=>{if(e.touches.length==e.changedTouches.length)tap={at:e.timeStamp,n:0,ok:true,from:{}};if(!tap)return;for(const f of e.changedTouches){if(f.touchType=='stylus')tap.ok=false;tap.from[f.identifier]=[f.clientX,f.clientY]}tap.n=Math.max(tap.n,e.touches.length)},{passive:true});
 view.addEventListener('touchmove',e=>{for(const f of e.changedTouches){const a=tap?.from[f.identifier];if(a&&Math.hypot(f.clientX-a[0],f.clientY-a[1])>12)tap.ok=false}},{passive:true});
@@ -210,7 +227,8 @@ const ex=document.createElement('script');ex.src='editor-extras.js';ex.async=fal
 const tx=document.createElement('script');tx.src='text-tools.js';tx.async=false;document.body.append(tx);
 // Open the notebook only once the add-on scripts are ready, so the first draw can use them.
 const bx=document.createElement('script');bx.src='boards.js';bx.async=false;document.body.append(bx);
-bx.onload=bx.onerror=()=>{
+const px=document.createElement('script');px.src='pro-tools.js';px.async=false;document.body.append(px);
+px.onload=px.onerror=()=>{
 const q=indexedDB.open('nb2030',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');
 q.onsuccess=()=>{const g=q.result.transaction('p').objectStore('p').get(ID);g.onsuccess=()=>{pages=g.result||{};db=q.result;N=+localStorage['nbN'+ID]||100;for(const k in pages)while(pages[k].length&&+k>=N&&N<MAX)N+=50;if(PDF)loadPdf();else{layout();thumb()}};g.onerror=()=>note('تعذر فتح الدفتر')};
 q.onerror=()=>{layout();note('تعذر فتح التخزين، لن يُحفظ شيء')};
